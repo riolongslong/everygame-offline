@@ -1,5 +1,5 @@
 /* EveryGame Offline™ offline cache. The version changes on every build, so phones pick up new games automatically. */
-const VERSION='3c89d44d50';
+const VERSION='0843b5342e';
 const FILES=["./index.html", "./rarebit/index.html", "./rarebit/bank/index.json", "./casino/index.html", "./wildtrumps/index.html", "./shed/index.html", "./cheat/index.html", "./wordl/index.html", "./memory/index.html", "./2048/index.html", "./backgammon/index.html", "./minesweeper/index.html", "./cambio/index.html", "./startingxi/index.html", "./noggin/index.html", "./perfectseason/index.html", "./spinxi/index.html", "./neonhockey/index.html", "./connect4/index.html", "./findmatch/index.html", "./pool/index.html", "./soccer/index.html", "./numbermatch/index.html", "./basketball/index.html", "./hotspot/index.html", "./shared/eg.css", "./shared/eg.js", "./privacy.html", "./manifest.webmanifest", "./icons/apple-touch-icon.png", "./icons/icon-1024.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png"];
 const RUNTIME='rg-runtime';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(VERSION).then(x=>x.put(r,c))}return res})));return;
   }
   // fonts and the online-play library: keep a copy after first use
-  if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)||u.hostname==='unpkg.com'){
+  if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)||u.hostname==='unpkg.com'||u.hostname==='cdn.jsdelivr.net'){
     e.respondWith(caches.open(RUNTIME).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}))));
   }
 });
