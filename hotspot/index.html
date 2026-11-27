@@ -84,13 +84,34 @@ header button,.hublink{background:transparent;border:1.5px solid var(--line);bor
 /* win */
 .win-msg{color:var(--found);font:800 20px var(--display)}
 
+/* day number */
+.day-num{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+
+/* archive */
+.arch-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0;text-align:center}
+.arch-grid .dh{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 0}
+.arch-grid button{background:#0f1620;border:1.5px solid var(--line);border-radius:8px;padding:6px 2px;font:600 13px var(--body);color:var(--text);cursor:pointer;position:relative;transition:border-color .15s,background .15s}
+.arch-grid button:hover{border-color:var(--warm)}
+.arch-grid button.today{border-color:var(--warm);background:rgba(255,107,53,.1)}
+.arch-grid button.won{border-color:var(--found)}
+.arch-grid button.won::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--found)}
+.arch-grid button.played::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--warm)}
+.arch-grid button:disabled{opacity:.3;cursor:default}
+.arch-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:8px}
+.arch-nav button{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:4px 12px;font:700 16px var(--body);color:var(--text)}
+.arch-nav span{font:700 14px var(--body);min-width:120px;text-align:center}
+.arch-banner{display:none;padding:8px 14px;background:rgba(255,107,53,.1);border:1px solid var(--warm);border-radius:10px;text-align:center;font:600 13px var(--body);color:var(--warm);margin-bottom:4px;align-items:center;justify-content:center;gap:8px}
+.arch-banner.show{display:flex}
+.arch-banner button{background:var(--warm);color:#fff;border-radius:8px;padding:4px 12px;font:700 12px var(--body);border:0;cursor:pointer}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 <div id="app">
   <header>
-    <div class="wm"><span class="dot"></span> Hotspot</div>
+    <div class="wm"><span class="dot"></span> Hotspot <span id="day-num" class="day-num"></span></div>
     <span class="grow"></span>
+    <button onclick="showArchive()" aria-label="Archive">📅</button>
     <button onclick="showHelp()" aria-label="How to play">?</button>
     <button onclick="showStats()" aria-label="Stats">📊</button>
   </header>
@@ -130,6 +151,21 @@ header button,.hublink{background:transparent;border:1.5px solid var(--line);bor
 <!-- Win -->
 <div class="ov" id="win-ov">
   <div class="sheet" id="win-sheet"></div>
+</div>
+
+<!-- Archive -->
+<div class="ov" id="arch-ov">
+  <div class="sheet">
+    <h2>Archive</h2>
+    <div id="arch-banner" class="arch-banner">Playing an archive puzzle <button onclick="backToToday()">Back to today</button></div>
+    <div class="arch-nav">
+      <button onclick="archPrev()">‹</button>
+      <span id="arch-month"></span>
+      <button onclick="archNext()">›</button>
+    </div>
+    <div class="arch-grid" id="arch-grid"></div>
+    <button class="btn alt" onclick="closeOv('arch-ov')">Close</button>
+  </div>
 </div>
 
 <style id="eg-fit">
@@ -244,14 +280,19 @@ function heatColour(dist,maxDist){
 function heatPct(dist,maxDist){return Math.max(0,Math.round((1-dist/maxDist)*100))}
 
 /* ═══════════════════ DAILY SEED ═══════════════════ */
-function todaySeed(){
-  const d=new Date();
+const EPOCH=new Date(2026,10,27); // Nov 27 2026 — launch day
+let activeDate=new Date(); // which day's puzzle we're playing
+
+function dayNum(d){const dt=d||activeDate;return Math.floor((new Date(dt.getFullYear(),dt.getMonth(),dt.getDate())-EPOCH)/864e5)+1}
+function dateSeed(d){
+  d=d||activeDate;
   const s=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
   let h=0;for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0}
   return Math.abs(h);
 }
-function todayCountry(){return C[todaySeed()%C.length]}
-function todayKey(){const d=new Date();return `hs-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function dateCountry(d){return C[dateSeed(d)%C.length]}
+function dateKey(d){d=d||activeDate;return `hs-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function isToday(d){const t=new Date();return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth()&&d.getDate()===t.getDate()}
 
 /* ═══════════════════ MAP DRAWING ═══════════════════ */
 const mapCanvas=document.getElementById('map');
@@ -472,17 +513,17 @@ function highlightAC(){
 }
 
 /* ═══════════════════ GAME STATE ═══════════════════ */
-const target=todayCountry();
+let target=dateCountry();
 let state;
 
 function loadState(){
   try{
-    const s=JSON.parse(localStorage.getItem(todayKey()));
+    const s=JSON.parse(localStorage.getItem(dateKey()));
     if(s&&s.guesses)return s;
   }catch(e){}
   return{guesses:[],won:false};
 }
-function saveState(){try{localStorage.setItem(todayKey(),JSON.stringify(state))}catch(e){}}
+function saveState(){try{localStorage.setItem(dateKey(),JSON.stringify(state))}catch(e){}}
 function loadStats(){try{return JSON.parse(localStorage.getItem('hs-stats'))||{played:0,wins:0,streak:0,best:0,totalGuesses:0}}catch(e){return{played:0,wins:0,streak:0,best:0,totalGuesses:0}}}
 function saveStats(s){try{localStorage.setItem('hs-stats',JSON.stringify(s))}catch(e){}}
 
@@ -568,17 +609,86 @@ function showStats(){
   document.getElementById('stats-ov').classList.add('open');
 }
 function showWin(n){
+  const label=isToday(activeDate)?'today\'s':'this';
   document.getElementById('win-sheet').innerHTML=`<div class="win-msg">🎯 ${target[0]}!</div>
-    <p>You found today's Hotspot in <b>${n}</b> guess${n>1?'es':''}.</p>
+    <p>You found ${label} Hotspot in <b>${n}</b> guess${n>1?'es':''}.</p>
     <button class="btn" onclick="closeOv('win-ov');showStats()">See stats</button>`;
   document.getElementById('win-ov').classList.add('open');
 }
 function closeOv(id){document.getElementById(id).classList.remove('open')}
 document.querySelectorAll('.ov').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open')}));
 
+/* ═══════════════════ ARCHIVE ═══════════════════ */
+let archMonth=new Date();
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function showArchive(){
+  archMonth=new Date(activeDate.getFullYear(),activeDate.getMonth(),1);
+  renderArchive();
+  document.getElementById('arch-ov').classList.add('open');
+}
+function archPrev(){archMonth=new Date(archMonth.getFullYear(),archMonth.getMonth()-1,1);renderArchive()}
+function archNext(){
+  const next=new Date(archMonth.getFullYear(),archMonth.getMonth()+1,1);
+  if(next>new Date())return;
+  archMonth=next;renderArchive();
+}
+function renderArchive(){
+  const yr=archMonth.getFullYear(),mo=archMonth.getMonth();
+  document.getElementById('arch-month').textContent=`${MONTH_NAMES[mo]} ${yr}`;
+  const grid=document.getElementById('arch-grid');
+  const today=new Date();
+  let html='';
+  ['S','M','T','W','T','F','S'].forEach(d=>{html+=`<div class="dh">${d}</div>`});
+  const firstDay=new Date(yr,mo,1).getDay();
+  for(let i=0;i<firstDay;i++) html+='<div></div>';
+  const daysInMonth=new Date(yr,mo+1,0).getDate();
+  for(let d=1;d<=daysInMonth;d++){
+    const dt=new Date(yr,mo,d);
+    const isFuture=dt>today;
+    const beforeEpoch=dt<EPOCH;
+    const isT=dt.getFullYear()===today.getFullYear()&&dt.getMonth()===today.getMonth()&&dt.getDate()===today.getDate();
+    const key=`hs-${yr}-${mo+1}-${d}`;
+    let cls='';
+    if(isT) cls+=' today';
+    if(!isFuture&&!beforeEpoch){
+      try{
+        const sv=JSON.parse(localStorage.getItem(key));
+        if(sv&&sv.won) cls+=' won';
+        else if(sv&&sv.guesses&&sv.guesses.length) cls+=' played';
+      }catch(e){}
+    }
+    html+=`<button${isFuture||beforeEpoch?' disabled':''} class="${cls.trim()}" onclick="playDay(${yr},${mo},${d})">${d}</button>`;
+  }
+  grid.innerHTML=html;
+  document.getElementById('arch-banner').classList.toggle('show',!isToday(activeDate));
+}
+
+function playDay(yr,mo,d){
+  activeDate=new Date(yr,mo,d);
+  target=dateCountry();
+  guessedCountries.length=0;
+  document.getElementById('guesses').innerHTML='';
+  searchEl.disabled=false;searchEl.value='';
+  updateDayNum();
+  restore();
+  closeOv('arch-ov');
+  document.getElementById('arch-banner').classList.toggle('show',!isToday(activeDate));
+}
+function backToToday(){
+  playDay(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+}
+function updateDayNum(){
+  const n=dayNum();
+  const el=document.getElementById('day-num');
+  if(n>0) el.textContent=`#${n}`;
+  else el.textContent='';
+}
+
 /* ═══════════════════ INIT ═══════════════════ */
 window.addEventListener('resize',resizeMap);
 resizeMap();
+updateDayNum();
 restore();
 
 // show help on first visit
