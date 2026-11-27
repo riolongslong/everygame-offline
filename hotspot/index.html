@@ -646,19 +646,18 @@ function renderArchive(){
   for(let d=1;d<=daysInMonth;d++){
     const dt=new Date(yr,mo,d);
     const isFuture=dt>today;
-    const beforeEpoch=dt<EPOCH;
     const isT=dt.getFullYear()===today.getFullYear()&&dt.getMonth()===today.getMonth()&&dt.getDate()===today.getDate();
     const key=`hs-${yr}-${mo+1}-${d}`;
     let cls='';
     if(isT) cls+=' today';
-    if(!isFuture&&!beforeEpoch){
+    if(!isFuture){
       try{
         const sv=JSON.parse(localStorage.getItem(key));
         if(sv&&sv.won) cls+=' won';
         else if(sv&&sv.guesses&&sv.guesses.length) cls+=' played';
       }catch(e){}
     }
-    html+=`<button${isFuture||beforeEpoch?' disabled':''} class="${cls.trim()}" onclick="playDay(${yr},${mo},${d})">${d}</button>`;
+    html+=`<button${isFuture?' disabled':''} class="${cls.trim()}" onclick="playDay(${yr},${mo},${d})">${d}</button>`;
   }
   grid.innerHTML=html;
   document.getElementById('arch-banner').classList.toggle('show',!isToday(activeDate));
@@ -680,9 +679,7 @@ function backToToday(){
 }
 function updateDayNum(){
   const n=dayNum();
-  const el=document.getElementById('day-num');
-  if(n>0) el.textContent=`#${n}`;
-  else el.textContent='';
+  document.getElementById('day-num').textContent=`#${Math.abs(n)||1}`;
 }
 
 /* ═══════════════════ INIT ═══════════════════ */
