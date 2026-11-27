@@ -28,8 +28,10 @@ header .grow{flex:1}
 header button,.hublink{background:transparent;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px;color:var(--text);text-decoration:none;white-space:nowrap}
 
 /* map canvas */
-#map-wrap{position:relative;width:100%;aspect-ratio:2/1;border-radius:14px;overflow:hidden;background:#0f1620;border:1px solid var(--line)}
+#map-wrap{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#0f1620;border:1px solid var(--line);touch-action:none;transition:aspect-ratio .3s ease}
+#map-wrap.flat{aspect-ratio:2/1}
 #map{display:block;width:100%;height:100%}
+#map-toggle{position:absolute;top:10px;right:10px;z-index:5;background:rgba(20,28,40,.85);border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;font:700 12px var(--body);color:var(--text);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 
 /* search */
 .search-wrap{position:relative}
@@ -93,7 +95,7 @@ header button,.hublink{background:transparent;border:1.5px solid var(--line);bor
     <button onclick="showStats()" aria-label="Stats">📊</button>
   </header>
 
-  <div id="map-wrap"><canvas id="map"></canvas></div>
+  <div id="map-wrap"><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺️ Flat</button></div>
 
   <div class="search-wrap">
     <input id="search" type="text" placeholder="Guess a country…" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -254,9 +256,14 @@ function todayKey(){const d=new Date();return `hs-${d.getFullYear()}-${d.getMont
 /* ═══════════════════ MAP DRAWING ═══════════════════ */
 const mapCanvas=document.getElementById('map');
 const ctx=mapCanvas.getContext('2d');
+const mapWrap=document.getElementById('map-wrap');
 let mapW,mapH;
 const guessedCountries=[];     // [{name,lat,lng,dist,colour}]
 const MAX_DIST=20000;          // max possible distance on Earth ≈ 20015 km
+
+let viewMode='globe'; // 'globe' or 'flat'
+let globeRotLng=20, globeRotLat=20; // degrees — where the globe is centred
+let dragging=false, dragStartX=0, dragStartY=0, dragStartLng=0, dragStartLat=0;
 
 function resizeMap(){
   const rect=mapCanvas.parentElement.getBoundingClientRect();
@@ -267,11 +274,129 @@ function resizeMap(){
   drawMap();
 }
 
+function toggleView(){
+  viewMode=viewMode==='globe'?'flat':'globe';
+  const btn=document.getElementById('map-toggle');
+  btn.textContent=viewMode==='globe'?'🗺️ Flat':'🌍 Globe';
+  mapWrap.classList.toggle('flat',viewMode==='flat');
+  setTimeout(resizeMap,320); // after aspect-ratio transition
+}
+
+/* — Flat map helpers — */
 function lngToX(lng){return(lng+180)/360*mapW}
 function latToY(lat){return(90-lat)/180*mapH}
 
+/* — Globe (orthographic) projection — */
+function globeProject(lat,lng){
+  const cLat=globeRotLat*R, cLng=globeRotLng*R;
+  const la=lat*R, lo=lng*R;
+  const cosC=Math.sin(cLat)*Math.sin(la)+Math.cos(cLat)*Math.cos(la)*Math.cos(lo-cLng);
+  if(cosC<0) return null; // back side
+  const radius=Math.min(mapW,mapH)*0.46;
+  const cx=mapW/2, cy=mapH/2;
+  const x=Math.cos(la)*Math.sin(lo-cLng);
+  const y=Math.cos(cLat)*Math.sin(la)-Math.sin(cLat)*Math.cos(la)*Math.cos(lo-cLng);
+  return{x:cx+x*radius, y:cy-y*radius, cosC};
+}
+
+/* — Globe drag — */
+mapCanvas.addEventListener('pointerdown',e=>{
+  if(viewMode!=='globe')return;
+  dragging=true;dragStartX=e.clientX;dragStartY=e.clientY;
+  dragStartLng=globeRotLng;dragStartLat=globeRotLat;
+  mapCanvas.setPointerCapture(e.pointerId);
+});
+mapCanvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-dragStartX, dy=e.clientY-dragStartY;
+  const sens=0.4;
+  globeRotLng=dragStartLng-dx*sens;
+  globeRotLat=Math.max(-80,Math.min(80,dragStartLat+dy*sens));
+  drawMap();
+});
+mapCanvas.addEventListener('pointerup',()=>{dragging=false});
+mapCanvas.addEventListener('pointercancel',()=>{dragging=false});
+
 function drawMap(){
   ctx.clearRect(0,0,mapW,mapH);
+  if(viewMode==='globe') drawGlobe();
+  else drawFlat();
+}
+
+function drawGlobe(){
+  const cx=mapW/2, cy=mapH/2, radius=Math.min(mapW,mapH)*0.46;
+
+  // ocean disc
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
+  ctx.fillStyle='#0d1a2a';ctx.fill();
+
+  // atmosphere glow
+  const glow=ctx.createRadialGradient(cx,cy,radius*0.9,cx,cy,radius*1.08);
+  glow.addColorStop(0,'rgba(74,124,255,0)');glow.addColorStop(0.5,'rgba(74,124,255,.08)');glow.addColorStop(1,'rgba(74,124,255,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,radius*1.08,0,Math.PI*2);ctx.fill();
+
+  // clip to globe
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
+
+  // grid lines (meridians and parallels as projected arcs)
+  ctx.strokeStyle='#1a2a3a';ctx.lineWidth=0.5;
+  for(let lng=-180;lng<180;lng+=30){
+    ctx.beginPath();let started=false;
+    for(let lat=-90;lat<=90;lat+=3){
+      const p=globeProject(lat,lng);
+      if(p){if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y)}
+      else started=false;
+    }
+    ctx.stroke();
+  }
+  for(let lat=-60;lat<=60;lat+=30){
+    ctx.beginPath();let started=false;
+    for(let lng=-180;lng<=180;lng+=3){
+      const p=globeProject(lat,lng);
+      if(p){if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y)}
+      else started=false;
+    }
+    ctx.stroke();
+  }
+
+  // land outlines
+  ctx.strokeStyle='#2a4a6a';ctx.lineWidth=1;ctx.fillStyle='#1e3040';
+  for(const poly of LAND){
+    ctx.beginPath();let started=false;let anyVisible=false;
+    for(let i=0;i<poly.length;i++){
+      const p=globeProject(poly[i][1],poly[i][0]);
+      if(p){anyVisible=true;if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y)}
+      else started=false;
+    }
+    if(anyVisible){ctx.closePath();ctx.fill();ctx.stroke()}
+  }
+
+  // guessed countries
+  for(const g of guessedCountries){
+    const p=globeProject(g.lat,g.lng);
+    if(!p)continue;
+    const r=g.won?8:5;
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle=g.colour;ctx.fill();
+    ctx.shadowColor=g.colour;ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.font='bold 9px "Space Grotesk",sans-serif';ctx.textAlign='center';
+    ctx.fillText(g.name.length>10?g.name.slice(0,8)+'…':g.name,p.x,p.y-r-4);
+  }
+
+  ctx.restore();
+
+  // globe rim
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
+  ctx.strokeStyle='#2a4060';ctx.lineWidth=1.5;ctx.stroke();
+
+  // specular highlight
+  const spec=ctx.createRadialGradient(cx-radius*0.3,cy-radius*0.3,0,cx,cy,radius);
+  spec.addColorStop(0,'rgba(255,255,255,.06)');spec.addColorStop(0.4,'rgba(255,255,255,0)');
+  ctx.fillStyle=spec;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
+}
+
+function drawFlat(){
   // grid
   ctx.strokeStyle='#1a2535';ctx.lineWidth=0.5;
   for(let lng=-180;lng<=180;lng+=30){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
@@ -296,10 +421,25 @@ function drawMap(){
     ctx.fillStyle=g.colour;ctx.fill();
     ctx.shadowColor=g.colour;ctx.shadowBlur=10;
     ctx.fill();ctx.shadowBlur=0;
-    // small label
     ctx.fillStyle='#fff';ctx.font='bold 9px "Space Grotesk",sans-serif';ctx.textAlign='center';
     ctx.fillText(g.name.length>10?g.name.slice(0,8)+'…':g.name,x,y-r-3);
   }
+}
+
+/* ═══════════════════ GLOBE ANIMATION ═══════════════════ */
+function animateGlobeTo(lat,lng){
+  const startLat=globeRotLat,startLng=globeRotLng;
+  const dur=500;let t0;
+  function step(ts){
+    if(!t0)t0=ts;
+    const p=Math.min((ts-t0)/dur,1);
+    const ease=1-Math.pow(1-p,3); // ease-out cubic
+    globeRotLat=startLat+(lat-startLat)*ease;
+    globeRotLng=startLng+(lng-startLng)*ease;
+    drawMap();
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 /* ═══════════════════ AUTOCOMPLETE ═══════════════════ */
@@ -358,7 +498,8 @@ function submitGuess(name){
   const colour=won?'var(--found)':heatColour(dist,MAX_DIST);
 
   guessedCountries.push({name,lat:c[1],lng:c[2],dist,colour:won?'#2fc58a':heatColour(dist,MAX_DIST),won});
-  drawMap();
+  if(viewMode==='globe') animateGlobeTo(c[1],c[2]);
+  else drawMap();
 
   // add to guess list
   const el=document.createElement('div');
