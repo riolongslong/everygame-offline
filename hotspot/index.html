@@ -1,0 +1,446 @@
+<!doctype html><html lang="en-GB" data-game="hotspot"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1018"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0c1018}</style></head><body><title>Hotspot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--EGBACK-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Outfit:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#0c1018;--panel:#141c28;--line:#243040;--text:#e8eff8;--muted:#7a8fa6;
+  --cold:#4a7cff;--warm:#ff6b35;--hot:#ff2d55;--found:#2fc58a;
+  --display:'Outfit','Arial Black',sans-serif;
+  --body:'Space Grotesk',system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;box-sizing:border-box;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px 16px;gap:10px}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+
+/* header */
+header{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.wm{font:800 22px var(--display);letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+.wm .dot{width:10px;height:10px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+header .grow{flex:1}
+header button,.hublink{background:transparent;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px;color:var(--text);text-decoration:none;white-space:nowrap}
+
+/* map canvas */
+#map-wrap{position:relative;width:100%;aspect-ratio:2/1;border-radius:14px;overflow:hidden;background:#0f1620;border:1px solid var(--line)}
+#map{display:block;width:100%;height:100%}
+
+/* search */
+.search-wrap{position:relative}
+#search{width:100%;box-sizing:border-box;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;font:600 16px var(--body);color:var(--text);outline:none;transition:border-color .2s}
+#search::placeholder{color:var(--muted)}
+#search:focus{border-color:var(--warm)}
+#search:disabled{opacity:.5}
+.ac{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:200px;overflow-y:auto;z-index:10;display:none}
+.ac.open{display:block}
+.ac button{display:block;width:100%;text-align:left;background:none;padding:10px 16px;font:500 15px var(--body);color:var(--text);border-bottom:1px solid var(--line)}
+.ac button:last-child{border-bottom:0}
+.ac button:hover,.ac button.sel{background:rgba(255,107,53,.15)}
+.ac button mark{background:none;color:var(--warm);font-weight:700}
+
+/* guess list */
+.guesses{display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto;min-height:0;padding-bottom:8px}
+.guess{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);border-radius:12px;border:1px solid var(--line);animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}}
+.guess .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guess .dir{font-size:20px;line-height:1}
+.guess .dist{font-size:13px;color:var(--muted);font-weight:600;text-align:right;white-space:nowrap}
+.guess .bar{grid-column:1/-1;height:4px;border-radius:2px;background:#1a2030;overflow:hidden}
+.guess .bar i{display:block;height:100%;border-radius:2px;transition:width .5s ease}
+.guess.won{border-color:var(--found);background:rgba(47,197,138,.1)}
+.guess.won .name{color:var(--found)}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(12,16,24,.85);opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.open{opacity:1;pointer-events:auto}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px 24px;max-width:380px;width:calc(100% - 32px);max-height:calc(100dvh - 60px);overflow-y:auto;text-align:center;transform:translateY(16px);transition:transform .3s}
+.ov.open .sheet{transform:translateY(0)}
+.sheet h2{font:800 28px var(--display);margin:0 0 8px;letter-spacing:-.02em}
+.sheet p{color:var(--muted);margin:4px 0;line-height:1.5}
+.sheet .btn{display:inline-block;margin-top:16px;padding:12px 28px;border-radius:12px;font:700 16px var(--body);background:var(--warm);color:#fff;border:none;cursor:pointer;box-shadow:0 4px 0 #c44a1a}
+.sheet .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c44a1a}
+.sheet .btn.alt{background:transparent;border:1.5px solid var(--line);color:var(--text);box-shadow:none}
+
+/* colour legend in how-to */
+.legend{display:flex;gap:12px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.legend i{display:flex;align-items:center;gap:5px;font-style:normal;font-size:13px;font-weight:600;color:var(--text)}
+.legend i::before{content:"";width:14px;height:14px;border-radius:50%}
+.legend .l-far::before{background:var(--cold)}.legend .l-mid::before{background:#f2a93b}.legend .l-close::before{background:var(--warm)}.legend .l-hot::before{background:var(--hot)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:#0f1620;border-radius:10px;padding:10px}
+.stat b{display:block;font:800 24px var(--display);color:var(--warm)}
+.stat small{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+/* win */
+.win-msg{color:var(--found);font:800 20px var(--display)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app">
+  <header>
+    <div class="wm"><span class="dot"></span> Hotspot</div>
+    <span class="grow"></span>
+    <button onclick="showHelp()" aria-label="How to play">?</button>
+    <button onclick="showStats()" aria-label="Stats">📊</button>
+  </header>
+
+  <div id="map-wrap"><canvas id="map"></canvas></div>
+
+  <div class="search-wrap">
+    <input id="search" type="text" placeholder="Guess a country…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="ac" class="ac"></div>
+  </div>
+
+  <div class="guesses" id="guesses"></div>
+</div>
+
+<!-- How to play -->
+<div class="ov" id="help-ov">
+  <div class="sheet">
+    <h2>How to Play</h2>
+    <p>Every day there's a new mystery country. Type your guesses — each one lights up on the map showing how close you are.</p>
+    <div class="legend">
+      <i class="l-far">Far</i>
+      <i class="l-mid">Closer</i>
+      <i class="l-close">Close</i>
+      <i class="l-hot">Very close</i>
+    </div>
+    <p>The <b>hotter</b> the colour, the nearer you are. Use the distance and direction arrow to zero in.</p>
+    <p style="font-size:13px;margin-top:12px">A new Hotspot every day at midnight.</p>
+    <button class="btn" onclick="closeOv('help-ov')">Got it</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="ov" id="stats-ov">
+  <div class="sheet" id="stats-sheet"></div>
+</div>
+
+<!-- Win -->
+<div class="ov" id="win-ov">
+  <div class="sheet" id="win-sheet"></div>
+</div>
+
+<style id="eg-fit">
+</style>
+<link rel="stylesheet" href="../shared/eg.css">
+<script src="../shared/eg.js"></script>
+<script>
+'use strict';
+/* ═══════════════════ COUNTRY DATA ═══════════════════ */
+const C=[
+["Afghanistan",33,65],["Albania",41,20],["Algeria",28,3],["Andorra",42.5,1.5],["Angola",-12.5,18.5],
+["Antigua and Barbuda",17.05,-61.8],["Argentina",-34,-64],["Armenia",40,45],["Australia",-25,134],
+["Austria",47.3,13.3],["Azerbaijan",40.5,47.5],["Bahamas",24.3,-76],["Bahrain",26,50.5],
+["Bangladesh",24,90],["Barbados",13.2,-59.5],["Belarus",53.5,28],["Belgium",50.8,4.5],
+["Belize",17.2,-88.7],["Benin",9.5,2.3],["Bhutan",27.5,90.5],["Bolivia",-17,-65],
+["Bosnia and Herzegovina",44,17.8],["Botswana",-22,24],["Brazil",-10,-55],["Brunei",4.5,114.7],
+["Bulgaria",42.7,25.5],["Burkina Faso",13,-1.5],["Burundi",-3.5,29.9],["Cambodia",13,105],
+["Cameroon",6,12.5],["Canada",56,-96],["Cape Verde",15,-23.5],["Central African Republic",7,21],
+["Chad",15,19],["Chile",-30,-71],["China",35,105],["Colombia",4,-72],["Comoros",-12.2,44.2],
+["Congo",-1,15],["Costa Rica",10,-84],["Croatia",45.2,15.5],["Cuba",22,-79.5],
+["Cyprus",35,33],["Czechia",49.8,15.5],["DR Congo",-3,23],["Denmark",56,10],
+["Djibouti",11.5,43],["Dominica",15.4,-61.4],["Dominican Republic",19,-70.7],["Ecuador",-1.5,-78.5],
+["Egypt",27,30],["El Salvador",13.8,-88.9],["Equatorial Guinea",1.5,10],["Eritrea",15,39],
+["Estonia",59,26],["Eswatini",-26.5,31.5],["Ethiopia",8,38],["Fiji",-18,179],
+["Finland",64,26],["France",46,2],["Gabon",-1,11.5],["Gambia",13.4,-16.6],
+["Georgia",42,43.5],["Germany",51,10],["Ghana",8,-1.2],["Greece",39,22],
+["Grenada",12.1,-61.7],["Guatemala",15.5,-90.3],["Guinea",11,-10],["Guinea-Bissau",12,-15],
+["Guyana",5,-59],["Haiti",19,-72.3],["Honduras",15,-86.5],["Hungary",47,20],
+["Iceland",65,-18],["India",22,79],["Indonesia",-5,120],["Iran",32,53],
+["Iraq",33,44],["Ireland",53.5,-8],["Israel",31.5,34.8],["Italy",42.8,12.8],
+["Ivory Coast",7.5,-5.5],["Jamaica",18.1,-77.3],["Japan",36,138],["Jordan",31,36.5],
+["Kazakhstan",48,67],["Kenya",-1,38],["Kiribati",0,173],["Kosovo",42.6,20.9],
+["Kuwait",29.5,47.8],["Kyrgyzstan",41,75],["Laos",18,105],["Latvia",57,25],
+["Lebanon",33.8,35.8],["Lesotho",-29.5,28.5],["Liberia",6.5,-9.5],["Libya",27,17],
+["Liechtenstein",47.2,9.5],["Lithuania",56,24],["Luxembourg",49.8,6.1],["Madagascar",-20,47],
+["Malawi",-13.5,34],["Malaysia",2.5,112],["Maldives",3.2,73],["Mali",17,-4],
+["Malta",35.9,14.4],["Marshall Islands",9,171],["Mauritania",20,-10],["Mauritius",-20.3,57.6],
+["Mexico",23,-102],["Micronesia",6.9,158.2],["Moldova",47,28.5],["Monaco",43.7,7.4],
+["Mongolia",46,105],["Montenegro",42.5,19.3],["Morocco",32,-5],["Mozambique",-18.3,35],
+["Myanmar",19.8,96.7],["Namibia",-22,17],["Nauru",-0.5,166.9],["Nepal",28,84],
+["Netherlands",52.5,5.7],["New Zealand",-42,174],["Nicaragua",13,-85],["Niger",16,8],
+["Nigeria",10,8],["North Korea",40,127],["North Macedonia",41.5,21.7],["Norway",62,10],
+["Oman",21,57],["Pakistan",30,70],["Palau",7.5,134.5],["Palestine",31.9,35.2],
+["Panama",9,-80],["Papua New Guinea",-6,147],["Paraguay",-23,-58],["Peru",-10,-76],
+["Philippines",13,122],["Poland",52,20],["Portugal",39.5,-8],["Qatar",25.3,51.2],
+["Romania",46,25],["Russia",60,100],["Rwanda",-2,29.9],["Saint Kitts and Nevis",17.3,-62.7],
+["Saint Lucia",13.9,-61],["Saint Vincent",13.3,-61.2],["Samoa",-13.8,-172],["San Marino",43.9,12.4],
+["Sao Tome and Principe",0.2,6.6],["Saudi Arabia",24,45],["Senegal",14.5,-14.5],
+["Serbia",44,21],["Seychelles",-4.7,55.5],["Sierra Leone",8.5,-11.8],["Singapore",1.3,103.8],
+["Slovakia",48.7,19.7],["Slovenia",46.1,14.8],["Solomon Islands",-8,159],["Somalia",6,46],
+["South Africa",-29,24],["South Korea",36,128],["South Sudan",7,30],["Spain",40,-4],
+["Sri Lanka",7,81],["Sudan",16,30],["Suriname",4,-56],["Sweden",62,15],
+["Switzerland",47,8.2],["Syria",35,38],["Taiwan",23.7,121],["Tajikistan",39,71],
+["Tanzania",-6,35],["Thailand",15,101],["Timor-Leste",-8.5,126],["Togo",8,1.2],
+["Trinidad and Tobago",10.5,-61.3],["Tunisia",34,9],["Turkey",39,35],["Turkmenistan",40,60],
+["Tuvalu",-8,178],["Uganda",1.5,32.5],["Ukraine",49,32],["United Arab Emirates",24,54],
+["United Kingdom",54,-2],["United States",39.8,-98.6],["Uruguay",-33,-56],["Uzbekistan",41.4,64.6],
+["Vanuatu",-16,167],["Vatican City",41.9,12.5],["Venezuela",8,-66],["Vietnam",16,108],
+["Yemen",15.5,48],["Zambia",-15,28],["Zimbabwe",-19,29.8]
+];
+const NAMES=C.map(c=>c[0]);
+
+/* ═══════════════════ SIMPLIFIED WORLD OUTLINE ═══════════════════ */
+/* Each array is a polyline of [lng,lat] pairs — simplified continent coastlines */
+const LAND=[
+// Africa
+[[-17,14.7],[-16,12],[-15,11],[-13,9],[-8,5],[-5,5],[1,5],[3,6],[8,4],[10,4],[10,2],[9.5,1],[9,4],[12,0],[12,-5],[13,-5],[17,-8],[18,-12],[16,-18],[18,-23],[20,-28],[25,-29],[28,-33],[30,-34],[33,-28],[36,-26],[40,-21],[41,-16],[44,-12],[50,-13],[46,-3],[42,-1],[44,3],[42,6],[43,12],[45,13],[42,16],[38,15],[37,18],[35,20],[33,24],[33,30],[32,32],[28,32],[25,30],[24,33],[20,34],[11,37],[10,36],[8,34],[3,36],[2,36],[-1,36],[-5,36],[-8,33],[-13,29],[-16,21],[-17,15]],
+// Europe
+[[-10,36],[-9,39],[-9,43],[-2,43],[0,44],[3,43],[6,46],[6,49],[2,51],[4,52],[7,54],[8,55],[12,55],[12,57],[14,58],[18,60],[24,60],[28,60],[22,65],[24,70],[16,69],[10,63],[5,62],[6,58],[3,56],[-5,55],[-10,52],[-6,54],[-8,58],[-5,58],[-3,59],[0,61],[-6,63],[-8,63],[-10,55],[-10,51]],
+// Asia
+[[28,42],[30,41],[37,37],[36,34],[35,33],[34,27],[44,13],[43,12],[51,25],[55,26],[57,21],[59,24],[62,25],[65,25],[68,24],[71,21],[73,17],[77,8],[80,7],[80,13],[85,22],[89,22],[89,26],[92,20],[96,16],[100,14],[101,1],[104,1],[108,11],[110,20],[117,23],[121,25],[122,30],[120,34],[125,40],[128,37],[129,35],[135,34],[140,36],[142,43],[145,45],[143,52],[136,55],[128,52],[120,54],[115,50],[90,46],[84,48],[77,45],[71,42],[65,40],[60,42],[54,40],[52,42],[50,37],[47,40],[44,42],[42,42],[40,43],[35,42],[30,42],[28,42]],
+// North America
+[[-170,66],[-168,64],[-162,64],[-160,60],[-152,60],[-149,61],[-139,60],[-137,59],[-136,57],[-132,55],[-130,52],[-127,50],[-124,48],[-123,46],[-118,34],[-117,33],[-115,30],[-110,24],[-106,23],[-104,19],[-98,19],[-97,18],[-92,16],[-90,16],[-88,14],[-84,11],[-80,8],[-78,9],[-77,8],[-82,10],[-84,10],[-87,15],[-88,18],[-91,19],[-97,20],[-97,22],[-97,26],[-94,30],[-90,30],[-89,29],[-84,30],[-82,25],[-80,25],[-81,32],[-76,35],[-75,38],[-74,40],[-70,42],[-67,45],[-66,44],[-61,46],[-60,47],[-64,48],[-68,49],[-70,47],[-74,45],[-79,44],[-83,46],[-84,47],[-88,48],[-95,49],[-95,54],[-85,55],[-82,57],[-82,62],[-78,56],[-76,52],[-65,50],[-59,47],[-55,52],[-60,54],[-64,61],[-74,64],[-80,63],[-86,68],[-85,70],[-100,72],[-114,69],[-128,70],[-140,70],[-149,72],[-156,72],[-161,69],[-164,67],[-170,66]],
+// South America
+[[-80,8],[-76,8],[-72,12],[-68,12],[-62,11],[-60,8],[-55,6],[-52,4],[-50,2],[-48,-1],[-45,-2],[-42,-3],[-39,-4],[-38,-8],[-35,-8],[-35,-10],[-37,-13],[-39,-15],[-40,-20],[-42,-23],[-47,-24],[-48,-28],[-51,-30],[-53,-33],[-57,-35],[-58,-38],[-65,-42],[-65,-45],[-67,-47],[-66,-52],[-68,-54],[-70,-52],[-72,-50],[-74,-46],[-74,-42],[-72,-38],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-80,5],[-77,8],[-80,8]],
+// Australia
+[[115,-35],[117,-35],[121,-34],[129,-32],[131,-32],[133,-26],[136,-14],[137,-12],[136,-12],[131,-14],[129,-15],[128,-16],[124,-17],[122,-18],[119,-20],[115,-22],[114,-26],[115,-33],[115,-35]],
+// UK
+[[-5,50],[-6,52],[-3,53],[-5,55],[-3,57],[-5,58],[-3,59],[0,53],[1,52],[0,51],[-5,50]],
+// Japan
+[[130,31],[131,33],[135,34],[137,35],[140,36],[140,38],[141,41],[140,43],[142,43],[145,44],[142,45],[140,42],[139,37],[137,35],[135,33],[131,31],[130,31]],
+// Indonesia (Sumatra/Java rough)
+[[95,6],[98,4],[104,1],[106,-6],[108,-7],[110,-7],[112,-8],[114,-8],[115,-8],[117,-9],[120,-10],[115,-8],[112,-7],[107,-6],[106,-2],[104,1],[101,2],[96,5],[95,6]]
+];
+
+/* ═══════════════════ UTILITY ═══════════════════ */
+const R=Math.PI/180;
+function haversine(lat1,lng1,lat2,lng2){
+  const dLat=(lat2-lat1)*R,dLng=(lng2-lng1)*R;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*R)*Math.cos(lat2*R)*Math.sin(dLng/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function bearing(lat1,lng1,lat2,lng2){
+  const y=Math.sin((lng2-lng1)*R)*Math.cos(lat2*R);
+  const x=Math.cos(lat1*R)*Math.sin(lat2*R)-Math.sin(lat1*R)*Math.cos(lat2*R)*Math.cos((lng2-lng1)*R);
+  return(Math.atan2(y,x)/R+360)%360;
+}
+function dirArrow(deg){
+  const arrows=['↑','↗','→','↘','↓','↙','←','↖'];
+  return arrows[Math.round(deg/45)%8];
+}
+function heatColour(dist,maxDist){
+  // 0 = on target, maxDist = farthest possible
+  const t=Math.min(dist/maxDist,1);
+  if(t<.05) return '#ff2d55';      // very hot
+  if(t<.15) return '#ff4d35';
+  if(t<.3)  return '#ff6b35';      // warm
+  if(t<.5)  return '#f2a93b';      // mid
+  if(t<.7)  return '#6ba0d6';
+  return '#4a7cff';                 // cold
+}
+function heatPct(dist,maxDist){return Math.max(0,Math.round((1-dist/maxDist)*100))}
+
+/* ═══════════════════ DAILY SEED ═══════════════════ */
+function todaySeed(){
+  const d=new Date();
+  const s=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  let h=0;for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0}
+  return Math.abs(h);
+}
+function todayCountry(){return C[todaySeed()%C.length]}
+function todayKey(){const d=new Date();return `hs-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+
+/* ═══════════════════ MAP DRAWING ═══════════════════ */
+const mapCanvas=document.getElementById('map');
+const ctx=mapCanvas.getContext('2d');
+let mapW,mapH;
+const guessedCountries=[];     // [{name,lat,lng,dist,colour}]
+const MAX_DIST=20000;          // max possible distance on Earth ≈ 20015 km
+
+function resizeMap(){
+  const rect=mapCanvas.parentElement.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  mapW=rect.width;mapH=rect.height;
+  mapCanvas.width=mapW*dpr;mapCanvas.height=mapH*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawMap();
+}
+
+function lngToX(lng){return(lng+180)/360*mapW}
+function latToY(lat){return(90-lat)/180*mapH}
+
+function drawMap(){
+  ctx.clearRect(0,0,mapW,mapH);
+  // grid
+  ctx.strokeStyle='#1a2535';ctx.lineWidth=0.5;
+  for(let lng=-180;lng<=180;lng+=30){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
+  for(let lat=-60;lat<=90;lat+=30){const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()}
+
+  // land outlines
+  ctx.strokeStyle='#2a4060';ctx.lineWidth=1.2;ctx.fillStyle='#1a2a3a';
+  for(const poly of LAND){
+    ctx.beginPath();
+    for(let i=0;i<poly.length;i++){
+      const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+
+  // guessed countries
+  for(const g of guessedCountries){
+    const x=lngToX(g.lng),y=latToY(g.lat);
+    const r=g.won?8:5;
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=g.colour;ctx.fill();
+    ctx.shadowColor=g.colour;ctx.shadowBlur=10;
+    ctx.fill();ctx.shadowBlur=0;
+    // small label
+    ctx.fillStyle='#fff';ctx.font='bold 9px "Space Grotesk",sans-serif';ctx.textAlign='center';
+    ctx.fillText(g.name.length>10?g.name.slice(0,8)+'…':g.name,x,y-r-3);
+  }
+}
+
+/* ═══════════════════ AUTOCOMPLETE ═══════════════════ */
+const searchEl=document.getElementById('search');
+const acEl=document.getElementById('ac');
+let acIdx=-1,acItems=[];
+
+function updateAC(){
+  const q=searchEl.value.trim().toLowerCase();
+  if(q.length<1){acEl.classList.remove('open');acItems=[];return}
+  acItems=NAMES.filter(n=>n.toLowerCase().includes(q)&&!state.guesses.includes(n)).slice(0,6);
+  if(!acItems.length){acEl.classList.remove('open');return}
+  acEl.innerHTML=acItems.map((n,i)=>{
+    const idx=n.toLowerCase().indexOf(q);
+    const hl=n.slice(0,idx)+'<mark>'+n.slice(idx,idx+q.length)+'</mark>'+n.slice(idx+q.length);
+    return `<button data-n="${n}" ${i===0?'class="sel"':''}>${hl}</button>`;
+  }).join('');
+  acEl.classList.add('open');acIdx=0;
+  acEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>submitGuess(b.dataset.n)));
+}
+searchEl.addEventListener('input',updateAC);
+searchEl.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();acIdx=Math.min(acIdx+1,acItems.length-1);highlightAC()}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIdx=Math.max(acIdx-1,0);highlightAC()}
+  else if(e.key==='Enter'){e.preventDefault();if(acItems.length)submitGuess(acItems[Math.max(acIdx,0)])}
+  else if(e.key==='Escape'){acEl.classList.remove('open')}
+});
+function highlightAC(){
+  acEl.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('sel',i===acIdx));
+}
+
+/* ═══════════════════ GAME STATE ═══════════════════ */
+const target=todayCountry();
+let state;
+
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(todayKey()));
+    if(s&&s.guesses)return s;
+  }catch(e){}
+  return{guesses:[],won:false};
+}
+function saveState(){try{localStorage.setItem(todayKey(),JSON.stringify(state))}catch(e){}}
+function loadStats(){try{return JSON.parse(localStorage.getItem('hs-stats'))||{played:0,wins:0,streak:0,best:0,totalGuesses:0}}catch(e){return{played:0,wins:0,streak:0,best:0,totalGuesses:0}}}
+function saveStats(s){try{localStorage.setItem('hs-stats',JSON.stringify(s))}catch(e){}}
+
+function submitGuess(name){
+  acEl.classList.remove('open');searchEl.value='';
+  if(state.won||state.guesses.includes(name))return;
+  state.guesses.push(name);
+
+  const c=C.find(x=>x[0]===name);
+  if(!c)return;
+  const dist=haversine(c[1],c[2],target[1],target[2]);
+  const won=dist<50; // within 50km = same country
+  const colour=won?'var(--found)':heatColour(dist,MAX_DIST);
+
+  guessedCountries.push({name,lat:c[1],lng:c[2],dist,colour:won?'#2fc58a':heatColour(dist,MAX_DIST),won});
+  drawMap();
+
+  // add to guess list
+  const el=document.createElement('div');
+  el.className='guess'+(won?' won':'');
+  const pct=won?100:heatPct(dist,MAX_DIST);
+  const b=bearing(c[1],c[2],target[1],target[2]);
+  el.innerHTML=`<span class="name">${name}</span>
+    <span class="dir">${won?'🎯':dirArrow(b)}</span>
+    <span class="dist">${won?'Found!':Math.round(dist).toLocaleString()+' km'}</span>
+    <div class="bar"><i style="width:${pct}%;background:${won?'var(--found)':heatColour(dist,MAX_DIST)}"></i></div>`;
+  document.getElementById('guesses').prepend(el);
+
+  if(won){
+    state.won=true;
+    searchEl.disabled=true;
+    const stats=loadStats();
+    stats.played++;stats.wins++;stats.streak++;
+    if(stats.streak>stats.best)stats.best=stats.streak;
+    stats.totalGuesses+=state.guesses.length;
+    saveStats(stats);
+    setTimeout(()=>showWin(state.guesses.length),600);
+  }
+  saveState();
+}
+
+/* ═══════════════════ RESTORE PREVIOUS GUESSES ═══════════════════ */
+function restore(){
+  state=loadState();
+  for(const name of state.guesses){
+    const c=C.find(x=>x[0]===name);if(!c)continue;
+    const dist=haversine(c[1],c[2],target[1],target[2]);
+    const won=dist<50;
+    guessedCountries.push({name,lat:c[1],lng:c[2],dist,colour:won?'#2fc58a':heatColour(dist,MAX_DIST),won});
+    const pct=won?100:heatPct(dist,MAX_DIST);
+    const b=bearing(c[1],c[2],target[1],target[2]);
+    const el=document.createElement('div');
+    el.className='guess'+(won?' won':'');
+    el.style.animation='none';
+    el.innerHTML=`<span class="name">${name}</span>
+      <span class="dir">${won?'🎯':dirArrow(b)}</span>
+      <span class="dist">${won?'Found!':Math.round(dist).toLocaleString()+' km'}</span>
+      <div class="bar"><i style="width:${pct}%;background:${won?'var(--found)':heatColour(dist,MAX_DIST)}"></i></div>`;
+    document.getElementById('guesses').prepend(el);
+  }
+  if(state.won)searchEl.disabled=true;
+  drawMap();
+}
+
+/* ═══════════════════ OVERLAYS ═══════════════════ */
+function showHelp(){document.getElementById('help-ov').classList.add('open')}
+function showStats(){
+  const s=loadStats();
+  const avg=s.wins?Math.round(s.totalGuesses/s.wins):'-';
+  document.getElementById('stats-sheet').innerHTML=`<h2>Statistics</h2>
+    <div class="stats">
+      <div class="stat"><b>${s.played}</b><small>Played</small></div>
+      <div class="stat"><b>${s.wins?Math.round(s.wins/s.played*100):0}%</b><small>Win %</small></div>
+      <div class="stat"><b>${s.streak}</b><small>Streak</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${s.best}</b><small>Best streak</small></div>
+      <div class="stat"><b>${avg}</b><small>Avg guesses</small></div>
+      <div class="stat"><b>${s.wins}</b><small>Wins</small></div>
+    </div>
+    <button class="btn alt" onclick="closeOv('stats-ov')">Close</button>`;
+  document.getElementById('stats-ov').classList.add('open');
+}
+function showWin(n){
+  document.getElementById('win-sheet').innerHTML=`<div class="win-msg">🎯 ${target[0]}!</div>
+    <p>You found today's Hotspot in <b>${n}</b> guess${n>1?'es':''}.</p>
+    <button class="btn" onclick="closeOv('win-ov');showStats()">See stats</button>`;
+  document.getElementById('win-ov').classList.add('open');
+}
+function closeOv(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.ov').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open')}));
+
+/* ═══════════════════ INIT ═══════════════════ */
+window.addEventListener('resize',resizeMap);
+resizeMap();
+restore();
+
+// show help on first visit
+if(!localStorage.getItem('hs-seen')){showHelp();try{localStorage.setItem('hs-seen','1')}catch(e){}}
+</script>
+</body></html>
