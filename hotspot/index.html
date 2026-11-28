@@ -15,60 +15,66 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
 
-/* subtle radial glow behind the app */
-#app::before{content:"";position:fixed;top:-30%;left:50%;width:140vw;height:60vh;transform:translateX(-50%);
-  background:radial-gradient(ellipse at center,rgba(255,107,53,.04) 0%,rgba(74,124,255,.03) 40%,transparent 70%);pointer-events:none;z-index:0}
-
-#app{position:relative;max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;box-sizing:border-box;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 16px;gap:12px}
+/* ── full-bleed layout ── */
+#app{position:relative;width:100%;height:100dvh;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
 button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 
-/* ── header ── */
-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);position:relative}
-.wm{font:800 24px var(--display);letter-spacing:-.03em;display:flex;align-items:center;gap:7px;
-  background:linear-gradient(135deg,var(--hot),var(--warm));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+/* ── header: compact floating bar ── */
+header{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:8px;
+  padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));
+  background:linear-gradient(180deg,rgba(8,12,20,.85) 0%,rgba(8,12,20,.4) 70%,transparent 100%);
+  pointer-events:none}
+header>*{pointer-events:auto}
+.wm{font:800 22px var(--display);letter-spacing:-.03em;display:flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--hot),var(--warm));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
 .wm .dot{width:9px;height:9px;border-radius:50%;background:var(--hot);box-shadow:0 0 10px var(--hot),0 0 20px rgba(255,45,85,.3);animation:pulse 2s ease infinite;-webkit-text-fill-color:initial}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.8)}}
 header .grow{flex:1}
-header button,.hublink{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+header button,.hublink{background:rgba(17,24,39,.7);border:1px solid rgba(30,45,66,.6);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s,background .15s;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 header button:hover{border-color:var(--warm);color:var(--text)}
 
-/* ── map canvas ── */
-#map-wrap{position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;
+/* ── map canvas: fills the top region ── */
+#map-wrap{position:relative;flex:1;min-height:0;overflow:hidden;
   background:radial-gradient(ellipse at 40% 35%,#0f1a2e 0%,#080c14 100%);
-  border:1px solid var(--line);touch-action:none;transition:aspect-ratio .3s ease;
-  box-shadow:0 4px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.03)}
-#map-wrap.flat{aspect-ratio:2/1}
+  touch-action:none}
+#map-wrap.flat{/* no aspect-ratio change needed in full-bleed */}
 #globe-3d{position:absolute;inset:0;z-index:1;display:none;touch-action:none}
-#globe-3d canvas{display:block;width:100%!important;height:100%!important;border-radius:16px}
+#globe-3d canvas{display:block;width:100%!important;height:100%!important}
 .gl3d:not(.flat) #globe-3d{display:block}
 .gl3d:not(.flat) #map{display:none}
 #map{display:block;width:100%;height:100%}
-#map-toggle{position:absolute;top:10px;right:10px;z-index:5;
-  background:rgba(17,24,39,.8);border:1px solid var(--line);border-radius:10px;padding:7px 12px;
+#map-toggle{position:absolute;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px));right:12px;z-index:5;
+  background:rgba(17,24,39,.7);border:1px solid rgba(30,45,66,.6);border-radius:10px;padding:7px 12px;
   font:700 12px var(--body);color:var(--muted);cursor:pointer;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .15s,color .15s}
 #map-toggle:hover{border-color:var(--warm);color:var(--text)}
 
 /* guess counter badge on map */
-#guess-count{position:absolute;bottom:10px;left:10px;z-index:5;
-  background:rgba(17,24,39,.8);border:1px solid var(--line);border-radius:10px;padding:5px 11px;
+#guess-count{position:absolute;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px));left:12px;z-index:5;
+  background:rgba(17,24,39,.7);border:1px solid rgba(30,45,66,.6);border-radius:10px;padding:5px 11px;
   font:700 12px var(--body);color:var(--muted);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   display:flex;align-items:center;gap:5px;pointer-events:none}
 #guess-count .gc-num{color:var(--warm);font-size:14px}
 
+/* ── bottom panel: search + info + guesses ── */
+#bottom-panel{position:relative;z-index:8;flex-shrink:0;
+  background:linear-gradient(180deg,rgba(8,12,20,0) 0%,var(--bg) 12px);
+  padding:0 max(12px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-right,0px))}
+
 /* ── search ── */
 .search-wrap{position:relative}
 #search{width:100%;box-sizing:border-box;background:var(--card);border:1.5px solid var(--line);border-radius:14px;
-  padding:13px 18px 13px 42px;font:600 16px var(--body);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+  padding:12px 18px 12px 42px;font:600 16px var(--body);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
 #search::placeholder{color:var(--muted)}
 #search:focus{border-color:var(--warm);box-shadow:0 0 0 3px rgba(255,107,53,.12)}
 #search:disabled{opacity:.4}
 .search-wrap::before{content:"🔍";position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;z-index:2;opacity:.5;pointer-events:none}
-.ac{position:absolute;left:0;right:0;top:100%;margin-top:6px;background:var(--panel);border:1px solid var(--line);
+.ac{position:absolute;left:0;right:0;bottom:100%;margin-bottom:6px;background:var(--panel);border:1px solid var(--line);
   border-radius:14px;max-height:220px;overflow-y:auto;z-index:10;display:none;
-  box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  box-shadow:0 -8px 24px rgba(0,0,0,.4)}
 .ac.open{display:block}
 .ac button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;padding:11px 16px;font:500 15px var(--body);color:var(--text);border-bottom:1px solid var(--line);transition:background .1s}
 .ac button::before{content:"📍";font-size:13px;opacity:.4}
@@ -76,46 +82,43 @@ header button:hover{border-color:var(--warm);color:var(--text)}
 .ac button:hover,.ac button.sel{background:rgba(255,107,53,.1)}
 .ac button mark{background:none;color:var(--warm);font-weight:700}
 
-/* ── guess list ── */
-.guesses{display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;min-height:0;padding-bottom:8px}
-.guess{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 16px;
-  background:var(--card);border-radius:14px;border:1px solid var(--line);animation:slideIn .35s cubic-bezier(.22,.68,0,1.1);
-  position:relative;overflow:hidden}
-@keyframes slideIn{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+/* ── country info bar (below map, not overlaying) ── */
+#country-info-bar{display:flex;align-items:center;gap:10px;padding:8px 4px;
+  opacity:0;max-height:0;overflow:hidden;transition:opacity .3s,max-height .4s cubic-bezier(.22,.68,0,1.1)}
+#country-info-bar.show{opacity:1;max-height:60px}
+#country-info-bar .ci-flag{font-size:28px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+#country-info-bar .ci-main{flex:1;min-width:0}
+#country-info-bar .ci-name{font:800 14px var(--display);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(135deg,var(--text),var(--muted));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#country-info-bar .ci-detail{font:600 11px var(--body);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#country-info-bar .ci-dist{font:700 13px var(--body);color:var(--warm);white-space:nowrap;display:flex;align-items:center;gap:4px;flex-shrink:0}
+#country-info-bar .ci-dist.found{color:var(--found)}
+
+/* ── guess list: horizontal scroll strip ── */
+.guesses{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 0 2px;scrollbar-width:none;-ms-overflow-style:none;scroll-snap-type:x proximity}
+.guesses::-webkit-scrollbar{display:none}
+.guesses:empty{display:none}
+.guess{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:var(--card);border-radius:12px;border:1px solid var(--line);animation:slideIn .35s cubic-bezier(.22,.68,0,1.1);
+  position:relative;overflow:hidden;min-width:0}
+@keyframes slideIn{from{opacity:0;transform:translateX(-16px) scale(.95)}}
 .guess::before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;border-radius:0 2px 2px 0;background:var(--gc,var(--muted));opacity:.7}
-.guess .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.guess .dir{font-size:22px;line-height:1;filter:drop-shadow(0 0 3px rgba(255,255,255,.15))}
-.guess .dist{font-size:13px;color:var(--muted);font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.guess .bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
-.guess .bar i{display:block;height:100%;border-radius:3px;transition:width .6s cubic-bezier(.22,.68,0,1.1)}
+.guess .name{font-weight:700;font-size:13px;white-space:nowrap;max-width:100px;overflow:hidden;text-overflow:ellipsis}
+.guess .dir{font-size:18px;line-height:1;filter:drop-shadow(0 0 3px rgba(255,255,255,.15))}
+.guess .dist{font-size:12px;color:var(--muted);font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.guess .bar{display:none}
 .guess.won{border-color:var(--found);background:rgba(47,197,138,.08)}
 .guess.won .name{color:var(--found)}
 .guess.won::before{background:var(--found)}
-.guess.won::after{content:"🎯";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.15}
-
-/* ── country info panel ── */
-#country-info{position:absolute;top:12px;left:12px;z-index:6;
-  background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:14px;
-  padding:12px 14px;min-width:160px;max-width:200px;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  transform:translateX(-110%);opacity:0;transition:transform .4s cubic-bezier(.22,.68,0,1.1),opacity .3s;
-  box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.03) inset;pointer-events:none}
-#country-info.show{transform:translateX(0);opacity:1;pointer-events:auto}
-#country-info .ci-flag{font-size:36px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
-#country-info .ci-name{font:800 15px var(--display);letter-spacing:-.02em;margin-bottom:8px;
-  background:linear-gradient(135deg,var(--text),var(--muted));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-#country-info .ci-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;color:var(--muted);border-top:1px solid rgba(30,45,66,.6)}
-#country-info .ci-row:first-of-type{border-top:0}
-#country-info .ci-label{font-weight:700;color:var(--text);font-size:11px;text-transform:uppercase;letter-spacing:.06em;min-width:52px}
-#country-info .ci-val{color:var(--text);font-weight:600}
-#country-info .ci-dist{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font:700 11px var(--body);
-  color:var(--warm);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:5px}
-#country-info .ci-dist .ci-arrow{font-size:16px;line-height:1}
 
 /* ── compass rose ── */
 #compass{position:absolute;bottom:12px;right:12px;z-index:5;width:52px;height:52px;pointer-events:none;opacity:.35;transition:opacity .3s}
 #compass.active{opacity:.8}
 #compass svg{width:100%;height:100%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+
+/* ── atmosphere glow on map edges ── */
+#map-wrap::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  box-shadow:inset 0 0 60px 20px rgba(8,12,20,.7);border-radius:0}
 
 /* ── floating particles on map ── */
 .map-particle{position:absolute;width:3px;height:3px;border-radius:50%;pointer-events:none;z-index:2;
@@ -210,16 +213,17 @@ header button:hover{border-color:var(--warm);color:var(--text)}
   </header>
 
   <div id="map-wrap"><div id="globe-3d"></div><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺️ Flat</button><div id="guess-count"><span class="gc-num">0</span> guesses</div>
-    <div id="country-info"></div>
     <div id="compass"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/><polygon points="30,6 33,24 30,22 27,24" fill="#ff2d55" opacity=".9"/><polygon points="30,54 27,36 30,38 33,36" fill="rgba(255,255,255,.25)"/><polygon points="6,30 24,27 22,30 24,33" fill="rgba(255,255,255,.15)"/><polygon points="54,30 36,33 38,30 36,27" fill="rgba(255,255,255,.15)"/><text x="30" y="5" text-anchor="middle" fill="#ff2d55" font-size="7" font-weight="800" font-family="'Space Grotesk',sans-serif">N</text></svg></div>
   </div>
 
-  <div class="search-wrap">
-    <input id="search" type="text" placeholder="Guess a country…" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <div id="ac" class="ac"></div>
+  <div id="bottom-panel">
+    <div id="country-info-bar"></div>
+    <div class="guesses" id="guesses"></div>
+    <div class="search-wrap">
+      <input id="search" type="text" placeholder="Guess a country…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div id="ac" class="ac"></div>
+    </div>
   </div>
-
-  <div class="guesses" id="guesses"></div>
 </div>
 
 <!-- How to play -->
@@ -457,15 +461,12 @@ function fmtPop(m){return m>=1?m.toLocaleString(undefined,{maximumFractionDigits
 
 function showCountryInfo(name,dist,b,won){
   const info=CI[name];if(!info)return;
-  const el=document.getElementById('country-info');
+  const el=document.getElementById('country-info-bar');
   const [iso,cap,pop,cont]=info;
-  el.innerHTML=`<div class="ci-flag">${flag(iso)}</div>
-    <div class="ci-name">${name}</div>
-    <div class="ci-row"><span class="ci-label">Capital</span><span class="ci-val">${cap}</span></div>
-    <div class="ci-row"><span class="ci-label">Region</span><span class="ci-val">${cont}</span></div>
-    <div class="ci-row"><span class="ci-label">Pop.</span><span class="ci-val">${fmtPop(pop)}</span></div>
-    ${won?'<div class="ci-dist" style="color:var(--found)">🎯 Target found!</div>'
-        :`<div class="ci-dist"><span class="ci-arrow">${dirArrow(b)}</span> ${Math.round(dist).toLocaleString()} km away</div>`}`;
+  el.innerHTML=`<span class="ci-flag">${flag(iso)}</span>
+    <div class="ci-main"><div class="ci-name">${name}</div>
+      <div class="ci-detail">${cap} · ${cont} · ${fmtPop(pop)}</div></div>
+    <span class="ci-dist${won?' found':''}">${won?'🎯 Found!':dirArrow(b)+' '+Math.round(dist).toLocaleString()+' km'}</span>`;
   el.classList.add('show');
   // rotate compass needle toward the bearing
   const compass=document.getElementById('compass');
@@ -1283,7 +1284,9 @@ function submitGuess(name){
     <span class="dir">${won?'🎯':dirArrow(b)}</span>
     <span class="dist">${won?'Found!':Math.round(dist).toLocaleString()+' km'}</span>
     <div class="bar"><i style="width:${pct}%;background:${barCol}"></i></div>`;
-  document.getElementById('guesses').prepend(el);
+  const guessList=document.getElementById('guesses');
+  guessList.prepend(el);
+  guessList.scrollTo({left:0,behavior:'smooth'});
   updateGuessCount();
   showCountryInfo(name,dist,b,won);
 
@@ -1418,6 +1421,8 @@ function playDay(yr,mo,d){
   guessedCountries.length=0;
   clearGlobePins();
   document.getElementById('guesses').innerHTML='';
+  const cib=document.getElementById('country-info-bar');cib.classList.remove('show');cib.innerHTML='';
+  document.getElementById('compass').classList.remove('active');
   searchEl.disabled=false;searchEl.value='';
   updateDayNum();
   restore();
