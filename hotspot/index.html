@@ -1,6 +1,6 @@
 <!doctype html><html lang="en-GB" data-game="hotspot"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1018"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0c1018}</style></head><body><title>Hotspot</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<!--EGBACK-->
+<!--EGBACK--><!--/EGBACK-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Outfit:wght@400;600;800&display=swap">
@@ -225,6 +225,32 @@ header button:hover{border-color:var(--warm);color:var(--text)}
 </style>
 <link rel="stylesheet" href="../shared/eg.css">
 <script src="../shared/eg.js"></script>
+<style>
+.eg-back{position:relative;z-index:9001;box-sizing:border-box;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;flex:none;color:inherit;text-decoration:none;
+  background:rgba(127,127,127,.16);border:1.5px solid rgba(127,127,127,.35);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.eg-back:active{transform:scale(.9)}.eg-back svg{width:18px;height:18px}
+.eg-back:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.eg-back.float{position:fixed;z-index:9000;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));
+  background:rgba(10,10,14,.62);color:#fff;border-color:rgba(255,255,255,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+</style><script>
+(function(){
+  const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const make=f=>{const a=document.createElement('a');a.href='../index.html';a.className='eg-back'+(f?' float':'');a.setAttribute('aria-label','Back to all games');a.title='All games';a.innerHTML=ICON;return a};
+  const vis=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  let busy=false;
+  function place(){
+    if(busy)return;busy=true;
+    try{
+      const ex=document.querySelector('.eg-back');
+      const h=[...document.querySelectorAll('header')].find(vis);
+      if(h){if(ex&&ex.parentNode===h)return;ex&&ex.remove();h.prepend(make(false))}
+      else if(!ex||!vis(ex)){ex&&ex.remove();document.body.appendChild(make(true))}
+    }finally{busy=false}
+  }
+  const go=()=>{place();let q=false;new MutationObserver(()=>{if(busy||q)return;q=true;requestAnimationFrame(()=>{q=false;place()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']})};
+  document.body?go():addEventListener('DOMContentLoaded',go);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 'use strict';
@@ -529,43 +555,116 @@ function drawGlobe(){
   ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
 }
 
-function drawFlat(){
-  // grid
-  ctx.strokeStyle='rgba(74,124,255,.06)';ctx.lineWidth=0.5;
-  for(let lng=-180;lng<=180;lng+=30){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
-  for(let lat=-60;lat<=90;lat+=30){const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()}
+function flatTerrainColour(lat){
+  // Match the 3D globe's latitude-based terrain gradient
+  const a=Math.abs(lat);
+  if(a>80) return '#d0dce8'; // ice cap
+  if(a>65) return '#8bb87a'; // tundra
+  if(a>50) return '#2e8830'; // boreal forest
+  if(a>40) return '#3fa842'; // temperate
+  if(a>32) return '#7a8a3a'; // Mediterranean
+  if(a>25) return lat>0?'#c8a850':'#3fa842'; // N desert / S temperate
+  if(a>15) return '#7a9a38'; // savanna / sub-tropical
+  return '#1a8818'; // tropical
+}
 
-  // equator highlight
-  ctx.strokeStyle='rgba(74,124,255,.12)';ctx.lineWidth=1;
+function drawFlat(){
+  // Ocean background gradient (latitude-based)
+  const oceanGrad=ctx.createLinearGradient(0,0,0,mapH);
+  oceanGrad.addColorStop(0,'#081830');
+  oceanGrad.addColorStop(0.15,'#0a2850');
+  oceanGrad.addColorStop(0.35,'#0c3a78');
+  oceanGrad.addColorStop(0.5,'#0e4590');
+  oceanGrad.addColorStop(0.65,'#0c3a78');
+  oceanGrad.addColorStop(0.85,'#0a2850');
+  oceanGrad.addColorStop(1,'#081830');
+  ctx.fillStyle=oceanGrad;
+  ctx.fillRect(0,0,mapW,mapH);
+
+  // Subtle ocean noise pattern
+  ctx.globalAlpha=0.03;
+  for(let i=0;i<40;i++){
+    const ox=Math.random()*mapW,oy=Math.random()*mapH;
+    ctx.beginPath();ctx.arc(ox,oy,2+Math.random()*8,0,Math.PI*2);
+    ctx.fillStyle='#4a8aff';ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // Grid lines
+  ctx.strokeStyle='rgba(74,124,255,.08)';ctx.lineWidth=0.5;
+  for(let lng=-180;lng<=180;lng+=30){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
+  for(let lat=-90;lat<=90;lat+=30){const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()}
+
+  // Tropics + equator + arctic circles
+  ctx.setLineDash([4,4]);
+  ctx.strokeStyle='rgba(255,180,60,.12)';ctx.lineWidth=0.8;
+  [23.4,-23.4].forEach(lat=>{const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()});
+  ctx.strokeStyle='rgba(140,180,255,.12)';
+  [66.5,-66.5].forEach(lat=>{const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()});
+  ctx.setLineDash([]);
+  // Equator
+  ctx.strokeStyle='rgba(74,124,255,.18)';ctx.lineWidth=1;
   const ey=latToY(0);ctx.beginPath();ctx.moveTo(0,ey);ctx.lineTo(mapW,ey);ctx.stroke();
 
-  // land
-  const landGrad=ctx.createLinearGradient(0,0,mapW,mapH);
-  landGrad.addColorStop(0,'#1a3348');landGrad.addColorStop(1,'#162e42');
-  ctx.fillStyle=landGrad;
-  ctx.strokeStyle='rgba(74,160,200,.25)';ctx.lineWidth=1;
+  // Land with latitude-based terrain colouring
   for(const poly of LAND){
+    // Compute average latitude of polygon for fill colour
+    let avgLat=0;
+    for(const p of poly) avgLat+=p[1];
+    avgLat/=poly.length;
+
+    // Fill with terrain colour
+    ctx.fillStyle=flatTerrainColour(avgLat);
     ctx.beginPath();
     for(let i=0;i<poly.length;i++){
       const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);
       i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
     }
-    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.closePath();ctx.fill();
+
+    // Coastline/border stroke
+    ctx.strokeStyle='rgba(100,180,220,.35)';ctx.lineWidth=1.2;
+    ctx.stroke();
   }
 
-  // guessed countries
+  // Country dot markers (subtle)
+  ctx.globalAlpha=0.25;
+  for(const c of C){
+    const x=lngToX(c[2]),y=latToY(c[1]);
+    ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // Coordinate labels
+  ctx.font='bold 8px "Space Grotesk",sans-serif';ctx.fillStyle='rgba(74,124,255,.2)';ctx.textAlign='center';
+  for(let lng=-150;lng<=150;lng+=30){
+    const x=lngToX(lng);
+    ctx.fillText((lng>0?lng+'°E':lng<0?(-lng)+'°W':'0°'),x,mapH-3);
+  }
+  ctx.textAlign='left';
+  for(let lat=-60;lat<=60;lat+=30){
+    if(lat===0) continue;
+    const y=latToY(lat);
+    ctx.fillText((lat>0?lat+'°N':(-lat)+'°S'),3,y-2);
+  }
+
+  // Guessed countries
   for(const g of guessedCountries){
     const x=lngToX(g.lng),y=latToY(g.lat);
     const r=g.won?9:6;
-    ctx.shadowColor=g.colour;ctx.shadowBlur=14;
-    ctx.beginPath();ctx.arc(x,y,r+2,0,Math.PI*2);
-    ctx.fillStyle=g.colour+'30';ctx.fill();ctx.shadowBlur=0;
+    // Glow
+    ctx.shadowColor=g.colour;ctx.shadowBlur=16;
+    ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);
+    ctx.fillStyle=g.colour+'25';ctx.fill();ctx.shadowBlur=0;
+    // Pin
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
     ctx.fillStyle=g.colour;ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();
+    // Label
     ctx.fillStyle='#fff';ctx.font='bold 10px "Space Grotesk",sans-serif';ctx.textAlign='center';
-    ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=3;
-    ctx.fillText(g.name.length>12?g.name.slice(0,10)+'…':g.name,x,y-r-5);
+    ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
+    ctx.fillText(g.name.length>12?g.name.slice(0,10)+'…':g.name,x,y-r-6);
     ctx.shadowBlur=0;
   }
 }
