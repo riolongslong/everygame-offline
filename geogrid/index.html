@@ -1,0 +1,707 @@
+<!doctype html><html lang="en-GB" data-game="geogrid"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1724"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0f1724}</style></head><body><title>GeoGrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../shared/eg.css">
+<style>
+:root{
+  --bg:#0f1724;--panel:#152035;--card:#1a2944;--line:#243550;
+  --text:#e0e8f0;--muted:#6882a0;--subtle:#2a3a52;
+  --gold:#dba848;--gold-dim:#8a6a2e;
+  --common:#4ade80;--uncommon:#38bdf8;--rare:#a78bfa;
+  --epic:#fb7185;--legendary:#fbbf24;--mythical:#f43f5e;
+  --display:'Outfit','Arial Black',sans-serif;
+  --body:'Space Grotesk',system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
+
+#app{position:relative;max-width:500px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;box-sizing:border-box;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 24px;gap:14px}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+
+/* header */
+header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.eg-back{width:38px;height:38px;border-radius:12px;background:var(--card);display:grid;place-items:center;
+  font-size:18px;color:var(--muted);text-decoration:none;border:1px solid var(--line);flex:none}
+.eg-back:hover{background:var(--panel);color:var(--text)}
+.wm{font:800 22px var(--display);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--gold),#f0d080);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.wm .ico{-webkit-text-fill-color:initial;font-size:20px}
+.board-info{margin-left:auto;text-align:right;flex:none}
+.board-info .num{font:700 16px var(--display);color:var(--gold)}
+.board-info .date{font-size:11px;color:var(--muted)}
+
+/* guess track */
+.guess-track{display:flex;gap:5px;justify-content:center;padding:4px 0}
+.guess-dot{width:10px;height:10px;border-radius:50%;background:var(--subtle);transition:background .3s,transform .3s}
+.guess-dot.used{background:var(--epic);transform:scale(.7)}
+.guess-dot.correct{background:var(--common)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:minmax(72px,80px) repeat(3,1fr);grid-template-rows:minmax(60px,68px) repeat(3,1fr);
+  gap:3px;margin:0 auto;width:100%;max-width:420px}
+.hdr{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:6px 4px;text-align:center;border-radius:8px;gap:2px;min-height:0}
+.hdr .cat-icon{font-size:16px;line-height:1}
+.hdr .cat-name{font:600 10px var(--body);color:var(--muted);letter-spacing:.02em;line-height:1.2;word-break:break-word}
+.corner{background:var(--card);border-color:var(--gold-dim);position:relative}
+.corner .bnum{font:800 15px var(--display);color:var(--gold)}
+.corner .blbl{font:500 9px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.col-hdr{border-top:2px solid var(--gold-dim)}
+.row-hdr{border-left:2px solid var(--gold-dim)}
+
+/* answer cells */
+.cell{background:var(--card);border:1.5px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+  min-height:72px;gap:2px;padding:4px}
+.cell:hover:not(.filled):not(.locked){border-color:var(--gold);box-shadow:0 0 12px rgba(219,168,72,.15)}
+.cell .plus{font-size:22px;color:var(--subtle);transition:color .2s}
+.cell:hover:not(.filled):not(.locked) .plus{color:var(--gold)}
+.cell.filled{border-style:solid;cursor:default}
+.cell.filled .flag{font-size:24px;line-height:1}
+.cell.filled .cname{font:600 9px var(--body);color:var(--text);text-align:center;line-height:1.15;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell.filled .rarity{font:700 8px var(--body);letter-spacing:.05em;text-transform:uppercase;padding:1px 5px;border-radius:3px;margin-top:1px}
+.cell.wrong{animation:shake .4s ease}
+.cell.locked{cursor:default;opacity:.6}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.cell.pop>*{animation:pop .35s var(--eg-spring,cubic-bezier(.34,1.4,.64,1)) both}
+
+/* score bar */
+.score-bar{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 0}
+.score-bar .label{font:500 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.score-bar .val{font:800 24px var(--display);color:var(--gold)}
+.score-bar .max{font:500 14px var(--body);color:var(--subtle)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.65);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.modal-body{position:relative;width:100%;max-width:400px;max-height:80vh;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;display:flex;flex-direction:column;overflow:hidden;animation:slideUp .3s var(--eg-ease,ease) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.modal-hdr span{font:700 16px var(--display)}
+.modal-close{width:32px;height:32px;border-radius:8px;font-size:20px;color:var(--muted);display:grid;place-items:center}
+.modal-close:hover{background:var(--card)}
+.search-wrap{padding:10px 16px;border-bottom:1px solid var(--line)}
+#searchInput{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--text);font:500 15px var(--body);outline:none}
+#searchInput:focus{border-color:var(--gold)}
+#searchInput::placeholder{color:var(--subtle)}
+.results{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.res-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s}
+.res-item:hover,.res-item.hl{background:var(--card)}
+.res-item .rflag{font-size:22px}
+.res-item .rname{font:500 14px var(--body);flex:1}
+.res-item.used{opacity:.35;pointer-events:none}
+.res-item.used::after{content:'Used';font:600 10px var(--body);color:var(--muted);padding:2px 6px;border-radius:4px;background:var(--subtle)}
+.cell-hint{padding:2px 10px 10px;display:flex;gap:6px;justify-content:center}
+.cell-hint .chip{font:500 10px var(--body);color:var(--gold);background:rgba(219,168,72,.12);padding:3px 8px;border-radius:6px}
+
+/* results overlay */
+.results-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.results-card{position:relative;width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);
+  border-radius:22px;padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:14px;
+  animation:pop .4s var(--eg-spring,ease) both}
+.results-card h2{font:800 28px var(--display);margin:0;color:var(--gold)}
+.results-card .rscore{font:800 42px var(--display);color:var(--text)}
+.results-card .rscore small{font:500 18px var(--body);color:var(--muted)}
+.results-card .rgrid{display:grid;grid-template-columns:repeat(3,28px);gap:4px;justify-content:center}
+.results-card .rgrid i{width:28px;height:28px;border-radius:5px;display:block}
+.results-card .rbtn{font:700 15px var(--body);padding:12px 0;border-radius:12px;width:100%}
+.share-btn{background:var(--gold);color:#1a1200}
+.share-btn:hover{filter:brightness(1.1)}
+.stats-btn{background:var(--card);border:1px solid var(--line);color:var(--text)}
+.stats-row{display:flex;justify-content:center;gap:20px}
+.stat{text-align:center}
+.stat .sv{font:800 20px var(--display);color:var(--text)}
+.stat .sl{font:500 10px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--common);color:#0a1a0a;
+  padding:8px 20px;border-radius:10px;font:700 14px var(--body);z-index:300;animation:pop .3s ease both;pointer-events:none}
+
+/* archive picker */
+.archive-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 0}
+.archive-row button{font:600 13px var(--body);color:var(--gold);padding:6px 14px;border-radius:8px;border:1px solid var(--gold-dim)}
+.archive-row button:hover{background:rgba(219,168,72,.1)}
+
+@media(max-width:380px){
+  .grid{gap:2px}
+  .hdr .cat-name{font-size:9px}
+  .cell .cname{font-size:8px}
+  .cell.filled .flag{font-size:20px}
+}
+</style>
+
+<div id="app">
+  <header>
+    <a href="../index.html" class="eg-back" aria-label="Back to games">←</a>
+    <div class="wm"><span class="ico">🌐</span>GeoGrid</div>
+    <div class="board-info"><div class="num" id="boardNum"></div><div class="date" id="boardDate"></div></div>
+  </header>
+
+  <div class="guess-track" id="guessTrack"></div>
+  <div class="grid" id="grid"></div>
+  <div class="score-bar"><span class="label">Score</span><span class="val" id="scoreVal">0</span><span class="max" id="scoreMax">/ 0</span></div>
+  <div class="archive-row"><button id="archiveBtn">Archive</button></div>
+</div>
+
+<!-- Search modal -->
+<div class="modal" id="searchModal" hidden>
+  <div class="modal-bg" id="searchBg"></div>
+  <div class="modal-body">
+    <div class="modal-hdr"><span id="cellCats">Select a country</span><button class="modal-close" id="searchClose">&times;</button></div>
+    <div class="cell-hint" id="cellHint"></div>
+    <div class="search-wrap"><input type="text" id="searchInput" placeholder="Type a country name..." autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<!-- Results overlay -->
+<div class="results-ov" id="resultsOv" hidden>
+  <div class="modal-bg"></div>
+  <div class="results-card" id="resultsCard"></div>
+</div>
+
+<script src="../shared/eg.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════ COUNTRY DATA ═══════════════════ */
+// [name, ISO 3166-1 alpha-2]
+const CN=[
+["Afghanistan","AF"],["Albania","AL"],["Algeria","DZ"],["Andorra","AD"],["Angola","AO"],
+["Antigua and Barbuda","AG"],["Argentina","AR"],["Armenia","AM"],["Australia","AU"],
+["Austria","AT"],["Azerbaijan","AZ"],["Bahamas","BS"],["Bahrain","BH"],
+["Bangladesh","BD"],["Barbados","BB"],["Belarus","BY"],["Belgium","BE"],
+["Belize","BZ"],["Benin","BJ"],["Bhutan","BT"],["Bolivia","BO"],
+["Bosnia and Herzegovina","BA"],["Botswana","BW"],["Brazil","BR"],["Brunei","BN"],
+["Bulgaria","BG"],["Burkina Faso","BF"],["Burundi","BI"],["Cambodia","KH"],
+["Cameroon","CM"],["Canada","CA"],["Cape Verde","CV"],["Central African Republic","CF"],
+["Chad","TD"],["Chile","CL"],["China","CN"],["Colombia","CO"],["Comoros","KM"],
+["Congo","CG"],["Costa Rica","CR"],["Croatia","HR"],["Cuba","CU"],
+["Cyprus","CY"],["Czechia","CZ"],["DR Congo","CD"],["Denmark","DK"],
+["Djibouti","DJ"],["Dominica","DM"],["Dominican Republic","DO"],["Ecuador","EC"],
+["Egypt","EG"],["El Salvador","SV"],["Equatorial Guinea","GQ"],["Eritrea","ER"],
+["Estonia","EE"],["Eswatini","SZ"],["Ethiopia","ET"],["Fiji","FJ"],
+["Finland","FI"],["France","FR"],["Gabon","GA"],["Gambia","GM"],
+["Georgia","GE"],["Germany","DE"],["Ghana","GH"],["Greece","GR"],
+["Grenada","GD"],["Guatemala","GT"],["Guinea","GN"],["Guinea-Bissau","GW"],
+["Guyana","GY"],["Haiti","HT"],["Honduras","HN"],["Hungary","HU"],
+["Iceland","IS"],["India","IN"],["Indonesia","ID"],["Iran","IR"],
+["Iraq","IQ"],["Ireland","IE"],["Israel","IL"],["Italy","IT"],
+["Ivory Coast","CI"],["Jamaica","JM"],["Japan","JP"],["Jordan","JO"],
+["Kazakhstan","KZ"],["Kenya","KE"],["Kiribati","KI"],["Kosovo","XK"],
+["Kuwait","KW"],["Kyrgyzstan","KG"],["Laos","LA"],["Latvia","LV"],
+["Lebanon","LB"],["Lesotho","LS"],["Liberia","LR"],["Libya","LY"],
+["Liechtenstein","LI"],["Lithuania","LT"],["Luxembourg","LU"],["Madagascar","MG"],
+["Malawi","MW"],["Malaysia","MY"],["Maldives","MV"],["Mali","ML"],
+["Malta","MT"],["Marshall Islands","MH"],["Mauritania","MR"],["Mauritius","MU"],
+["Mexico","MX"],["Micronesia","FM"],["Moldova","MD"],["Monaco","MC"],
+["Mongolia","MN"],["Montenegro","ME"],["Morocco","MA"],["Mozambique","MZ"],
+["Myanmar","MM"],["Namibia","NA"],["Nauru","NR"],["Nepal","NP"],
+["Netherlands","NL"],["New Zealand","NZ"],["Nicaragua","NI"],["Niger","NE"],
+["Nigeria","NG"],["North Korea","KP"],["North Macedonia","MK"],["Norway","NO"],
+["Oman","OM"],["Pakistan","PK"],["Palau","PW"],["Palestine","PS"],
+["Panama","PA"],["Papua New Guinea","PG"],["Paraguay","PY"],["Peru","PE"],
+["Philippines","PH"],["Poland","PL"],["Portugal","PT"],["Qatar","QA"],
+["Romania","RO"],["Russia","RU"],["Rwanda","RW"],["Saint Kitts and Nevis","KN"],
+["Saint Lucia","LC"],["Saint Vincent","VC"],["Samoa","WS"],["San Marino","SM"],
+["Sao Tome and Principe","ST"],["Saudi Arabia","SA"],["Senegal","SN"],
+["Serbia","RS"],["Seychelles","SC"],["Sierra Leone","SL"],["Singapore","SG"],
+["Slovakia","SK"],["Slovenia","SI"],["Solomon Islands","SB"],["Somalia","SO"],
+["South Africa","ZA"],["South Korea","KR"],["South Sudan","SS"],["Spain","ES"],
+["Sri Lanka","LK"],["Sudan","SD"],["Suriname","SR"],["Sweden","SE"],
+["Switzerland","CH"],["Syria","SY"],["Taiwan","TW"],["Tajikistan","TJ"],
+["Tanzania","TZ"],["Thailand","TH"],["Timor-Leste","TL"],["Togo","TG"],
+["Trinidad and Tobago","TT"],["Tunisia","TN"],["Turkey","TR"],["Turkmenistan","TM"],
+["Tuvalu","TV"],["Uganda","UG"],["Ukraine","UA"],["United Arab Emirates","AE"],
+["United Kingdom","GB"],["United States","US"],["Uruguay","UY"],["Uzbekistan","UZ"],
+["Vanuatu","VU"],["Vatican City","VA"],["Venezuela","VE"],["Vietnam","VN"],
+["Yemen","YE"],["Zambia","ZM"],["Zimbabwe","ZW"]
+];
+const NAMES=CN.map(c=>c[0]);
+const ISO=Object.fromEntries(CN);
+
+/* ═══════════════════ CATEGORIES ═══════════════════ */
+const CAT_BITS={europe:0,africa:1,asia:2,south_america:3,north_america:4,oceania:5,
+  island:6,landlocked:7,eu:8,commonwealth:9,english:10,spanish:11,french:12,
+  monarchy:13,mediterranean:14,vowel_start:15,ends_a:16,left_drive:17};
+
+const CAT_LABELS={
+  europe:['🌍','Europe'],africa:['🌍','Africa'],asia:['🌏','Asia'],
+  south_america:['🌎','S. America'],north_america:['🌎','N. America'],oceania:['🏝️','Oceania'],
+  island:['🏝️','Island'],landlocked:['⛰️','Landlocked'],eu:['⭐','EU Member'],
+  commonwealth:['🤝','C\'wealth'],english:['🗣️','English'],spanish:['🗣️','Spanish'],
+  french:['🗣️','French'],monarchy:['👑','Monarchy'],mediterranean:['🌊','Med. Coast'],
+  vowel_start:['🔤','Vowel Start'],ends_a:['🅰️','Ends in A'],left_drive:['🚗','Left Drive']
+};
+
+// Category membership sets (by country name)
+const S=s=>new Set(s.split('|'));
+
+const CAT_SETS={
+europe:S("Albania|Andorra|Austria|Belarus|Belgium|Bosnia and Herzegovina|Bulgaria|Croatia|Cyprus|Czechia|Denmark|Estonia|Finland|France|Germany|Greece|Hungary|Iceland|Ireland|Italy|Kosovo|Latvia|Liechtenstein|Lithuania|Luxembourg|Malta|Moldova|Monaco|Montenegro|Netherlands|North Macedonia|Norway|Poland|Portugal|Romania|Russia|San Marino|Serbia|Slovakia|Slovenia|Spain|Sweden|Switzerland|Ukraine|United Kingdom|Vatican City"),
+
+africa:S("Algeria|Angola|Benin|Botswana|Burkina Faso|Burundi|Cameroon|Cape Verde|Central African Republic|Chad|Comoros|Congo|DR Congo|Djibouti|Egypt|Equatorial Guinea|Eritrea|Eswatini|Ethiopia|Gabon|Gambia|Ghana|Guinea|Guinea-Bissau|Ivory Coast|Kenya|Lesotho|Liberia|Libya|Madagascar|Malawi|Mali|Mauritania|Mauritius|Morocco|Mozambique|Namibia|Niger|Nigeria|Rwanda|Sao Tome and Principe|Senegal|Seychelles|Sierra Leone|Somalia|South Africa|South Sudan|Sudan|Tanzania|Togo|Tunisia|Uganda|Zambia|Zimbabwe"),
+
+asia:S("Afghanistan|Armenia|Azerbaijan|Bahrain|Bangladesh|Bhutan|Brunei|Cambodia|China|Georgia|India|Indonesia|Iran|Iraq|Israel|Japan|Jordan|Kazakhstan|Kuwait|Kyrgyzstan|Laos|Lebanon|Malaysia|Maldives|Mongolia|Myanmar|Nepal|North Korea|Oman|Pakistan|Palestine|Philippines|Qatar|Saudi Arabia|Singapore|South Korea|Sri Lanka|Syria|Taiwan|Tajikistan|Thailand|Timor-Leste|Turkey|Turkmenistan|United Arab Emirates|Uzbekistan|Vietnam|Yemen"),
+
+south_america:S("Argentina|Bolivia|Brazil|Chile|Colombia|Ecuador|Guyana|Paraguay|Peru|Suriname|Uruguay|Venezuela"),
+
+north_america:S("Antigua and Barbuda|Bahamas|Barbados|Belize|Canada|Costa Rica|Cuba|Dominica|Dominican Republic|El Salvador|Grenada|Guatemala|Haiti|Honduras|Jamaica|Mexico|Nicaragua|Panama|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Trinidad and Tobago|United States"),
+
+oceania:S("Australia|Fiji|Kiribati|Marshall Islands|Micronesia|Nauru|New Zealand|Palau|Papua New Guinea|Samoa|Solomon Islands|Tuvalu|Vanuatu"),
+
+island:S("Antigua and Barbuda|Australia|Bahamas|Bahrain|Barbados|Brunei|Cape Verde|Comoros|Cuba|Cyprus|Dominica|Dominican Republic|Fiji|Grenada|Haiti|Iceland|Indonesia|Ireland|Jamaica|Japan|Kiribati|Madagascar|Maldives|Malta|Marshall Islands|Mauritius|Micronesia|Nauru|New Zealand|Palau|Papua New Guinea|Philippines|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Samoa|Sao Tome and Principe|Seychelles|Singapore|Solomon Islands|Sri Lanka|Taiwan|Timor-Leste|Trinidad and Tobago|Tuvalu|United Kingdom|Vanuatu"),
+
+landlocked:S("Afghanistan|Andorra|Armenia|Austria|Azerbaijan|Belarus|Bhutan|Bolivia|Botswana|Burkina Faso|Burundi|Central African Republic|Chad|Czechia|Eswatini|Ethiopia|Hungary|Kazakhstan|Kosovo|Kyrgyzstan|Laos|Lesotho|Liechtenstein|Luxembourg|Malawi|Mali|Moldova|Mongolia|Nepal|Niger|North Macedonia|Paraguay|Rwanda|San Marino|Serbia|Slovakia|South Sudan|Switzerland|Tajikistan|Turkmenistan|Uganda|Uzbekistan|Vatican City|Zambia|Zimbabwe"),
+
+eu:S("Austria|Belgium|Bulgaria|Croatia|Cyprus|Czechia|Denmark|Estonia|Finland|France|Germany|Greece|Hungary|Ireland|Italy|Latvia|Lithuania|Luxembourg|Malta|Netherlands|Poland|Portugal|Romania|Slovakia|Slovenia|Spain|Sweden"),
+
+commonwealth:S("Antigua and Barbuda|Australia|Bahamas|Bangladesh|Barbados|Belize|Botswana|Brunei|Cameroon|Canada|Cyprus|Dominica|Eswatini|Fiji|Gabon|Gambia|Ghana|Grenada|Guyana|India|Jamaica|Kenya|Kiribati|Lesotho|Malawi|Malaysia|Maldives|Malta|Mauritius|Mozambique|Namibia|Nauru|New Zealand|Nigeria|Pakistan|Palau|Papua New Guinea|Rwanda|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Samoa|Seychelles|Sierra Leone|Singapore|Solomon Islands|South Africa|Sri Lanka|Tanzania|Togo|Trinidad and Tobago|Tuvalu|Uganda|United Kingdom|Vanuatu|Zambia"),
+
+english:S("Antigua and Barbuda|Australia|Bahamas|Barbados|Belize|Botswana|Cameroon|Canada|Dominica|Eswatini|Fiji|Gambia|Ghana|Grenada|Guyana|India|Ireland|Jamaica|Kenya|Kiribati|Lesotho|Liberia|Malawi|Malta|Marshall Islands|Mauritius|Micronesia|Namibia|Nauru|New Zealand|Nigeria|Pakistan|Palau|Papua New Guinea|Philippines|Rwanda|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Samoa|Seychelles|Sierra Leone|Singapore|Solomon Islands|South Africa|South Sudan|Sudan|Tanzania|Trinidad and Tobago|Tuvalu|Uganda|United Kingdom|United States|Vanuatu|Zambia|Zimbabwe"),
+
+spanish:S("Argentina|Bolivia|Chile|Colombia|Costa Rica|Cuba|Dominican Republic|Ecuador|El Salvador|Equatorial Guinea|Guatemala|Honduras|Mexico|Nicaragua|Panama|Paraguay|Peru|Spain|Uruguay|Venezuela"),
+
+french:S("Belgium|Benin|Burkina Faso|Burundi|Cameroon|Canada|Central African Republic|Chad|Comoros|Congo|DR Congo|Djibouti|Equatorial Guinea|France|Gabon|Guinea|Haiti|Ivory Coast|Luxembourg|Madagascar|Mali|Monaco|Niger|Rwanda|Senegal|Seychelles|Switzerland|Togo|Vanuatu"),
+
+monarchy:S("Andorra|Antigua and Barbuda|Australia|Bahamas|Bahrain|Belize|Belgium|Bhutan|Brunei|Cambodia|Canada|Denmark|Eswatini|Grenada|Jamaica|Japan|Jordan|Kuwait|Lesotho|Liechtenstein|Luxembourg|Malaysia|Monaco|Morocco|Netherlands|New Zealand|Norway|Oman|Papua New Guinea|Qatar|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Saudi Arabia|Solomon Islands|Spain|Sweden|Thailand|Tuvalu|United Arab Emirates|United Kingdom|Vatican City"),
+
+mediterranean:S("Albania|Algeria|Bosnia and Herzegovina|Croatia|Cyprus|Egypt|France|Greece|Israel|Italy|Lebanon|Libya|Malta|Monaco|Montenegro|Morocco|Palestine|Slovenia|Spain|Syria|Tunisia|Turkey")
+};
+
+// vowel_start and ends_a computed from name
+// left_drive set:
+CAT_SETS.left_drive=S("Antigua and Barbuda|Australia|Bahamas|Bangladesh|Barbados|Bhutan|Botswana|Brunei|Cyprus|Dominica|Eswatini|Fiji|Grenada|Guyana|India|Indonesia|Ireland|Jamaica|Japan|Kenya|Kiribati|Lesotho|Malawi|Malaysia|Malta|Mauritius|Mozambique|Namibia|Nauru|Nepal|New Zealand|Pakistan|Papua New Guinea|Saint Kitts and Nevis|Saint Lucia|Saint Vincent|Samoa|Seychelles|Singapore|Solomon Islands|South Africa|Sri Lanka|Suriname|Tanzania|Thailand|Timor-Leste|Trinidad and Tobago|Tuvalu|Uganda|United Kingdom|Vanuatu|Zambia|Zimbabwe");
+
+/* ═══════════════════ COMPUTE BITMASKS ═══════════════════ */
+const VOWELS=new Set('AEIOUaeiou');
+const MASKS=NAMES.map(name=>{
+  let m=0;
+  for(const[cat,bit]of Object.entries(CAT_BITS)){
+    if(cat==='vowel_start'){if(VOWELS.has(name[0]))m|=(1<<bit)}
+    else if(cat==='ends_a'){if(name[name.length-1].toLowerCase()==='a')m|=(1<<bit)}
+    else if(CAT_SETS[cat]&&CAT_SETS[cat].has(name))m|=(1<<bit);
+  }
+  return m;
+});
+
+/* ═══════════════════ CATEGORY HELPERS ═══════════════════ */
+function countValid(rowCat,colCat){
+  const rb=1<<CAT_BITS[rowCat],cb=1<<CAT_BITS[colCat];
+  let n=0;
+  for(let i=0;i<MASKS.length;i++)if((MASKS[i]&rb)&&(MASKS[i]&cb))n++;
+  return n;
+}
+function getValidCountries(rowCat,colCat){
+  const rb=1<<CAT_BITS[rowCat],cb=1<<CAT_BITS[colCat],out=[];
+  for(let i=0;i<MASKS.length;i++)if((MASKS[i]&rb)&&(MASKS[i]&cb))out.push(NAMES[i]);
+  return out;
+}
+function getRarity(count){
+  if(count<=2)return{tier:'mythical',pts:200,color:'var(--mythical)',emoji:'🌟'};
+  if(count<=5)return{tier:'legendary',pts:150,color:'var(--legendary)',emoji:'🟨'};
+  if(count<=10)return{tier:'epic',pts:100,color:'var(--epic)',emoji:'🟧'};
+  if(count<=20)return{tier:'rare',pts:75,color:'var(--rare)',emoji:'🟪'};
+  if(count<=40)return{tier:'uncommon',pts:50,color:'var(--uncommon)',emoji:'🟦'};
+  return{tier:'common',pts:25,color:'var(--common)',emoji:'🟩'};
+}
+
+/* ═══════════════════ FLAG EMOJI ═══════════════════ */
+function flag(iso){
+  if(!iso||iso.length!==2)return'🏳️';
+  try{return String.fromCodePoint(...[...iso.toUpperCase()].map(c=>0x1F1A5+c.charCodeAt(0)))}
+  catch(e){return'🏳️'}
+}
+
+/* ═══════════════════ SEEDED RNG ═══════════════════ */
+function mulberry32(a){
+  return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+}
+
+/* ═══════════════════ BOARD GENERATION ═══════════════════ */
+const EPOCH=new Date('2024-01-01T00:00:00').getTime();
+function getBoardNum(dateStr){return Math.floor((new Date(dateStr+'T00:00:00').getTime()-EPOCH)/86400000)}
+function getToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function generateBoard(dateStr){
+  const boardNum=getBoardNum(dateStr);
+  const catKeys=Object.keys(CAT_BITS);
+  for(let attempt=0;attempt<2000;attempt++){
+    const rng=mulberry32(boardNum*7919+attempt*9973+42);
+    // Fisher-Yates shuffle of category indices
+    const idx=[...catKeys];
+    for(let i=idx.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+    const rows=idx.slice(0,3),cols=idx.slice(3,6);
+    // Validate: all 9 cells must have at least 1 valid country
+    let ok=true;
+    for(let r=0;r<3&&ok;r++)for(let c=0;c<3&&ok;c++){
+      if(countValid(rows[r],cols[c])===0)ok=false;
+    }
+    if(ok)return{rows,cols,boardNum,date:dateStr};
+  }
+  // Fallback: very unlikely
+  return{rows:catKeys.slice(0,3),cols:catKeys.slice(3,6),boardNum,date:dateStr};
+}
+
+/* ═══════════════════ GAME STATE ═══════════════════ */
+let board,cells,guessesUsed,used,activeCell,done,score,maxScore,cellRarities,today;
+
+function initGame(dateStr){
+  today=dateStr;
+  board=generateBoard(dateStr);
+  // Try to restore saved state
+  const saved=loadGame(dateStr);
+  if(saved){
+    cells=saved.cells;
+    guessesUsed=saved.guessesUsed;
+    used=new Set(saved.used);
+    done=saved.done;
+    score=saved.score;
+  }else{
+    cells=Array(9).fill(null);
+    guessesUsed=0;
+    used=new Set();
+    done=false;
+    score=0;
+  }
+  activeCell=-1;
+  // Pre-compute cell rarities
+  cellRarities=[];
+  maxScore=0;
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const cnt=countValid(board.rows[r],board.cols[c]);
+    const rar=getRarity(cnt);
+    cellRarities.push({...rar,count:cnt});
+    maxScore+=rar.pts;
+  }
+  renderAll();
+  if(done)setTimeout(()=>showResults(),300);
+}
+
+/* ═══════════════════ PERSISTENCE ═══════════════════ */
+function saveGame(dateStr){
+  try{localStorage.setItem('geogrid_'+dateStr,JSON.stringify({cells,guessesUsed,used:[...used],done,score}))}catch(e){}
+}
+function loadGame(dateStr){
+  try{const d=localStorage.getItem('geogrid_'+dateStr);return d?JSON.parse(d):null}catch(e){return null}
+}
+function loadStats(){
+  try{return JSON.parse(localStorage.getItem('geogrid_stats'))||{played:0,streak:0,maxStreak:0,totalScore:0}}catch(e){return{played:0,streak:0,maxStreak:0,totalScore:0}}
+}
+function saveStats(s){try{localStorage.setItem('geogrid_stats',JSON.stringify(s))}catch(e){}}
+
+function recordResult(){
+  const s=loadStats();
+  s.played++;
+  // Check if yesterday was played
+  const yd=new Date(today+'T00:00:00');yd.setDate(yd.getDate()-1);
+  const yds=yd.getFullYear()+'-'+String(yd.getMonth()+1).padStart(2,'0')+'-'+String(yd.getDate()).padStart(2,'0');
+  const yg=loadGame(yds);
+  if(yg&&yg.done)s.streak++;else s.streak=1;
+  if(s.streak>s.maxStreak)s.maxStreak=s.streak;
+  s.totalScore+=score;
+  saveStats(s);
+}
+
+/* ═══════════════════ RENDERING ═══════════════════ */
+const $=id=>document.getElementById(id);
+
+function renderAll(){
+  renderHeader();
+  renderGuessTrack();
+  renderGrid();
+  renderScore();
+}
+
+function renderHeader(){
+  $('boardNum').textContent='#'+board.boardNum;
+  const d=new Date(board.date+'T00:00:00');
+  $('boardDate').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function renderGuessTrack(){
+  const el=$('guessTrack');
+  let h='';
+  for(let i=0;i<10;i++){
+    const cls=i<guessesUsed?(cells.some((c,ci)=>c&&c.guess===i&&c.correct)?'correct':'used'):'';
+    h+='<div class="guess-dot '+cls+'"></div>';
+  }
+  el.innerHTML=h;
+}
+
+function renderGrid(){
+  const el=$('grid');
+  let h='';
+  // Corner
+  h+='<div class="hdr corner"><span class="blbl">GeoGrid</span><span class="bnum">#'+board.boardNum+'</span></div>';
+  // Column headers
+  for(let c=0;c<3;c++){
+    const cat=board.cols[c],info=CAT_LABELS[cat];
+    h+='<div class="hdr col-hdr"><span class="cat-icon">'+info[0]+'</span><span class="cat-name">'+info[1]+'</span></div>';
+  }
+  // Rows
+  for(let r=0;r<3;r++){
+    const cat=board.rows[r],info=CAT_LABELS[cat];
+    h+='<div class="hdr row-hdr"><span class="cat-icon">'+info[0]+'</span><span class="cat-name">'+info[1]+'</span></div>';
+    for(let c=0;c<3;c++){
+      const ci=r*3+c,cell=cells[ci],rar=cellRarities[ci];
+      if(cell&&cell.correct){
+        h+='<div class="cell filled pop" data-ci="'+ci+'" style="border-color:'+rar.color+';background:linear-gradient(135deg,var(--card),rgba('+hexToRgb(rar.color)+',.08))">';
+        h+='<span class="flag">'+flag(ISO[cell.name])+'</span>';
+        h+='<span class="cname">'+cell.name+'</span>';
+        h+='<span class="rarity" style="background:'+rar.color+';color:#000">'+rar.tier+'</span>';
+        h+='</div>';
+      }else if(cell&&!cell.correct){
+        h+='<div class="cell filled locked" data-ci="'+ci+'" style="border-color:var(--epic);border-style:solid">';
+        h+='<span class="flag" style="opacity:.4">'+flag(ISO[cell.name])+'</span>';
+        h+='<span class="cname" style="opacity:.5;text-decoration:line-through">'+cell.name+'</span>';
+        h+='</div>';
+      }else{
+        const locked=done||guessesUsed>=10;
+        h+='<div class="cell'+(locked?' locked':'')+'" data-ci="'+ci+'">';
+        h+='<span class="plus">'+(locked?'—':'+')+'</span>';
+        h+='</div>';
+      }
+    }
+  }
+  el.innerHTML=h;
+  // Bind click handlers
+  el.querySelectorAll('.cell:not(.filled):not(.locked)').forEach(c=>{
+    c.addEventListener('click',()=>openSearch(+c.dataset.ci));
+  });
+}
+
+function hexToRgb(css){
+  // Handle CSS var references - return a neutral fallback
+  if(css.startsWith('var('))return'255,255,255';
+  const m=css.match(/#([0-9a-f]{6})/i);
+  if(!m)return'255,255,255';
+  const h=m[1];
+  return parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16);
+}
+
+function renderScore(){
+  $('scoreVal').textContent=score;
+  $('scoreMax').textContent='/ '+maxScore;
+}
+
+/* ═══════════════════ SEARCH MODAL ═══════════════════ */
+let hlIdx=-1;
+
+function openSearch(ci){
+  if(done||guessesUsed>=10)return;
+  activeCell=ci;
+  const r=Math.floor(ci/3),c=ci%3;
+  const rowCat=board.rows[r],colCat=board.cols[c];
+  const rl=CAT_LABELS[rowCat],cl=CAT_LABELS[colCat];
+  $('cellCats').textContent=rl[1]+' + '+cl[1];
+  $('cellHint').innerHTML='<span class="chip">'+rl[0]+' '+rl[1]+'</span><span class="chip">'+cl[0]+' '+cl[1]+'</span>';
+  $('searchInput').value='';
+  hlIdx=-1;
+  renderResults('');
+  $('searchModal').hidden=false;
+  setTimeout(()=>$('searchInput').focus(),100);
+}
+
+function closeSearch(){
+  $('searchModal').hidden=true;
+  activeCell=-1;
+}
+
+function renderResults(query){
+  const el=$('results');
+  const q=query.trim().toLowerCase();
+  let matches=[];
+  if(q.length>0){
+    matches=NAMES.filter(n=>n.toLowerCase().includes(q));
+  }else{
+    // Show popular/alphabetical
+    matches=NAMES.slice().sort();
+  }
+  // Limit display
+  const show=q.length>0?matches.slice(0,12):matches.slice(0,20);
+  el.innerHTML=show.map((name,i)=>{
+    const isUsed=used.has(name);
+    return'<div class="res-item'+(isUsed?' used':'')+(i===hlIdx?' hl':'')+'" data-name="'+name+'">'+
+      '<span class="rflag">'+flag(ISO[name])+'</span>'+
+      '<span class="rname">'+highlightMatch(name,q)+'</span></div>';
+  }).join('');
+  // Bind clicks
+  el.querySelectorAll('.res-item:not(.used)').forEach(item=>{
+    item.addEventListener('click',()=>submitGuess(item.dataset.name));
+  });
+}
+
+function highlightMatch(name,q){
+  if(!q)return name;
+  const idx=name.toLowerCase().indexOf(q);
+  if(idx<0)return name;
+  return name.slice(0,idx)+'<b style="color:var(--gold)">'+name.slice(idx,idx+q.length)+'</b>'+name.slice(idx+q.length);
+}
+
+/* ═══════════════════ SUBMIT GUESS ═══════════════════ */
+function submitGuess(name){
+  if(activeCell<0||done)return;
+  const ci=activeCell;
+  const r=Math.floor(ci/3),c=ci%3;
+  const rowCat=board.rows[r],colCat=board.cols[c];
+  const rb=1<<CAT_BITS[rowCat],cb=1<<CAT_BITS[colCat];
+  const ni=NAMES.indexOf(name);
+  const mask=MASKS[ni];
+  const correct=(mask&rb)&&(mask&cb);
+
+  used.add(name);
+  cells[ci]={name,correct:!!correct,guess:guessesUsed};
+  guessesUsed++;
+
+  closeSearch();
+
+  if(correct){
+    score+=cellRarities[ci].pts;
+  }
+
+  // Check if game is over
+  const allFilled=cells.every(c=>c&&c.correct);
+  const noGuesses=guessesUsed>=10;
+  if(allFilled||noGuesses){
+    done=true;
+    recordResult();
+  }
+
+  saveGame(today);
+  renderAll();
+
+  // Wrong answer animation
+  if(!correct){
+    const cellEl=document.querySelector('[data-ci="'+ci+'"]');
+    if(cellEl){
+      cellEl.classList.add('wrong');
+      setTimeout(()=>{
+        // Reset cell to empty for another try (unless game over)
+        if(!done){
+          cells[ci]=null;
+          saveGame(today);
+          renderAll();
+        }
+      },600);
+    }
+  }
+
+  if(done)setTimeout(()=>showResults(),500);
+}
+
+/* ═══════════════════ RESULTS ═══════════════════ */
+function showResults(){
+  const card=$('resultsCard');
+  const filled=cells.filter(c=>c&&c.correct).length;
+  const stats=loadStats();
+
+  let gridHtml='<div class="rgrid">';
+  for(let i=0;i<9;i++){
+    const c=cells[i];
+    if(c&&c.correct){
+      const rar=cellRarities[i];
+      gridHtml+='<i style="background:'+rar.color+'"></i>';
+    }else{
+      gridHtml+='<i style="background:var(--subtle)"></i>';
+    }
+  }
+  gridHtml+='</div>';
+
+  card.innerHTML=
+    '<h2>GeoGrid #'+board.boardNum+'</h2>'+
+    '<div class="rscore">'+score+'<small> / '+maxScore+'</small></div>'+
+    '<div style="font:500 13px var(--body);color:var(--muted)">'+filled+'/9 cells filled · '+guessesUsed+' guesses</div>'+
+    gridHtml+
+    '<div class="stats-row">'+
+      '<div class="stat"><div class="sv">'+stats.played+'</div><div class="sl">Played</div></div>'+
+      '<div class="stat"><div class="sv">'+stats.streak+'</div><div class="sl">Streak</div></div>'+
+      '<div class="stat"><div class="sv">'+stats.maxStreak+'</div><div class="sl">Best</div></div>'+
+      '<div class="stat"><div class="sv">'+(stats.played?Math.round(stats.totalScore/stats.played):0)+'</div><div class="sl">Avg</div></div>'+
+    '</div>'+
+    '<button class="rbtn share-btn" id="shareBtn">Share Results</button>'+
+    '<button class="rbtn stats-btn" id="closeResults">Close</button>';
+
+  $('resultsOv').hidden=false;
+
+  $('shareBtn').addEventListener('click',shareResults);
+  $('closeResults').addEventListener('click',()=>{$('resultsOv').hidden=true});
+}
+
+function shareResults(){
+  let grid='';
+  for(let r=0;r<3;r++){
+    for(let c=0;c<3;c++){
+      const ci=r*3+c,cell=cells[ci];
+      if(cell&&cell.correct)grid+=cellRarities[ci].emoji;
+      else grid+='⬛';
+    }
+    if(r<2)grid+='\n';
+  }
+  const text='GeoGrid #'+board.boardNum+' 🌐\nScore: '+score+'/'+maxScore+'\n'+grid+'\neverygame.pages.dev/geogrid';
+  if(navigator.share){
+    navigator.share({text}).catch(()=>{});
+  }else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(()=>toast('Copied!')).catch(()=>{});
+  }
+}
+
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2000);
+}
+
+/* ═══════════════════ ARCHIVE ═══════════════════ */
+$('archiveBtn').addEventListener('click',()=>{
+  // Simple: prompt for a date
+  const input=document.createElement('input');
+  input.type='date';
+  input.max=getToday();
+  input.min='2024-01-01';
+  input.value=today;
+  input.style.cssText='position:fixed;top:-100px;opacity:0';
+  document.body.appendChild(input);
+  input.addEventListener('change',()=>{
+    if(input.value&&input.value>=input.min&&input.value<=input.max){
+      $('resultsOv').hidden=true;
+      initGame(input.value);
+    }
+    input.remove();
+  });
+  // Fallback for browsers without date input
+  try{input.showPicker()}catch(e){
+    input.remove();
+    const d=prompt('Enter date (YYYY-MM-DD):',today);
+    if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)){
+      $('resultsOv').hidden=true;
+      initGame(d);
+    }
+  }
+});
+
+/* ═══════════════════ EVENT HANDLERS ═══════════════════ */
+$('searchInput').addEventListener('input',e=>renderResults(e.target.value));
+$('searchInput').addEventListener('keydown',e=>{
+  const items=$('results').querySelectorAll('.res-item:not(.used)');
+  if(e.key==='ArrowDown'){e.preventDefault();hlIdx=Math.min(hlIdx+1,items.length-1);updateHl(items)}
+  else if(e.key==='ArrowUp'){e.preventDefault();hlIdx=Math.max(hlIdx-1,0);updateHl(items)}
+  else if(e.key==='Enter'){e.preventDefault();if(hlIdx>=0&&items[hlIdx])submitGuess(items[hlIdx].dataset.name);
+    else if(items.length===1)submitGuess(items[0].dataset.name)}
+  else if(e.key==='Escape')closeSearch();
+});
+function updateHl(items){items.forEach((it,i)=>it.classList.toggle('hl',i===hlIdx))}
+
+$('searchBg').addEventListener('click',closeSearch);
+$('searchClose').addEventListener('click',closeSearch);
+$('resultsOv').querySelector('.modal-bg').addEventListener('click',()=>{$('resultsOv').hidden=true});
+
+/* ═══════════════════ INIT ═══════════════════ */
+initGame(getToday());
+</script>
+</body></html>

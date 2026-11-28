@@ -93,6 +93,47 @@ header button:hover{border-color:var(--warm);color:var(--text)}
 .guess.won::before{background:var(--found)}
 .guess.won::after{content:"🎯";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.15}
 
+/* ── country info panel ── */
+#country-info{position:absolute;top:12px;left:12px;z-index:6;
+  background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;min-width:160px;max-width:200px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transform:translateX(-110%);opacity:0;transition:transform .4s cubic-bezier(.22,.68,0,1.1),opacity .3s;
+  box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.03) inset;pointer-events:none}
+#country-info.show{transform:translateX(0);opacity:1;pointer-events:auto}
+#country-info .ci-flag{font-size:36px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+#country-info .ci-name{font:800 15px var(--display);letter-spacing:-.02em;margin-bottom:8px;
+  background:linear-gradient(135deg,var(--text),var(--muted));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#country-info .ci-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;color:var(--muted);border-top:1px solid rgba(30,45,66,.6)}
+#country-info .ci-row:first-of-type{border-top:0}
+#country-info .ci-label{font-weight:700;color:var(--text);font-size:11px;text-transform:uppercase;letter-spacing:.06em;min-width:52px}
+#country-info .ci-val{color:var(--text);font-weight:600}
+#country-info .ci-dist{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font:700 11px var(--body);
+  color:var(--warm);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:5px}
+#country-info .ci-dist .ci-arrow{font-size:16px;line-height:1}
+
+/* ── compass rose ── */
+#compass{position:absolute;bottom:12px;right:12px;z-index:5;width:52px;height:52px;pointer-events:none;opacity:.35;transition:opacity .3s}
+#compass.active{opacity:.8}
+#compass svg{width:100%;height:100%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+
+/* ── floating particles on map ── */
+.map-particle{position:absolute;width:3px;height:3px;border-radius:50%;pointer-events:none;z-index:2;
+  animation:mapFloat 8s ease-in-out infinite;opacity:0}
+@keyframes mapFloat{0%{opacity:0;transform:translateY(0)}15%{opacity:.3}50%{opacity:.15}85%{opacity:.3}100%{opacity:0;transform:translateY(-40px)}}
+
+/* ── scanline sweep ── */
+#map-wrap::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,rgba(74,124,255,.03) 50%,transparent 100%);
+  background-size:100% 40px;animation:scanline 8s linear infinite;opacity:.5}
+@keyframes scanline{0%{background-position:0 -100%}100%{background-position:0 300%}}
+
+/* ── guess entry anim ── */
+@keyframes guessIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+.guess{animation:guessIn .35s cubic-bezier(.22,.68,0,1.1)}
+.guess.won{animation:guessIn .35s cubic-bezier(.22,.68,0,1.1),wonGlow 1.5s ease}
+@keyframes wonGlow{0%{box-shadow:0 0 0 0 rgba(47,197,138,.4)}50%{box-shadow:0 0 20px 4px rgba(47,197,138,.15)}100%{box-shadow:none}}
+
 /* ── overlays ── */
 .ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
   background:rgba(8,12,20,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -168,7 +209,10 @@ header button:hover{border-color:var(--warm);color:var(--text)}
     <button onclick="showStats()" aria-label="Stats">📊</button>
   </header>
 
-  <div id="map-wrap"><div id="globe-3d"></div><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺️ Flat</button><div id="guess-count"><span class="gc-num">0</span> guesses</div></div>
+  <div id="map-wrap"><div id="globe-3d"></div><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺️ Flat</button><div id="guess-count"><span class="gc-num">0</span> guesses</div>
+    <div id="country-info"></div>
+    <div id="compass"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/><polygon points="30,6 33,24 30,22 27,24" fill="#ff2d55" opacity=".9"/><polygon points="30,54 27,36 30,38 33,36" fill="rgba(255,255,255,.25)"/><polygon points="6,30 24,27 22,30 24,33" fill="rgba(255,255,255,.15)"/><polygon points="54,30 36,33 38,30 36,27" fill="rgba(255,255,255,.15)"/><text x="30" y="5" text-anchor="middle" fill="#ff2d55" font-size="7" font-weight="800" font-family="'Space Grotesk',sans-serif">N</text></svg></div>
+  </div>
 
   <div class="search-wrap">
     <input id="search" type="text" placeholder="Guess a country…" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -307,6 +351,128 @@ const C=[
 ["Yemen",15.5,48],["Zambia",-15,28],["Zimbabwe",-19,29.8]
 ];
 const NAMES=C.map(c=>c[0]);
+
+/* ═══════════════════ COUNTRY INFO ═══════════════════ */
+/* [ISO-2, capital, population (millions), continent] */
+const CI={
+"Afghanistan":["AF","Kabul",41,"Asia"],"Albania":["AL","Tirana",2.8,"Europe"],"Algeria":["DZ","Algiers",45,"Africa"],
+"Andorra":["AD","Andorra la Vella",0.08,"Europe"],"Angola":["AO","Luanda",36,"Africa"],
+"Antigua and Barbuda":["AG","St. John's",0.1,"N. America"],"Argentina":["AR","Buenos Aires",46,"S. America"],
+"Armenia":["AM","Yerevan",3,"Asia"],"Australia":["AU","Canberra",26,"Oceania"],"Austria":["AT","Vienna",9.1,"Europe"],
+"Azerbaijan":["AZ","Baku",10,"Asia"],"Bahamas":["BS","Nassau",0.4,"N. America"],"Bahrain":["BH","Manama",1.5,"Asia"],
+"Bangladesh":["BD","Dhaka",170,"Asia"],"Barbados":["BB","Bridgetown",0.3,"N. America"],
+"Belarus":["BY","Minsk",9.4,"Europe"],"Belgium":["BE","Brussels",11.6,"Europe"],
+"Belize":["BZ","Belmopan",0.4,"N. America"],"Benin":["BJ","Porto-Novo",13,"Africa"],
+"Bhutan":["BT","Thimphu",0.8,"Asia"],"Bolivia":["BO","Sucre",12,"S. America"],
+"Bosnia and Herzegovina":["BA","Sarajevo",3.2,"Europe"],"Botswana":["BW","Gaborone",2.6,"Africa"],
+"Brazil":["BR","Brasília",214,"S. America"],"Brunei":["BN","Bandar Seri Begawan",0.45,"Asia"],
+"Bulgaria":["BG","Sofia",6.5,"Europe"],"Burkina Faso":["BF","Ouagadougou",22,"Africa"],
+"Burundi":["BI","Gitega",13,"Africa"],"Cambodia":["KH","Phnom Penh",17,"Asia"],
+"Cameroon":["CM","Yaoundé",28,"Africa"],"Canada":["CA","Ottawa",39,"N. America"],
+"Cape Verde":["CV","Praia",0.6,"Africa"],"Central African Republic":["CF","Bangui",5.5,"Africa"],
+"Chad":["TD","N'Djamena",17,"Africa"],"Chile":["CL","Santiago",19.5,"S. America"],
+"China":["CN","Beijing",1412,"Asia"],"Colombia":["CO","Bogotá",52,"S. America"],
+"Comoros":["KM","Moroni",0.9,"Africa"],"Congo":["CG","Brazzaville",6,"Africa"],
+"Costa Rica":["CR","San José",5.2,"N. America"],"Croatia":["HR","Zagreb",3.9,"Europe"],
+"Cuba":["CU","Havana",11,"N. America"],"Cyprus":["CY","Nicosia",1.2,"Europe"],
+"Czechia":["CZ","Prague",10.5,"Europe"],"DR Congo":["CD","Kinshasa",102,"Africa"],
+"Denmark":["DK","Copenhagen",5.9,"Europe"],"Djibouti":["DJ","Djibouti",1,"Africa"],
+"Dominica":["DM","Roseau",0.07,"N. America"],"Dominican Republic":["DO","Santo Domingo",11,"N. America"],
+"Ecuador":["EC","Quito",18,"S. America"],"Egypt":["EG","Cairo",104,"Africa"],
+"El Salvador":["SV","San Salvador",6.3,"N. America"],"Equatorial Guinea":["GQ","Malabo",1.6,"Africa"],
+"Eritrea":["ER","Asmara",3.6,"Africa"],"Estonia":["EE","Tallinn",1.3,"Europe"],
+"Eswatini":["SZ","Mbabane",1.2,"Africa"],"Ethiopia":["ET","Addis Ababa",120,"Africa"],
+"Fiji":["FJ","Suva",0.9,"Oceania"],"Finland":["FI","Helsinki",5.5,"Europe"],
+"France":["FR","Paris",68,"Europe"],"Gabon":["GA","Libreville",2.3,"Africa"],
+"Gambia":["GM","Banjul",2.5,"Africa"],"Georgia":["GE","Tbilisi",3.7,"Asia"],
+"Germany":["DE","Berlin",84,"Europe"],"Ghana":["GH","Accra",33,"Africa"],
+"Greece":["GR","Athens",10.4,"Europe"],"Grenada":["GD","St. George's",0.11,"N. America"],
+"Guatemala":["GT","Guatemala City",17,"N. America"],"Guinea":["GN","Conakry",14,"Africa"],
+"Guinea-Bissau":["GW","Bissau",2,"Africa"],"Guyana":["GY","Georgetown",0.8,"S. America"],
+"Haiti":["HT","Port-au-Prince",11.5,"N. America"],"Honduras":["HN","Tegucigalpa",10,"N. America"],
+"Hungary":["HU","Budapest",9.7,"Europe"],"Iceland":["IS","Reykjavík",0.37,"Europe"],
+"India":["IN","New Delhi",1408,"Asia"],"Indonesia":["ID","Jakarta",277,"Asia"],
+"Iran":["IR","Tehran",87,"Asia"],"Iraq":["IQ","Baghdad",42,"Asia"],
+"Ireland":["IE","Dublin",5.1,"Europe"],"Israel":["IL","Jerusalem",9.4,"Asia"],
+"Italy":["IT","Rome",59,"Europe"],"Ivory Coast":["CI","Yamoussoukro",28,"Africa"],
+"Jamaica":["JM","Kingston",2.8,"N. America"],"Japan":["JP","Tokyo",125,"Asia"],
+"Jordan":["JO","Amman",11,"Asia"],"Kazakhstan":["KZ","Astana",19.4,"Asia"],
+"Kenya":["KE","Nairobi",54,"Africa"],"Kiribati":["KI","Tarawa",0.12,"Oceania"],
+"Kosovo":["XK","Pristina",1.8,"Europe"],"Kuwait":["KW","Kuwait City",4.3,"Asia"],
+"Kyrgyzstan":["KG","Bishkek",6.7,"Asia"],"Laos":["LA","Vientiane",7.4,"Asia"],
+"Latvia":["LV","Riga",1.9,"Europe"],"Lebanon":["LB","Beirut",5.5,"Asia"],
+"Lesotho":["LS","Maseru",2.2,"Africa"],"Liberia":["LR","Monrovia",5.2,"Africa"],
+"Libya":["LY","Tripoli",7,"Africa"],"Liechtenstein":["LI","Vaduz",0.04,"Europe"],
+"Lithuania":["LT","Vilnius",2.8,"Europe"],"Luxembourg":["LU","Luxembourg City",0.65,"Europe"],
+"Madagascar":["MG","Antananarivo",29,"Africa"],"Malawi":["MW","Lilongwe",20,"Africa"],
+"Malaysia":["MY","Kuala Lumpur",33,"Asia"],"Maldives":["MV","Malé",0.5,"Asia"],
+"Mali":["ML","Bamako",22,"Africa"],"Malta":["MT","Valletta",0.52,"Europe"],
+"Marshall Islands":["MH","Majuro",0.04,"Oceania"],"Mauritania":["MR","Nouakchott",4.6,"Africa"],
+"Mauritius":["MU","Port Louis",1.3,"Africa"],"Mexico":["MX","Mexico City",130,"N. America"],
+"Micronesia":["FM","Palikir",0.11,"Oceania"],"Moldova":["MD","Chișinău",2.6,"Europe"],
+"Monaco":["MC","Monaco",0.04,"Europe"],"Mongolia":["MN","Ulaanbaatar",3.3,"Asia"],
+"Montenegro":["ME","Podgorica",0.62,"Europe"],"Morocco":["MA","Rabat",37,"Africa"],
+"Mozambique":["MZ","Maputo",33,"Africa"],"Myanmar":["MM","Naypyidaw",54,"Asia"],
+"Namibia":["NA","Windhoek",2.5,"Africa"],"Nauru":["NR","Yaren",0.01,"Oceania"],
+"Nepal":["NP","Kathmandu",30,"Asia"],"Netherlands":["NL","Amsterdam",17.5,"Europe"],
+"New Zealand":["NZ","Wellington",5.1,"Oceania"],"Nicaragua":["NI","Managua",6.9,"N. America"],
+"Niger":["NE","Niamey",26,"Africa"],"Nigeria":["NG","Abuja",218,"Africa"],
+"North Korea":["KP","Pyongyang",26,"Asia"],"North Macedonia":["MK","Skopje",2.1,"Europe"],
+"Norway":["NO","Oslo",5.4,"Europe"],"Oman":["OM","Muscat",4.5,"Asia"],
+"Pakistan":["PK","Islamabad",225,"Asia"],"Palau":["PW","Ngerulmud",0.02,"Oceania"],
+"Palestine":["PS","Ramallah",5.2,"Asia"],"Panama":["PA","Panama City",4.4,"N. America"],
+"Papua New Guinea":["PG","Port Moresby",10,"Oceania"],"Paraguay":["PY","Asunción",7.4,"S. America"],
+"Peru":["PE","Lima",34,"S. America"],"Philippines":["PH","Manila",112,"Asia"],
+"Poland":["PL","Warsaw",38,"Europe"],"Portugal":["PT","Lisbon",10.3,"Europe"],
+"Qatar":["QA","Doha",2.9,"Asia"],"Romania":["RO","Bucharest",19,"Europe"],
+"Russia":["RU","Moscow",144,"Europe"],"Rwanda":["RW","Kigali",14,"Africa"],
+"Saint Kitts and Nevis":["KN","Basseterre",0.05,"N. America"],"Saint Lucia":["LC","Castries",0.18,"N. America"],
+"Saint Vincent":["VC","Kingstown",0.1,"N. America"],"Samoa":["WS","Apia",0.2,"Oceania"],
+"San Marino":["SM","San Marino",0.03,"Europe"],"Sao Tome and Principe":["ST","São Tomé",0.22,"Africa"],
+"Saudi Arabia":["SA","Riyadh",36,"Asia"],"Senegal":["SN","Dakar",17,"Africa"],
+"Serbia":["RS","Belgrade",6.8,"Europe"],"Seychelles":["SC","Victoria",0.1,"Africa"],
+"Sierra Leone":["SL","Freetown",8.4,"Africa"],"Singapore":["SG","Singapore",5.9,"Asia"],
+"Slovakia":["SK","Bratislava",5.4,"Europe"],"Slovenia":["SI","Ljubljana",2.1,"Europe"],
+"Solomon Islands":["SB","Honiara",0.7,"Oceania"],"Somalia":["SO","Mogadishu",17,"Africa"],
+"South Africa":["ZA","Pretoria",60,"Africa"],"South Korea":["KR","Seoul",52,"Asia"],
+"South Sudan":["SS","Juba",11,"Africa"],"Spain":["ES","Madrid",47,"Europe"],
+"Sri Lanka":["LK","Colombo",22,"Asia"],"Sudan":["SD","Khartoum",46,"Africa"],
+"Suriname":["SR","Paramaribo",0.6,"S. America"],"Sweden":["SE","Stockholm",10.4,"Europe"],
+"Switzerland":["CH","Bern",8.7,"Europe"],"Syria":["SY","Damascus",22,"Asia"],
+"Taiwan":["TW","Taipei",23.6,"Asia"],"Tajikistan":["TJ","Dushanbe",10,"Asia"],
+"Tanzania":["TZ","Dodoma",63,"Africa"],"Thailand":["TH","Bangkok",72,"Asia"],
+"Timor-Leste":["TL","Dili",1.3,"Asia"],"Togo":["TG","Lomé",8.8,"Africa"],
+"Trinidad and Tobago":["TT","Port of Spain",1.4,"N. America"],"Tunisia":["TN","Tunis",12,"Africa"],
+"Turkey":["TR","Ankara",85,"Asia"],"Turkmenistan":["TM","Ashgabat",6.3,"Asia"],
+"Tuvalu":["TV","Funafuti",0.01,"Oceania"],"Uganda":["UG","Kampala",47,"Africa"],
+"Ukraine":["UA","Kyiv",44,"Europe"],"United Arab Emirates":["AE","Abu Dhabi",10,"Asia"],
+"United Kingdom":["GB","London",67,"Europe"],"United States":["US","Washington, D.C.",332,"N. America"],
+"Uruguay":["UY","Montevideo",3.5,"S. America"],"Uzbekistan":["UZ","Tashkent",35,"Asia"],
+"Vanuatu":["VU","Port Vila",0.3,"Oceania"],"Vatican City":["VA","Vatican City",0.0008,"Europe"],
+"Venezuela":["VE","Caracas",28,"S. America"],"Vietnam":["VN","Hanoi",99,"Asia"],
+"Yemen":["YE","Sana'a",33,"Asia"],"Zambia":["ZM","Lusaka",20,"Africa"],"Zimbabwe":["ZW","Harare",16,"Africa"]
+};
+function flag(cc){return String.fromCodePoint(...[...cc].map(c=>0x1F1A5+c.charCodeAt(0)))}
+function fmtPop(m){return m>=1?m.toLocaleString(undefined,{maximumFractionDigits:1})+'M':(m*1000).toLocaleString(undefined,{maximumFractionDigits:0})+'K'}
+
+function showCountryInfo(name,dist,b,won){
+  const info=CI[name];if(!info)return;
+  const el=document.getElementById('country-info');
+  const [iso,cap,pop,cont]=info;
+  el.innerHTML=`<div class="ci-flag">${flag(iso)}</div>
+    <div class="ci-name">${name}</div>
+    <div class="ci-row"><span class="ci-label">Capital</span><span class="ci-val">${cap}</span></div>
+    <div class="ci-row"><span class="ci-label">Region</span><span class="ci-val">${cont}</span></div>
+    <div class="ci-row"><span class="ci-label">Pop.</span><span class="ci-val">${fmtPop(pop)}</span></div>
+    ${won?'<div class="ci-dist" style="color:var(--found)">🎯 Target found!</div>'
+        :`<div class="ci-dist"><span class="ci-arrow">${dirArrow(b)}</span> ${Math.round(dist).toLocaleString()} km away</div>`}`;
+  el.classList.add('show');
+  // rotate compass needle toward the bearing
+  const compass=document.getElementById('compass');
+  compass.classList.add('active');
+  if(!won) compass.querySelector('svg').style.transform=`rotate(${b}deg)`;
+  else compass.querySelector('svg').style.transform='rotate(0deg)';
+}
 
 /* ═══════════════════ SIMPLIFIED WORLD OUTLINE ═══════════════════ */
 /* Each array is a polyline of [lng,lat] pairs — simplified continent coastlines */
@@ -1119,6 +1285,7 @@ function submitGuess(name){
     <div class="bar"><i style="width:${pct}%;background:${barCol}"></i></div>`;
   document.getElementById('guesses').prepend(el);
   updateGuessCount();
+  showCountryInfo(name,dist,b,won);
 
   if(won){
     state.won=true;
@@ -1156,6 +1323,12 @@ function restore(){
   if(state.won)searchEl.disabled=true;
   updateGuessCount();
   drawMap();
+  // show info for the most recent guess
+  if(state.guesses.length){
+    const last=state.guesses[state.guesses.length-1];
+    const lc=C.find(x=>x[0]===last);
+    if(lc){const ld=haversine(lc[1],lc[2],target[1],target[2]),lb=bearing(lc[1],lc[2],target[1],target[2]);showCountryInfo(last,ld,lb,ld<50);}
+  }
 }
 
 function updateGuessCount(){
@@ -1258,6 +1431,24 @@ function updateDayNum(){
   const n=dayNum();
   document.getElementById('day-num').textContent=`#${Math.abs(n)||1}`;
 }
+
+/* ═══════════════════ FLOATING PARTICLES ═══════════════════ */
+(function spawnParticles(){
+  const wrap=document.getElementById('map-wrap');if(!wrap)return;
+  const cols=['rgba(74,124,255,.4)','rgba(47,197,138,.3)','rgba(255,45,85,.3)','rgba(255,210,63,.3)'];
+  function spawn(){
+    if(document.hidden)return;
+    const p=document.createElement('div');p.className='map-particle';
+    p.style.left=Math.random()*100+'%';p.style.top=(20+Math.random()*60)+'%';
+    p.style.background=cols[Math.random()*cols.length|0];
+    p.style.animationDuration=(6+Math.random()*6)+'s';
+    p.style.animationDelay=(Math.random()*2)+'s';
+    wrap.appendChild(p);
+    setTimeout(()=>p.remove(),14000);
+  }
+  for(let i=0;i<5;i++)setTimeout(()=>spawn(),i*800);
+  setInterval(()=>{if(wrap.querySelectorAll('.map-particle').length<8)spawn()},2500);
+})();
 
 /* ═══════════════════ INIT ═══════════════════ */
 window.addEventListener('resize',resizeMap);
