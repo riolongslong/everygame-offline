@@ -672,31 +672,73 @@ function drawFlat(){
 /* ═══════════════════ 3D GLOBE (Three.js) ═══════════════════ */
 let g3d=null;
 
+/* Geographic regions for realistic procedural texture */
+const GEO_REGIONS=[
+  // Deserts [lngMin,latMin,lngMax,latMax,colour]
+  {b:[-17,15,40,35],c:'#c8a848'},    // Sahara
+  {b:[40,15,65,35],c:'#c0a040'},     // Arabian
+  {b:[44,35,80,48],c:'#b8984a'},     // Central Asian steppe
+  {b:[65,25,80,35],c:'#c4a444'},     // Thar
+  {b:[120,-30,140,-20],c:'#c8a040'}, // Australian outback
+  {b:[110,-25,150,-15],c:'#c0983c'}, // Australian interior
+  {b:[-115,25,-105,37],c:'#c4a44a'},  // Sonoran/Chihuahuan
+  {b:[-70,-35,-65,-22],c:'#b89848'}, // Atacama/Patagonia steppe
+  {b:[58,37,70,46],c:'#b89040'},     // Karakum/Kyzylkum
+  // Ice/snow
+  {b:[-180,72,180,90],c:'#e8f0f8'},  // Arctic
+  {b:[-180,-90,180,-62],c:'#f0f4fa'},// Antarctic
+  {b:[-50,60,-10,85],c:'#dce8f0'},   // Greenland
+  // Dense tropical forest
+  {b:[-80,-15,-45,5],c:'#0e6e12'},   // Amazon
+  {b:[95,-8,140,5],c:'#107018'},     // SE Asian rainforest
+  {b:[8,-5,32,5],c:'#127014'},       // Congo basin
+  // Boreal/taiga
+  {b:[30,55,180,68],c:'#2a6e28'},    // Siberian taiga
+  {b:[-170,55,-55,65],c:'#2e7230'},  // Canadian/Alaskan boreal
+  {b:[5,55,30,65],c:'#2e7830'},      // Scandinavian forest
+  // Savanna/grassland
+  {b:[20,-20,42,5],c:'#788830'},     // East African savanna
+  {b:[-5,5,15,12],c:'#808838'},      // West African savanna
+  {b:[75,20,90,28],c:'#688028'},     // Indian plains
+  // Temperate
+  {b:[-10,40,30,55],c:'#4a9838'},    // European temperate
+  {b:[-100,30,-75,48],c:'#48943a'},  // US Eastern temperate
+  {b:[100,25,122,42],c:'#508a3a'},   // Chinese agricultural
+  // Mountain (grey-brown)
+  {b:[65,25,100,45],c:'#8a7858'},    // Himalayas/Tibet
+  {b:[-80,-40,-65,5],c:'#7a6e50'},   // Andes
+  {b:[5,43,18,48],c:'#7a7858'},      // Alps
+];
+
 function buildEarthTexture(){
   const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;
   const c=cv.getContext('2d');
-  // Ocean gradient by latitude
+  // Ocean gradient by latitude — deeper, more realistic
   const og=c.createLinearGradient(0,0,0,1024);
-  og.addColorStop(0,'#081830');og.addColorStop(0.15,'#0a2850');og.addColorStop(0.35,'#0c3a78');
-  og.addColorStop(0.5,'#0e4590');og.addColorStop(0.65,'#0c3a78');og.addColorStop(0.85,'#0a2850');og.addColorStop(1,'#081830');
+  og.addColorStop(0,'#1a3050');og.addColorStop(0.08,'#1e3860');
+  og.addColorStop(0.2,'#1a4a80');og.addColorStop(0.35,'#1660a0');
+  og.addColorStop(0.5,'#1870b0');og.addColorStop(0.65,'#1660a0');
+  og.addColorStop(0.8,'#1a4a80');og.addColorStop(0.92,'#1e3860');
+  og.addColorStop(1,'#1a3050');
   c.fillStyle=og;c.fillRect(0,0,2048,1024);
-  // Land with latitude-based terrain colouring
+
+  // Base land: latitude-based terrain colouring
   const lg=c.createLinearGradient(0,0,0,1024);
-  lg.addColorStop(0,'#e8f4fa');      // 90°N — bright ice
-  lg.addColorStop(0.08,'#d0dce8');   // 75°N — ice edge
-  lg.addColorStop(0.14,'#8bb87a');   // 65°N — tundra
-  lg.addColorStop(0.22,'#2e8830');   // 50°N — boreal forest
-  lg.addColorStop(0.3,'#3fa842');    // 40°N — temperate
-  lg.addColorStop(0.36,'#a8984a');   // 32°N — Mediterranean
-  lg.addColorStop(0.4,'#d8b85c');    // 25°N — desert/arid
-  lg.addColorStop(0.44,'#98a040');   // 15°N — savanna
-  lg.addColorStop(0.5,'#1a8818');    // 0° — tropical
-  lg.addColorStop(0.56,'#2e9830');   // 15°S
-  lg.addColorStop(0.62,'#3fa842');   // 30°S — temperate
-  lg.addColorStop(0.72,'#2e8835');   // 45°S
-  lg.addColorStop(0.82,'#6a9868');   // 60°S — subantarctic
-  lg.addColorStop(0.92,'#d0dce8');   // 75°S
-  lg.addColorStop(1,'#eaf2f8');      // 90°S — bright Antarctica
+  lg.addColorStop(0,'#e8f4fa');
+  lg.addColorStop(0.06,'#c8dae8');
+  lg.addColorStop(0.12,'#6a9a60');
+  lg.addColorStop(0.2,'#2a7828');
+  lg.addColorStop(0.28,'#3a9a3e');
+  lg.addColorStop(0.35,'#8a8a3a');
+  lg.addColorStop(0.4,'#c8a84c');
+  lg.addColorStop(0.45,'#88983a');
+  lg.addColorStop(0.5,'#188818');
+  lg.addColorStop(0.55,'#2a8a2a');
+  lg.addColorStop(0.62,'#3a9a3e');
+  lg.addColorStop(0.72,'#2a7830');
+  lg.addColorStop(0.82,'#5a8858');
+  lg.addColorStop(0.92,'#c8dae8');
+  lg.addColorStop(1,'#eaf2f8');
   c.fillStyle=lg;
   for(const poly of LAND){
     c.beginPath();
@@ -706,8 +748,32 @@ function buildEarthTexture(){
     }
     c.closePath();c.fill();
   }
-  // Coastline highlight
-  c.strokeStyle='rgba(100,180,220,.22)';c.lineWidth=2;
+
+  // Paint geographic regions over the base
+  for(const r of GEO_REGIONS){
+    const x1=(r.b[0]+180)/360*2048,y1=(90-r.b[3])/180*1024;
+    const x2=(r.b[2]+180)/360*2048,y2=(90-r.b[1])/180*1024;
+    c.save();
+    // Clip to land only
+    c.beginPath();
+    for(const poly of LAND){
+      for(let i=0;i<poly.length;i++){
+        const px=(poly[i][0]+180)/360*2048,py=(90-poly[i][1])/180*1024;
+        i===0?c.moveTo(px,py):c.lineTo(px,py);
+      }
+      c.closePath();
+    }
+    c.clip();
+    // Soft radial fill
+    const rcx=(x1+x2)/2,rcy=(y1+y2)/2,rr=Math.max(x2-x1,y2-y1)/2;
+    const rg=c.createRadialGradient(rcx,rcy,rr*0.1,rcx,rcy,rr);
+    rg.addColorStop(0,r.c);rg.addColorStop(1,r.c+'00');
+    c.fillStyle=rg;c.fillRect(x1,y1,x2-x1,y2-y1);
+    c.restore();
+  }
+
+  // Coastline/border highlight
+  c.strokeStyle='rgba(30,60,80,.35)';c.lineWidth=1.5;
   for(const poly of LAND){
     c.beginPath();
     for(let i=0;i<poly.length;i++){
@@ -716,11 +782,42 @@ function buildEarthTexture(){
     }
     c.closePath();c.stroke();
   }
+
+  // Country border dots — visible structure
+  c.save();
+  c.beginPath();
+  for(const poly of LAND){
+    for(let i=0;i<poly.length;i++){
+      const px=(poly[i][0]+180)/360*2048,py=(90-poly[i][1])/180*1024;
+      i===0?c.moveTo(px,py):c.lineTo(px,py);
+    }
+    c.closePath();
+  }
+  c.clip();
+  c.fillStyle='rgba(40,60,40,.12)';
+  for(const co of C){
+    const x=(co[2]+180)/360*2048,y=(90-co[1])/180*1024;
+    c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+
   // Subtle noise for natural look
   const img=c.getImageData(0,0,2048,1024);const d=img.data;
-  for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*6;d[i]=Math.max(0,Math.min(255,d[i]+n));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n))}
+  for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*8;d[i]=Math.max(0,Math.min(255,d[i]+n));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n))}
   c.putImageData(img,0,0);
   return cv;
+}
+
+/* Try loading a real satellite texture at runtime; upgrade the globe if it loads */
+function tryLoadSatelliteTexture(){
+  if(!g3d)return;
+  const img=new Image();img.crossOrigin='anonymous';
+  img.onload=function(){
+    const tex=new THREE.Texture(img);tex.needsUpdate=true;
+    tex.anisotropy=g3d.renderer.capabilities.getMaxAnisotropy();
+    g3d.earth.material.map=tex;g3d.earth.material.needsUpdate=true;
+  };
+  img.src='https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg';
 }
 
 function initGlobe3D(){
@@ -760,14 +857,16 @@ function initGlobe3D(){
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.008,64,48),new THREE.MeshBasicMaterial({color:0x4a8aff,transparent:true,opacity:0.07,side:THREE.BackSide})));
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.05,32,32),new THREE.MeshBasicMaterial({color:0x4a7cff,transparent:true,opacity:0.04,side:THREE.BackSide})));
 
-  // Lighting: ambient + sun + rim
-  scene.add(new THREE.AmbientLight(0x384060,0.85));
-  const sun=new THREE.DirectionalLight(0xfff0d0,1.5);sun.position.set(5,3,5);scene.add(sun);
-  const rim=new THREE.DirectionalLight(0x4a8cff,0.3);rim.position.set(-3,1,-3);scene.add(rim);
+  // Lighting: bright ambient + warm sun + cool fill + rim
+  scene.add(new THREE.AmbientLight(0x607090,1.1));
+  const sun=new THREE.DirectionalLight(0xfff4e0,1.8);sun.position.set(5,3,5);scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xc0d0e8,0.4);fill.position.set(-3,2,3);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0x4a8cff,0.25);rim.position.set(-2,-1,-4);scene.add(rim);
 
   earth.rotation.y=-globeRotLng*Math.PI/180;earth.rotation.x=-globeRotLat*Math.PI/180;
   g3d={renderer,scene,camera,earth,pins:[],animId:null};
   startGlobeLoop();
+  tryLoadSatelliteTexture();
   return true;
 }
 
