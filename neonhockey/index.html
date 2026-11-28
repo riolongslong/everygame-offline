@@ -566,10 +566,13 @@ function draw(){
   ctx.globalCompositeOperation='lighter';
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*2);ctx.fillStyle=p.c;ctx.fillRect(p.x-1.5,p.y-1.5,3,3)}
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-  if(puck.y>-50)blit(spr.p,puck.x,puck.y);
-  blit(spr.t,mal[1].x,mal[1].y);blit(spr.b,mal[0].x,mal[0].y);
+  // serve text (uses game-coordinate transform)
   if(serveT>0&&running){ctx.globalAlpha=Math.min(1,serveT*2);ctx.fillStyle='#fff';ctx.font="900 26px Orbitron,'Arial Black',sans-serif";ctx.textAlign='center';ctx.shadowColor=COL.cy;ctx.shadowBlur=14;
     ctx.fillText(score[0]+score[1]===0?'GO!':'GOAL!',W/2,H/2+10);ctx.shadowBlur=0;ctx.globalAlpha=1}
+  // sprites: reset transform — blit does its own pixel-coordinate math
+  ctx.setTransform(1,0,0,1,0,0);
+  if(puck.y>-50)blit(spr.p,puck.x,puck.y);
+  blit(spr.t,mal[1].x,mal[1].y);blit(spr.b,mal[0].x,mal[0].y);
 }
 
 /* ---------- menus ---------- */
