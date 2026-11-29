@@ -1042,7 +1042,7 @@ function initGlobe3D(){
   const w=box.clientWidth||400,h=box.clientHeight||400;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(45,w/h,0.1,1000);
-  camera.position.z=2.75;
+  fitGlobeCamera(camera);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setClearColor(0x080c14);renderer.setSize(w,h);
@@ -1088,7 +1088,10 @@ function initGlobe3D(){
 
 function startGlobeLoop(){if(!g3d||g3d.animId)return;function r(){g3d.animId=requestAnimationFrame(r);g3d.renderer.render(g3d.scene,g3d.camera)}r()}
 function stopGlobeLoop(){if(!g3d||!g3d.animId)return;cancelAnimationFrame(g3d.animId);g3d.animId=null}
-function resizeGlobe(){if(!g3d)return;const b=document.getElementById('globe-3d'),w=b.clientWidth,h=b.clientHeight;if(w<1||h<1)return;g3d.camera.aspect=w/h;g3d.camera.updateProjectionMatrix();g3d.renderer.setSize(w,h)}
+/* keep the globe a fixed share of the panel's narrower side, so tall phones and wide desktops both see the whole globe */
+const GLOBE_FILL=0.84;
+function fitGlobeCamera(cam){const t=Math.tan(cam.fov*Math.PI/360),m=Math.min(1,cam.aspect);cam.position.z=Math.sqrt(1+Math.pow(1/(GLOBE_FILL*t*m),2))}
+function resizeGlobe(){if(!g3d)return;const b=document.getElementById('globe-3d'),w=b.clientWidth,h=b.clientHeight;if(w<1||h<1)return;g3d.camera.aspect=w/h;fitGlobeCamera(g3d.camera);g3d.camera.updateProjectionMatrix();g3d.renderer.setSize(w,h)}
 function syncGlobeRotation(){if(!g3d)return;g3d.earth.rotation.y=-globeRotLng*Math.PI/180;g3d.earth.rotation.x=-globeRotLat*Math.PI/180}
 
 function addGlobePin(lat,lng,color,name,won){
@@ -1383,7 +1386,9 @@ function fireSignalLock(){
 /* ═══════════════════ INIT ═══════════════════ */
 window.addEventListener('resize',resizeMap);
 resizeMap();
-if(typeof THREE!=='undefined'&&initGlobe3D())mapWrap.classList.add('gl3d');
+// show the 3D box before building the globe, so it's sized to the real panel rather than a hidden 0×0 box
+if(typeof THREE!=='undefined'){mapWrap.classList.add('gl3d');if(initGlobe3D()){resizeGlobe();requestAnimationFrame(resizeGlobe);
+  if(window.ResizeObserver)new ResizeObserver(()=>resizeGlobe()).observe(document.getElementById('globe-3d'))}else mapWrap.classList.remove('gl3d')}
 updateDayNum();
 restore();
 
