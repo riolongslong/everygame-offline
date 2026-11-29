@@ -1,4 +1,9 @@
-<!doctype html><html lang="en-GB" data-game="hotspot"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1018"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0c1018}</style></head><body><title>Hotspot</title>
+<!doctype html><html lang="en-GB" data-game="hotspot"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1018"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0c1018}
+/* flat satellite map: keep it bright like a paper atlas */
+#map-wrap.flat::before{box-shadow:inset 0 0 26px 4px rgba(6,10,18,.35)}
+#map-wrap.flat::after,#map-wrap.flat .map-particle{display:none}
+#map-wrap.flat #coord-hud{color:#1d3a4a;text-shadow:none;opacity:.55}
+</style></head><body><title>Hotspot</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--EGBACK--><!--/EGBACK-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -620,7 +625,7 @@ function globeProject(lat,lng){
   const la=lat*R, lo=lng*R;
   const cosC=Math.sin(cLat)*Math.sin(la)+Math.cos(cLat)*Math.cos(la)*Math.cos(lo-cLng);
   if(cosC<0) return null; // back side
-  const radius=Math.min(mapW,mapH)*0.46;
+  const radius=Math.min(mapW,mapH)*0.41;
   const cx=mapW/2, cy=mapH/2;
   const x=Math.cos(la)*Math.sin(lo-cLng);
   const y=Math.cos(cLat)*Math.sin(la)-Math.sin(cLat)*Math.cos(la)*Math.cos(lo-cLng);
@@ -629,7 +634,6 @@ function globeProject(lat,lng){
 
 /* — Globe drag — works on BOTH the 2D canvas and the 3D container */
 function globeDragDown(e){
-  if(viewMode!=='globe')return;
   dragging=true;dragStartX=e.clientX;dragStartY=e.clientY;
   dragStartLng=globeRotLng;dragStartLat=globeRotLat;
   e.target.setPointerCapture(e.pointerId);
@@ -639,8 +643,8 @@ function globeDragMove(e){
   if(!dragging)return;
   const dx=e.clientX-dragStartX, dy=e.clientY-dragStartY;
   const sens=0.4;
-  globeRotLng=dragStartLng-dx*sens;
-  globeRotLat=Math.max(-80,Math.min(80,dragStartLat+dy*sens));
+  if(viewMode==='flat'){const k=Math.max(mapW/360,mapH/180);globeRotLng=dragStartLng-dx/k;globeRotLat=dragStartLat+dy/k}
+  else{globeRotLng=dragStartLng-dx*sens;globeRotLat=Math.max(-80,Math.min(80,dragStartLat+dy*sens))}
   drawMap();
   updateCoordHUD();
 }
@@ -665,7 +669,7 @@ function drawMap(){
 }
 
 function drawGlobe(){
-  const cx=mapW/2, cy=mapH/2, radius=Math.min(mapW,mapH)*0.46;
+  const cx=mapW/2, cy=mapH/2, radius=Math.min(mapW,mapH)*0.41;
 
   // star field (seeded so stars don't jitter)
   ctx.fillStyle='#ffffff';
@@ -839,183 +843,45 @@ const MAP_LABELS=[
   ['Vietnam',16,108,4],['Philippines',12,122,4],
 ];
 
+/* — Flat map: pale satellite imagery + country borders (NASA Blue Marble, Natural Earth), no names.
+   The map fills the panel's height and wraps sideways; drag to pan. — */
+const flatImg=new Image();flatImg.decoding='async';flatImg.onload=()=>{if(viewMode==='flat')drawMap()};flatImg.src='flatmap.webp';
+let BORDERS=null;
+fetch('borders.json').then(r=>r.json()).then(a=>{BORDERS=a.map(f=>{const o=new Float32Array(f.length);let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i];y+=f[i+1];o[i]=x/20;o[i+1]=y/20}return o});if(viewMode==='flat')drawMap()}).catch(()=>{});
+function flatView(){
+  const k=Math.max(mapW/360,mapH/180),MW=360*k,MH=180*k;
+  const maxLat=Math.max(0,(MH-mapH)/2/k);
+  globeRotLat=Math.max(-maxLat,Math.min(maxLat,globeRotLat));
+  const cLng=((globeRotLng+540)%360)-180;
+  const x0=mapW/2-(cLng+180)*k, y0=mapH/2-(90-globeRotLat)*k;
+  return{k,MW,MH,x0,y0};
+}
+function flatXY(v,lng,lat){let x=v.x0+(lng+180)*v.k;while(x<-v.MW/2+mapW/2-mapW)x+=v.MW;while(x>mapW/2+v.MW/2)x-=v.MW;return[x,v.y0+(90-lat)*v.k]}
 function drawFlat(){
-  // Ocean background gradient (latitude-based)
-  const oceanGrad=ctx.createLinearGradient(0,0,0,mapH);
-  oceanGrad.addColorStop(0,'#06142a');
-  oceanGrad.addColorStop(0.08,'#081e3e');
-  oceanGrad.addColorStop(0.2,'#0a2850');
-  oceanGrad.addColorStop(0.35,'#0d3570');
-  oceanGrad.addColorStop(0.5,'#104898');
-  oceanGrad.addColorStop(0.65,'#0d3570');
-  oceanGrad.addColorStop(0.8,'#0a2850');
-  oceanGrad.addColorStop(0.92,'#081e3e');
-  oceanGrad.addColorStop(1,'#06142a');
-  ctx.fillStyle=oceanGrad;
-  ctx.fillRect(0,0,mapW,mapH);
-
-  // Subtle ocean wave/current lines
-  ctx.globalAlpha=0.025;ctx.strokeStyle='#5a9aff';ctx.lineWidth=0.6;
-  for(let i=0;i<30;i++){
-    const sy=mapH*0.1+Math.random()*mapH*0.8;
-    ctx.beginPath();ctx.moveTo(0,sy);
-    for(let x=0;x<mapW;x+=20){ctx.lineTo(x,sy+Math.sin(x*0.015+i)*4+Math.sin(x*0.005+i*3)*8)}
-    ctx.stroke();
+  const v=flatView();
+  ctx.fillStyle='#b4d6e4';ctx.fillRect(0,0,mapW,mapH);
+  // copies needed to cover the width as it wraps
+  const offs=[];for(let o=v.x0-Math.ceil((v.x0+v.MW)/v.MW)*v.MW;o<mapW;o+=v.MW)if(o+v.MW>0)offs.push(o);
+  if(flatImg.complete&&flatImg.naturalWidth){ctx.imageSmoothingQuality='high';for(const o of offs)ctx.drawImage(flatImg,o,v.y0,v.MW,v.MH)}
+  if(BORDERS){
+    ctx.strokeStyle='rgba(38,44,40,.62)';ctx.lineWidth=Math.max(.5,Math.min(1,v.k/9));ctx.lineJoin='round';
+    for(const o of offs){ctx.beginPath();
+      for(const L of BORDERS){ctx.moveTo(o+(L[0]+180)*v.k,v.y0+(90-L[1])*v.k);for(let i=2;i<L.length;i+=2){const f=Math.abs(L[i]-L[i-2])>90||(Math.abs(L[i])>179.9&&Math.abs(L[i-2])>179.9)||(L[i+1]<-89.5&&L[i-1]<-89.5);f?ctx.moveTo(o+(L[i]+180)*v.k,v.y0+(90-L[i+1])*v.k):ctx.lineTo(o+(L[i]+180)*v.k,v.y0+(90-L[i+1])*v.k)}}
+      ctx.stroke()}
   }
-  ctx.globalAlpha=1;
-
-  // Grid lines (fine)
-  ctx.strokeStyle='rgba(74,124,255,.06)';ctx.lineWidth=0.3;
-  for(let lng=-180;lng<=180;lng+=15){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
-  for(let lat=-90;lat<=90;lat+=15){const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()}
-  // Major grid lines
-  ctx.strokeStyle='rgba(74,124,255,.1)';ctx.lineWidth=0.5;
-  for(let lng=-180;lng<=180;lng+=30){const x=lngToX(lng);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke()}
-  for(let lat=-90;lat<=90;lat+=30){const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()}
-
-  // Tropics + equator + arctic circles
-  ctx.setLineDash([4,4]);
-  ctx.strokeStyle='rgba(255,180,60,.12)';ctx.lineWidth=0.8;
-  [23.4,-23.4].forEach(lat=>{const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()});
-  ctx.strokeStyle='rgba(140,180,255,.12)';
-  [66.5,-66.5].forEach(lat=>{const y=latToY(lat);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(mapW,y);ctx.stroke()});
-  ctx.setLineDash([]);
-  // Equator
-  ctx.strokeStyle='rgba(74,124,255,.2)';ctx.lineWidth=1;
-  const ey=latToY(0);ctx.beginPath();ctx.moveTo(0,ey);ctx.lineTo(mapW,ey);ctx.stroke();
-
-  // Antarctica ice
-  ctx.fillStyle='#c8d8e8';
-  ctx.beginPath();ctx.moveTo(0,latToY(-62));
-  for(let x=0;x<=mapW;x+=10){ctx.lineTo(x,latToY(-62-Math.sin(x*0.03)*5-Math.random()*3))}
-  ctx.lineTo(mapW,mapH);ctx.lineTo(0,mapH);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#e0e8f0';ctx.globalAlpha=0.5;
-  ctx.beginPath();ctx.moveTo(0,latToY(-70));
-  for(let x=0;x<=mapW;x+=10){ctx.lineTo(x,latToY(-70-Math.sin(x*0.05)*3))}
-  ctx.lineTo(mapW,mapH);ctx.lineTo(0,mapH);ctx.closePath();ctx.fill();
-  ctx.globalAlpha=1;
-
-  // Land with varied terrain colouring — sample GEO_REGIONS per polygon
-  for(const poly of LAND){
-    // Base fill with per-point terrain gradient
-    let minLat=90,maxLat=-90,minLng=180,maxLng=-180;
-    for(const p of poly){minLat=Math.min(minLat,p[1]);maxLat=Math.max(maxLat,p[1]);minLng=Math.min(minLng,p[0]);maxLng=Math.max(maxLng,p[0])}
-    const avgLat=(minLat+maxLat)/2;
-    ctx.fillStyle=flatTerrainColour(avgLat);
-    ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.fill();
-
-    // Overlay GEO_REGIONS that fall within this polygon's bounds
-    ctx.save();ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.clip();
-    for(const r of GEO_REGIONS){
-      const rx1=lngToX(r.b[0]),ry1=latToY(r.b[3]),rx2=lngToX(r.b[2]),ry2=latToY(r.b[1]);
-      // Check overlap
-      if(rx2<lngToX(minLng)||rx1>lngToX(maxLng)||ry2<latToY(maxLat)||ry1>latToY(minLat))continue;
-      ctx.fillStyle=r.c;ctx.globalAlpha=0.6;
-      ctx.fillRect(rx1,ry1,rx2-rx1,ry2-ry1);
-    }
-    ctx.globalAlpha=1;ctx.restore();
-
-    // Terrain texture noise within land
-    ctx.save();ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.clip();
-    ctx.globalAlpha=0.04;
-    const step=6;
-    for(let py=latToY(maxLat);py<latToY(minLat);py+=step){
-      for(let px=lngToX(minLng);px<lngToX(maxLng);px+=step){
-        ctx.fillStyle=Math.random()>0.5?'#000':'#fff';
-        ctx.fillRect(px,py,step,step);
-      }
-    }
-    ctx.globalAlpha=1;ctx.restore();
-
-    // Coastline stroke
-    ctx.strokeStyle='rgba(100,200,240,.3)';ctx.lineWidth=1.2;
-    ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.stroke();
-
-    // Inner shadow for depth
-    ctx.save();ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.clip();
-    ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=3;
-    ctx.beginPath();
-    for(let i=0;i<poly.length;i++){const x=lngToX(poly[i][0]),y=latToY(poly[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.closePath();ctx.stroke();
-    ctx.restore();
-  }
-
-  // Rivers
-  ctx.strokeStyle='rgba(60,140,230,.2)';ctx.lineWidth=0.8;ctx.setLineDash([]);
-  for(const riv of RIVERS){
-    ctx.beginPath();
-    for(let i=0;i<riv.length;i++){const x=lngToX(riv[i][0]),y=latToY(riv[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.stroke();
-  }
-
-  // Lakes
-  ctx.fillStyle='rgba(40,120,210,.2)';
-  for(const lk of LAKES){
-    const cx=lngToX(lk[0]),cy=latToY(lk[1]);
-    const rx=lk[2]/360*mapW,ry=lk[3]/180*mapH;
-    ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();
-  }
-
-  // Country dot markers (subtle)
-  ctx.globalAlpha=0.2;
-  for(const c of C){
-    const x=lngToX(c[2]),y=latToY(c[1]);
-    ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);
-    ctx.fillStyle='rgba(255,255,255,.5)';ctx.fill();
-  }
-  ctx.globalAlpha=1;
-
-  // Country name labels
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const lb of MAP_LABELS){
-    const x=lngToX(lb[2]),y=latToY(lb[1]);
-    ctx.font=`600 ${lb[3]}px "Space Grotesk",sans-serif`;
-    ctx.fillStyle='rgba(255,255,255,.18)';
-    ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=2;
-    ctx.fillText(lb[0],x,y);
-    ctx.shadowBlur=0;
-  }
-
-  // Coordinate labels
-  ctx.font='bold 7px "Space Grotesk",sans-serif';ctx.fillStyle='rgba(74,124,255,.18)';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  for(let lng=-150;lng<=150;lng+=30){
-    const x=lngToX(lng);
-    ctx.fillText((lng>0?lng+'°E':lng<0?(-lng)+'°W':'0°'),x,mapH-3);
-  }
-  ctx.textAlign='left';
-  for(let lat=-60;lat<=60;lat+=30){
-    if(lat===0) continue;
-    const y=latToY(lat);
-    ctx.fillText((lat>0?lat+'°N':(-lat)+'°S'),3,y-2);
-  }
-
   // Guessed countries
   for(const g of guessedCountries){
-    const x=lngToX(g.lng),y=latToY(g.lat);
-    const r=g.won?9:6;
-    // Glow
-    ctx.shadowColor=g.colour;ctx.shadowBlur=16;
-    ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);
-    ctx.fillStyle=g.colour+'25';ctx.fill();ctx.shadowBlur=0;
-    // Pin
-    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle=g.colour;ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();
-    // Label
-    ctx.fillStyle='#fff';ctx.font='bold 10px "Space Grotesk",sans-serif';ctx.textAlign='center';
-    ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
-    ctx.fillText(g.name.length>12?g.name.slice(0,10)+'…':g.name,x,y-r-6);
-    ctx.shadowBlur=0;
+    for(const o of offs){
+      const x=o+(g.lng+180)*v.k,y=v.y0+(90-g.lat)*v.k;if(x<-40||x>mapW+40)continue;
+      const r=g.won?9:6;
+      ctx.shadowColor=g.colour;ctx.shadowBlur=14;
+      ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);ctx.fillStyle=g.colour+'40';ctx.fill();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=g.colour;ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='bold 11px "Space Grotesk",sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=4;
+      ctx.fillText(g.name.length>12?g.name.slice(0,10)+'…':g.name,x,y-r-6);ctx.shadowBlur=0;
+    }
   }
 }
 
@@ -1176,7 +1042,7 @@ function initGlobe3D(){
   const w=box.clientWidth||400,h=box.clientHeight||400;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(45,w/h,0.1,1000);
-  camera.position.z=2.4;
+  camera.position.z=2.75;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setClearColor(0x080c14);renderer.setSize(w,h);
