@@ -123,6 +123,55 @@ function avatarSVG(a,o){o=o||{};
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}k"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${id}k)">${body}</g></svg>`;
 }
 
+/* ---------- detailed big-head cartoon (shared by the head sports, Noggin and Starting XI) ---------- */
+let BH_N=0;
+function bhShade(hex,k){const n=parseInt(hex.slice(1),16),c=[16,8,0].map(s=>(n>>s)&255);return '#'+c.map(v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1):v*k))).toString(16).padStart(2,'0')).join('')}
+function bigHead(o){const id='bh'+(++BH_N)+'_'+(o.id||0),S=o.skin,H=o.hair,sd=k=>bhShade(S,k),hd=k=>bhShade(H,k),dk=sd(.8);
+  const lum=parseInt(S.slice(1,3),16),EY=lum>200?['#3f7cc4','#4f8a3a','#6b4a2a','#2f6f8f','#5b3a1e','#7a5a2a']:['#4a2c16','#5b3a1e','#3a2414','#6b4a2a'],eye=o.eye||EY[((o.id||1)*37+11)%EY.length];
+  const look=o.look||0,fair=H==='#e0bb62'||H==='#a8652a',brow=H==='#e0bb62'?'#9a7a2a':H==='#8a8f96'?'#6b7077':hd(.9);
+  let d=`<defs><radialGradient id="${id}s" cx="38%" cy="28%" r="78%"><stop offset="0" stop-color="${sd(1.14)}"/><stop offset=".55" stop-color="${S}"/><stop offset="1" stop-color="${sd(.8)}"/></radialGradient>
+    <linearGradient id="${id}h" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${hd(1.35)}"/><stop offset=".45" stop-color="${H}"/><stop offset="1" stop-color="${hd(.72)}"/></linearGradient>
+    <radialGradient id="${id}i" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="${bhShade(eye,1.5)}"/><stop offset=".7" stop-color="${eye}"/><stop offset="1" stop-color="${bhShade(eye,.6)}"/></radialGradient>`;
+  if(o.body)d+=`<linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bhShade(o.body.kit,1.15)}"/><stop offset="1" stop-color="${bhShade(o.body.kit,.72)}"/></linearGradient>`;
+  d+='</defs>';let p=d;
+  if(o.body){const k=o.body.kit,t=o.body.trim;
+    p+=`<rect x="42" y="64" width="16" height="15" rx="4" fill="${dk}"/><path d="M42 70 Q50 75 58 70 L58 73 Q50 78 42 73Z" fill="${sd(.66)}" opacity=".6"/>
+    <path d="M10 104 C12 84 28 76 50 76 C72 76 88 84 90 104Z" fill="url(#${id}k)" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+    <path d="M26 104 C27 94 30 88 34 84 M74 104 C73 94 70 88 66 84" stroke="${bhShade(k,.62)}" stroke-width="1.4" fill="none" opacity=".55"/>
+    <path d="M38 77 L50 89 L62 77" stroke="${t}" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M39 76 L50 87 L61 76" stroke="#fff" stroke-width="1" fill="none" opacity=".35"/>`}
+  p+=`<circle cx="15" cy="46" r="7" fill="${dk}"/><circle cx="85" cy="46" r="7" fill="${dk}"/><path d="M13 42.5 Q17.5 46 13.5 50.5 M87 42.5 Q82.5 46 86.5 50.5" stroke="${sd(.62)}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  p+=`<ellipse cx="50" cy="42" rx="35" ry="36" fill="url(#${id}s)"/>
+    <path d="M17 50 C21 71 35 78 50 78 C65 78 79 71 83 50 C77 67 65 74 50 74 C35 74 23 67 17 50Z" fill="${sd(.78)}" opacity=".35"/>
+    <ellipse cx="40" cy="20" rx="15" ry="6" fill="#fff" opacity=".13" transform="rotate(-12 40 20)"/>`;
+  if(o.beard)p+=`<path d="M18 50 C20 76 34 80 50 80 C66 80 80 76 82 50 C76 64 64 70 50 70 C36 70 24 64 18 50Z" fill="url(#${id}h)" opacity=".92"/><path d="M28 64 Q31 71 36 75 M40 70 L41 77 M50 71 L50 79 M60 70 L59 77 M72 64 Q69 71 64 75" stroke="${hd(1.4)}" stroke-width="1" opacity=".45" fill="none" stroke-linecap="round"/>`;
+  p+=o.under||'';
+  const st=o.style,hi=`stroke="${hd(1.55)}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".5"`;
+  if(!o.hideHair){
+    if(st===0)p+=`<path d="M16 40 C14 12 86 12 84 40 C78 26 64 20 50 20 C36 20 22 26 16 40Z" fill="url(#${id}h)"/><path d="M28 24 Q40 15 56 15.5 M36 22 Q48 17 66 19.5" ${hi}/>`;
+    else if(st===1)p+=`<path d="M16 40 C14 14 86 14 84 40 C78 26 64 21 50 21 C36 21 22 26 16 40Z" fill="url(#${id}h)"/><path d="M28 22 C34 2 70 2 74 20 C62 12 44 12 28 22Z" fill="url(#${id}h)"/><path d="M36 12 Q48 5 62 8 M40 16 Q52 11 66 14" ${hi}/>`;
+    else if(st===2)p+=`<path d="M16 38 C15 12 85 12 84 38 C78 25 64 19 50 19 C36 19 22 25 16 38Z" fill="${H}" opacity=".5"/>${Array.from({length:22},(_,i)=>`<circle cx="${(22+((i*37)%56)).toFixed(1)}" cy="${(14+((i*13)%16)).toFixed(1)}" r=".7" fill="${hd(.7)}" opacity=".5"/>`).join('')}`;
+    else if(st===3){for(let i=0;i<13;i++){const a=Math.PI*(1.02+i*.075),x=50+36*Math.cos(a),y=40+36*Math.sin(a);p+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="url(#${id}h)"/>`}
+      p+=`<ellipse cx="50" cy="16" rx="26" ry="12" fill="url(#${id}h)"/>${Array.from({length:26},(_,i)=>{const a=Math.PI*(1.05+(i%13)*.07),rr=30+(i>12?-8:2);return `<circle cx="${(50+rr*Math.cos(a)).toFixed(1)}" cy="${(36+rr*Math.sin(a)).toFixed(1)}" r="1.2" fill="${hd(i%2?1.4:.65)}" opacity=".5"/>`}).join('')}`}
+    else if(st===4)p+=`<ellipse cx="40" cy="17" rx="10" ry="4.5" fill="#fff" opacity=".38" transform="rotate(-14 40 17)"/><ellipse cx="54" cy="14" rx="3" ry="1.6" fill="#fff" opacity=".3"/>`;
+    else if(st===5)p+=`<path d="M14 58 C10 14 90 14 86 58 L80 58 C80 30 66 22 50 22 C34 22 20 30 20 58Z" fill="url(#${id}h)"/><path d="M19 56 C18 40 22 32 28 27 M81 56 C82 40 78 32 72 27" stroke="${hd(1.4)}" stroke-width="1.4" fill="none" opacity=".45"/>${o.band?`<rect x="16" y="24" width="68" height="7" rx="3" fill="${o.band}"/><rect x="18" y="25" width="64" height="1.6" rx=".8" fill="#fff" opacity=".35"/>`:''}`;
+    else if(st===6)p+=`<path d="M36 22 L40 2 L46 18 L50 0 L54 18 L60 2 L64 22 C58 16 42 16 36 22Z" fill="url(#${id}h)"/><path d="M16 38 C15 22 26 18 36 22 L64 22 C74 18 85 22 84 38 C76 28 24 28 16 38Z" fill="${H}" opacity=".6"/><path d="M40 5 L42 16 M50 3 L50 15 M60 5 L58 16" ${hi}/>`;
+    else p+=`<path d="M16 42 C12 10 88 8 84 40 C80 30 70 24 58 26 C46 28 30 24 16 42Z" fill="url(#${id}h)"/><path d="M24 30 Q38 14 60 15 M44 22 Q58 16 74 22" ${hi}/>`}
+  p+=`<path d="M29 37.6 Q36 31 44.2 35.4 Q36.4 34.6 29.6 39Z" fill="${brow}"/><path d="M71 37.6 Q64 31 55.8 35.4 Q63.6 34.6 70.4 39Z" fill="${brow}"/>`;
+  for(const ex of [37,63]){const ix=(ex+look).toFixed(1);
+    p+=`<ellipse cx="${ex}" cy="45" rx="6.6" ry="7.6" fill="#fdfdfb"/><path d="M${ex-6.6} 45 Q${ex} 36.4 ${ex+6.6} 45 Q${ex} 40.4 ${ex-6.6} 45Z" fill="${sd(.6)}" opacity=".22"/>
+      <circle cx="${ix}" cy="46" r="4.3" fill="url(#${id}i)"/><circle cx="${ix}" cy="46" r="4.3" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>
+      <circle cx="${ix}" cy="46.2" r="2.1" fill="#0d0d0d"/><circle cx="${(ex+look+1.5).toFixed(1)}" cy="44.3" r="1.35" fill="#fff"/><circle cx="${(ex+look-1.3).toFixed(1)}" cy="47.8" r=".6" fill="#fff" opacity=".75"/>
+      <path d="M${ex-7} 43.6 Q${ex} 35.8 ${ex+7} 43.6" stroke="#2a1a12" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+      <path d="M${ex+(ex<50?-6.6:6.6)} 42.6 l${ex<50?-1.8:1.8} -1.6" stroke="#2a1a12" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M${ex-4.5} 51.6 Q${ex} 53.6 ${ex+4.5} 51.6" stroke="${sd(.72)}" stroke-width=".9" fill="none" opacity=".6"/>`}
+  p+=`<ellipse cx="46.6" cy="53" rx="2.2" ry="3.6" fill="${sd(.82)}" opacity=".35"/><path d="M48 49 Q45.6 56 49.6 57.3 Q53 57.5 52.3 55" stroke="${dk}" stroke-width="2.3" fill="none" stroke-linecap="round"/><ellipse cx="49.4" cy="50.6" rx="1" ry="2.3" fill="#fff" opacity=".28"/>
+    <ellipse cx="27" cy="56" rx="5.6" ry="3.3" fill="#ff6a6a" opacity=".24"/><ellipse cx="73" cy="56" rx="5.6" ry="3.3" fill="#ff6a6a" opacity=".24"/>`;
+  if(fair&&((o.id||0)%3===0))p+=[[25,52],[28,54],[31,51.5],[69,51.5],[72,54],[75,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".75" fill="${sd(.66)}" opacity=".6"/>`).join('');
+  if(o.grin)p+=`<path d="M37.5 60 Q50 73.5 62.5 60 Q50 62.8 37.5 60Z" fill="#4a1410"/><ellipse cx="50" cy="68" rx="5.4" ry="2.6" fill="#e05a63"/><path d="M39.6 60.6 Q50 63.4 60.4 60.6 L59.8 62.6 Q50 65.4 40.2 62.6Z" fill="#fff"/><path d="M37.5 60 Q50 63 62.5 60" stroke="${sd(.6)}" stroke-width=".9" fill="none" opacity=".6"/><path d="M36 58.5 Q37 60.5 36.4 62 M64 58.5 Q63 60.5 63.6 62" stroke="${sd(.62)}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".6"/>`;
+  else p+=`<path d="M39.5 60.6 Q50 68.6 60.5 60.6" stroke="#6b2620" stroke-width="2.7" fill="none" stroke-linecap="round"/><path d="M45 65.6 Q50 67.2 55 65.6" stroke="#fff" stroke-width="1" opacity=".25" fill="none" stroke-linecap="round"/><path d="M38.2 59 Q37.4 60.6 38.4 62 M61.8 59 Q62.6 60.6 61.6 62" stroke="${sd(.62)}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".55"/>`;
+  p+=o.over||'';
+  return p}
+
 /* ---------- extra stock beyond the casino's original range ---------- */
 AVATARS.splice(1,0,
   {id:"baller",name:"The Baller",price:400,skin:"#8d5a3b",hair:"#111",hs:"short",acc:"stubble",shirt:"#ff6a1a",bg:"#3a1a06"},
@@ -201,7 +250,7 @@ const EGS={CAT,USES,
   equip(cat,id){const w=load();if(!EGS.owns(cat,id))return false;w[CAT[cat].key]=id;save(w);return true},
   earn(n,why){const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
     if(amt<=0)return 0;w.bal+=amt;w.earnToday+=amt;w.peak=Math.max(w.peak||0,w.bal);save(w);toast(`+${amt} chips${why?" · "+why:""}`);return amt},
-  avatarSVG,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
+  avatarSVG,bigHead,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
   fmt:n=>Math.round(n).toLocaleString("en-GB"),
   rarity(p){return p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}
 };
