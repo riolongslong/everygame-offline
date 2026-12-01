@@ -70,7 +70,7 @@ const ARC={state:'menu',diff:store.get('diff','normal'),hints:3,raf:0,last:0,
   hud(h){$('#hud').innerHTML=h},
   setHints(n){this.hints=n;$('#hintBtn').textContent='💡'+n;$('#hintBtn').disabled=n<=0||this.state!=='play'},
   start(opts){$('#ovStart').hidden=true;$('#ovOver').hidden=true;$('#ovPause').hidden=true;this.state='play';this.setHints(GAME.hintCount||3);GAME.reset(this.diff,opts);sfx('whistle');this.loop()},
-  loop(){cancelAnimationFrame(this.raf);this.last=performance.now();const f=t=>{if(this.state!=='play')return;const dt=Math.min(.05,(t-this.last)/1000);this.last=t;GAME.step(dt);GAME.draw(ctx,W,H);this.raf=requestAnimationFrame(f)};this.raf=requestAnimationFrame(f)},
+  loop(){cancelAnimationFrame(this.raf);this.last=performance.now();const f=t=>{if(this.state!=='play')return;const dt=Math.max(0,Math.min(.05,(t-this.last)/1000));this.last=t;GAME.step(dt);GAME.draw(ctx,W,H);this.raf=requestAnimationFrame(f)};this.raf=requestAnimationFrame(f)},
   pause(){if(this.state!=='play')return;this.state='pause';$('#ovPause').hidden=false;sfx('close')},
   resume(){if(this.state!=='pause')return;$('#ovPause').hidden=true;this.state='play';this.loop()},
   over(o){/* o:{title,score,unit,key,extra,next} */
