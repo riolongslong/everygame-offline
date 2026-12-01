@@ -1065,7 +1065,7 @@ function initGlobe3D(){
   // Earth mesh
   const earthGeo=new THREE.SphereGeometry(1,64,48);
   const earthMat=new THREE.MeshPhongMaterial({map:texture,specularMap:specTex,specular:new THREE.Color(0x5588aa),shininess:35,bumpMap:specTex,bumpScale:0.015});
-  const earth=new THREE.Mesh(earthGeo,earthMat);earth.rotation.order='YXZ';scene.add(earth);
+  const earth=new THREE.Mesh(earthGeo,earthMat);earth.rotation.order='XYZ';scene.add(earth);
 
   // Atmosphere glow layers — cyan tint
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.008,64,48),new THREE.MeshBasicMaterial({color:0x00d4ff,transparent:true,opacity:0.08,side:THREE.BackSide})));
@@ -1077,7 +1077,7 @@ function initGlobe3D(){
   const fill=new THREE.DirectionalLight(0xc0d0e8,0.4);fill.position.set(-3,2,3);scene.add(fill);
   const rim=new THREE.DirectionalLight(0x00d4ff,0.3);rim.position.set(-2,-1,-4);scene.add(rim);
 
-  earth.rotation.y=-globeRotLng*Math.PI/180;earth.rotation.x=-globeRotLat*Math.PI/180;
+  earth.rotation.y=-globeRotLng*Math.PI/180;earth.rotation.x=globeRotLat*Math.PI/180;
   g3d={renderer,scene,camera,earth,pins:[],animId:null};
   startGlobeLoop();
   tryLoadSatelliteTexture();
@@ -1090,7 +1090,7 @@ function stopGlobeLoop(){if(!g3d||!g3d.animId)return;cancelAnimationFrame(g3d.an
 const GLOBE_FILL=0.84;
 function fitGlobeCamera(cam){const t=Math.tan(cam.fov*Math.PI/360),m=Math.min(1,cam.aspect);cam.position.z=Math.sqrt(1+Math.pow(1/(GLOBE_FILL*t*m),2))}
 function resizeGlobe(){if(!g3d)return;const b=document.getElementById('globe-3d'),w=b.clientWidth,h=b.clientHeight;if(w<1||h<1)return;g3d.camera.aspect=w/h;fitGlobeCamera(g3d.camera);g3d.camera.updateProjectionMatrix();g3d.renderer.setSize(w,h)}
-function syncGlobeRotation(){if(!g3d)return;g3d.earth.rotation.y=-globeRotLng*Math.PI/180;g3d.earth.rotation.x=-globeRotLat*Math.PI/180}
+function syncGlobeRotation(){if(!g3d)return;g3d.earth.rotation.y=-globeRotLng*Math.PI/180;g3d.earth.rotation.x=globeRotLat*Math.PI/180}
 
 function addGlobePin(lat,lng,color,name,won){
   if(!g3d)return;
