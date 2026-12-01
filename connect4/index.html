@@ -596,7 +596,8 @@ document.addEventListener('click',e=>{
 });
 $('#newBtn').onclick=()=>{RG.sfx('click');newGame()};$('#undo').onclick=undo;$('#hint').onclick=hint;
 addEventListener('keydown',e=>{if(/^[1-7]$/.test(e.key))play(+e.key-1);if(e.key==='Escape'&&ov){ov=null;overlay()}});
-newGame();
+(()=>{const _r=render;render=function(){_r();try{if(over)sv('cur',null);else if(hist.length)sv('cur',{B,hist,turn,startTurn,cfg})}catch(e){}}})();
+(()=>{const s=ld('cur',null);if(s&&s.B&&s.hist&&s.hist.length){Object.assign(cfg,s.cfg||{});B=s.B;hist=s.hist;turn=s.turn;startTurn=s.startTurn;over=null;busy=false;hintCol=-1;buildBoard();render();setMsg(cfg.mode==='cpu'?(turn===1?'Your move. Tap a column.':'Computer to play.'):`${names()[turn-1]} to play.`);if(cfg.mode==='cpu'&&turn===2)setTimeout(cpu,600)}else newGame()})();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* 4 in a Row · fit: the board owns the middle of the screen; table settings sit quietly underneath */

@@ -4165,7 +4165,11 @@ function help(){openSheet(`<h2>How it works</h2>
   <div class="row"><button class="btn" onclick="closeSheet()">Got it</button></div>`)}
 $('#rulesBtn').onclick=()=>{sfx('open');help()};
 $('#menuBtn').onclick=()=>{sfx('tap');G=null;PZ=null;menu()};
-menu();
+/* keep the current game so it can be resumed from the home screen */
+const _paintC=paint;paint=function(){_paintC();try{if(B&&B.onMove===humanMove&&G){if(G.over)sv('cur',null);else sv('cur',{moves:B.chess.history(),side:G.side,hints:G.hints,lvl:cfg.lvl,mode:cfg.mode,flip:B.flip})}}catch(e){}};
+function resumeSaved(s){const ch=new Chess();try{s.moves.forEach(m=>ch.move(m))}catch(e){sv('cur',null);menu();return}if(s.lvl)cfg.lvl=s.lvl;if(s.mode)cfg.mode=s.mode;
+  G={side:s.side,hints:s.hints??3,over:false,result:null};B={chess:ch,flip:!!s.flip,sel:null,targets:[],last:null,hint:[],locked:false,side:s.side,onMove:humanMove};renderGame();if(s.side&&ch.turn()!==s.side)cpuTurn()}
+(()=>{const s=ld('cur',null);if(s&&s.moves)resumeSaved(s);else menu()})();
 </script>
 <script src="../shared/eg.js"></script>
 

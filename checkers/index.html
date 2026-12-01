@@ -558,7 +558,8 @@ function menu(){G=null;const st=stats[cfg.lvl]||{w:0,d:0,l:0};const opt=(g,v,t,o
   document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>set('color',b.dataset.color));document.querySelectorAll('[data-forced]').forEach(b=>b.onclick=()=>set('forced',b.dataset.forced==='1'));
   $('#how').onclick=e=>{e.preventDefault();rules()};$('#play').onclick=()=>{sfx('click');newGame()}}
 $('#rulesBtn').onclick=()=>{sfx('open');rules()};$('#menuBtn').onclick=()=>{sfx('tap');menu()};
-menu();
+const _renderK=render;render=function(){_renderK();try{if(G&&G.b){if(G.over)sv('cur',null);else{const {thinking,...o}=G;sv('cur',{g:o,cfg})}}}catch(e){}};
+(()=>{const s=ld('cur',null);if(s&&s.g&&s.g.b&&!s.g.over){G=Object.assign(s.g,{thinking:false,sel:null,opts:[],hint:[]});if(s.cfg)Object.assign(cfg,s.cfg);render();if(G.side&&G.turn!==G.side&&G.side!==0)setTimeout(cpuTurn,500)}else menu()})();
 </script>
 <script src="../shared/eg.js"></script>
 

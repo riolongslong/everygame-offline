@@ -564,7 +564,9 @@ function setup(){ov(`<h2>New match</h2><div class="lab">Opponent</div><div class
   $('#goB').onclick=()=>{sv('cfg',cfg);close();newMatch();cv.focus()}}
 function help(){ov(`<h2>How to play</h2><ul><li><b>Aim</b> by moving over the board (on a phone, drag: the sight sits just above your finger). Your hand wobbles, so time your throw.</li><li><b>Throw</b> with a click or by lifting your finger. Three darts a turn.</li><li>Start on <b>501</b> and count down to exactly zero. The last dart must land in a <b>double</b> (the outer ring) or the bullseye.</li><li><b>Bust:</b> go below zero, leave 1, or finish without a double, and the turn's score doesn't count.</li><li>The thin outer ring doubles, the inner ring trebles. Treble 20 is the big one.</li><li><b>Hint</b> lights up the best target and shows the checkout route.</li></ul><button class="go" data-close>Got it</button>`)}
 $('#hintB').onclick=hint;$('#undoB').onclick=undo;$('#newB').onclick=setup;$('#helpB').onclick=help;
-resize();requestAnimationFrame(draw);newMatch();if(!ld('seen',0)){sv('seen',1);setup()}
+const _paintD=paint;paint=function(){_paintD();try{if(G){if(G.over)sv('cur',null);else{const {stuck,...o}=G;sv('cur',{g:o,cfg})}}}catch(e){}};
+resize();requestAnimationFrame(draw);
+(()=>{const s=ld('cur',null);if(s&&s.g&&!s.g.over&&(s.g.p[0].s<501||s.g.p[1].s<501||s.g.p[0].legs+s.g.p[1].legs>0)){Object.assign(cfg,s.cfg||{});G=Object.assign(s.g,{stuck:[]});if(G.cur.length){const P=G.p[G.turn];P.s=G.start;G.cur=[]}busy=false;paint();if(isCpu())setTimeout(cpuTurn,800);else msg('Welcome back. Your throw.')}else{newMatch();if(!ld('seen',0)){sv('seen',1);setup()}}})();
 </script>
 <script src="../shared/eg.js"></script>
 
