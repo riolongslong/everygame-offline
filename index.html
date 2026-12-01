@@ -1790,6 +1790,24 @@ a.tile.n-d{--notch:var(--amber)}a.tile.n-c{--notch:var(--pink)}a.tile.n-s{--notc
   .top .tools .partybtn{position:absolute;right:0;top:4px;margin:0}
   .hero .strata{width:34%}.hero .htx{max-width:calc(100% - 34% - 4px);padding:18px 16px 16px}
 }
+/* EveryGame Daily hero */
+.dhero{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:12px;background:#0e0d0f;color:#f1ede6;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.dhero:hover{transform:translateY(-2px)}.dhero:active{transform:scale(.99)}
+.dhero .dm{border-top:3px solid #f1ede6;padding-top:9px;position:relative}
+.dhero .dm::before{content:"";position:absolute;left:0;right:0;top:2px;border-top:1px solid #f1ede6}
+.dhero .dk{font:700 10.5px var(--body);letter-spacing:.16em;text-transform:uppercase;color:#9a948a}
+.dhero h3{margin:4px 0 0;font:900 clamp(30px,8vw,42px)/.95 'Fraunces',Georgia,serif;letter-spacing:-.035em;text-transform:uppercase}
+.dhero h3 em{font-style:italic;font-weight:600;text-transform:none;letter-spacing:-.02em}
+.dhero p{margin:4px 0 0;font:500 italic 15px 'Fraunces',Georgia,serif;color:#cfc8bd}
+.dhero .dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dhero .dgi canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:6px;background:#1a181c}
+.dhero .dgi b{display:block;margin-top:6px;font:800 13.5px/1.15 'Fraunces',Georgia,serif}
+.dhero .dgi small{display:block;font:600 11.5px var(--body);color:#9a948a;margin-top:1px}
+.dhero .dfoot{display:flex;align-items:center;gap:12px}
+.dhero .dprog{flex:1;display:grid;grid-template-columns:3fr 2fr 3fr;gap:3px}
+.dhero .dprog i{height:5px;border-radius:2px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.dhero .dprog i::after{content:"";position:absolute;inset:0;background:var(--c);transform:scaleX(var(--p));transform-origin:left}
+.dhero .cta{flex:none;padding:10px 14px;border-radius:8px;background:#f1ede6;color:#111;font:800 13.5px var(--body)}
 /* Collections */
 .coll{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .crow h3{margin:0 0 8px;font:800 16px/1.2 var(--disp);letter-spacing:-.01em}
@@ -1848,18 +1866,25 @@ body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{displa
     perfectseason:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16M6.3 6.3c3.2 3 3.2 8.4 0 11.4M17.7 6.3c-3.2 3-3.2 8.4 0 11.4"/>',
     spinxi:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/><circle cx="12" cy="12" r="2.2" class="f"/>',
     hotspot:'<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" class="f"/>'};
-  const DAILY=[['fiver','Fiver','#2fc58a'],['twisty','Twisty','#b48cff'],['geogrid','GeoGrid','#3fb6ff'],['perfectseason','Perfect Season','#ffb020'],['spinxi','Spin XI','#c6ff3d'],['hotspot','Hotspot','#ff7a59']];
+  IC.rarebit='<path d="M4 7h16M4 12h16" opacity=".45"/><path d="M12 3v10"/><path d="M8.5 13h7L12 20z" class="f"/>';
+  const DAILY=[['rarebit','Rarebit','#ff5c8a'],['fiver','Fiver','#2fc58a'],['twisty','Twisty','#b48cff'],['geogrid','GeoGrid','#3fb6ff'],['perfectseason','Perfect Season','#ffb020'],['spinxi','Spin XI','#c6ff3d'],['hotspot','Hotspot','#ff7a59']];
   const nxt=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),mins=Math.round((nxt-d)/6e4),cd=`${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
   const today=document.getElementById('today');today.className='today2';today.innerHTML='';
-  const nDone=DAILY.filter(x=>done[x[0]]).length+(done.rarebit?1:0);
-  today.append(el('div','sechead',`<h2>Today</h2><span>${nDone} of ${DAILY.length+1} dailies done · new puzzles in ${cd}</span>`));
-  const hero=el('a','hero'+(done.rarebit?' done':''),`
-    <div class="strata" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
-    <div class="htx"><span class="kick">Rarebit · No. ${rbNo}</span><h3>The daily dig</h3>
-    <p>Seven prompts. Name something rare and drill from topsoil to the core.</p>
-    <span class="cta">${done.rarebit?'Reached '+LAYER[Math.min(rb.n,7)]+' ✓ See your dig':rb.n?`${rb.n} of 7 dug · keep digging`:'Start digging'}</span></div>`);
-  hero.style.setProperty('--depth',depth+'%');
-  hero.href='rarebit/index.html';hero.setAttribute('aria-label',`Rarebit number ${rbNo}${done.rarebit?', done today':''}`);
+  const nDone=DAILY.filter(x=>done[x[0]]).length;
+  today.append(el('div','sechead',`<h2>Today</h2><span>${nDone} of ${DAILY.length} daily games done · new puzzles in ${cd}</span>`));
+  /* EveryGame Daily leads the page: three games, one edition a day */
+  const DL=new Date(2026,11,7),dEd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-DL)/864e5)+1,dPrev=dEd<1,dId=dPrev?'p1':String(dEd);
+  const dRec=(()=>{try{return(JSON.parse(localStorage.getItem('egd.v1'))||{}).ed?.[dId]||null}catch(e){return null}})()||{tell:{},bridge:{},switch:{}};
+  const DG=[['tell','The Tell','#c1121f',300],['bridge','The Bridge','#b5651d',200],['switch','The Switch','#2d5bff',300]];
+  const dDone=DG.filter(([k])=>dRec[k]&&dRec[k].done).length,dTot=DG.reduce((a,[k])=>a+(dRec[k]&&dRec[k].done?dRec[k].score:0),0);
+  const dNo='No. '+String(Math.max(1,dEd)).padStart(3,'0');
+  const hero=el('a','dhero',`<div class="dm"><span class="dk">${dNo} · ${dPrev?'Preview edition':d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</span>
+      <h3>EveryGame <em>Daily</em></h3><p>Three games. One daily ritual.</p></div>
+    <div class="dg">${DG.map(([k,n,c,mx])=>{const s=dRec[k]||{};return `<div class="dgi"><canvas data-k="${k}" aria-hidden="true"></canvas><b>${n}</b><small>${s.done?`<span style="color:${c==='#2d5bff'?'#7d96ff':c==='#b5651d'?'#e39a55':'#ff6b74'}">${s.score}</span> / ${mx}`:s.ms?'In progress':'About 2 min'}</small></div>`}).join('')}</div>
+    <div class="dfoot"><div class="dprog">${DG.map(([k,,c])=>`<i style="--c:${c};--p:${dRec[k]&&dRec[k].done?1:0}"></i>`).join('')}</div>
+      <span class="cta">${dDone===3?`Done · ${dTot}/800 · See results`:dDone?`${dDone} of 3 · Continue`:"Play today's edition"}</span></div>`);
+  hero.href='daily/index.html'+(dDone===3?'#results':'');hero.setAttribute('aria-label',`EveryGame Daily ${dNo}, ${dDone} of 3 played`);
+  {const s=document.createElement('script');s.src='daily/covers.js';s.onload=()=>hero.querySelectorAll('canvas').forEach(cv=>EGDCOV.mount(cv,cv.dataset.k,cv.parentNode));document.head.appendChild(s)}
   const rings=el('div','rings');
   DAILY.forEach(([k,n,c])=>{if(!by[k])return;const a=el('a','ring'+(done[k]?' done':''),`<span style="--c:${c}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${done[k]?'<i class="tick" aria-hidden="true">✓</i>':''}</span><small>${n}</small><em class="stt">${done[k]?'Done today':'Not played yet'}</em>`);
     a.style.setProperty('--c',c);a.href=k+'/index.html';a.setAttribute('aria-label',n+(done[k]?', done today':', not played today'));rings.append(a)});

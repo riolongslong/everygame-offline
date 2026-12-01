@@ -31,54 +31,50 @@ function tell(g,W,H,t){
   gr=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.restore()}
 
-/* ---------------- THE BRIDGE: four words, lines drawing to a blank ---------------- */
+/* ---------------- THE BRIDGE: four words in panels around one blank tile ---------------- */
 function bridge(g,W,H,t){
   const s=Math.min(W/320,H/200);g.save();g.scale(s,s);const ox=(W/s-320)/2,oy=(H/s-200)/2;W/=s;H/=s;
-  g.fillStyle='#f4efe4';g.fillRect(0,0,W,H);g.translate(ox,oy);
-  g.fillStyle='rgba(20,20,20,.035)';for(let i=0;i<260;i++){g.fillRect((i*97)%320,(i*53)%200,1,1)}
-  g.fillStyle='#141414';g.fillRect(16,16,288,2.4);g.fillRect(16,20,288,.8);g.fillRect(16,182,288,.8);
-  const cx=160,cy=104,T=46,p=(t%6)/6;
-  const Wd=[['HOUSE',58,56,'left'],['CREDIT',262,56,'right'],['POKER',58,158,'left'],['BUSINESS',262,158,'right']];
-  Wd.forEach(([w,x,y,al],i)=>{g.textAlign=al==='left'?'left':'right';g.fillStyle='#141414';g.font=`${i%2?'italic 600':'700'} ${i===3?17:21}px Fraunces,Georgia,serif`;g.fillText(w,al==='left'?x-30:x+30,y);
-    const k=ease(seg(p,.05+i*.08,.35+i*.08)),sx=al==='left'?x+40+(w.length*2):x-48-(w.length*2.4),sy=y-6,ex=cx+(al==='left'?-T/2:T/2),ey=cy+(y<cy?-T/2+8:T/2-8);
-    g.strokeStyle='#b5651d';g.lineWidth=1.3;g.setLineDash([]);g.beginPath();g.moveTo(sx,sy);
-    const steps=24;for(let j=1;j<=steps*k;j++){const u=j/steps,mx=(sx+ex)/2,my=(sy+ey)/2+(y<cy?-14:14);const qx=(1-u)*(1-u)*sx+2*(1-u)*u*mx+u*u*ex,qy=(1-u)*(1-u)*sy+2*(1-u)*u*my+u*u*ey;g.lineTo(qx,qy)}g.stroke();
-    if(k>=1){g.fillStyle='#b5651d';g.beginPath();g.arc(ex,ey,2,0,7);g.fill()}});
-  g.strokeStyle='#141414';g.lineWidth=2;g.strokeRect(cx-T/2,cy-T/2,T,T);
-  const typed=Math.floor(seg(p,.62,.8)*4+.0001),fade=1-seg(p,.92,1);
-  g.textAlign='center';g.font='800 15px Fraunces,Georgia,serif';
-  if(typed>0){g.fillStyle=`rgba(181,101,29,${fade})`;g.fillRect(cx-T/2+3,cy-T/2+3,T-6,T-6);g.fillStyle=`rgba(244,239,228,${fade})`;g.fillText('CARD'.slice(0,typed),cx,cy+5)}
-  else{g.fillStyle='#141414';g.font='700 22px Fraunces,Georgia,serif';g.fillText('?',cx,cy+8)}
-  g.fillStyle='#6d675d';g.font='600 7px Figtree,sans-serif';g.textAlign='left';g.fillText('FOUR WORDS',16,30);g.textAlign='right';g.fillText('ONE CONNECTION',304,30);
+  g.fillStyle='#fbf8f1';g.fillRect(0,0,W,H);g.translate(ox,oy);
+  const p=(t%6)/6,gut=7,cx=160,cy=100;
+  const Q=[[0,0,cx-gut/2,cy-gut/2,'#ede5d6','#e4dac8'],[cx+gut/2,0,320,cy-gut/2,'#f0e9dc','#e2d7c3'],[0,cy+gut/2,cx-gut/2,200,'#e9e0cf','#ddd1bb'],[cx+gut/2,cy+gut/2,320,200,'#efe7d8','#e0d5c0']];
+  Q.forEach(([x1,y1,x2,y2,c1,c2],i)=>{const gr=g.createLinearGradient(x1,y1,x2,y2);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(x1-ox-2,y1-oy*(i<2?1:0)-2,x2-x1+ox+4,y2-y1+oy+4);
+    g.globalAlpha=.05;g.fillStyle='#5a4a32';for(let k=0;k<70;k++){const xx=x1+((k*71+i*19)%Math.max(1,(x2-x1))),yy=y1+((k*37+i*11)%Math.max(1,(y2-y1)));g.fillRect(xx,yy,1+(k%3),1)}g.globalAlpha=1});
+  // ochre threads running in along the gutters
+  const k=ease(seg(p,.05,.5));g.strokeStyle='#b5651d';g.lineWidth=1.6;g.beginPath();
+  g.moveTo(cx-cx*k,cy);g.lineTo(cx,cy);g.moveTo(cx+cx*k,cy);g.lineTo(cx,cy);g.moveTo(cx,cy-cy*k);g.lineTo(cx,cy);g.moveTo(cx,cy+cy*k);g.lineTo(cx,cy);g.stroke();
+  g.fillStyle='#3a3226';g.font='600 11px Figtree,sans-serif';
+  const L=[['HOUSE',34,40,'left'],['CREDIT',286,40,'right'],['POKER',34,168,'left'],['BUSINESS',286,168,'right']];
+  L.forEach(([w,x,y,al],i)=>{g.textAlign=al;const a=.55+.45*ease(seg(p,.02+i*.05,.2+i*.05));g.globalAlpha=a;
+    const sp=w.split('').join(String.fromCharCode(8202));g.font='700 13px Fraunces,Georgia,serif';g.fillText(sp,x,y);g.globalAlpha=1});
+  const T=50;g.shadowColor='rgba(60,40,20,.25)';g.shadowBlur=14;g.shadowOffsetY=4;g.fillStyle='#fbf8f1';g.fillRect(cx-T/2,cy-T/2,T,T);g.shadowColor='transparent';
+  g.strokeStyle='#141414';g.lineWidth=1.2;g.strokeRect(cx-T/2+.5,cy-T/2+.5,T-1,T-1);
+  const typed=Math.floor(seg(p,.55,.75)*4+1e-4),fade=1-seg(p,.93,1);g.textAlign='center';
+  if(typed>0){g.globalAlpha=fade;g.fillStyle='#b5651d';g.font='800 13px Fraunces,Georgia,serif';g.fillText('CARD'.slice(0,typed),cx,cy+5);g.globalAlpha=1}
+  else{g.fillStyle='#141414';g.font='600 24px Fraunces,Georgia,serif';g.fillText('?',cx,cy+8)}
   g.restore()}
 
-/* ---------------- THE SWITCH: a grid applying its rule one step at a time ---------------- */
-const SH=['circle','square','tri','arrow','cross'];
-function shape(g,k,x,y,r,fill,rot){g.save();g.translate(x,y);g.rotate(rot);g.lineWidth=1.6;g.strokeStyle='#fff';g.fillStyle='#fff';g.beginPath();
-  if(k==='circle')g.arc(0,0,r,0,7);else if(k==='square')g.rect(-r*.85,-r*.85,r*1.7,r*1.7);
-  else if(k==='tri'){g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}
-  else if(k==='arrow'){g.moveTo(-r,0);g.lineTo(r*.6,0);g.moveTo(r*.05,-r*.6);g.lineTo(r*.7,0);g.lineTo(r*.05,r*.6);g.stroke();g.restore();return}
-  else{g.moveTo(-r*.8,-r*.8);g.lineTo(r*.8,r*.8);g.moveTo(r*.8,-r*.8);g.lineTo(-r*.8,r*.8);g.stroke();g.restore();return}
-  fill?g.fill():g.stroke();g.restore()}
+/* ---------------- THE SWITCH: a 3×3 pattern with one square missing, and four options ---------------- */
+function shp(g,k,x,y,r,fill){g.save();g.translate(x,y);g.lineWidth=1.8;g.strokeStyle='#fff';g.fillStyle='#fff';g.beginPath();
+  if(k===0)g.arc(0,0,r,0,7);else if(k===1)g.rect(-r*.85,-r*.85,r*1.7,r*1.7);else{g.moveTo(0,-r);g.lineTo(r,r*.8);g.lineTo(-r,r*.8);g.closePath()}
+  if(fill===2)g.fill();else if(fill===1){g.stroke();g.save();g.clip();g.fillRect(-r-2,0,2*r+4,r+2);g.restore()}else g.stroke();g.restore()}
 function swtch(g,W,H,t){
   const s=Math.min(W/320,H/200);g.save();g.scale(s,s);const ox=(W/s-320)/2,oy=(H/s-200)/2;W/=s;H/=s;
   g.fillStyle='#000';g.fillRect(0,0,W,H);g.translate(ox,oy);
-  const cols=9,rows=5,cs=30,x0=160-cs*(cols-1)/2,y0=100-cs*(rows-1)/2,step=1.1,k=Math.floor(t/step),f=ease(seg((t%step)/step,.15,.75));
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(let c=0;c<=cols;c++){g.beginPath();g.moveTo(x0-cs/2+c*cs,y0-cs/2);g.lineTo(x0-cs/2+c*cs,y0+cs*(rows-.5));g.stroke()}
-  for(let r=0;r<=rows;r++){g.beginPath();g.moveTo(x0-cs/2,y0-cs/2+r*cs);g.lineTo(x0+cs*(cols-.5),y0-cs/2+r*cs);g.stroke()}
-  g.save();g.beginPath();g.rect(x0-cs/2,y0-cs/2,cs*cols,cs*rows);g.clip();
-  for(let r=0;r<rows;r++){const dir=r%2?1:-1;
-    for(let c=-1;c<=cols;c++){const id=((r*3+c-k*dir)%5+5)%5,x=x0+(c+dir*f)*cs,y=y0+r*cs,fill=((r+c-k*dir)%3+3)%3===0;
-      shape(g,SH[id],x,y,8.5,fill,SH[id]==='arrow'?(k+f)*Math.PI/2*dir:0)}}
-  g.restore();
-  const hc=6,hr=2,hx=x0+hc*cs,hy=y0+hr*cs,pulse=.6+.4*Math.sin(t*3);
-  g.strokeStyle=`rgba(45,91,255,${pulse})`;g.lineWidth=3;g.strokeRect(hx-cs/2+1.5,hy-cs/2+1.5,cs-3,cs-3);
-  g.fillStyle='#fff';g.font='700 8px "Space Grotesk",sans-serif';g.textAlign='left';g.fillText('A → B',16,16);g.textAlign='right';g.fillText('RULE ?',304,16);
-  g.fillText(String(3+k%7)+' / 9',304,194);g.textAlign='left';g.fillText('STEP '+(k%9+1),16,194);
+  const p=(t%6)/6,cs=46,x0=34,y0=31;
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=x0+c*cs,y=y0+r*cs;g.strokeStyle='#fff';g.lineWidth=1.6;g.strokeRect(x,y,cs,cs);
+    const last=r===2&&c===2;
+    if(!last)shp(g,r,x+cs/2,y+cs/2,11,c);
+    else{const fill=ease(seg(p,.6,.75));if(fill>0){g.globalAlpha=fill;shp(g,2,x+cs/2,y+cs/2,11,2);g.globalAlpha=1;g.strokeStyle='#2d5bff';g.lineWidth=3;g.strokeRect(x+2,y+2,cs-4,cs-4)}
+      else{g.fillStyle='#fff';g.font='700 26px "Space Grotesk",sans-serif';g.textAlign='center';g.fillText('?',x+cs/2,y+cs/2+9)}}}
+  // the four options
+  const O=[[1,2],[2,1],[2,2],[0,2]],bx=214,by=40,os=38;g.textAlign='center';
+  O.forEach(([k,f],i)=>{const x=bx+(i%2)*(os+14),y=by+Math.floor(i/2)*(os+30),pick=i===2,lift=pick?ease(seg(p,.35,.55))*(1-seg(p,.6,.62)):0;
+    g.globalAlpha=pick&&p>.6&&p<.95?.25:1;g.strokeStyle=pick&&lift>0?'#2d5bff':'#fff';g.lineWidth=pick&&lift>0?3:1.4;g.strokeRect(x,y-lift*6,os,os);shp(g,k,x+os/2,y+os/2-lift*6,9,f);g.globalAlpha=1;
+    g.fillStyle='#8b8b8b';g.font='700 9px "Space Grotesk",sans-serif';g.fillText('ABCD'[i],x+os/2,y+os+13)});
   g.restore()}
 
 const DRAW={tell,bridge,switch:swtch};
-const POSTER={tell:1.0,bridge:3.6,switch:2.2};
+const POSTER={tell:1.0,bridge:3.1,switch:1.0};
 let runs=[];
 function draw(g,kind,w,h,t){DRAW[kind](g,w,h,t==null?POSTER[kind]:t)}
 function mount(cv,kind,hoverEl){
