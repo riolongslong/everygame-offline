@@ -189,7 +189,7 @@ FELTS.push(
   {id:"crimson",name:"Crimson velvet",price:4000,a:"#9b1b30",b:"#3d0710"});
 BACKS[0].name="House design";FELTS[0].name="House table";
 const THEMES=[
-  {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#100f0e",text:"#efe9df",muted:"#958d81",line:"rgba(239,233,223,.12)"},back:"#100f0e",acc:"#efe9df"},
+  {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#0d0d10",text:"#f1eee8",muted:"#8e8a85",line:"rgba(255,255,255,.1)"},back:"#0d0d10",acc:"#f1eee8"},
   {id:"daylight",name:"Daylight",price:600,dark:0,v:{bg:"#f4f1ea",text:"#1d1b19",muted:"#6b655d",line:"rgba(0,0,0,.12)"},back:"radial-gradient(90% 60% at 80% -10%,#ffe9c2,transparent 60%),linear-gradient(#faf8f3,#eee8dc)",acc:"#e86a1f"},
   {id:"ocean",name:"Deep ocean",price:900,dark:1,v:{bg:"#06192b",text:"#e8f4ff",muted:"#8fb3cf",line:"rgba(120,200,255,.18)"},back:"radial-gradient(90% 60% at 20% -10%,#0f4c75,transparent 65%),radial-gradient(70% 50% at 100% 100%,#0b3a5c,transparent 70%),#06192b",acc:"#4fc3f7"},
   {id:"forest",name:"Forest",price:900,dark:1,v:{bg:"#0c1a12",text:"#eef7ea",muted:"#9bb89a",line:"rgba(160,230,150,.16)"},back:"radial-gradient(80% 60% at 80% -10%,#1f4d2e,transparent 65%),#0c1a12",acc:"#8fe388"},
