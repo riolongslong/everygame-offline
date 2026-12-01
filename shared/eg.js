@@ -1,10 +1,16 @@
 /* EveryGame Offline — shared behaviour for every game page. Small on purpose. */
 (function(){
   var game=document.documentElement.getAttribute('data-game')||location.pathname.split('/').slice(-2)[0];
+  if(game==='wordl')game='fiver';  // renamed; the page keeps its old internal id so saves carry over
 
   /* One shop for the whole app: load the shared wallet and catalogue */
   if(!window.EGS){try{var me=document.currentScript&&document.currentScript.src;var sc=document.createElement('script');sc.src=me?me.replace(/eg\.js(\?.*)?$/,'store.js'):'../shared/store.js';(document.head||document.documentElement).appendChild(sc)}catch(e){}}
+  /* Shared progress (plays, wins, the daily streak) */
+  function prog(cb){if(window.EGP)return cb();try{var me2=document.currentScript&&document.currentScript.src;var p=document.createElement('script');p.src=me2?me2.replace(/eg\.js(\?.*)?$/,'progress.js'):'../shared/progress.js';p.onload=cb;(document.head||document.documentElement).appendChild(p)}catch(e){}}
+  prog(function(){EGP.note(game,'open')});
+  addEventListener('pagehide',function(){window.EGP&&EGP.sync()});
   var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
+  function won(){window.EGP&&EGP.note(game,'win');pay()}
 
   /* Remember what was played last so the home screen can offer "Jump back in" */
   try{
@@ -39,12 +45,39 @@
   function vis(el){return el.isConnected&&!el.hidden&&el.getClientRects().length>0}
   function scan(){
     document.querySelectorAll('.overlay,.ov').forEach(function(el){
-      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(vis(el)&&WIN.test(el.textContent)&&!LOSS.test(el.textContent)){cheer();pay()}},260)}
+      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(vis(el)&&WIN.test(el.textContent)&&!LOSS.test(el.textContent)){cheer();won()}},260)}
       shown.set(el,v);
     });
   }
-  var q=false;function later(){if(q)return;q=true;requestAnimationFrame(function(){q=false;scan()})}
-  function start(){scan();new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']})}
+
+  /* Shared game frame: every header reads back · title · game actions · shop · sound · help, in that order.
+     Done with CSS order and a class, so no game's own buttons or handlers move. */
+  var HELP=/^(rules|help|how to play|\?)$/i;
+  function frame(){
+    var h=document.querySelector('header');if(!h||h.closest('.overlay,.ov'))return;
+    h.classList.add('eg-frame');
+    for(var i=0;i<h.children.length;i++){var c=h.children[i];if(c.hasAttribute('data-eg-f'))continue;c.setAttribute('data-eg-f','');
+      var o=30;
+      if(c.classList.contains('eg-back'))o=0;
+      else if(c.matches('.wm,.wordmark,.brand,h1'))o=10;
+      else if(c.classList.contains('grow'))o=20;
+      else if(c.classList.contains('egs-shop'))o=60;
+      else if(c.id==='snd'||c.id==='rgslot'||c.classList.contains('rg-btn'))o=70;
+      else if(c.tagName==='BUTTON'){var lab=(c.getAttribute('aria-label')||c.textContent||'').trim();
+        if(HELP.test(lab)||HELP.test(c.textContent.trim())){o=80;c.classList.add('eg-help');
+          if(!c.getAttribute('aria-label'))c.setAttribute('aria-label',lab);if(!c.title)c.title=lab;
+          if(c.textContent.trim().length>2&&!c.querySelector('svg,img'))c.textContent='?';}}
+      c.style.order=o;
+    }
+    var tt=h.querySelector(':scope>.wm,:scope>.wordmark,:scope>h1');
+    if(tt&&tt.getClientRects().length){if(!tt.hasAttribute('data-eg-fs'))tt.setAttribute('data-eg-fs',parseFloat(getComputedStyle(tt).fontSize));
+      var key=tt.textContent+'|'+h.clientWidth;if(tt._egk!==key){tt._egk=key;var base=+tt.getAttribute('data-eg-fs'),fs=base;tt.style.fontSize='';
+      while(tt.scrollWidth>tt.clientWidth+1&&fs>base*.62){fs-=1;tt.style.fontSize=fs+'px'}}}
+    if(!h.querySelector(':scope>.grow')){var first=null;for(var j=0;j<h.children.length;j++){var e=h.children[j],v=+e.style.order;if(v>=30&&e.getClientRects().length&&(!first||v<+first.style.order))first=e}
+      var old=h.querySelector(':scope>[data-eg-ml]');if(old!==first){if(old){old.style.marginLeft='';old.removeAttribute('data-eg-ml')}if(first){first.style.marginLeft='auto';first.setAttribute('data-eg-ml','')}}}
+  }
+  var q=false;function later(){if(q)return;q=true;requestAnimationFrame(function(){q=false;frame();scan()})}
+  function start(){frame();scan();addEventListener('resize',function(){var h=document.querySelector('header.eg-frame');if(h)[].forEach.call(h.children,function(c){c.removeAttribute('data-eg-f')});later()});new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']})}
   document.body?start():addEventListener('DOMContentLoaded',start);
 
   /* Escape closes whatever is open, if the game gave it a close button */

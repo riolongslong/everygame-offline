@@ -115,10 +115,10 @@ K.felt=function(g,W,H,c0,c1,c2){K.fill(g,W,H,K.rad(g,W*.55,H*.35,10,W*.9,[c0,c1,
   g.save();g.fillStyle=g.createPattern(K._noise,'repeat');g.fillRect(0,0,W,H);g.restore()};
 
 /* ================= FRESH TODAY ================= */
-COV.wordl={draw(g,W,H,t,S){
+COV.fiver={draw(g,W,H,t,S){
   K.fill(g,W,H,K.lin(g,0,0,0,H,['#1b1f3b','#11142a']));
   g.globalAlpha=.07;g.strokeStyle='#8fa2ff';for(let x=0;x<W;x+=22){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=22){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}g.globalAlpha=1;
-  const L='WORDL',sz=46,gap=7,x0=W/2-(5*sz+4*gap)/2,y0=H/2-sz/2-6,cyc=5.5,p=t%cyc;
+  const L='FIVER',sz=46,gap=7,x0=W/2-(5*sz+4*gap)/2,y0=H/2-sz/2-6,cyc=5.5,p=t%cyc;
   const ghosts=[['CRANE','xyxgx'],['TRICK','xxxxx']];
   ghosts.forEach((row,ri)=>{const y=ri===0?y0-sz*.62-14:y0+sz+16,s=sz*.6,xx=W/2-(5*s+4*5)/2;g.globalAlpha=.28;
     for(let i=0;i<5;i++){const c=row[1][i];K.rr(g,xx+i*(s+5),y,s,s,6);g.fillStyle=c==='g'?'#20b96a':c==='y'?'#e8b92e':'#3a3f63';g.fill();K.text(g,row[0][i],xx+i*(s+5)+s/2,y+s*.72,{font:'800 17px Inter,system-ui,sans-serif',align:'center'})}g.globalAlpha=1});
