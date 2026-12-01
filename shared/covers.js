@@ -206,20 +206,25 @@ COV.threepeat={draw(g,W,H,t,S){
 
 COV.hotspot={draw(g,W,H,t,S){
   K.fill(g,W,H,K.rad(g,W*.7,H*.5,10,W,['#10204a','#070c1f','#03050d']));K.stars(g,W,H,S,60,'200,220,255',t);
-  const cx=W-110,cy=H/2+4,R=86,rot=t*.35;
+  const cx=W-110,cy=H/2+4,R=86,SP=.12,rot=t*SP,tilt=.32;
+  // one projection for land, grid and pins, so everything turns together
+  const P=(lo,la)=>{const l=lo+rot,x=Math.cos(la)*Math.sin(l),y0=Math.sin(la),z0=Math.cos(la)*Math.cos(l),y=y0*Math.cos(tilt)-z0*Math.sin(tilt),z=y0*Math.sin(tilt)+z0*Math.cos(tilt);return[cx+x*R,cy-y*R,z]};
   g.save();K.glow(g,'rgba(80,160,255,.6)',40);K.circle(g,cx,cy,R,K.rad(g,cx-30,cy-30,10,R,['#2f6fd6','#123a8a','#081c4a']));K.noGlow(g);
   g.beginPath();g.arc(cx,cy,R,0,K.TAU);g.clip();
   if(!S.land){const r=K.rng(31);S.land=[];const blobs=[[-.2,.6,.7],[.4,.3,.6],[1.2,.5,.8],[2.2,-.2,.9],[2.9,.4,.5],[3.8,.1,.7],[4.6,-.5,.6],[5.3,.7,.5]];
     for(const [lo,la,sz] of blobs)for(let i=0;i<70*sz;i++){const a=r()*K.TAU,d=Math.sqrt(r())*sz*.55;S.land.push([lo+Math.cos(a)*d,la+Math.sin(a)*d*.7])}}
-  for(const [lo,la] of S.land){const l=lo+rot,x=Math.cos(la)*Math.sin(l),z=Math.cos(la)*Math.cos(l);if(z<0)continue;const y=Math.sin(la);g.fillStyle=`rgba(120,230,160,${.35+z*.6})`;g.beginPath();g.arc(cx+x*R,cy-y*R,1.6+z*1.2,0,K.TAU);g.fill()}
-  g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;for(let i=0;i<6;i++){const l=(i/6)*Math.PI+rot%(Math.PI/6);g.beginPath();g.ellipse(cx,cy,Math.abs(Math.cos(l))*R,R,0,0,K.TAU);g.stroke()}
-  for(let la=-60;la<=60;la+=30){const y=Math.sin(la*Math.PI/180)*R;g.beginPath();g.ellipse(cx,cy-y,Math.cos(la*Math.PI/180)*R,Math.cos(la*Math.PI/180)*R*.12,0,0,K.TAU);g.stroke()}
+  // grid: 12 meridians and 5 parallels, drawn only on the near side
+  g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;
+  const line=pts=>{g.beginPath();let on=false;for(const [x,y,z] of pts){if(z<0){on=false;continue}on?g.lineTo(x,y):g.moveTo(x,y);on=true}g.stroke()};
+  for(let m=0;m<12;m++){const lo=m*Math.PI/6,pts=[];for(let k=0;k<=24;k++)pts.push(P(lo,-Math.PI/2+k*Math.PI/24));line(pts)}
+  for(let la=-60;la<=60;la+=30){const pts=[];for(let k=0;k<=48;k++)pts.push(P(k*K.TAU/48,la*Math.PI/180));line(pts)}
+  for(const [lo,la] of S.land){const [x,y,z]=P(lo,la);if(z<0)continue;g.fillStyle=`rgba(120,230,160,${.35+z*.6})`;g.beginPath();g.arc(x,y,1.6+z*1.2,0,K.TAU);g.fill()}
   g.fillStyle=K.rad(g,cx-R*.4,cy-R*.5,5,R*1.2,['rgba(255,255,255,.18)','rgba(255,255,255,0)','rgba(0,0,0,.45)']);g.fillRect(cx-R,cy-R,R*2,R*2);g.restore();
-  // guesses getting warmer
-  const cyc=5,p=t%cyc,pins=[[-.55,-.4,'#4dabf7'],[.5,.45,'#ffd43b'],[.15,-.05,'#ff922b'],[.02,.12,'#ff3b3b']];
-  pins.forEach(([px,py,c],i)=>{const f=K.seg(p,.3+i*.8,.7+i*.8);if(!f)return;const x=cx+px*R,y=cy+py*R,dy=(1-K.bounce(f))*-40;
-    g.globalAlpha=Math.min(1,f*2);K.circle(g,x,y,4+((p*1.5+i)%1)*16,null,c,2);g.globalAlpha=1;g.fillStyle=c;K.glow(g,c,12);g.beginPath();g.arc(x,y-10+dy,6,Math.PI,0);g.lineTo(x,y+dy);g.closePath();g.fill();K.noGlow(g);K.circle(g,x,y-10+dy,2.2,'#fff')});
-  if(p>3.4){const f=K.seg(p,3.4,4.4);g.globalAlpha=1-f;K.circle(g,cx+.02*R,cy+.12*R,10+f*60,null,'#ff3b3b',4);g.globalAlpha=1}
+  // guesses getting warmer: pins are planted on the globe and turn with it
+  const cyc=5,p=t%cyc,lo0=-(Math.floor(t/cyc)*cyc+cyc*.6)*SP,pins=[[-.6,-.4,'#4dabf7'],[.55,.45,'#ffd43b'],[.18,-.05,'#ff922b'],[.03,.12,'#ff3b3b']];
+  pins.forEach(([ox,la,c],i)=>{const f=K.seg(p,.3+i*.8,.7+i*.8);if(!f)return;const [x,y,z]=P(lo0+ox,la);if(z<.05)return;const dy=(1-K.bounce(f))*-40;
+    g.globalAlpha=Math.min(1,f*2)*Math.min(1,z*3);K.circle(g,x,y,4+((p*1.5+i)%1)*16,null,c,2);g.fillStyle=c;K.glow(g,c,12);g.beginPath();g.arc(x,y-10+dy,6,Math.PI,0);g.lineTo(x,y+dy);g.closePath();g.fill();K.noGlow(g);K.circle(g,x,y-10+dy,2.2,'#fff');g.globalAlpha=1});
+  if(p>3.4){const [x,y]=P(lo0+.03,.12),f=K.seg(p,3.4,4.4);g.globalAlpha=1-f;K.circle(g,x,y,10+f*60,null,'#ff3b3b',4);g.globalAlpha=1}
   K.scrim(g,W,H,'bottom',.5)}};
 
 const FLAGS=[[['#002395','#fff','#ed2939'],'v'],[['#000','#dd0000','#ffce00'],'h'],[['#009246','#fff','#ce2b37'],'v'],[['#ae1c28','#fff','#21468b'],'h'],[['#fff','#bc002d'],'jp'],[['#c60b1e','#ffc400','#c60b1e'],'h3'],[['#009c3b','#ffdf00'],'br'],[['#74acdf','#fff','#74acdf'],'h'],[['#fff','#c8102e','#012169'],'uk']];
