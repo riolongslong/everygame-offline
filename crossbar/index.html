@@ -629,7 +629,7 @@ function makeGrid(lg,seed,level='normal'){
 }
 
 /* ---------- state ---------- */
-let cfg=Object.assign({mode:'cpu',lg:'eur',lvl:'normal',steals:true,clock:0},ld('cfg',{}));
+let cfg=Object.assign({mode:'cpu',lg:'eur',lvl:'normal',steals:false,clock:0},ld('cfg',{}));cfg.steals=false;
 let stats=ld('stats',{});
 let G=null,timerId=null,cpuBusy=false;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -708,7 +708,7 @@ function tapCell(k){
   const c=G.cells[k];
   if(c){if(G.mode==='solo')return;
     if(c.m===G.turn){say('That square is already yours.');return}
-    if(!G.steals[G.turn]){say(cfg.steals?`No steals left for ${esc(G.names[G.turn])}.`:'That square is taken.');return}
+    if(!G.steals[G.turn]){say('That square is already claimed.');return}
   }
   sfx('tap');openGuess(k)}
 function passTurn(skipped){if(G.over)return;if(skipped)G.passes=(G.passes||0)+1;if(G.mode!=='solo'){G.turn=other(G.turn)}G.clockLeft=cfg.clock;
@@ -850,7 +850,7 @@ function rules(){openInfo(`<h2>How to play</h2>
   <li><b>Countries</b>: the senior national team he played for. If he never got a cap, the country he's registered with.</li>
   <li><b>Trophies</b>: league titles count if he played in the league that season. Champions League winners include the old European Cup. World Cup and Euro winners mean he was in the squad.</li></ul>
   <p>Get three in a row, across, down or diagonally, to win. A wrong name or a skip passes the turn. Each player can only be used once per game.</p>
-  <h3>Steals</h3><p>With steals on, each side gets three. Tap one of your opponent's squares and name a <i>different</i> player who fits to take it over.</p>
+  <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>
   <h3>Hints</h3><p>Three per side. A hint gives the nationality, position, birth year and initials of one answer.</p>
   <h3>Daily grid</h3><p>On your own against the clock: fill all nine squares in three minutes. A wrong guess costs ten seconds. Lesser-known answers count as deep cuts.</p>
   <h3>The player list</h3><p>About 13,000 players who appeared for the clubs on the board, from Transfermarkt data running to autumn 2025, plus legends added by hand. If someone isn't in the list he won't appear when you type, so try another name.</p>`)}
@@ -867,7 +867,7 @@ function menuHtml(){const st=stats[cfg.lvl]||{w:0,l:0,d:0};
   <div class="lab">League</div>
   <div class="chips">${Object.entries(LEAGUES).map(([k,l])=>opt('lg',k,`<span class="f">${l.flag}</span>${l.name}`,cfg.lg===k)).join('')}</div>
   ${cfg.mode==='cpu'?`<div class="lab">Computer</div><div class="chips">${['easy','normal','hard'].map(l=>opt('lvl',l,l,cfg.lvl===l)).join('')}</div><p class="stat">Your record on ${cfg.lvl}: ${st.w} won · ${st.d} drawn · ${st.l} lost</p>`:''}
-  ${cfg.mode!=='solo'?`<div class="lab">Rules</div><div class="chips">${opt('steals','1','Steals on',cfg.steals)}${opt('steals','0','Steals off',!cfg.steals)}</div>
+  ${cfg.mode!=='solo'?`<div class="lab">Turn clock</div>
   <div class="chips">${[0,30,60].map(s=>opt('clock',s,s?`${s}s turns`:'No turn clock',cfg.clock===s)).join('')}</div>`:`<p class="stat">Same grid for everyone today in each league. Today's best: ${ld('best.'+new Date().toISOString().slice(0,10)+'.'+cfg.lg,'—')}</p>`}
   <button class="btn x go" id="playBtn">${cfg.mode==='solo'?"Play today's grid":'Kick off'}</button></div>`}
 function bindMenu(){const v=$('#view');
