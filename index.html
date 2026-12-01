@@ -1917,6 +1917,38 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 .azl a:hover b{text-decoration:underline;text-underline-offset:3px}
 .azl a.n-d{--notch:#ffb547}.azl a.n-c{--notch:#ff5c8a}.azl a.n-s{--notch:#6fe3ff}.azl a.n-p{--notch:#8f7bff}
 @media (prefers-reduced-motion:reduce){.b-arcade .bk{animation:none}}
+
+/* ===== Today: flick-through pages with dots ===== */
+.today2{display:block!important}
+.tcar{position:relative}
+.ttrack{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;align-items:stretch}
+.ttrack::-webkit-scrollbar{display:none}
+@media (min-width:760px){.ttrack{grid-auto-columns:calc((100% - 12px)/2)}}
+@media (min-width:1080px){.ttrack{grid-auto-columns:calc((100% - 24px)/3)}.ttrack>.dhero{grid-column:span 1}}
+.tslide{scroll-snap-align:start;min-width:0}
+.ttrack>.dhero{justify-content:space-between}
+.tgame{display:flex!important;flex-direction:column;border-radius:12px!important;min-height:0}
+.tgame .scene{box-sizing:border-box;width:380px;height:230px;flex:none;transform:scale(var(--k));transform-origin:0 0;margin-bottom:calc(230px*(var(--k) - 1))}
+.tgame .info{display:flex!important;flex-direction:column;flex:1;padding:14px 16px 16px!important;position:relative;z-index:4}
+.tgame .info>p,.tgame .info>.tags,.tgame .info>.go{display:none!important}
+.tgame .cap .lbl{color:var(--c)!important}
+.tgame .cap b{font:800 24px/1.1 var(--disp)!important;letter-spacing:-.02em}
+.tgame .cap .ds{font-size:14px!important;-webkit-line-clamp:2!important;color:rgba(255,255,255,.75)}
+.tgame .tst{margin-top:auto;padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tgame .tst span{font:700 13px var(--body);color:rgba(255,255,255,.7)}
+.tgame .tst span.ok{color:#7ee2a0}
+.tgame .tst em{font-style:normal;font:800 13.5px var(--body);padding:10px 16px;border-radius:8px;background:var(--c);color:#111}
+.tgame::after{display:none!important}
+.tdots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.tdots button{all:unset;cursor:pointer;width:7px;height:7px;border-radius:999px;background:var(--line);transition:width .25s,background .25s}
+.tdots button[aria-current="true"]{width:22px;background:var(--text)}
+.tdots button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.tnav{display:none}
+@media (min-width:760px){
+  .tnav{display:grid;place-items:center;position:absolute;top:calc(50% - 30px);width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;z-index:5}
+  .tnav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .tnav.prev{left:-20px}.tnav.next{right:-20px}.tnav:disabled{opacity:0;pointer-events:none}
+}
 </style>
 <script src="shared/progress.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
@@ -1985,7 +2017,28 @@ body:not(.browse) .shelf a.tile.orig{display:none}
   const rings=el('div','rings');
   DAILY.forEach(([k,n,c])=>{if(!by[k])return;const a=el('a','ring'+(done[k]?' done':''),`<span style="--c:${c}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${done[k]?'<i class="tick" aria-hidden="true">✓</i>':''}</span><small>${n}</small><em class="stt">${done[k]?'Done today':'Not played yet'}</em>`);
     a.style.setProperty('--c',c);a.href=k+'/index.html';a.setAttribute('aria-label',n+(done[k]?', done today':', not played today'));rings.append(a)});
-  today.append(hero,rings);
+  /* Today flicks through like pages: the Daily edition first, then each daily game */
+  const tClones=[];window.__egT=tClones;const car=el('div','tcar'),track=el('div','ttrack'),dots=el('div','tdots');dots.setAttribute('role','tablist');
+  hero.classList.add('tslide');track.append(hero);
+  const LAB={rarebit:'The daily dig',fiver:'Word of the day',twisty:'Clue of the day',geogrid:'Daily board',perfectseason:'Daily draft',spinxi:'Daily spin',hotspot:'Country of the day'};
+  DAILY.forEach(([k,n,c])=>{const src=by[k];if(!src)return;const s=src.cloneNode(true);s.removeAttribute('hidden');s.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+    s.classList.add('tslide','tgame');s.style.setProperty('--c',c);
+    const st=k==='rarebit'?(done.rarebit?'Dug to the core today ✓':rb.n?`${rb.n} of 7 dug · keep digging`:'Not played yet'):(done[k]?'Done today ✓':'Not played yet');
+    const info=s.querySelector('.info');info.insertAdjacentHTML('beforeend',`<div class="tst"><span class="${done[k]?'ok':''}">${st}</span><em>${done[k]?'Review':'Play'}</em></div>`);
+    const lb=info.querySelector('.cap .lbl');if(lb)lb.textContent='Daily · '+(LAB[k]||'Today');
+    track.append(s);tClones.push(s)});
+  const slides=[...track.children];
+  slides.forEach((s,i)=>{const b=el('button','');b.type='button';b.setAttribute('aria-label',i?name(s):'EveryGame Daily');b.onclick=()=>track.scrollTo({left:s.offsetLeft-track.offsetLeft,behavior:'smooth'});dots.append(b)});
+  const prevB=el('button','tnav prev','<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'),nextB=el('button','tnav next','<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
+  prevB.setAttribute('aria-label','Previous');nextB.setAttribute('aria-label','Next');
+  const step=dir=>{const w=slides[0].getBoundingClientRect().width+12;track.scrollBy({left:dir*w,behavior:'smooth'})};prevB.onclick=()=>step(-1);nextB.onclick=()=>step(1);
+  const mark=()=>{const x=track.scrollLeft,w=slides[0].getBoundingClientRect().width+12,i=Math.round(x/w);[...dots.children].forEach((d,k)=>d.setAttribute('aria-current',k===i?'true':'false'));
+    prevB.disabled=x<4;nextB.disabled=x>track.scrollWidth-track.clientWidth-4};
+  track.addEventListener('scroll',()=>requestAnimationFrame(mark),{passive:true});
+  car.append(track,prevB,nextB,dots);today.append(car);
+  {const hs=today.querySelector('.sechead span');if(hs)hs.textContent=`${nDone+(dDone===3?1:0)} of ${DAILY.length+1} done today · new puzzles in ${cd}`}requestAnimationFrame(mark);
+  /* Rarebit's dig is drawn live into one canvas; copies mirror it */
+  {const src=document.getElementById('dig');const ds=[...document.querySelectorAll('.tslide.rb canvas')];if(src&&ds.length)setInterval(()=>{if(document.hidden)return;ds.forEach(d=>{if(!d.getClientRects().length)return;if(d.width!==src.width){d.width=src.width;d.height=src.height}const x=d.getContext('2d');x.clearRect(0,0,d.width,d.height);x.drawImage(src,0,0)})},120)}
 
   /* ---------- Continue (filled once resume.js has loaded) ---------- */
   const cont=el('section','cont');cont.hidden=true;cont.innerHTML='<div class="sechead"><h2>Continue</h2></div><div class="row"></div>';
@@ -2040,9 +2093,9 @@ body:not(.browse) .shelf a.tile.orig{display:none}
   q.addEventListener('input',filter);q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';filter()}});
 
   /* artwork scale */
-  const all=[...tiles,...clones];
+  const all=[...tiles,...clones,...(window.__egT||[])];
   function fit(){all.forEach(t=>{const w=t.clientWidth;if(w)t.style.setProperty('--k',(w/380).toFixed(4))})}
-  fit();if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(fg);rows.forEach(r=>ro.observe(r))}else addEventListener('resize',fit);
+  fit();if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(fg);rows.forEach(r=>ro.observe(r));const tt=document.querySelector('.ttrack');if(tt)ro.observe(tt)}else addEventListener('resize',fit);
 })();
 </script><!--/EGHUB--><script src="shared/store.js"></script>
 <script src="shared/resume.js"></script>
