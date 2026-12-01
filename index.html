@@ -1839,7 +1839,7 @@ body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{displa
 @media (min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
 .fgrid .info{display:block;padding:14px 16px 16px}
 .fgrid .info>p,.fgrid .info>.tags,.fgrid .info>.go,.fgrid .badge{display:none!important}
-.fgrid .cap .lbl::before{content:"Original · "}
+.fgrid .cap .lbl::before{content:none}
 .fgrid .cap b{font:800 22px/1.1 var(--disp);letter-spacing:-.02em}
 .fgrid .cap .ds{-webkit-line-clamp:2;font-size:14px;margin-top:6px;color:rgba(255,255,255,.74)}
 /* the library: originals step aside unless you're searching or filtering */
@@ -1921,10 +1921,10 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 /* ===== Today: flick-through pages with dots ===== */
 .today2{display:block!important}
 .tcar{position:relative}
-.ttrack{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;align-items:stretch}
+.ttrack{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;align-items:stretch}
 .ttrack::-webkit-scrollbar{display:none}
-@media (min-width:760px){.ttrack{grid-auto-columns:calc((100% - 12px)/2)}}
-@media (min-width:1080px){.ttrack{grid-auto-columns:calc((100% - 24px)/3)}.ttrack>.dhero{grid-column:span 1}}
+@media (min-width:760px){.ttrack{grid-auto-columns:calc((100% - 24px)/2.4)}}
+@media (min-width:1080px){.ttrack{grid-auto-columns:calc((100% - 36px)/3.5)}.ttrack>.dhero{grid-column:span 1}}
 .tslide{scroll-snap-align:start;min-width:0}
 .ttrack>.dhero{justify-content:space-between}
 .tgame{display:flex!important;flex-direction:column;border-radius:12px!important;min-height:0}
@@ -1949,6 +1949,15 @@ body:not(.browse) .shelf a.tile.orig{display:none}
   .tnav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .tnav.prev{left:-20px}.tnav.next{right:-20px}.tnav:disabled{opacity:0;pointer-events:none}
 }
+
+.ttrack>.dhero{padding:13px 13px 12px;gap:10px}
+.ttrack>.dhero h3{font-size:clamp(26px,7vw,34px)}
+.ttrack>.dhero p{font-size:14px}
+.ttrack>.dhero .cta{padding:9px 12px;font-size:13px}
+.tgame .info{padding:12px 14px 14px!important}
+.tgame .cap b{font-size:21px!important}
+.tgame .cap .ds{font-size:13px!important}
+.tgame .tst em{padding:8px 14px;font-size:13px}
 </style>
 <script src="shared/progress.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
@@ -2050,8 +2059,8 @@ body:not(.browse) .shelf a.tile.orig{display:none}
     cont.hidden=!ks.length});
 
   /* ---------- EveryGame Originals: our own games, given the big cards ---------- */
-  const ORIG=['rarebit','wildtrumps','boardroom','twisty','higherlower','perfectseason','spinxi','crossbar','hotspot','geogrid','darts','noggin'];
-  const feat=el('section','feat','<div class="sechead"><h2>EveryGame Originals</h2><span>Games you won\'t find anywhere else</span></div><div class="fgrid"></div>');
+  const ORIG=['wildtrumps','shed','chess','basketball','boardroom','pool','crossbar','higherlower','solitaire','cheat','darts','2048'];
+  const feat=el('section','feat','<div class="sechead"><h2>Fan favourites</h2><span>The games everyone keeps coming back to</span></div><div class="fgrid"></div>');
   const fg=feat.querySelector('.fgrid'),clones=[];
   ORIG.forEach(k=>{const t=by[k];if(!t)return;t.classList.add('orig');const c=t.cloneNode(true);c.classList.remove('orig');c.classList.add('fcard');c.removeAttribute('hidden');
     c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));fg.append(c);clones.push(c)});
@@ -2062,13 +2071,13 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 
   /* ---------- Category sections: each a room of its own, in a deliberate order ----------
      Sport first (the biggest draw), then the card table, puzzles, board games, arcade, and the casino last.
-     Originals live in their own section above, so they're not repeated here. */
+     The daily games live in Today; Fan favourites is a pick from across the sections. */
   const cats=document.getElementById('cats');if(cats)cats.hidden=true;
   try{sessionStorage.removeItem('eg-cat')}catch(e){}
   tiles.forEach(t=>t.hidden=false);
   const BANDS=[
-    ['sport','Floodlights on','The Arena','Quick matches and close finishes, against the computer or a friend.',['basketball','tennis','hockey','volleyball','soccer','pool','threepeat']],
-    ['cards','Deal me in','The Card Table','Pub classics and quiet patience games.',['shed','cheat','cambio','rummy','solitaire','startingxi','findmatch']],
+    ['sport','Floodlights on','The Arena','Quick matches and close finishes, against the computer or a friend.',['boardroom','darts','crossbar','higherlower','noggin','basketball','tennis','hockey','volleyball','soccer','pool','threepeat']],
+    ['cards','Deal me in','The Card Table','Pub classics and quiet patience games.',['wildtrumps','shed','cheat','cambio','rummy','solitaire','startingxi','findmatch']],
     ['puzzle','Brain gym','Puzzles & Words','Short puzzles that make you think, with hints when you need them.',['fiver','sudoku','quiz','maths','memory','minesweeper','2048','numbermatch']],
     ['board','Your move','Board Games','Timeless games for two, at three levels against the computer.',['chess','checkers','backgammon','connect4','dots']],
     ['arcade','Insert coin','Retro Arcade','One-thumb, one-more-go classics.',['jetdash','quackers','digdrop','slicerush','neonhockey']],
