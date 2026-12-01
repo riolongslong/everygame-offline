@@ -1821,6 +1821,42 @@ a.tile.n-d{--notch:var(--amber)}a.tile.n-c{--notch:var(--pink)}a.tile.n-s{--notc
 body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{display:none!important}
 .note{text-align:center;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){.ring circle.arc{transition:none}.streak.lit svg{animation:none}}
+
+/* ===== Release 2.2: roomier top bar, Originals shelf, larger library cards ===== */
+@media (max-width:560px){
+  .top{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:8px;row-gap:14px}
+  .top .tools{display:contents}
+  .top h1.brand{grid-column:1;grid-row:1;min-width:0}
+  .top .tools .partybtn{grid-column:2;grid-row:1;position:static!important;margin:0!important;padding:8px 12px;font-size:13.5px;gap:6px}
+  .top .setbtn{grid-column:3;grid-row:1}
+  .top .streak{grid-column:1;grid-row:2;justify-self:start;height:42px}
+  .top .chipbtn{grid-column:2/4;grid-row:2;justify-self:end}
+}
+/* Originals: big cards, swipeable on phones */
+.fgrid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding:2px 16px 6px}
+.fgrid a.tile{flex:0 0 min(82%,340px);scroll-snap-align:start;border-radius:12px}
+@media (min-width:700px){.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;overflow:visible;margin:0;padding:0}.fgrid a.tile{flex:none}}
+@media (min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+.fgrid .info{display:block;padding:14px 16px 16px}
+.fgrid .info>p,.fgrid .info>.tags,.fgrid .info>.go,.fgrid .badge{display:none!important}
+.fgrid .cap .lbl::before{content:"Original · "}
+.fgrid .cap b{font:800 22px/1.1 var(--disp);letter-spacing:-.02em}
+.fgrid .cap .ds{-webkit-line-clamp:2;font-size:14px;margin-top:6px;color:rgba(255,255,255,.74)}
+/* the library: originals step aside unless you're searching or filtering */
+body:not(.browse) .shelf a.tile.orig{display:none}
+.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+@media (min-width:620px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 16px}}
+@media (min-width:920px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}}
+.shelf .info{padding:10px 12px 13px}
+.shelf .info>p,.shelf .info>.tags,.shelf .info>.go{display:none!important}
+.shelf a.tile{border-radius:10px}
+.shelf a.tile::after{left:12px;width:22px;height:4px}
+.cap .lbl{display:block;margin-bottom:3px;font:800 10px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--notch,rgba(255,255,255,.6))}
+.cap .lbl:empty{display:none}
+.shelf .cap b{font:800 16.5px/1.15 var(--disp);letter-spacing:-.015em;white-space:normal}
+.cap .ds{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font:500 12.5px/1.4 var(--body);color:rgba(255,255,255,.66)}
+.sdk .cap .ds,.dnb .cap .ds{color:#6b6556}.sdk .cap .lbl,.dnb .cap .lbl{filter:brightness(.7)}
+@media (max-width:619px){.shelf .cap b{font-size:15px;white-space:normal}.shelf .info{padding:9px 10px 12px}}
 </style>
 <script src="shared/progress.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
@@ -1838,9 +1874,62 @@ body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{displa
     ['c',['wildtrumps','shed','cheat','cambio','rummy','solitaire','startingxi','findmatch']],
     ['s',['boardroom','darts','noggin','basketball','tennis','hockey','volleyball','soccer','pool','neonhockey']],
     ['p',['chess','checkers','sudoku','quiz','maths','dots','backgammon','memory','jetdash','quackers','digdrop','slicerush','minesweeper','2048','connect4','numbermatch']]];
-  const by={};tiles.forEach(t=>{by[key(t)]=t;
-    const tags=[...t.querySelectorAll('.tags span')].slice(0,2).map(x=>x.textContent.trim().toLowerCase().replace(/^./,c=>c.toUpperCase()));
-    const cap=el('div','cap','<b></b><small></small>');cap.firstChild.textContent=name(t);cap.lastChild.textContent=tags.join(' · ');
+  const DESC={
+    rarebit:['Daily','Name the rarest answer you can think of and drill deeper with every prompt.'],
+    wildtrumps:['Cards','Pick your strongest stat to win your opponent\'s card until you hold the whole deck.'],
+    startingxi:['Cards','Draft a football team card by card and win the head-to-head on nation and club.'],
+    noggin:['Sport','One-on-one big-head football: run a league season, one-minute match at a time.'],
+    neonhockey:['Arcade','Glowing air hockey: bank shots off the walls to sneak one past the keeper.'],
+    perfectseason:['Daily','Draft five basketball players and see if your team can go 82–0.'],
+    spinxi:['Daily','Spin a league or nation, then pick players to build the best XI.'],
+    shed:['Cards','The pub card game: clear your hand, then your table, without picking up the pile.'],
+    cheat:['Cards','Play cards face down, call the rank, and catch everyone else lying.'],
+    fiver:['Daily','Guess the five-letter word in six tries, with colour clues after every guess.'],
+    memory:['Puzzle','Flip two cards at a time and remember where every pair is hiding.'],
+    '2048':['Puzzle','Slide the tiles and merge matching numbers until you reach 2048.'],
+    backgammon:['Board','Race your fifteen checkers home and bear them off before the computer does.'],
+    cambio:['Cards','Four face-down cards, a good memory and nerve: lowest hand when you call Cambio wins.'],
+    minesweeper:['Puzzle','Clear the board using the number clues without setting off a mine.'],
+    connect4:['Board','Drop discs into the grid and line up four before your opponent.'],
+    findmatch:['Cards','Every pair of cards shares exactly one picture. Spot it first.'],
+    pool:['Sport','UK 8-ball: aim, set your power and clear your colour before the black.'],
+    soccer:['Sport','Flick your players like counters to curl the ball into the net.'],
+    numbermatch:['Puzzle','Cross out equal pairs, or pairs that add up to ten, until the grid is clear.'],
+    basketball:['Sport','Big heads, bigger dunks: jump, block and shoot in one-on-one basketball.'],
+    tennis:['Sport','Serve, volley and smash in big-head tennis with proper scoring.'],
+    hockey:['Sport','Skate, stickhandle and lift the puck over a big-head goalkeeper.'],
+    volleyball:['Sport','Three touches, then head it or spike it over the net on the beach.'],
+    twisty:['Daily','One cryptic crossword clue a day, with hints that teach you how clues work.'],
+    boardroom:['Sport','Run a football club as chairman: hire the manager, set the budget, chase promotion.'],
+    darts:['Sport','Darts 501: aim with a steady hand, chase treble 20 and finish on a double.'],
+    higherlower:['Daily','Bigger fee or smaller? More goals or fewer? Keep the streak going.'],
+    hotspot:['Daily','Guess the mystery country; each wrong guess tells you how close you are.'],
+    crossbar:['Sport','Football noughts and crosses: claim a square by naming a player who fits both.'],
+    threepeat:['Sport','Basketball noughts and crosses: name an NBA player who fits both clues.'],
+    quiz:['Puzzle','Nine rounds of general knowledge, solo or with friends on one screen.'],
+    chess:['Board','Play the computer at three levels or a friend, with move hints when you need them.'],
+    checkers:['Board','Classic draughts with forced jumps and kings, against the computer or a friend.'],
+    maths:['Puzzle','Quick sums against the clock, from times tables to a 60-second sprint.'],
+    sudoku:['Puzzle','Fill the grid so every row, column and box holds one to nine.'],
+    solitaire:['Cards','Classic Klondike: build the four suits from ace to king.'],
+    rummy:['Cards','Build sets and runs, cut your deadwood and knock before the computer.'],
+    dots:['Board','Take turns drawing lines; close a box to claim it and go again.'],
+    jetdash:['Arcade','Hold to fly a jetpack through zappers and grab every coin.'],
+    quackers:['Arcade','Tap to flap a duck through the gaps in the bulrushes.'],
+    digdrop:['Arcade','Dig a path through the dirt so the water reaches the plant.'],
+    slicerush:['Arcade','Swipe to slice flying fruit and chain combos; never hit a bomb.'],
+    geogrid:['Daily','Geography noughts and crosses: place countries that match both clues.'],
+    'casino#bj':['Casino','Beat the dealer to 21: hit, stand, double or split with play chips.'],
+    'casino#ru':['Casino','Bet on numbers, colours or columns and watch the wheel spin.'],
+    'casino#pk':['Casino','No-limit Texas Hold\'em against three computer players.'],
+    'casino#hr':['Casino','Eight runners at fractional odds: back a winner or each way.'],
+    'casino#st':['Casino','Trade the day\'s market moves with play chips.'],
+    'casino#sb':['Casino','Bet play chips on match results in a football and basketball league.'],
+    'casino#cp':['Casino','Drop coins through the pegs and let the pusher do the rest.'],
+    shop:['Shop','Spend chips on faces, themes, card backs, felts and board sets.']};
+  const by={};tiles.forEach(t=>{const k=key(t);by[k]=t;
+    const [lab,ds]=DESC[k]||['',(t.querySelector('.info p')||{}).textContent||''];
+    const cap=el('div','cap','<span class="lbl"></span><b></b><span class="ds"></span>');cap.children[0].textContent=lab;cap.children[1].textContent=name(t);cap.children[2].textContent=ds;
     t.querySelector('.info').prepend(cap);t.classList.add('n-'+(t.classList.contains('ca')?'c':'p'))});
   const frag=document.createDocumentFragment(),used=new Set();
   ORDER.forEach(([n,keys])=>keys.forEach(k=>{const t=by[k];if(!t)return;used.add(t);t.classList.remove('n-c','n-p');t.classList.add('n-'+n);frag.appendChild(t)}));
@@ -1899,19 +1988,20 @@ body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{displa
     ks.forEach(k=>{let det='';try{det=R[k].detail?R[k].detail():''}catch(e){}const a=el('a','ccard',`<b>${esc(name(by[k]))}</b><small>${esc(det||'Game in progress')}</small><i aria-hidden="true">▶</i>`);a.href=k+'/index.html';row.append(a)});
     cont.hidden=!ks.length});
 
-  /* ---------- Featured ---------- */
-  const POOL=[['wildtrumps','Collect the deck'],['boardroom','New'],['darts','New'],['basketball','Two players'],
-    ['twisty','Daily clue'],['chess','Three levels'],['shed','Pub classic'],['higherlower','New'],
-    ['noggin','League season'],['solitaire','Classic'],['pool','UK 8-ball'],['cambio','Memory and nerve']];
-  const wk=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,10,30))/(7*864e5)),s0=((wk%3)+3)%3*4,FEAT=POOL.slice(s0,s0+4);
-  const feat=el('section','feat','<div class="sechead"><h2>Featured</h2><span>Picked this week</span></div><div class="fgrid"></div>');
+  /* ---------- EveryGame Originals: our own games, given the big cards ---------- */
+  const ORIG=['rarebit','wildtrumps','boardroom','twisty','higherlower','perfectseason','spinxi','crossbar','hotspot','geogrid','darts','noggin'];
+  const feat=el('section','feat','<div class="sechead"><h2>EveryGame Originals</h2><span>Games you won\'t find anywhere else</span></div><div class="fgrid"></div>');
   const fg=feat.querySelector('.fgrid'),clones=[];
-  FEAT.forEach(([k,badge])=>{const t=by[k];if(!t)return;const c=t.cloneNode(true);c.classList.add('fcard');c.removeAttribute('hidden');c.querySelector('.info').insertAdjacentHTML('afterbegin',`<span class="badge">${badge}</span>`);fg.append(c);clones.push(c)});
+  ORIG.forEach(k=>{const t=by[k];if(!t)return;t.classList.add('orig');const c=t.cloneNode(true);c.classList.remove('orig');c.classList.add('fcard');c.removeAttribute('hidden');
+    c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));fg.append(c);clones.push(c)});
+  /* Rarebit's dig is drawn live into one canvas; its Originals card mirrors it */
+  {const src=document.getElementById('dig'),dst=fg.querySelector('.rb canvas');if(src&&dst){const x=dst.getContext('2d');dst.width=src.width;dst.height=src.height;
+    const copy=()=>{x.clearRect(0,0,dst.width,dst.height);x.drawImage(src,0,0)};copy();setInterval(()=>{if(!document.hidden&&dst.getClientRects().length)copy()},120)}}
   cont.after(feat);
 
   /* ---------- Library: search + categories + grid ---------- */
   const cats=document.getElementById('cats');
-  const lib=el('div','libhead',`<div class="sechead"><h2>All games</h2><span>${tiles.length}</span></div><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search ${tiles.length} games" autocomplete="off" enterkeyhint="search" aria-label="Search games"></label>`);
+  const lib=el('div','libhead',`<div class="sechead"><h2>Game library</h2><span></span></div><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search ${tiles.length} games" autocomplete="off" enterkeyhint="search" aria-label="Search games"></label>`);
   feat.after(lib);if(cats)lib.append(cats);const cb0=document.getElementById('catban');if(cb0)lib.append(cb0);
   const cnt=lib.querySelector('.sechead span');
   const empty=el('p','empty','No games match that. Try a shorter word.');empty.hidden=true;shelf.after(empty);
@@ -1921,8 +2011,9 @@ body.browse .today2,body.browse .cont,body.browse .feat,body.browse .coll{displa
     document.body.classList.toggle('browse',catOn||!!s);
     const ws=s?s.split(/\s+/):[],hit=(t,f)=>ws.every(w=>f(t).includes(w)),nm=t=>name(t).toLowerCase();
     const byName=s&&tiles.some(t=>!t.hidden&&hit(t,nm));
-    let n=0;tiles.forEach(t=>{const m=!s||(byName?hit(t,nm):hit(t,text));t.classList.toggle('nomatch',!m);if(m&&!t.hidden)n++});
-    cnt.textContent=n===tiles.length?n:`${n} of ${tiles.length}`;
+    const bro=catOn||!!s;lib.querySelector('h2').textContent=bro?'All games':'Game library';
+    let n=0;tiles.forEach(t=>{const m=!s||(byName?hit(t,nm):hit(t,text));t.classList.toggle('nomatch',!m);if(m&&!t.hidden&&(bro||!t.classList.contains('orig')))n++});
+    cnt.textContent=bro?(n===tiles.length?n+' games':`${n} of ${tiles.length}`):n+' more games';
     empty.hidden=n>0;requestAnimationFrame(fit)};
   q.addEventListener('input',browse);
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';browse()}});
