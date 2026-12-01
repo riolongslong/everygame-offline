@@ -79,7 +79,7 @@ K.face=function(g,x,y,r,id){const E=window.EGS;if(!E)return;const it=E.CAT.av.it
 
 /* ---------- runner ---------- */
 function keyOf(a){const h=a.getAttribute('href')||'';if(h.startsWith('shop/'))return 'casino-shop';if(h.startsWith('casino/'))return 'casino-'+(h.split('#')[1]||'lobby');return h.split('/')[0]}
-const MODE_KEY='eg.covers';
+const MODE_KEY='eg.covers2';
 const coverMode=()=>{try{return localStorage.getItem(MODE_KEY)||'hover'}catch(e){return 'hover'}};
 function boot(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,items=[];let mode=coverMode();
   document.querySelectorAll('a.tile').forEach(a=>{const k=keyOf(a),c=COV[k];if(!c)return;const sc=a.querySelector('.scene');if(!sc)return;
