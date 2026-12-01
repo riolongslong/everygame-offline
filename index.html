@@ -8,6 +8,36 @@
 .cv-cheat .cv-lg{font-family:Georgia,serif;font-weight:900;font-style:italic;color:#ffe3e3}
 a.tile.cv-on:hover .scene>canvas.cov{filter:saturate(1.12) brightness(1.04)}
 
+
+/* ---------- house look: a quiet arcade at night ---------- */
+html:not([data-th]) body:not([class*="v-"]),html[data-th="midnight"] body:not([class*="v-"]){
+  background:
+    radial-gradient(60% 45% at 8% -8%,rgba(255,170,90,.10),transparent 70%),
+    radial-gradient(55% 40% at 92% -6%,rgba(130,110,255,.12),transparent 70%),
+    radial-gradient(70% 50% at 50% 110%,rgba(40,200,180,.05),transparent 70%),
+    #0b0b0f;background-attachment:fixed}
+html:not([data-th]) body:not([class*="v-"])::before,html[data-th="midnight"] body:not([class*="v-"])::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px) 0 0/22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.35) 45%,transparent 80%);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.35) 45%,transparent 80%)}
+main{position:relative;z-index:1}
+.top h1.brand{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:16px;align-items:center;letter-spacing:-.035em}
+.top h1.brand .kick{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.2em;letter-spacing:.2em;margin-bottom:14px}
+.top h1.brand .live{width:7px;height:7px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.18),0 0 10px rgba(61,220,151,.6);animation:egLive 2.4s ease-in-out infinite}
+@keyframes egLive{50%{box-shadow:0 0 0 6px rgba(61,220,151,0),0 0 14px rgba(61,220,151,.9)}}
+.top h1.brand .mark{display:grid;grid-template-columns:1fr 1fr;gap:.06em;width:.86em;height:.86em;padding:.09em;border-radius:.2em;background:linear-gradient(145deg,#1c1c24,#121218);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1),0 10px 24px rgba(0,0,0,.45);transform:rotate(-6deg)}
+.top h1.brand .mark i{border-radius:.07em;display:block}
+.top h1.brand .mark i:nth-child(1){background:#ffb547}.top h1.brand .mark i:nth-child(2){background:#ff5c8a}
+.top h1.brand .mark i:nth-child(3){background:#6fe3ff}.top h1.brand .mark i:nth-child(4){background:#8f7bff;animation:egBlink 4.5s steps(1) infinite}
+@keyframes egBlink{0%,92%{opacity:1}93%,97%{opacity:.25}}
+.top h1.brand .wm{display:block;font-size:1em;letter-spacing:-.035em;text-transform:none;margin:0;color:var(--text);font-weight:900}
+.top h1.brand .wm span{display:inline;font-size:1em;letter-spacing:inherit;text-transform:none;margin:0;font-weight:inherit}
+.top h1.brand .w1{color:var(--text)}
+.top h1.brand .w2{background:linear-gradient(100deg,#ffc15e 0%,#ff7a59 40%,#ff5c8a 60%,#ffc15e 100%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:egSheen 7s ease-in-out infinite}
+@keyframes egSheen{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+.top h1.brand .wm .w3{font-weight:500;color:color-mix(in srgb,var(--text) 62%,transparent);letter-spacing:-.02em}
+.top h1.brand .tm{color:var(--muted)}
+@media (max-width:520px){.top h1.brand{column-gap:12px}.top h1.brand .kick{font-size:.26em}}
+@media (prefers-reduced-motion:reduce){.top h1.brand .w2,.top h1.brand .live,.top h1.brand .mark i{animation:none}}
 /* ---------- toolbar: chips, shop, settings ---------- */
 .top{position:relative}
 .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px}
@@ -572,7 +602,7 @@ body.v-retro .cats button[aria-pressed="true"]{background:#ff4fd8;color:#16041f;
 
 <main>
   <div class="top">
-    <h1><span>Play anywhere</span>EveryGame Offline<sup class="tm">™</sup></h1>
+    <h1 class="brand" aria-label="EveryGame Offline™"><span class="kick"><i class="live" aria-hidden="true"></i>Play anywhere · no signal needed</span><b class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></b><span class="wm"><span class="w1">Every</span><span class="w2">Game</span> <span class="w3">Offline</span><sup class="tm">™</sup></span></h1>
     <p>Card games, word games, puzzles, board games and sport. All free, all with hints. Tap ♫ for music, sound and colourblind modes.</p>
     <div class="tools" id="tools">
       <a class="chipbtn" id="chipbtn" href="shop/index.html" aria-label="Open the shop"><i class="egs-coin" aria-hidden="true"></i><span><small>Chips</small><b id="chipbal">1,000</b></span><em>Shop</em></a>
@@ -1527,8 +1557,8 @@ addEventListener('storage',e=>{if(e.key==='rio-casino-v1')purse(document.body.cl
     document.body.className=document.body.className.replace(/\bv-\w+\b/g,'').replace(/\bcasino-view\b/g,'').trim();
     const th=THEMES[k];
     purse(k==='casino');
-    if(th){document.body.classList.add('v-'+k);h1.innerHTML=heading(k,th);h1.setAttribute('aria-label',th.title.replace(/&trade;/g,'™'));p.textContent=th.intro;document.title=th.title}
-    else{h1.innerHTML=H1;h1.removeAttribute('aria-label');p.textContent=P;document.title=T}
+    if(th){document.body.classList.add('v-'+k);h1.classList.remove('brand');h1.innerHTML=heading(k,th);h1.setAttribute('aria-label',th.title.replace(/&trade;/g,'™'));p.textContent=th.intro;document.title=th.title}
+    else{h1.classList.add('brand');h1.innerHTML=H1;h1.setAttribute('aria-label','EveryGame Offline™');p.textContent=P;document.title=T}
     if(!quiet)try{RG.sfx('tap')}catch(e){}
   }
   bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k)});
