@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
-/* Layout: one phone-tall table. Opponent's card on top, the shared card in the middle, your card at the bottom. Round tins on a sunburst. Deliberately one bright look. */
+/* Layout: one phone-tall table. Two big cards, top and bottom; they share exactly one picture. Round tins on a sunburst. Deliberately one bright look. */
 :root{
   --bg:#ff7a2f; --bg2:#ff9e3d; --ink:#2b1300; --card:#fffaf0; --rim:#2b1300; --you:#2d6cff; --them:#e8336d; --ok:#14b86b; --bad:#ff3b3b; --gold:#ffd23f;
   --display:'Lilita One', 'Arial Black', sans-serif; --body:'Nunito', system-ui, -apple-system, sans-serif;
@@ -28,7 +28,7 @@ header .rg-btn{background:rgba(255,255,255,.7);color:var(--ink);border-color:tra
 .tag i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
 .tag b{font-family:var(--display);font-size:22px;font-weight:400;min-width:1.6em;text-align:right}
 .pips{display:flex;gap:3px}.pips u{width:8px;height:8px;border-radius:50%;background:rgba(43,19,0,.18);text-decoration:none}.pips u.on{background:var(--c)}
-.card{position:relative;aspect-ratio:1;height:min(100%,86vw,330px);max-width:100%;border-radius:50%;background:var(--card);border:6px solid var(--rim);box-shadow:0 8px 0 rgba(43,19,0,.35),inset 0 0 0 6px #fff;transition:transform .25s}
+.card{position:relative;aspect-ratio:1;height:min(100%,90vw,400px);max-width:100%;border-radius:50%;background:var(--card);border:6px solid var(--rim);box-shadow:0 8px 0 rgba(43,19,0,.35),inset 0 0 0 6px #fff;transition:transform .25s}
 .card.mid{height:auto;width:min(46vw,26vh,240px);border-width:5px}
 .card.deal{animation:deal .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes deal{from{transform:scale(.4) rotate(-90deg);opacity:0}}
@@ -43,7 +43,8 @@ header .rg-btn{background:rgba(255,255,255,.7);color:var(--ink);border-color:tra
 @keyframes wrong{25%{transform:translate(-50%,-50%) rotate(var(--r)) translateX(-6px)}75%{transform:translate(-50%,-50%) rotate(var(--r)) translateX(6px)}}
 .sym.hinted::after{content:"";position:absolute;inset:-8%;border-radius:50%;box-shadow:0 0 0 4px var(--gold),0 0 22px var(--gold);animation:pulse .8s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.4}}
-.midrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.midrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:34px}
+.vs{font-family:var(--display);font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:rgba(255,255,255,.75);border-radius:999px;padding:5px 14px;white-space:nowrap}
 .flash{font-family:var(--display);font-size:22px;color:#fff;-webkit-text-stroke:1px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink);text-align:center;min-height:1.2em}
 .midrow .flash.b{transform:rotate(180deg)}
 .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -66,7 +67,7 @@ header .rg-btn{background:rgba(255,255,255,.7);color:var(--ink);border-color:tra
 <div id="app">
   <header><div class="wm">Find Match</div><div class="grow"></div><span id="snd"></span><button class="hb" id="menuBtn">Menu</button><a href="../index.html">All games</a></header>
   <div class="seat top" id="seatB"></div>
-  <div class="midrow"><div class="flash b" id="flashB"></div><div class="card mid" id="mid" aria-label="Shared card"></div><div class="flash" id="flashA"></div></div>
+  <div class="midrow"><div class="flash b" id="flashB"></div><div class="vs" id="vs">Spot the match</div><div class="flash" id="flashA"></div></div>
   <div class="seat" id="seatA"></div>
   <div class="controls"><button class="hintb" id="hint">Hint (3)</button></div>
 </div>
@@ -473,8 +474,8 @@ function layout(card){ // one symbol in the middle, seven around it, random size
 function newGame(){
   clearTimeout(cpuT);
   const d=shuffle(DECK.map((c,i)=>i));
-  G={pile:d,mid:null,A:null,B:null,score:[0,0],frozen:[0,0],lock:false,hints:3,round:0};
-  G.mid=G.pile.pop();G.A=G.pile.pop();G.B=G.pile.pop();
+  G={pile:d,A:null,B:null,score:[0,0],frozen:[0,0],lock:false,hints:3,round:0};
+  G.A=G.pile.pop();G.B=G.pile.pop();
   renderAll(true);nextRound();
 }
 const shared=(a,b)=>DECK[a].find(s=>DECK[b].includes(s));
@@ -493,44 +494,45 @@ function renderAll(all){
   $('#seatA').innerHTML=seatHTML(0);$('#seatB').innerHTML=seatHTML(1);
   $('#seatB').classList.toggle('cpu',cfg.mode==='cpu');
   $('#card0').innerHTML=cardHTML(G.A,0);$('#card1').innerHTML=cardHTML(G.B,1);
-  if(all||true){$('#mid').innerHTML=cardHTML(G.mid,'mid');$('#mid').classList.remove('deal');void $('#mid').offsetWidth;$('#mid').classList.add('deal')}
+  for(const id of ['#card0','#card1']){const c=$(id);c.classList.remove('deal');void c.offsetWidth;c.classList.add('deal')}
+  $('#vs').textContent=cfg.mode==='cpu'?'Spot the match':'Race to spot it';
   $('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=!G.hints||cfg.mode!=='cpu';
   $('#hint').hidden=cfg.mode!=='cpu';
 }
 function tap(el){
   if(!G||G.lock||ov)return;
   const who=el.dataset.who,s=+el.dataset.s;
-  let p;if(who==='mid'){if(cfg.mode!=='cpu')return;p=0}else p=+who;
-  if(cfg.mode==='cpu'&&p===1)return;
+  // vs computer you can tap the match on either card; with two players each taps their own card
+  const p=cfg.mode==='cpu'?0:+who;
   if(Date.now()<G.frozen[p]){RG.sfx('error');return}
-  const own=p===0?G.A:G.B,ans=shared(own,G.mid);
+  const ans=shared(G.A,G.B);
   if(s===ans)score(p,el);
   else{el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');RG.sfx('bad');RG.buzz(40);
-    G.frozen[p]=Date.now()+1300;const c=$('#card'+p);c.classList.add('frozen');setTimeout(()=>c.classList.remove('frozen'),1300);
+    G.frozen[p]=Date.now()+1300;const cs=cfg.mode==='cpu'?['#card0','#card1']:['#card'+p];cs.forEach(id=>{const c=$(id);c.classList.add('frozen');setTimeout(()=>c.classList.remove('frozen'),1300)});
     flash(p,'Wrong! Frozen…')}
 }
 function flash(p,t){(p===0?$('#flashA'):$('#flashB')).textContent=t}
 function score(p,el){
   if(G.lock)return;G.lock=true;clearTimeout(cpuT);
-  const own=p===0?G.A:G.B,ans=shared(own,G.mid);
-  document.querySelectorAll(`#card${p} .sym[data-s="${ans}"],#mid .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('right'));
+  const ans=shared(G.A,G.B);
+  document.querySelectorAll(`#card0 .sym[data-s="${ans}"],#card1 .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('right'));
   G.score[p]++;RG.sfx(cfg.mode==='cpu'&&p===1?'bad':'good');RG.buzz(15);
   flash(p,cfg.mode==='cpu'?(p===0?'Got it!':''):'Point!');if(cfg.mode==='cpu'&&p===1)flash(0,`Computer found the ${NAMES[ans]}`);
   setTimeout(()=>{
     if(G.score[p]>=cfg.target){RG.sfx(cfg.mode==='cpu'&&p===1?'lose':'fanfare');const b=ld('best',{});if(cfg.mode==='cpu'&&p===0){b[cfg.level]=(b[cfg.level]||0)+1;sv('best',b)}ov={win:p};overlay();return}
-    // the winner's card becomes the new shared card, as in the pub game; they get a fresh card
-    if(!G.pile.length)G.pile=shuffle(DECK.map((c,i)=>i).filter(i=>![G.A,G.B,G.mid].includes(i)));
-    if(p===0){G.mid=G.A;G.A=G.pile.pop()}else{G.mid=G.B;G.B=G.pile.pop()}
+    // two fresh cards every round
+    if(G.pile.length<2)G.pile=shuffle(DECK.map((c,i)=>i).filter(i=>![G.A,G.B].includes(i)));
+    G.A=G.pile.pop();G.B=G.pile.pop();
     renderAll();nextRound()},850);
 }
-function hint(){if(!G||G.lock||!G.hints||cfg.mode!=='cpu')return;G.hints--;const ans=shared(G.A,G.mid);document.querySelectorAll(`#card0 .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('hinted'));RG.sfx('hint');$('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=!G.hints}
+function hint(){if(!G||G.lock||!G.hints||cfg.mode!=='cpu')return;G.hints--;const ans=shared(G.A,G.B);document.querySelectorAll(`#card0 .sym[data-s="${ans}"],#card1 .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('hinted'));RG.sfx('hint');$('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=!G.hints}
 function overlay(){
   let h='';
   if(ov==='menu'){
     const seg=(k,l)=>`<div class="controls">${l.map(([v,t])=>`<button class="chip" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}">${t}</button>`).join('')}</div>`;
-    h=`<div class="overlay"><div class="sheet"><h2>Find Match</h2><p>Every card shares exactly <b>one</b> picture with the card in the middle. Spot it on your card and tap it before your opponent does. Wrong taps freeze you for a second.</p>
+    h=`<div class="overlay"><div class="sheet"><h2>Find Match</h2><p>The two cards share exactly <b>one</b> picture; everything else is different. Spot it and tap it before your opponent does. Wrong taps freeze you for a second.</p>
       <div class="opts"><span class="lbl">Play</span>${seg('mode',[['cpu','Vs computer'],['two','Two players, one phone']])}
-      ${cfg.mode==='cpu'?`<span class="lbl">Computer</span>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}`:'<p style="font-size:13px">Sit opposite each other with the phone flat on the table. Each player taps only their own card.</p>'}
+      ${cfg.mode==='cpu'?`<span class="lbl">Computer</span>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}`:'<p style="font-size:13px">Sit opposite each other with the phone flat on the table. Both of you hunt for the same match. Tap it on the card nearest you.</p>'}
       <span class="lbl">First to</span>${seg('target',TARGETS.map(t=>[t,String(t)]))}</div>
       <div class="row"><button class="go" data-a="start">Deal</button></div></div></div>`}
   else if(ov&&ov.win!=null){const p=ov.win,n=cfg.mode==='cpu'?(p===0?'You win!':'Computer wins'):`Player ${p+1} wins!`;
