@@ -276,6 +276,16 @@ small.muted{font-size:13px}
 .styg input[type=checkbox]{width:20px;height:20px;accent-color:var(--brass)}
 @media (max-width:520px){.styg{grid-template-columns:1fr}}
 .ctools [hidden]{display:none!important}
+.cf{display:grid;gap:12px;justify-items:center}
+.cf-mach{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cf-m{all:unset;cursor:pointer;display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;padding:8px 14px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--cream)}
+.cf-m .chip{grid-row:1/3}.cf-m b{font:600 14px var(--body)}.cf-m small{font:500 11px var(--mono);opacity:.7}
+.cf-m.on{box-shadow:inset 0 0 0 2px var(--brass);background:rgba(216,178,106,.12)}
+.cf-cab{padding:10px;border-radius:22px;background:linear-gradient(160deg,#3a1d63,#140a26);box-shadow:0 0 0 2px #ff4fd8 inset,0 0 30px rgba(255,79,216,.25),0 20px 40px rgba(0,0,0,.5);max-width:100%;box-sizing:border-box}
+.cf-cab canvas{display:block;border-radius:14px;max-width:100%;touch-action:manipulation;cursor:pointer}
+.cf-chutes{display:flex;gap:10px}.cf-ch{min-width:58px;font:400 22px var(--display)!important;background:linear-gradient(#ffe48a,#e8a92a)!important}
+.cf-sess{margin:0;font:500 13px var(--mono);color:#cfd3e2}.cf-sess .up{color:#3ecf8e}.cf-sess .dn{color:#ff6b6b}
+.t-cp{background:linear-gradient(160deg,#3a1d63,#140a26)}
 .t-sb{background:linear-gradient(160deg,#1b3a2a,#0d1a22)}
 .sbart{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;background:repeating-linear-gradient(90deg,#2a8d41 0 30px,#2f9a48 30px 60px);font-size:34px}
 .sbart b{font:500 30px var(--mono);color:#fff;background:#0a0f1d;padding:6px 14px;border-radius:10px}
@@ -783,7 +793,7 @@ function lobby(){
   const g=$("#game");
   const bulbs=Array.from({length:30},(_,i)=>{const t=i/30;let x,y;if(t<.35){x=t/.35*100;y=0}else if(t<.5){x=100;y=(t-.35)/.15*100}else if(t<.85){x=100-(t-.5)/.35*100;y=100}else{x=0;y=100-(t-.85)/.15*100}return `<i style="left:calc(${x}% - 3px);top:calc(${y}% - 3px);animation-delay:${(i%2)*.8}s"></i>`}).join("");
   g.innerHTML=`<div style="display:grid;gap:18px">
-  <section class="sign"><div class="bulbs" aria-hidden="true">${bulbs}</div><h1>Rio's Casino</h1><p>Six tables, one chip stack. Play money only.</p></section>
+  <section class="sign"><div class="bulbs" aria-hidden="true">${bulbs}</div><h1>Rio's Casino</h1><p>Seven tables, one chip stack. Play money only.</p></section>
   ${profileHTML()}
   <section class="cashier" aria-label="Cashier">${cashierHTML()}</section>
   <div class="lobby">
@@ -793,6 +803,7 @@ function lobby(){
     <button class="tile t-hr" data-game="hr"><div class="art">${miniTrack()}</div><h2>Horse Racing</h2><p>Eight runners, real fractional odds. Back to win or each way.</p><span class="tag">WIN · EACH WAY · FORM GUIDE</span></button>
     <button class="tile t-st" data-game="st"><div class="art">${miniCandles()}</div><h2>The Daily Stock</h2><p>Trade NQ, S&amp;P, Apple, Tesla and Bitcoin. Watch the session, then go long or short.</p><span class="tag">NQ · ES · AAPL · TSLA · BTC</span></button>
     <button class="tile t-sb" data-game="sb"><div class="art"><div class="sbart"><span>⚽</span><b>2 – 1</b><span>🏀</span></div></div><h2>Sportsbook</h2><p>Bet on a football league and a basketball league. Singles or accumulators, then watch it live.</p><span class="tag">MATCH RESULT · HANDICAP · OVER/UNDER</span></button>
+    <button class="tile t-cp" data-game="cp"><div class="art"><svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><defs><linearGradient id="cpg" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#dfe6f6"/><stop offset="1" stop-color="#9aa8c8"/></linearGradient><linearGradient id="cpy" x1="0" x2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#d79a00"/></linearGradient></defs><rect width="240" height="110" fill="#22113f"/><path d="M40 0H200L230 110H10Z" fill="#331a5e"/><rect x="40" y="0" width="160" height="22" fill="#c9cfe4"/><rect x="40" y="22" width="160" height="6" fill="#4a5070"/>${[[70,40],[100,38],[130,42],[160,40],[60,58],[92,60],[124,57],[156,61],[186,58],[52,80],[84,82],[118,79],[150,83],[182,80],[208,82]].map(([x,y],i)=>`<g><ellipse cx="${x}" cy="${y+3}" rx="15" ry="8" fill="${i===7?"#8a5a00":"#3a4766"}"/><ellipse cx="${x}" cy="${y}" rx="15" ry="8" fill="url(#${i===7?"cpy":"cpg"})"/><ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="none" stroke="${i===7?"#a06a00":"#4f73d6"}" stroke-width="1.5"/></g>`).join("")}<rect x="10" y="100" width="220" height="10" fill="#ffcf4a" opacity=".85"/></svg></div><h2>Coin Falls</h2><p>Drop counters through the pegs and let the pusher tip them over the edge.</p><span class="tag">BONUS 10× · JACKPOT 50×</span></button>
   </div>
   <section class="stats" aria-label="Your record">
     <div class="stat"><span>Chips</span><b>${fmt(W.bal)}</b></div><div class="stat"><span>Highest stack</span><b>${fmt(W.peak)}</b></div>
@@ -2094,6 +2105,158 @@ GAMES.sb=(()=>{
     <p class="muted">Teams, players and results are simulated. Chips have no cash value.</p>`}
   return{title:"Sportsbook",mount,leave,rules};
 })();
+/* ===== Coin Falls: drop counters through the pegs, let the pusher tip them over the edge ===== */
+GAMES.cp=(()=>{
+/* Coin Falls physics: top-down table, open front edge, house gutters at the corners */
+const CF={TW:300,TD:430,R:14.5,PB:34,PA:62,PER:3.4,WIN0:22,WIN1:278};
+CF.make=function(){const T={coins:[],t:0,id:1};CF.seed(T);for(let d=0;d<28;d++){CF.drop(T,15+Math.random()*270);for(let i=0;i<54;i++)CF.step(T,1/120)}T.coins.forEach(c=>{c.vx=c.vy=0});if(!T.coins.some(c=>c.k===2)){const g=T.coins[Math.floor(T.coins.length/2)];g.k=2}return T};
+CF.seed=function(T){T.coins=[];const R=CF.R,D=2*R+.6,dy=D*.87;let row=0;
+  for(let y=CF.TD-R-1;y>CF.PB+CF.PA+R;y-=dy,row++){for(let x=R+(row%2?D/2:0);x<=CF.TW-R;x+=D){if(Math.random()<.1)continue;T.coins.push({x:x+(Math.random()-.5)*1.5,y,vx:0,vy:0,k:0,id:T.id++})}}
+  const g=T.coins.reduce((a,c)=>Math.abs(c.x-150)+Math.abs(c.y-290)<Math.abs(a.x-150)+Math.abs(a.y-290)?c:a);g.k=2};
+CF.front=t=>CF.PB+CF.PA*(0.5-0.5*Math.cos(t/CF.PER*Math.PI*2));
+CF.drop=function(T,x,k=0){const f=CF.front(T.t),R=CF.R;x=Math.max(R,Math.min(CF.TW-R,x));
+  T.coins.push({x,y:f+R+2+Math.random()*26,vx:(Math.random()-.5)*20,vy:40,k,id:T.id++,fresh:.35})};
+/* advance; returns array of events {type:'win'|'lost',coin} */
+CF.step=function(T,dt){const ev=[],R=CF.R,D=2*R,f0=CF.front(T.t);T.t+=dt;const f=CF.front(T.t),pv=(f-f0)/dt;
+  const C=T.coins;
+  for(const c of C){const damp=Math.exp(-7*dt);c.vx*=damp;c.vy*=damp;c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.fresh)c.fresh=Math.max(0,c.fresh-dt)}
+  for(let it=0;it<8;it++){
+    // spatial grid
+    const G=new Map(),cell=D;for(let i=0;i<C.length;i++){const c=C[i],k=((c.x/cell)|0)+','+((c.y/cell)|0);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i)}
+    for(let i=0;i<C.length;i++){const a=C[i],gx=(a.x/cell)|0,gy=(a.y/cell)|0;
+      for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const l=G.get((gx+ox)+','+(gy+oy));if(!l)continue;
+        for(const j of l){if(j<=i)continue;const b=C[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>=D*D||d2===0)continue;
+          const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,p=(D-d)/2;
+          // coins pinned by the pusher do not get shoved back into it
+          const wa=a.pin?0:1,wb=b.pin?0:1,s=wa+wb||1;
+          a.x-=nx*p*2*wa/s;a.y-=ny*p*2*wa/s;b.x+=nx*p*2*wb/s;b.y+=ny*p*2*wb/s;
+          const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const im=rv*.5;a.vx+=nx*im;a.vy+=ny*im;b.vx-=nx*im;b.vy-=ny*im}}}}
+    for(const c of C){c.pin=false;if(c.y-R<f){c.y=f+R;c.pin=true;if(pv>0)c.vy=Math.max(c.vy,pv)}
+      if(c.x<R){c.x=R;c.vx=Math.abs(c.vx)*.2}if(c.x>CF.TW-R){c.x=CF.TW-R;c.vx=-Math.abs(c.vx)*.2}}}
+  for(let i=C.length-1;i>=0;i--){const c=C[i];if(c.y>CF.TD){C.splice(i,1);ev.push({type:c.x>=CF.WIN0&&c.x<=CF.WIN1?'win':'lost',coin:c})}}
+  return ev};
+
+
+  const MACH=[{v:5,name:"Copper"},{v:25,name:"Silver"},{v:100,name:"Gold"}];
+  const BONUS_P=1/50,BONUS_X=10,JACK_X=50,CHUTES=[48,116,184,252];
+  let el,cv,ctx,cw,ch,anim=0,last=0,mi=0,T=null,fx=[],drops=[],auto=0,autoT=0,hints=3,hintChute=-1,hintT=0,sess={in:0,out:0},saveT=0,busyHint=false,played=false;
+  const key=i=>"eg.cf."+MACH[i].v;
+  function load(i){try{const s=JSON.parse(localStorage.getItem(key(i)));if(s&&s.c&&s.c.length){const t={coins:s.c.map((a,j)=>({x:a[0],y:a[1],k:a[2],vx:0,vy:0,id:j+1})),t:s.t||0,id:s.c.length+1};return t}}catch(e){}
+    return CF.make()}
+  function save(){if(!T)return;try{localStorage.setItem(key(mi),JSON.stringify({t:T.t%CF.PER,c:T.coins.map(c=>[Math.round(c.x*10)/10,Math.round(c.y*10)/10,c.k])}))}catch(e){}}
+  function mount(root){el=root;played=false;hints=3;sess={in:0,out:0};mi=Math.min(2,Math.max(0,+(localStorage.getItem("eg.cf.m")||0)));T=load(mi);render()}
+  function leave(){cancelAnimationFrame(anim);anim=0;save();if(played){W.games.cp=(W.games.cp||0)+1;persist()}auto=0;return true}
+  function rules(){return `<ul><li>Pick a machine: Copper (5 chips a counter), Silver (25) or Gold (100). Each machine keeps its own table between visits.</li>
+<li>Tap one of the four chutes. Your counter bounces down through the pegs and lands in front of the pusher.</li>
+<li>The pusher sweeps forward and back. Counters shoved over the front edge into the tray are yours, paid at the machine's value.</li>
+<li>Counters that fall into the dark corners at the front go to the house.</li>
+<li><b>Bonus counters</b> (red, 1 in ${1/BONUS_P} drops) pay ${BONUS_X}×. The <b>gold jackpot counter</b> pays ${JACK_X}×. A new one appears when it's won.</li>
+<li><b>Hint</b> (3 per visit) tests each chute on a copy of the table and lights the one most likely to tip counters over.</li></ul>`}
+  function render(){
+    const M=MACH[mi];
+    el.innerHTML=`<div class="cf">
+      <div class="cf-mach" role="group" aria-label="Machine">${MACH.map((m,i)=>`<button class="cf-m ${i===mi?"on":""}" data-m="${i}"><i class="chip" style="--c:${chipCol(m.v)}"></i><b>${m.name}</b><small>${m.v} a drop</small></button>`).join("")}</div>
+      <div class="cf-cab"><canvas id="cfcv" aria-label="Coin pusher table. Tap a chute to drop a counter."></canvas></div>
+      <div class="cf-chutes">${CHUTES.map((_,i)=>`<button class="btn cf-ch" data-c="${i}" aria-label="Drop in chute ${i+1}">${i+1}</button>`).join("")}</div>
+      <div class="controls"><button class="btn ghost sm" id="cfauto">Auto ×10</button><button class="btn ghost sm" id="hint">💡 Hint (${hints})</button><button class="btn ghost sm" id="cfreset" title="Only when the table is nearly empty">Refill table</button></div>
+      <p class="cf-sess" id="cfs"></p></div>`;
+    cv=$("#cfcv");ctx=cv.getContext("2d");size();
+    $$("[data-m]",el).forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(i===mi)return;save();auto=0;mi=i;localStorage.setItem("eg.cf.m",i);T=load(i);drops=[];fx=[];hintChute=-1;RG.sfx("tab");render()});
+    $$("[data-c]",el).forEach(b=>b.onclick=()=>dropIn(+b.dataset.c));
+    cv.onclick=e=>{const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*ch;if(y>ch*.36)return;const x=(e.clientX-r.left)/r.width*cw;let best=0,bd=1e9;CHUTES.forEach((tx,i)=>{const d=Math.abs(sx(tx,0)-x);if(d<bd){bd=d;best=i}});dropIn(best)};
+    $("#cfauto").onclick=()=>{if(auto){auto=0;paintSess();return}auto=10;autoT=0;paintSess()};
+    $("#hint").onclick=hint;
+    $("#cfreset").onclick=()=>{if(T.coins.length>40){toast("Refill unlocks when fewer than 40 counters are left");return}T=CF.make();save();RG.sfx("shuffle")};
+    addEventListener("resize",size);paintSess();
+    cancelAnimationFrame(anim);last=performance.now();anim=requestAnimationFrame(loop)}
+  function paintSess(){const s=$("#cfs");if(!s)return;const net=sess.out-sess.in;s.innerHTML=`Dropped <b>${fmt(sess.in)}</b> · Won <b>${fmt(sess.out)}</b> · <span class="${net>=0?"up":"dn"}">${net>=0?"+":""}${fmt(net)}</span>`;
+    const a=$("#cfauto");if(a)a.textContent=auto?`Stop (${auto})`:"Auto ×10";const h=$("#hint");if(h){h.textContent=busyHint?"Testing…":`💡 Hint (${hints})`;h.classList.toggle("off",!hints||busyHint)}}
+  /* ---------- projection ---------- */
+  let yb,yf,kb,kf,pegTop,pegBot;
+  function size(){if(!cv||!cv.isConnected)return;const w=Math.min(560,el.clientWidth||360);cw=w;ch=Math.round(w*1.32);const d=Math.min(2,devicePixelRatio||1);
+    cv.width=cw*d;cv.height=ch*d;cv.style.width=cw+"px";cv.style.height=ch+"px";ctx.setTransform(d,0,0,d,0,0);
+    pegTop=ch*.07;pegBot=ch*.33;yb=ch*.36;yf=ch*.86;kb=cw*.66/CF.TW;kf=cw*.9/CF.TW}
+  const kk=y=>kb+(kf-kb)*y/CF.TD,sx=(x,y)=>cw/2+(x-CF.TW/2)*kk(y),sy=y=>yb+(yf-yb)*y/CF.TD;
+  /* ---------- drops through the peg board ---------- */
+  function dropIn(c){const v=MACH[mi].v;if(!stake(v)){toast("Not enough chips. Visit the cashier on the floor.");auto=0;paintSess();return}
+    settleLoss(v);played=true;sess.in+=v;RG.sfx("drop");
+    const rows=6,path=[];let tx=CHUTES[c];for(let r=0;r<rows;r++){tx+=(Math.random()<.5?-1:1)*17;tx=Math.max(CF.R+2,Math.min(CF.TW-CF.R-2,tx));path.push(tx)}
+    drops.push({c,x0:CHUTES[c],path,t:0,k:Math.random()<BONUS_P?1:0});hintChute=-1;paintSess()}
+  function landDrop(d){CF.drop(T,d.path[d.path.length-1]+(Math.random()-.5)*8,d.k);if(d.k===1)toast("Bonus counter!");RG.sfx("clack")}
+  function hint(){if(!hints||busyHint)return;busyHint=true;paintSess();setTimeout(()=>{
+      const score=CHUTES.map(cx=>{let s=0;for(let trial=0;trial<2;trial++){const t={coins:T.coins.map(c=>({...c})),t:T.t,id:T.id};let tx=cx;for(let r=0;r<6;r++)tx=Math.max(CF.R,Math.min(CF.TW-CF.R,tx+(Math.random()<.5?-1:1)*17));CF.drop(t,tx);
+        for(let i=0;i<240;i++)for(const e of CF.step(t,1/60))s+=e.type==="win"?(e.coin.k===2?JACK_X:e.coin.k===1?BONUS_X:1):-.3}return s});
+      hintChute=score.indexOf(Math.max(...score));hintT=6;hints--;busyHint=false;RG.sfx("hint");paintSess();
+      toast(`Chute ${hintChute+1} looks best right now`)},30)}
+  /* ---------- loop ---------- */
+  function loop(now){anim=requestAnimationFrame(loop);if(!cv.isConnected){cancelAnimationFrame(anim);return}
+    let dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+    if(auto){autoT-=dt;if(autoT<=0){autoT=.45;auto--;dropIn(hintChute>=0?hintChute:Math.floor(Math.random()*4));paintSess()}}
+    if(hintT>0)hintT-=dt;
+    for(const d of drops){d.t+=dt*2.6;if(d.t>=7&&!d.done){d.done=1;landDrop(d)}}drops=drops.filter(d=>!d.done);
+    let steps=Math.round(dt*120);while(steps-->0)for(const e of CF.step(T,1/120))fall(e);
+    if(!T.coins.some(c=>c.k===2)&&T.coins.length>30&&!fx.some(f=>f.jk)){const c=T.coins[Math.floor(Math.random()*T.coins.length)];if(c.y>CF.TD*.45&&c.y<CF.TD*.8){c.k=2}}
+    for(const f of fx){f.t+=dt;if(f.vy!==undefined){f.vy+=900*dt;f.y+=f.vy*dt;f.x+=(f.vx||0)*dt}}fx=fx.filter(f=>f.t<f.life);
+    saveT+=dt;if(saveT>5){saveT=0;save()}
+    draw()}
+  function fall(e){const c=e.coin,x=sx(c.x,CF.TD),v=MACH[mi].v;
+    if(e.type==="win"){const m=c.k===2?JACK_X:c.k===1?BONUS_X:1,amt=v*m;payout(amt,amt);sess.out+=amt;paintSess();
+      fx.push({x,y:yf,vy:60,life:.6,t:0,coin:c.k},{x,y:yf-8,txt:"+"+fmt(amt),life:1.2,t:0,big:m>1});
+      if(c.k===2){RG.sfx("fanfare");RG.buzz&&RG.buzz([60,40,60]);toast(`JACKPOT! +${fmt(amt)}`);fx.push({flash:1,life:.8,t:0})}else if(c.k===1){RG.sfx("win");toast(`Bonus! +${fmt(amt)}`)}else RG.sfx("coin")}
+    else{fx.push({x,y:yf,vy:40,vx:c.x<CF.TW/2?-40:40,life:.6,t:0,coin:c.k,lost:1});RG.sfx("miss")}}
+  /* ---------- drawing ---------- */
+  function coin(x,y,k,s,alpha=1){const rx=CF.R*s,ry=rx*.56,th=3.4*s;ctx.globalAlpha=alpha;
+    const pal=k===2?["#8a5a00","#ffe07a","#e0a400","#fff6c8"]:k===1?["#7a1222","#ff7a86","#d9283c","#ffd0d6"]:["#3a4766","#e6ecf8","#9eaccc","#ffffff"];
+    ctx.fillStyle=pal[0];ctx.beginPath();ctx.ellipse(x,y+th,rx,ry,0,0,7);ctx.fill();ctx.fillRect(x-rx,y,rx*2,th);
+    const g=ctx.createLinearGradient(x-rx,y-ry,x+rx,y+ry);g.addColorStop(0,pal[3]);g.addColorStop(.45,pal[1]);g.addColorStop(1,pal[2]);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle=k===0?"#4f73d6":"rgba(0,0,0,.35)";ctx.lineWidth=1.6*s;ctx.beginPath();ctx.ellipse(x,y,rx*.62,ry*.62,0,0,7);ctx.stroke();
+    if(k){ctx.fillStyle=k===2?"#7a4a00":"#fff";ctx.font=`700 ${9*s}px var(--mono),monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.save();ctx.translate(x,y);ctx.scale(1,.6);ctx.fillText(k===2?"★":"×"+BONUS_X,0,1);ctx.restore()}
+    ctx.globalAlpha=1}
+  function draw(){const c=ctx,t=performance.now()/1000;c.clearRect(0,0,cw,ch);
+    // cabinet
+    let g=c.createLinearGradient(0,0,0,ch);g.addColorStop(0,"#1b0f33");g.addColorStop(.35,"#120a24");g.addColorStop(1,"#07050e");c.fillStyle=g;c.fillRect(0,0,cw,ch);
+    // marquee
+    c.save();c.font=`400 ${cw*.07}px var(--display),serif`;c.textAlign="center";c.textBaseline="middle";c.shadowColor="#ff4fd8";c.shadowBlur=18;c.fillStyle="#ffd6f6";c.fillText("COIN FALLS",cw/2,ch*.035);c.restore();
+    // peg board
+    const L=sx(0,0),R=sx(CF.TW,0);rr(L-6,pegTop-8,R-L+12,pegBot-pegTop+16,12);g=c.createLinearGradient(0,pegTop,0,pegBot);g.addColorStop(0,"#2a1650");g.addColorStop(1,"#1a0e36");c.fillStyle=g;c.fill();c.strokeStyle="rgba(255,120,230,.45)";c.lineWidth=2;c.stroke();
+    const rows=6,rowH=(pegBot-pegTop-ch*.04)/rows;
+    for(let r=0;r<rows;r++)for(let x=r%2?17:0;x<=CF.TW;x+=34){if(x<8||x>CF.TW-8)continue;const px=sx(x,0),py=pegTop+ch*.04+rowH*(r+.5);c.fillStyle="#c9b8ff";c.beginPath();c.arc(px,py,2.6,0,7);c.fill();c.fillStyle="rgba(255,255,255,.7)";c.beginPath();c.arc(px-.8,py-.8,1,0,7);c.fill()}
+    CHUTES.forEach((tx,i)=>{const px=sx(tx,0),hot=i===hintChute&&hintT>0;rr(px-16,pegTop-6,32,ch*.035,6);c.fillStyle=hot?"#ffe066":"#3b2470";c.fill();c.strokeStyle=hot?"#fff":"rgba(255,255,255,.3)";c.stroke();
+      c.fillStyle=hot?"#2a1500":"#e8dcff";c.font=`700 ${ch*.02}px var(--body),sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillText(i+1,px,pegTop-6+ch*.0175);
+      if(hot){c.save();c.shadowColor="#ffe066";c.shadowBlur=16;c.strokeStyle="#ffe066";c.lineWidth=3;rr(px-16,pegTop-6,32,ch*.035,6);c.stroke();c.restore()}});
+    for(const d of drops){const r=Math.min(6,Math.floor(d.t)),f=d.t-Math.floor(d.t),a=r===0?d.x0:d.path[r-1],b=d.path[Math.min(5,r)];const x=a+(b-a)*Math.min(1,f*1.4);
+      const yy=d.t>=6?pegBot+(yb-pegBot)*(d.t-6):pegTop+ch*.04+rowH*(Math.min(6,d.t)-.15)-Math.sin(Math.min(1,f)*Math.PI)*6;coin(sx(x,0),yy,d.k,kb*1.0)}
+    // table bed
+    c.beginPath();c.moveTo(sx(0,0),sy(0));c.lineTo(sx(CF.TW,0),sy(0));c.lineTo(sx(CF.TW,CF.TD),sy(CF.TD));c.lineTo(sx(0,CF.TD),sy(CF.TD));c.closePath();
+    g=c.createLinearGradient(0,yb,0,yf);g.addColorStop(0,"#241444");g.addColorStop(1,"#3a1f6a");c.fillStyle=g;c.fill();
+    c.save();c.clip();c.strokeStyle="rgba(255,255,255,.05)";c.lineWidth=1;for(let x=0;x<=CF.TW;x+=30){c.beginPath();c.moveTo(sx(x,0),sy(0));c.lineTo(sx(x,CF.TD),sy(CF.TD));c.stroke()}c.restore();
+    // house corners
+    for(const [a,b] of [[0,CF.WIN0],[CF.WIN1,CF.TW]]){c.beginPath();c.moveTo(sx(a,CF.TD-26),sy(CF.TD-26));c.lineTo(sx(b,CF.TD-26),sy(CF.TD-26));c.lineTo(sx(b,CF.TD),sy(CF.TD));c.lineTo(sx(a,CF.TD),sy(CF.TD));c.closePath();c.fillStyle="rgba(255,60,90,.18)";c.fill()}
+    // pusher
+    const f=CF.front(T.t);c.beginPath();c.moveTo(sx(0,0),sy(0));c.lineTo(sx(CF.TW,0),sy(0));c.lineTo(sx(CF.TW,f),sy(f));c.lineTo(sx(0,f),sy(f));c.closePath();
+    g=c.createLinearGradient(0,sy(0),0,sy(f));g.addColorStop(0,"#8c93b3");g.addColorStop(1,"#d9def0");c.fillStyle=g;c.fill();
+    const fh=16*kk(f);g=c.createLinearGradient(0,sy(f),0,sy(f)+fh);g.addColorStop(0,"#5a6080");g.addColorStop(1,"#2a2e44");c.fillStyle=g;c.fillRect(sx(0,f),sy(f),sx(CF.TW,f)-sx(0,f),fh);
+    c.save();c.shadowColor="#5ff";c.shadowBlur=10;c.fillStyle="#7ff";c.fillRect(sx(4,f),sy(f)+fh*.45,sx(CF.TW-4,f)-sx(4,f),2);c.restore();
+    c.fillStyle="rgba(20,22,40,.55)";c.font=`700 ${11*kk(f)}px var(--mono),monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText("◀  P U S H  ▶",cw/2,(sy(0)+sy(f))/2);
+    // coins, back to front
+    const cs=T.coins.slice().sort((a,b)=>a.y-b.y);for(const o of cs)coin(sx(o.x,o.y),sy(o.y)+fh*.15,o.k,kk(o.y));
+    // glass side walls
+    c.strokeStyle="rgba(180,220,255,.35)";c.lineWidth=3;for(const x of [0,CF.TW]){c.beginPath();c.moveTo(sx(x,0),sy(0)-30);c.lineTo(sx(x,CF.TD),sy(CF.TD)-30);c.lineTo(sx(x,CF.TD),sy(CF.TD));c.stroke()}
+    // front lip and tray
+    g=c.createLinearGradient(0,yf,0,yf+12);g.addColorStop(0,"#e8ecf8");g.addColorStop(1,"#70778f");c.fillStyle=g;c.fillRect(sx(0,CF.TD)-4,yf,sx(CF.TW,CF.TD)-sx(0,CF.TD)+8,9);
+    const tl=sx(CF.WIN0,CF.TD),tr=sx(CF.WIN1,CF.TD);rr(tl,yf+14,tr-tl,ch-yf-22,10);g=c.createLinearGradient(0,yf,0,ch);g.addColorStop(0,"#2a1e08");g.addColorStop(1,"#120c02");c.fillStyle=g;c.fill();
+    c.save();c.shadowColor="#ffcf4a";c.shadowBlur=14;c.strokeStyle="#ffcf4a";c.lineWidth=2;c.stroke();c.restore();
+    c.fillStyle="#ffcf4a";c.font=`400 ${ch*.03}px var(--display),serif`;c.textAlign="center";c.textBaseline="middle";c.fillText("WIN",cw/2,yf+14+(ch-yf-22)/2);
+    for(const [a,b] of [[sx(0,CF.TD)-4,tl-6],[tr+6,sx(CF.TW,CF.TD)+4]]){rr(a,yf+14,b-a,ch-yf-22,8);c.fillStyle="#140810";c.fill();c.fillStyle="rgba(255,80,110,.7)";c.font=`700 ${ch*.014}px var(--mono),monospace`;c.fillText("HOUSE",(a+b)/2,yf+14+(ch-yf-22)/2)}
+    // effects
+    for(const o of fx){const a=1-o.t/o.life;if(o.flash){c.fillStyle=`rgba(255,230,140,${a*.35})`;c.fillRect(0,0,cw,ch);continue}
+      if(o.txt){c.save();c.globalAlpha=a;c.font=`700 ${o.big?ch*.04:ch*.026}px var(--body),sans-serif`;c.textAlign="center";c.fillStyle=o.big?"#ffe07a":"#b9ffcf";c.shadowColor="#000";c.shadowBlur=6;c.fillText(o.txt,o.x,o.y-o.t*50);c.restore();continue}
+      coin(o.x,o.y,o.coin,kf,o.lost?a*.6:a)}}
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+  return{title:"Coin Falls",mount,leave,rules};
+})();
+
 /* ---------- start (a #bj, #ru, #pk or #hr link opens that table directly) ---------- */
 const startAt=()=>{const h=location.hash.slice(1);return GAMES[h]?h:"lobby"};
 applyCosmetics();
