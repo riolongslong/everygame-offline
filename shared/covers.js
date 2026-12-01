@@ -61,22 +61,31 @@ const K={
 };
 window.EG_K=K;
 /* ---------- runner ---------- */
-function keyOf(a){const h=a.getAttribute('href')||'';if(h.startsWith('casino/'))return 'casino-'+(h.split('#')[1]||'lobby');return h.split('/')[0]}
-function boot(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,items=[];
+function keyOf(a){const h=a.getAttribute('href')||'';if(h.startsWith('shop/'))return 'casino-shop';if(h.startsWith('casino/'))return 'casino-'+(h.split('#')[1]||'lobby');return h.split('/')[0]}
+const MODE_KEY='eg.covers';
+const coverMode=()=>{try{return localStorage.getItem(MODE_KEY)||'hover'}catch(e){return 'hover'}};
+function boot(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,items=[];let mode=coverMode();
   document.querySelectorAll('a.tile').forEach(a=>{const k=keyOf(a),c=COV[k];if(!c)return;const sc=a.querySelector('.scene');if(!sc)return;
     const cv=document.createElement('canvas');cv.className='cov';cv.setAttribute('aria-hidden','true');sc.prepend(cv);a.classList.add('cv-on','cv-'+k);
     if(c.title&&!sc.querySelector('.lg')){const d=document.createElement('div');d.className='lg cv-lg';d.innerHTML=c.title;sc.appendChild(d)}
     if(c.lg)sc.querySelector('.lg')&&(sc.querySelector('.lg').innerHTML=c.lg);
-    items.push({a,cv,k,c,S:{},vis:false,w:0,h:0,dpr:1})});
+    const it={a,cv,k,c,S:{},vis:false,hot:false,w:0,h:0,dpr:1,t:c.poster||2.4,drawn:false};items.push(it);
+    const on=()=>{it.hot=true},off=()=>{it.hot=false};
+    a.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')on()});a.addEventListener('pointerleave',off);
+    a.addEventListener('focus',on);a.addEventListener('blur',off);a.addEventListener('touchstart',on,{passive:true});a.addEventListener('touchend',()=>setTimeout(off,1200),{passive:true})});
   const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const it=items.find(i=>i.cv===e.target);if(it)it.vis=e.isIntersecting}),{rootMargin:'80px'}):null;
   items.forEach(it=>io?io.observe(it.cv):it.vis=true);
-  let last=0;const t0=performance.now();
-  function frame(now){requestAnimationFrame(frame);if(document.hidden||now-last<30)return;last=now;const t=(now-t0)/1000;
+  window.EG_setCoverMode=m=>{mode=m;try{localStorage.setItem(MODE_KEY,m)}catch(e){}};
+  addEventListener('storage',e=>{if(e.key===MODE_KEY)mode=coverMode()});
+  let last=0;
+  function frame(now){requestAnimationFrame(frame);if(document.hidden||now-last<30)return;const dt=Math.min(.1,(now-(last||now))/1000);last=now;
     for(const it of items){if(!it.vis)continue;const cw=it.cv.clientWidth,ch=it.cv.clientHeight;if(!cw||!ch)continue;
-      const dpr=Math.min(2,devicePixelRatio||1);if(cw!==it.w||ch!==it.h||dpr!==it.dpr){it.w=cw;it.h=ch;it.dpr=dpr;it.cv.width=Math.round(cw*dpr);it.cv.height=Math.round(ch*dpr)}
+      const dpr=Math.min(2,devicePixelRatio||1);let resized=false;if(cw!==it.w||ch!==it.h||dpr!==it.dpr){it.w=cw;it.h=ch;it.dpr=dpr;it.cv.width=Math.round(cw*dpr);it.cv.height=Math.round(ch*dpr);resized=true}
+      const live=!reduce&&mode!=='still'&&(mode==='always'||it.hot);
+      if(!live&&it.drawn&&!resized)continue;
+      if(live)it.t+=dt;
       const g=it.cv.getContext('2d'),k=ch/230,W=cw/k;g.setTransform(dpr*k,0,0,dpr*k,0,0);g.clearRect(0,0,W,230);
-      try{it.c.draw(g,W,230,reduce?2.2:t+(it.c.offset||0),it.S,K)}catch(e){console.warn('cover',it.k,e);it.vis=false;it.a.classList.remove('cv-on');it.cv.remove()}
-      if(reduce)it.vis=false}}
+      try{it.c.draw(g,W,230,reduce?2.4:it.t,it.S,K);it.drawn=true}catch(e){console.warn('cover',it.k,e);it.vis=false;it.a.classList.remove('cv-on');it.cv.remove()}}}
   requestAnimationFrame(frame)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0));else setTimeout(boot,0);
 /* covers register here */

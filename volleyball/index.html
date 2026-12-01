@@ -621,7 +621,7 @@ const SKIN=['#f8d5b8','#efc29d','#dfa77a','#c08453','#94603a','#6b4226'],HAIR=['
 function shade(hex,k){const n=parseInt(hex.slice(1),16);return'#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*k).toString(16).padStart(2,'0')).join('')}
 const CAST=S.cast.map((c,i)=>{const n=NATS[c.nat];return Object.assign({id:i+1,nation:n[0],kit:n[1],trim:n[2]},c)});
 const AV={};
-function avatar(c){if(AV[c.id])return AV[c.id];const r=rng(c.id*7919+S.key.length*131+13),pick=a=>a[Math.floor(r()*a.length)];
+function avatar(c){const AK=c._key||c.id;if(AV[AK])return AV[AK];const r=rng(c.id*7919+S.key.length*131+13),pick=a=>a[Math.floor(r()*a.length)];
   const skin=c.skin||pick(SKIN),dark=shade(skin,.82),hair=c.hair||pick(HAIR),style=c.style??Math.floor(r()*8),beard=c.beard??r()<.28,grin=r()<.5,look=(r()-.5)*3;
   const kit=c.kit,trim=c.trim;c._skin=skin;c._hair=hair;let hs='';
   if(style===0)hs=`<path d="M16 40 C14 12 86 12 84 40 C78 26 64 20 50 20 C36 20 22 26 16 40Z" fill="${hair}"/>`;
@@ -643,7 +643,13 @@ function avatar(c){if(AV[c.id])return AV[c.id];const r=rng(c.id*7919+S.key.lengt
     <circle cx="${(38.2+look).toFixed(1)}" cy="44.6" r="1.1" fill="#fff"/><circle cx="${(64.2+look).toFixed(1)}" cy="44.6" r="1.1" fill="#fff"/>
     <path d="M48 49 Q46 56 50 57 Q53 57 52 55" stroke="${dark}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     <ellipse cx="27" cy="56" rx="5" ry="3" fill="#ff7a7a" opacity=".25"/><ellipse cx="73" cy="56" rx="5" ry="3" fill="#ff7a7a" opacity=".25"/>${mouth}${wear.over||''}</svg>`;
-  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),im=new Image();im.src=url;return AV[c.id]={url,im}}
+  let out=svg,k=1;
+  if(c.face&&window.EGS){const fc=c.face,hat=fc.hat||fc.type;k=150/88;
+    out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -35 150 150">${hat?'':(wear.under||'')}<svg x="-33.3" y="-31.3" width="166.7" height="166.7" viewBox="0 0 100 100" overflow="visible">${EGS.faceInner(fc)}</svg>${hat?'':(wear.over||'')}</svg>`}
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),im=new Image();im.src=url;return AV[AK]={url,im,k}}
+/* your shop face and kit, for the human player */
+function mine(c){const E=window.EGS;if(!E)return c;const f=E.isCustom('av')?E.equipped('av'):null,kt=E.isCustom('kit')?E.equipped('kit'):null;if(!f&&!kt)return c;
+  return Object.assign({},c,{_key:c.id+':'+(f?f.id:'')+':'+(kt?kt.id:''),face:f,kit:kt?kt.kit:c.kit,trim:kt?kt.trim:c.trim})}
 CAST.forEach(avatar);
 /* ---------- soft, layered crowd (drawn small then scaled up so it reads as depth, not noise) ---------- */
 function crowd(g,x,y,w,h,o={}){const s=.5,cw=Math.ceil(w*s),chh=Math.ceil(h*s),c=document.createElement('canvas');c.width=cw;c.height=chh;const k=c.getContext('2d'),r=rng(o.seed||11),pk=a=>a[Math.floor(r()*a.length)];
@@ -738,7 +744,7 @@ function draw(){if(!M)return;const t=performance.now()/1000;ctx.setTransform(cv.
   hud(t)}
 function drawPlayer(p,t){const hc=headC(p),f=p.face,bounce=p.onGround&&Math.abs(p.vx)>10?Math.abs(Math.sin(p.bob*1.6))*4:0;
   ctx.save();S.gearBack&&S.gearBack(ctx,p,swingPhase(p),hc);
-  const im=avatar(p.ch).im,s=HR*2.3;ctx.save();ctx.translate(hc.x,hc.y-bounce);ctx.rotate(p.onGround?0:f*Math.max(-.12,Math.min(.12,p.vy/4000)));if(f<0)ctx.scale(-1,1);
+  const AVp=avatar(p.ch),im=AVp.im,s=HR*2.3*(AVp.k||1);ctx.save();ctx.translate(hc.x,hc.y-bounce);ctx.rotate(p.onGround?0:f*Math.max(-.12,Math.min(.12,p.vy/4000)));if(f<0)ctx.scale(-1,1);
   if(im.complete&&im.naturalWidth)ctx.drawImage(im,-s/2,-s/2,s,s);else{ctx.fillStyle='#f0c8a0';ctx.beginPath();ctx.arc(0,0,HR,0,7);ctx.fill()}ctx.restore();
   S.gearFront(ctx,p,swingPhase(p),{x:hc.x,y:hc.y-bounce});ctx.restore();
   if(M.mode!=='two'&&p.ctrl==='human'){ctx.fillStyle='#ffd84d';ctx.strokeStyle='#5a3d00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hc.x-8,hc.y-HR-24);ctx.lineTo(hc.x+8,hc.y-HR-24);ctx.lineTo(hc.x,hc.y-HR-13);ctx.closePath();ctx.fill();ctx.stroke()}}
@@ -790,11 +796,12 @@ const LV={easy:.25,normal:.55,hard:.85};
 const flag=c=>`<i class="fl f-${c.nat}"></i>`;
 const headI=(c,cls='')=>`<img class="${cls}" src="${avatar(c).url}" alt="">`;
 function statBars(c){return['speed','jump','power'].map(k=>`<div class="sb"><span>${k}</span><i style="width:${Math.round(((c[k]||1)-.85)/.3*100)}%"></i></div>`).join('')}
+addEventListener('eg-equip',()=>{if(ov==='menu'||ov==='champ')render()});
 function show(name,data){ov=name;render(data);if(M&&M.mode!=='demo'&&M.state!=='over'&&M.state!=='paused'&&name){M.resume=M.state;M.state='paused'}}
 function close(){ov=null;$('#ov').innerHTML='';if(M&&M.state==='paused')M.state=M.resume||'play'}
 function render(data){const o=$('#ov');if(!ov){o.innerHTML='';return}let h='';
   const seg=(key,items)=>`<div class="seg">${items.map(([v,l])=>`<button data-o="${key}" data-v="${v}" aria-pressed="${opts[key]==v}">${l}</button>`).join('')}</div>`;
-  if(ov==='menu'){const me=CAST[opts.me];h=`<div class="title"><div class="logo">${S.logo[0]}<b>${S.logo[1]}</b></div><div class="heads">${headI(CAST[(opts.me+3)%8])}${headI(me)}${headI(CAST[(opts.me+5)%8])}</div></div>
+  if(ov==='menu'){const me=mine(CAST[opts.me]);h=`<div class="title"><div class="logo">${S.logo[0]}<b>${S.logo[1]}</b></div><div class="heads">${headI(CAST[(opts.me+3)%8])}${headI(me)}${headI(CAST[(opts.me+5)%8])}</div></div>
     <div class="big"><button class="btn" data-a="champ">${S.champName||'Championship'}<small>${CH?`Beat all 7 · ${CH.won} won so far`:'Beat 7 opponents in a row'}</small></button>
       <div class="row"><button class="btn alt" data-a="quick">Quick match<small>vs computer</small></button><button class="btn alt" data-a="two">2 players<small>one screen</small></button></div></div>
     <h3>Your player</h3><button class="me" data-a="pick">${headI(me)}<span><b>${me.name}</b>${flag(me)} ${me.nation}</span><i>Change ›</i></button>
@@ -802,7 +809,7 @@ function render(data){const o=$('#ov');if(!ov){o.innerHTML='';return}let h='';
     <div class="row">${M&&M.mode!=='demo'&&M.state==='paused'?'<button class="btn alt" data-a="resume">Resume</button>':''}<button class="btn alt" data-a="rules">How to play</button></div>`}
   else if(ov==='pick'){h=`<h2>Pick your player</h2><div class="picks">${CAST.map((c,i)=>`<button class="pick" data-pick="${i}" aria-pressed="${i===opts.me}">${headI(c)}<b>${c.name}</b><span>${flag(c)} ${c.nation}</span><em>${c.nick||''}</em>${statBars(c)}</button>`).join('')}</div><button class="btn" data-a="menu">Done</button>`}
   else if(ov==='rules'){h=`<h2>How to play</h2>${S.rules}<p class="note">Keyboard: ← → move · ↑ jump · Space ${S.act.toLowerCase()} · H hint · P pause. Two players: left uses A D W S.</p><p class="note">💡 Hints (3 a match) show where the ball is heading and where to stand.</p><button class="btn" data-a="menu">Back</button>`}
-  else if(ov==='champ'){if(!CH)CH=newChamp();const me=CAST[CH.me];
+  else if(ov==='champ'){if(!CH)CH=newChamp();const me=mine(CAST[CH.me]);
     h=`<h2>${S.champName||'Championship'}</h2><p>Playing as ${me.name} ${flag(me)}. Win 7 in a row to lift the trophy.</p><div class="ladder">${CH.opp.map((oi,i)=>{const c=CAST[oi];return`<div class="rung ${i<CH.won?'done':i===CH.won?'next':''}"><span class="n">${i+1}</span>${headI(c)}<b>${c.name}</b><span>${flag(c)}</span><i>${i<CH.won?'✓':i===CH.won?'NEXT':''}</i></div>`}).join('')}</div>
       <div class="row"><button class="btn alt" data-a="champreset">Start over</button><button class="btn" data-a="champplay">Play match ${CH.won+1}</button></div><button class="btn alt" data-a="menu">Back</button>`}
   else if(ov==='result'){const d=data,won=d.sc[0]>d.sc[1];const [ta,tb]=S.finalText?S.finalText(d.sc,M):[d.sc[0],d.sc[1]];
@@ -820,10 +827,10 @@ function act(a){
   if(a==='menu')show('menu');else if(a==='resume')close();else if(a==='pick')show('pick');else if(a==='rules')show('rules');
   else if(a==='champ'){if(CH&&CH.won>=7)CH=null;show('champ')}else if(a==='champreset'){CH=null;sv('champ',null);show('champ')}
   else if(a==='quick'){const pool=CAST.map((_,i)=>i).filter(i=>i!==opts.me),them=CAST[pool[Math.floor(Math.random()*pool.length)]];
-    start({mode:'quick',len:opts.len,me:CAST[opts.me],them,c0:'human',c1:'cpu',s1:LV[opts.level],onEnd:sc=>show('result',{sc,mode:'quick'})})}
-  else if(a==='two'){const pool=CAST.map((_,i)=>i).filter(i=>i!==opts.me);start({mode:'two',len:opts.len,me:CAST[opts.me],them:CAST[pool[0]],c0:'human',c1:'human',onEnd:sc=>show('result',{sc,mode:'two'})})}
+    start({mode:'quick',len:opts.len,me:mine(CAST[opts.me]),them,c0:'human',c1:'cpu',s1:LV[opts.level],onEnd:sc=>show('result',{sc,mode:'quick'})})}
+  else if(a==='two'){const pool=CAST.map((_,i)=>i).filter(i=>i!==opts.me);start({mode:'two',len:opts.len,me:mine(CAST[opts.me]),them:CAST[pool[0]],c0:'human',c1:'human',onEnd:sc=>show('result',{sc,mode:'two'})})}
   else if(a==='champplay'){const i=CH.won,them=CAST[CH.opp[i]],skill=Math.min(.97,LV[opts.level]-.15+i*.07);
-    start({mode:'champ',len:opts.len,me:CAST[CH.me],them,c0:'human',c1:'cpu',s1:skill,onEnd:sc=>{let note='';if(sc[0]>sc[1]){CH.won++;note=CH.won>=7?'You beat all seven. The trophy is yours!':`${7-CH.won} to go.`}else note='Lose and you stay on this rung. Go again!';sv('champ',CH);show('result',{sc,mode:'champ',champDone:CH.won>=7,note})}})}
+    start({mode:'champ',len:opts.len,me:mine(CAST[CH.me]),them,c0:'human',c1:'cpu',s1:skill,onEnd:sc=>{let note='';if(sc[0]>sc[1]){CH.won++;note=CH.won>=7?'You beat all seven. The trophy is yours!':`${7-CH.won} to go.`}else note='Lose and you stay on this rung. Go again!';sv('champ',CH);show('result',{sc,mode:'champ',champDone:CH.won>=7,note})}})}
   else if(a==='again'&&lastO)start(lastO)}
 size();requestAnimationFrame(loop);
 /* demo match behind the title screen */

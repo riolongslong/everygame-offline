@@ -341,6 +341,7 @@ small.muted{font-size:13px}
 .scorers{margin:-2px 10px 4px;text-align:center}
 </style>
 <div class="wrap" id="app"></div>
+<script src="../shared/store.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -829,38 +830,9 @@ function miniTrack(){return `<svg viewBox="0 0 240 110" preserveAspectRatio="non
 
 window.addEventListener("beforeunload",()=>{if(GAME&&GAME.leave)GAME.leave(true)});
 /* ===== Player profile: name, level, avatars and the shop (everything is bought with chips) ===== */
-const AVATARS=[
-  {id:"rookie",name:"The Rookie",price:0,skin:"#f1c7a3",hair:"#5a3825",hs:"short",shirt:"#2f6fd8",bg:"#24305a"},
-  {id:"sharp",name:"Card Sharp",price:750,skin:"#c98b62",hair:"#1e1e24",hs:"short",hat:"visor",acc:"shades",shirt:"#1f9a5b",bg:"#123b2e"},
-  {id:"lady",name:"Lady Luck",price:1500,skin:"#f6d2b8",hair:"#b2341f",hs:"long",acc:"earrings",shirt:"#c8323f",bg:"#4a1621"},
-  {id:"tex",name:"Tex",price:2000,skin:"#e3a77c",hair:"#7a4a22",hs:"short",hat:"cowboy",acc:"stubble",shirt:"#b0682a",bg:"#3b2412"},
-  {id:"jockey",name:"The Jockey",price:2500,skin:"#8d5a3b",hair:"#1e1e24",hs:"short",hat:"cap",shirt:"#ffd23f",bg:"#2f6b35"},
-  {id:"captain",name:"The Captain",price:3000,skin:"#f1c7a3",hair:"#e8e4dc",hs:"short",hat:"captain",acc:"beard",shirt:"#16233f",bg:"#0f1530"},
-  {id:"pirate",name:"Calico Jack",price:4000,skin:"#d9a07a",hair:"#2a1a10",hs:"long",hat:"bandana",acc:"patch",shirt:"#f3ead8",bg:"#2a0b12"},
-  {id:"fox",name:"Mr Fox",price:5000,type:"fox",shirt:"#16233f",acc:"bowtie",bg:"#3b2412"},
-  {id:"cat",name:"The Duchess",price:6000,type:"cat",shirt:"#8e2bbf",acc:"pearls",bg:"#24123a"},
-  {id:"bot",name:"Bot 9000",price:8000,type:"robot",shirt:"#59606c",bg:"#14202a"},
-  {id:"royal",name:"The Royal",price:12000,skin:"#f6d2b8",hair:"#d9a400",hs:"short",hat:"crown",shirt:"#6b1d8f",bg:"#2a1240"},
-  {id:"wizard",name:"The Wizard",price:15000,skin:"#f1c7a3",hair:"#e8e4dc",hs:"long",hat:"wizard",acc:"longbeard",shirt:"#2f3f9e",bg:"#121a4a"},
-  {id:"roller",name:"High Roller",price:25000,skin:"#e3a77c",hair:"#1e1e24",hs:"short",hat:"top",acc:"monocle",shirt:"#16181f",bg:"#3a2f17"},
-  {id:"astro",name:"Moonshot",price:50000,type:"astro",shirt:"#e8edf2",bg:"#090c24"},
-];
+const AVATARS=EGS.CAT.av.items;
 const HOUSE={id:"house",name:"Dealer",skin:"#e8b48f",hair:"#2a1a10",hs:"slick",acc:"bowtie",shirt:"#7a1d2b",vest:1,bg:"#123b2e"};
-const BACKS=[
-  {id:"classic",name:"Classic red",price:0,bg:"repeating-linear-gradient(45deg,#7a1d2b 0 5px,#5f1422 5px 10px)",fg:"#f3d89a"},
-  {id:"navy",name:"Navy pinstripe",price:500,bg:"repeating-linear-gradient(90deg,#16233f 0 6px,#1d2d52 6px 8px)",fg:"#9fb4ff"},
-  {id:"emerald",name:"Emerald lattice",price:800,bg:"repeating-linear-gradient(45deg,#11804f 0 4px,#0b5a37 4px 8px),#0b5a37",fg:"#d8f5e6"},
-  {id:"gold",name:"Gold leaf",price:2000,bg:"radial-gradient(circle at 30% 30%,#f3d89a,#b58a2f 60%,#7a5a14)",fg:"#3b2a06"},
-  {id:"stars",name:"Midnight stars",price:3500,bg:"radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),#121a4a",fg:"#ffd166"},
-  {id:"tartan",name:"Bristol tartan",price:5000,bg:"repeating-linear-gradient(0deg,rgba(200,50,63,.6) 0 4px,transparent 4px 12px),repeating-linear-gradient(90deg,rgba(200,50,63,.6) 0 4px,transparent 4px 12px),#123b2e",fg:"#f3ead8"},
-];
-const FELTS=[
-  {id:"green",name:"Classic green",price:0,a:"#1d5a46",b:"#123b2e"},
-  {id:"blue",name:"Ocean blue",price:600,a:"#1f4f86",b:"#102a4a"},
-  {id:"burgundy",name:"Burgundy",price:900,a:"#6b1d2b",b:"#3a0d16"},
-  {id:"charcoal",name:"Charcoal",price:1200,a:"#3a3f4a",b:"#1d2028"},
-  {id:"purple",name:"Royal purple",price:2500,a:"#4b2470",b:"#24123a"},
-];
+const BACKS=EGS.CAT.cb.items,FELTS=EGS.CAT.fe.items;
 const SHOP={av:{label:"Avatars",items:AVATARS},cb:{label:"Card backs",items:BACKS},fe:{label:"Table felt",items:FELTS}};
 
 /* ---------- levels: every chip you bet earns 1 XP ---------- */
@@ -873,43 +845,7 @@ const dailyAmount=()=>{const st=W.lastDay===yesterday()?Math.min((W.streak||0)+1
 function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
 /* ---------- avatar drawing ---------- */
-function avatarSVG(a){
-  if(typeof a==="string")a=AVATARS.find(x=>x.id===a)||AVATARS[0];
-  const S=a.skin||"#f1c7a3",H=a.hair||"#5a3825";let p=`<circle cx="50" cy="50" r="50" fill="${a.bg}"/>`;
-  p+=`<path d="M14 100 Q16 70 50 68 Q84 70 86 100Z" fill="${a.shirt}"/>`;
-  if(a.vest)p+=`<path d="M38 70 L50 100 L62 70 Q56 69 50 69 Q44 69 38 70Z" fill="#f3ead8"/><path d="M30 72 L42 100 M70 72 L58 100" stroke="#3a0d16" stroke-width="6"/>`;
-  const face=(eyes=`<circle cx="42" cy="46" r="2.6" fill="#1b1410"/><circle cx="58" cy="46" r="2.6" fill="#1b1410"/>`,mouth=`<path d="M43 56 Q50 61 57 56" stroke="#7a3a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`)=>eyes+mouth;
-  if(a.type==="fox"){p+=`<path d="M26 30 L36 8 L44 30Z M74 30 L64 8 L56 30Z" fill="#d8641e"/><path d="M50 72 Q24 58 26 34 Q38 22 50 24 Q62 22 74 34 Q76 58 50 72Z" fill="#e8762a"/><path d="M50 72 Q36 62 38 50 L50 56 L62 50 Q64 62 50 72Z" fill="#fbf1e6"/><circle cx="41" cy="44" r="3" fill="#1b1410"/><circle cx="59" cy="44" r="3" fill="#1b1410"/><circle cx="50" cy="60" r="3.5" fill="#1b1410"/>`}
-  else if(a.type==="cat"){p+=`<path d="M28 34 L30 10 L46 26Z M72 34 L70 10 L54 26Z" fill="#c9c4bd"/><circle cx="50" cy="46" r="24" fill="#d9d4cc"/><ellipse cx="41" cy="44" rx="4" ry="5" fill="#5bbf6a"/><ellipse cx="59" cy="44" rx="4" ry="5" fill="#5bbf6a"/><ellipse cx="41" cy="44" rx="1.4" ry="4" fill="#111"/><ellipse cx="59" cy="44" rx="1.4" ry="4" fill="#111"/><path d="M47 54 L53 54 L50 57Z" fill="#e88aa0"/><path d="M30 54 L42 56 M30 60 L42 58 M70 54 L58 56 M70 60 L58 58" stroke="#888" stroke-width="1.2"/>`}
-  else if(a.type==="robot"){p+=`<rect x="47" y="10" width="6" height="12" fill="#9aa1ba"/><circle cx="50" cy="9" r="5" fill="#ff5c8a"/><rect x="27" y="22" width="46" height="44" rx="9" fill="#b9c2cf"/><rect x="32" y="34" width="36" height="14" rx="7" fill="#14202a"/><circle cx="42" cy="41" r="4" fill="#6fe3ff"/><circle cx="58" cy="41" r="4" fill="#6fe3ff"/><rect x="40" y="54" width="20" height="5" rx="2" fill="#59606c"/>`}
-  else if(a.type==="astro"){p+=`<circle cx="50" cy="44" r="29" fill="#e8edf2"/><circle cx="50" cy="46" r="21" fill="#1b2340"/><path d="M36 38 Q44 30 56 32" stroke="#9fb4ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="50" cy="46" r="21" fill="none" stroke="#d8b26a" stroke-width="3"/><rect x="30" y="72" width="40" height="8" rx="3" fill="#c8323f"/>`}
-  else{
-    p+=`<rect x="44" y="58" width="12" height="12" fill="${S}"/>`;
-    if(a.hs==="long")p+=`<path d="M24 46 Q22 18 50 18 Q78 18 76 46 L78 74 Q66 70 62 60 L38 60 Q34 70 22 74Z" fill="${H}"/>`;
-    p+=`<circle cx="50" cy="44" r="21" fill="${S}"/><circle cx="29" cy="46" r="4" fill="${S}"/><circle cx="71" cy="46" r="4" fill="${S}"/>`;
-    if(a.hs==="short")p+=`<path d="M29 40 Q28 20 50 20 Q72 20 71 40 Q64 30 50 30 Q36 30 29 40Z" fill="${H}"/>`;
-    if(a.hs==="slick")p+=`<path d="M29 40 Q30 19 52 21 Q72 22 71 38 Q60 26 40 32 Q33 34 29 40Z" fill="${H}"/>`;
-    if(a.hs==="long")p+=`<path d="M29 38 Q30 22 50 22 Q70 22 71 38 Q60 28 48 30 Q36 30 29 38Z" fill="${H}"/>`;
-    p+=face();
-    if(a.acc==="beard"||a.acc==="longbeard")p+=`<path d="M30 48 Q32 ${a.acc==="longbeard"?84:70} 50 ${a.acc==="longbeard"?90:72} Q68 ${a.acc==="longbeard"?84:70} 70 48 Q66 62 50 62 Q34 62 30 48Z" fill="${H}"/><path d="M44 57 Q50 60 56 57" stroke="#7a3a2a" stroke-width="2" fill="none"/>`;
-    if(a.acc==="stubble")p+=`<path d="M33 52 Q36 64 50 65 Q64 64 67 52" stroke="${H}" stroke-width="5" fill="none" opacity=".35"/>`;
-    if(a.acc==="shades")p+=`<rect x="34" y="41" width="14" height="9" rx="3" fill="#111"/><rect x="52" y="41" width="14" height="9" rx="3" fill="#111"/><rect x="47" y="44" width="6" height="2" fill="#111"/>`;
-    if(a.acc==="monocle")p+=`<circle cx="58" cy="46" r="6" fill="none" stroke="#d8b26a" stroke-width="2"/><path d="M64 48 Q70 60 66 70" stroke="#d8b26a" stroke-width="1.2" fill="none"/>`;
-    if(a.acc==="patch")p+=`<circle cx="58" cy="46" r="6" fill="#111"/><path d="M28 36 L72 54" stroke="#111" stroke-width="2"/>`;
-    if(a.acc==="earrings")p+=`<circle cx="29" cy="54" r="3" fill="#ffd166"/><circle cx="71" cy="54" r="3" fill="#ffd166"/>`;
-    if(a.hat==="visor")p+=`<path d="M27 32 Q50 24 73 32 L75 37 Q50 30 25 37Z" fill="#1f9a5b"/><path d="M25 37 Q50 30 75 37 Q62 46 50 44 Q38 46 25 37Z" fill="rgba(80,220,140,.55)"/>`;
-    if(a.hat==="cowboy")p+=`<ellipse cx="50" cy="28" rx="36" ry="7" fill="#7a4a22"/><path d="M34 28 Q34 8 50 10 Q66 8 66 28Z" fill="#8f5a2c"/><rect x="34" y="22" width="32" height="4" fill="#3b2412"/>`;
-    if(a.hat==="cap")p+=`<path d="M28 34 Q28 16 50 16 Q72 16 72 34Z" fill="#ffd23f"/><path d="M50 16 L50 34 M38 18 L40 34 M62 18 L60 34" stroke="#c8323f" stroke-width="3"/><path d="M60 33 Q76 32 82 36 L60 37Z" fill="#c8323f"/>`;
-    if(a.hat==="captain")p+=`<path d="M26 30 Q50 10 74 30 L72 34 L28 34Z" fill="#f3ead8"/><rect x="28" y="30" width="44" height="6" fill="#16233f"/><path d="M30 36 Q50 42 70 36 L68 39 Q50 44 32 39Z" fill="#111"/><circle cx="50" cy="26" r="4" fill="#d8b26a"/>`;
-    if(a.hat==="bandana")p+=`<path d="M28 36 Q28 18 50 18 Q72 18 72 36 Q50 30 28 36Z" fill="#c8323f"/><circle cx="40" cy="27" r="1.6" fill="#fff"/><circle cx="56" cy="24" r="1.6" fill="#fff"/><circle cx="64" cy="30" r="1.6" fill="#fff"/><path d="M72 34 L82 40 L78 30Z" fill="#c8323f"/>`;
-    if(a.hat==="crown")p+=`<path d="M30 30 L32 12 L41 22 L50 8 L59 22 L68 12 L70 30Z" fill="#ffd166"/><circle cx="50" cy="20" r="3" fill="#c8323f"/><circle cx="38" cy="25" r="2" fill="#2f6fd8"/><circle cx="62" cy="25" r="2" fill="#1f9a5b"/>`;
-    if(a.hat==="wizard")p+=`<path d="M24 32 L50 -6 L76 32Z" fill="#2f3f9e"/><ellipse cx="50" cy="32" rx="30" ry="5" fill="#24307a"/><path d="M44 16 L46 20 L50 20 L47 23 L48 27 L44 24 L40 27 L41 23 L38 20 L42 20Z" fill="#ffd166"/>`;
-    if(a.hat==="top")p+=`<rect x="34" y="2" width="32" height="26" rx="2" fill="#16181f"/><rect x="34" y="20" width="32" height="5" fill="#c8323f"/><ellipse cx="50" cy="28" rx="26" ry="5" fill="#16181f"/>`;
-  }
-  if(a.acc==="bowtie")p+=`<path d="M40 70 L50 75 L60 70 L60 80 L50 75 L40 80Z" fill="${a.type?"#c8323f":"#16181f"}"/>`;
-  if(a.acc==="pearls")p+=[34,40,46,52,58,64].map((x,i)=>`<circle cx="${x+2}" cy="${74+Math.abs(i-2.5)*-1.2+3}" r="2.6" fill="#f3ead8"/>`).join("");
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="avc"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#avc)">${p}</g></svg>`;
-}
+function avatarSVG(a){if(typeof a==="string")a=AVATARS.find(x=>x.id===a)||AVATARS[0];return EGS.avatarSVG(a)}
 const avHTML=(a,size=40,label)=>`<span class="av" style="--s:${size}px" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${avatarSVG(a)}</span>`;
 const myAvatar=()=>AVATARS.find(a=>a.id===W.avatar)||AVATARS[0];
 const AVIMG={};
@@ -930,28 +866,13 @@ function wireProfile(){const n=$("#pname");if(n)n.onchange=()=>{W.name=n.value.t
 
 /* ---------- the shop ---------- */
 GAMES.shop=(()=>{
-  let el,tab="av",confirmId=null;
-  function preview(k,it){if(k==="av")return avHTML(it,88);
-    if(k==="cb")return `<div class="card back" style="--cb:${it.bg};--cbf:${it.fg};animation:none"></div>`;
-    return `<div class="felt" style="background:radial-gradient(120% 90% at 50% 20%,${it.a},${it.b} 85%)"></div>`}
-  const eqKey={av:"avatar",cb:"back",fe:"felt"};
-  function render(){
-    const items=SHOP[tab].items,cur=W[eqKey[tab]]||items[0].id;
-    el.innerHTML=`<section class="table shop" style="background:radial-gradient(120% 90% at 50% 10%,#2a3460,#121830 85%)" aria-label="Shop">
-      <div class="bar"><h2>The Shop</h2><span class="sp"></span><div class="seg" role="tablist">${Object.entries(SHOP).map(([k,v])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}" aria-pressed="${tab===k}">${v.label}</button>`).join("")}</div></div>
-      <p class="felt-text">Bought with chips you win at the tables. ${tab==="av"?"Your avatar sits at your seat, spins the wheel and rides your horse.":tab==="cb"?"Your card backs are used at blackjack and poker.":"Your felt covers the blackjack and poker tables."}</p>
-      <div class="items">${items.map(it=>{const own=it.price===0||owns(tab,it.id),on=cur===it.id;
-        return `<div class="item ${on?"on":""}">${preview(tab,it)}<b>${esc(it.name)}</b>
-        ${on?`<span class="pill win">Equipped</span>`:own?`<button class="btn sm ghost" data-eq="${it.id}">Equip</button>`:confirmId===it.id?`<span class="controls"><button class="btn sm" data-buy="${it.id}">Pay ${fmt(it.price)}</button><button class="btn sm ghost" data-cancel>Cancel</button></span>`:`<button class="btn sm" data-pick="${it.id}" ${W.bal>=it.price?"":"disabled"}><i class="chip" style="--c:#d8b26a;width:16px;height:16px"></i> ${fmt(it.price)}</button>`}</div>`}).join("")}</div></section>`;
-    $$("[data-tab]",el).forEach(b=>b.onclick=()=>{tab=b.dataset.tab;confirmId=null;RG.sfx("click");render()});
-    $$("[data-pick]",el).forEach(b=>b.onclick=()=>{confirmId=b.dataset.pick;RG.sfx("click");render()});
-    $$("[data-cancel]",el).forEach(b=>b.onclick=()=>{confirmId=null;render()});
-    $$("[data-buy]",el).forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.buy);if(!it||W.bal<it.price)return;
-      W.bal-=it.price;(W.owned[tab]=W.owned[tab]||[]).push(it.id);W[eqKey[tab]]=it.id;confirmId=null;persist();paintWallet(-1);applyCosmetics();RG.sfx("coin");toast(`${it.name} is yours`);render()});
-    $$("[data-eq]",el).forEach(b=>b.onclick=()=>{W[eqKey[tab]]=b.dataset.eq;persist();applyCosmetics();RG.sfx("tap");render()});
-  }
-  return{title:"Shop",mount:r=>{el=r;render()},leave:()=>true,rules:()=>`<ul><li>Everything in the shop is bought with casino chips. There is no real money anywhere in the casino.</li><li>Once you own something you can switch back to it any time for free.</li><li>Your purchases and chips are saved to your account and come back next time.</li></ul>`};
+  let el;
+  const onMsg=e=>{if(e.data&&e.data.eg==="shop-close")go("lobby")};
+  return{title:"Shop",mount:r=>{el=r;el.innerHTML=`<section class="table shop" aria-label="Shop" style="padding:0;overflow:hidden;background:#0d0d10"><iframe src="../shop/index.html?embed=1&cats=av,cb,fe,th,kit,bs" title="Shop" style="display:block;width:100%;height:min(78vh,820px);border:0"></iframe></section>`;addEventListener("message",onMsg)},
+    leave:()=>{removeEventListener("message",onMsg);return true},rules:()=>`<ul><li>One shop for the whole app. Everything is bought with chips, which you win here and in every other game. There is no real money anywhere.</li><li>Once you own something you can switch back to it any time for free.</li><li>Faces sit at your seat here and play as you in the head sports games. Card backs and felt follow you to every card game.</li></ul>`};
 })();
+/* the shop (or another tab) changed the wallet: pick it up so nothing is overwritten */
+addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const d=JSON.parse(e.newValue);if(d&&typeof d.bal==="number"){const seat=W.seat;W=Object.assign(freshWallet(),d);if(seat)W.seat=seat;applyCosmetics();paintWallet()}}catch(_){}});
 /* ===== Blackjack: 6 decks, dealer stands on soft 17, blackjack pays 3:2, double after split ===== */
 GAMES.bj=(()=>{
   const MIN=5;

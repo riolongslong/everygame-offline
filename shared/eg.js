@@ -2,6 +2,10 @@
 (function(){
   var game=document.documentElement.getAttribute('data-game')||location.pathname.split('/').slice(-2)[0];
 
+  /* One shop for the whole app: load the shared wallet and catalogue */
+  if(!window.EGS){try{var me=document.currentScript&&document.currentScript.src;var sc=document.createElement('script');sc.src=me?me.replace(/eg\.js(\?.*)?$/,'store.js'):'../shared/store.js';(document.head||document.documentElement).appendChild(sc)}catch(e){}}
+  var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
+
   /* Remember what was played last so the home screen can offer "Jump back in" */
   try{
     var k='eg.recent',r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.g!==game});
@@ -35,7 +39,7 @@
   function vis(el){return el.isConnected&&!el.hidden&&el.getClientRects().length>0}
   function scan(){
     document.querySelectorAll('.overlay,.ov').forEach(function(el){
-      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(vis(el)&&WIN.test(el.textContent)&&!LOSS.test(el.textContent))cheer()},260)}
+      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(vis(el)&&WIN.test(el.textContent)&&!LOSS.test(el.textContent)){cheer();pay()}},260)}
       shown.set(el,v);
     });
   }
