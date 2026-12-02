@@ -230,15 +230,25 @@ const BACKSEL={solitaire:".card .bk",rummy:".back .f",shed:".card.back",cheat:".
 
 /* ---------- the wallet (shared with the casino) ---------- */
 const KEY="rio-casino-v1",WIN_BONUS=25,DAY_CAP=600;
+/* Creator mode: unlimited play chips on this device only. On with ?creator=<pass>, off with ?creator=off. */
+const CREATOR_HASH=3650552491,FULL=1e9;
+function fnv(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+(function(){try{const u=new URL(location.href),v=u.searchParams.get("creator");if(v==null)return;
+  const raw=()=>{try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}};
+  if(v==="off"){const w=raw(),prev=+localStorage.getItem("eg.creator.prev");if(w&&localStorage.getItem("eg.creator")==="1"){w.bal=isFinite(prev)&&prev>=0?prev:1000;localStorage.setItem(KEY,JSON.stringify(w))}localStorage.removeItem("eg.creator");localStorage.removeItem("eg.creator.prev")}
+  else if(fnv(v)===CREATOR_HASH){if(localStorage.getItem("eg.creator")!=="1"){const w=raw();localStorage.setItem("eg.creator.prev",String(w&&typeof w.bal==="number"?w.bal:1000))}localStorage.setItem("eg.creator","1")}
+  u.searchParams.delete("creator");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}})();
+const CREATOR=(()=>{try{return localStorage.getItem("eg.creator")==="1"}catch(e){return false}})();
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function load(){let w=null;try{w=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!w||typeof w.bal!=="number")w={bal:1000,day:"",peak:1000,biggest:0,topAt:0,games:{},won:0,lost:0,xp:0,streak:0,lastDay:"",name:"Player",avatar:"rookie",back:"classic",felt:"green",owned:{av:[],cb:[],fe:[]},at:Date.now()};
   w.owned=w.owned||{};for(const k in CAT)w.owned[k]=w.owned[k]||[];
-  w.theme=w.theme||"midnight";w.kit=w.kit||"nation";w.board=w.board||"house";return w}
+  w.theme=w.theme||"midnight";w.kit=w.kit||"nation";w.board=w.board||"house";
+  if(CREATOR&&w.bal<FULL){w.bal=FULL;w.peak=Math.max(w.peak||0,FULL);try{localStorage.setItem(KEY,JSON.stringify(w))}catch(e){}}return w}
 function save(w){w.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(w))}catch(e){}fire()}
 function fire(){try{dispatchEvent(new CustomEvent("eg-store"))}catch(e){}}
 const item=(cat,id)=>CAT[cat].items.find(x=>x.id===id);
-const EGS={CAT,USES,
+const EGS={CAT,USES,creator:CREATOR,
   wallet:load,
   balance:()=>load().bal,
   owns(cat,id){const it=item(cat,id);return !!it&&(it.price===0||load().owned[cat].includes(id))},
@@ -251,7 +261,7 @@ const EGS={CAT,USES,
   earn(n,why){const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
     if(amt<=0)return 0;w.bal+=amt;w.earnToday+=amt;w.peak=Math.max(w.peak||0,w.bal);save(w);toast(`+${amt} chips${why?" · "+why:""}`);return amt},
   avatarSVG,bigHead,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
-  fmt:n=>Math.round(n).toLocaleString("en-GB"),
+  fmt:n=>CREATOR&&n>=FULL/2?"∞":Math.round(n).toLocaleString("en-GB"),
   rarity(p){return p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}
 };
 window.EGS=EGS;
