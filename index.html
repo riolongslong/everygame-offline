@@ -1462,6 +1462,7 @@ RG.init({game:'hub',accent:'#f1eee8'});
    Peer to peer like the online card games: the party leader's phone holds the party, everyone else connects to it.
    Nothing goes through our own server; PeerJS's public broker only introduces the phones to each other. */
 const PARTY=(()=>{
+  const ICE={config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]}};
   const PFX="riosgames-party-",A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",L4="ABCDEFGHJKLMNPQRSTUVWXYZ";
   const GAMES={shed:{name:"Shed",sub:"2–5 players · online room",min:2,max:5,room:"cards"},cheat:{name:"Cheat",sub:"2–10 players · online room",min:2,max:10,room:"cards"},
     wildtrumps:{name:"Wild Trumps",sub:"2 players · online room",min:2,max:2,room:"wt"},rarebit:{name:"Rarebit",sub:"Everyone plays today's dig, compare scores",min:1,max:99},
@@ -1477,7 +1478,7 @@ const PARTY=(()=>{
   /* ---------- leader side ---------- */
   function hostParty(code,fresh){close();status="Starting your party…";paint();
     if(!online()){status="You need an internet connection for parties.";paint();return}
-    let tries=0;const attempt=()=>{const p=peer=new Peer(PFX+code,{debug:0});let ok=false;
+    let tries=0;const attempt=()=>{const p=peer=new Peer(PFX+code,{debug:0,...ICE});let ok=false;
       p.on("open",()=>{ok=true;status="";if(fresh||!S||S.code!==code)S={code,leader:me,mode:"vote",members:[{id:me,name,col:COLS[0]}],votes:{},pick:null,launch:null};
         S.members.forEach(m=>{if(m.id!==me)m.away=true});const mm=S.members.find(m=>m.id===me);if(mm){mm.name=name;mm.away=false}
         ls.set("eg.party",{code,role:"leader",S});saved={code,role:"leader"};paint()});
@@ -1492,17 +1493,25 @@ const PARTY=(()=>{
     else if(d.t==="bye"){S.members=S.members.filter(x=>x.id!==id);delete S.votes[id];conns.delete(id);push()}}
   function push(){ls.set("eg.party",{code:S.code,role:"leader",S});for(const c of conns.values())try{c.open&&c.send({t:"state",S})}catch(e){}paint();maybeLaunch()}
   /* ---------- member side ---------- */
-  function joinParty(code){close();status="Joining party "+code+"…";paint();
+  let joinTries=0;
+  function joinParty(code,retry){close();if(!retry)joinTries=0;joinTries++;status=joinTries>1?`Still trying to reach party ${code} (attempt ${joinTries})… Ask the leader to keep EveryGame open on screen.`:"Joining party "+code+"…";paint();
     if(!online()){status="You need an internet connection for parties.";paint();return}
-    const p=peer=new Peer(undefined,{debug:0});
+    const p=peer=new Peer(undefined,{debug:0,...ICE});
+    let opened=false;const giveUp=setTimeout(()=>{if(opened||peer!==p)return;close();
+      if(joinTries<8){status=`Can't reach party ${code} yet. Make sure the leader has EveryGame open on screen. Trying again…`;paint();retryT=setTimeout(()=>joinParty(code,true),3500)}
+      else{status=`Couldn't reach party ${code}. Check the code, make sure the leader's app is open, then tap Join again.`;paint()}},10000);
     p.on("open",()=>{const c=host=p.connect(PFX+code,{reliable:true});let got=false;
-      c.on("open",()=>{c.send({t:"hi",id:me,name});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
+      c.on("error",()=>{});
+      c.on("open",()=>{opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
       c.on("data",d=>{if(!d)return;if(d.t==="state"){got=true;S=d.S;status="";if(!S.members.some(m=>m.id===me)){status=S.members.length?"You were removed from the party.":"The leader ended the party.";S=null;ls.set("eg.party",null);saved=null;close()}paint();maybeLaunch()}
         else if(d.t==="full"){status="That party is full.";close();ls.set("eg.party",null);saved=null;paint()}});
       c.on("close",()=>{if(saved&&saved.role==="member"){status="Lost the party leader. Reconnecting…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(saved.code),4000)}});
       setTimeout(()=>{if(!got&&saved&&saved.code===code){status="Waiting for the party leader to come back…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(code),5000)}},6000)});
-    p.on("error",e=>{if(e&&e.type==="peer-unavailable"){status=saved&&saved.code===code?"Waiting for the party leader to come back…":"No party with that code. Check it with your friend.";paint();if(saved&&saved.code===code){clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code),5000)}}
-      else{status="Couldn't connect. Check your internet connection.";paint()}})}
+    p.on("error",e=>{clearTimeout(giveUp);if(peer!==p)return;
+      if(e&&e.type==="peer-unavailable"){if(joinTries<8||(saved&&saved.code===code)){status=`Party ${code} isn't open right now. Waiting for the leader to open EveryGame…`;paint();clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code,true),4000)}
+        else{status="No party with that code. Check it with your friend.";paint()}}
+      else if(joinTries<8){status="Connection dropped. Trying again…";paint();clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code,true),3500)}
+      else{status="Couldn't connect. Check your internet connection and tap Join again.";paint()}})}
   function send(m){if(isLeader()){hear(null,{...m,id:me})}else if(host&&host.open)host.send({...m,id:me})}
   function close(){clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;host=null;conns=new Map()}
   function leave(){if(isLeader()){for(const c of conns.values())try{c.send({t:"state",S:{...S,members:[]}})}catch(e){}}else send({t:"bye"});
