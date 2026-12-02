@@ -233,10 +233,12 @@ const KEY="rio-casino-v1",WIN_BONUS=25,DAY_CAP=600;
 /* Creator mode: unlimited play chips on this device only. On with ?creator=<pass>, off with ?creator=off. */
 const CREATOR_HASH=3650552491,FULL=1e9;
 function fnv(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const CREATOR_CODES=[3650552491,3049810306];
+function creatorSet(on){try{const raw=()=>{try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}};
+  if(!on){const w=raw(),prev=+localStorage.getItem("eg.creator.prev");if(w&&localStorage.getItem("eg.creator")==="1"){w.bal=isFinite(prev)&&prev>=0?prev:1000;localStorage.setItem(KEY,JSON.stringify(w))}localStorage.removeItem("eg.creator");localStorage.removeItem("eg.creator.prev")}
+  else{if(localStorage.getItem("eg.creator")!=="1"){const w=raw();localStorage.setItem("eg.creator.prev",String(w&&typeof w.bal==="number"?w.bal:1000))}localStorage.setItem("eg.creator","1")}}catch(e){}}
 (function(){try{const u=new URL(location.href),v=u.searchParams.get("creator");if(v==null)return;
-  const raw=()=>{try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}};
-  if(v==="off"){const w=raw(),prev=+localStorage.getItem("eg.creator.prev");if(w&&localStorage.getItem("eg.creator")==="1"){w.bal=isFinite(prev)&&prev>=0?prev:1000;localStorage.setItem(KEY,JSON.stringify(w))}localStorage.removeItem("eg.creator");localStorage.removeItem("eg.creator.prev")}
-  else if(fnv(v)===CREATOR_HASH){if(localStorage.getItem("eg.creator")!=="1"){const w=raw();localStorage.setItem("eg.creator.prev",String(w&&typeof w.bal==="number"?w.bal:1000))}localStorage.setItem("eg.creator","1")}
+  if(v==="off")creatorSet(false);else if(CREATOR_CODES.includes(fnv(v)))creatorSet(true);
   u.searchParams.delete("creator");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}})();
 const CREATOR=(()=>{try{return localStorage.getItem("eg.creator")==="1"}catch(e){return false}})();
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -249,6 +251,8 @@ function save(w){w.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(w))
 function fire(){try{dispatchEvent(new CustomEvent("eg-store"))}catch(e){}}
 const item=(cat,id)=>CAT[cat].items.find(x=>x.id===id);
 const EGS={CAT,USES,creator:CREATOR,
+  /* returns "on", "off" or "" (not a creator code) */
+  creatorCode(t){const c=String(t||"").trim().toLowerCase();if(!CREATOR_CODES.includes(fnv(c)))return "";const on=localStorage.getItem("eg.creator")!=="1";creatorSet(on);return on?"on":"off"},
   wallet:load,
   balance:()=>load().bal,
   owns(cat,id){const it=item(cat,id);return !!it&&(it.price===0||load().owned[cat].includes(id))},
