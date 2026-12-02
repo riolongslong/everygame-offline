@@ -1150,7 +1150,7 @@ function bubbles(){if(S.mode!=='match'||S.ph!=='aim'||S.pen||S.type==='fk')retur
     if(ln<2.6||offside(m,b.y))return;const [x,y]=P(m.x,m.y),w=Math.max(22,s*2.6),h=w*.86,bx=x+s*.6,byy=y-s*2.4-h;
     ctx.fillStyle='rgba(60,70,76,.92)';ctx.strokeStyle='#e8eef0';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(bx,byy,w,h,5);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(bx+w*.25,byy+h);ctx.lineTo(bx+w*.2,byy+h+h*.35);ctx.lineTo(bx+w*.45,byy+h);ctx.fillStyle='rgba(60,70,76,.92)';ctx.fill();
     const cx=bx+w/2,cy=byy+h/2,rr=h*.34;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.fill();ctx.fillStyle='#1d1d1d';ctx.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*1.2566;ctx.lineTo(cx+Math.cos(a)*rr*.42,cy+Math.sin(a)*rr*.42)}ctx.fill()})}
-function arrow(ux,uy,p,col,ghost){const [bx,by]=P(S.ball.x,S.ball.y),len=(5+p*20)*s,w=s*1.5;
+function arrow(ux,uy,p,col,ghost){const [bx,by]=P(S.ball.x,S.ball.y),len=(3.2+p*maxV()*.16)*s,w=s*1.35;
   ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan2(uy,ux)+Math.PI/2);ctx.fillStyle=col;if(ghost){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([6,5])}
   const head=-len+s*2.6;for(let y=-s*1.6;y-s*1.1>head;y-=s*1.65){if(ghost)ctx.strokeRect(-w/2,y-s*1.1,w,s*1.1);else ctx.fillRect(-w/2,y-s*1.1,w,s*1.1)}
   ctx.beginPath();ctx.moveTo(0,-len-s*.8);ctx.lineTo(s*2.3,head);ctx.lineTo(-s*2.3,head);ctx.closePath();ghost?ctx.stroke():ctx.fill();ctx.restore()}
@@ -1227,16 +1227,16 @@ function strikePick(a){S.ph='strike';S.pend=a;S.cpt={x:0,y:0};const st=$('#stage
   if(S.keepTip)setTip('');sfx('tap')}
 /* shared ball physics, used by the game and by the flight preview */
 function ballStep(b,st,dt){const sp0=hyp(b.vx,b.vy);
-  if(st.curl&&sp0>3){const nx=-b.vy/sp0,ny=b.vx/sp0;b.vx+=nx*st.curl*dt;b.vy+=ny*st.curl*dt;st.curl*=Math.exp(-1.1*dt)}
+  if(st.curl&&sp0>8){st.ct=(st.ct||0)+dt;const k=clamp((st.ct-.14)/.42,0,1)*(b.z>0?1:.55),nx=-b.vy/sp0,ny=b.vx/sp0;b.vx+=nx*st.curl*k*dt;b.vy+=ny*st.curl*k*dt;st.curl*=Math.exp(-.35*dt)}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin=(b.spin||0)+sp0*dt*.35;
   if(b.z>0||b.vz>0){b.z+=b.vz*dt;b.vz-=GRAV*dt;const f=Math.exp(-.42*dt);b.vx*=f;b.vy*=f;if(b.z<=0){b.z=0;if(b.vz<-4){b.vz=-b.vz*.56;b.vx*=.74;b.vy*=.74}else b.vz=0}}
   else{const f=Math.exp(-(sp0>25?.6:1.1)*dt);b.vx*=f;b.vy*=f}}
 function launch(ux,uy,p,cx,cy){const lift=Math.max(0,cy),top=Math.max(0,-cy),v=p*maxV()*(1-lift*.3)*(1+top*.04);
-  return{vx:ux*v,vy:uy*v,vz:lift*(8+p*15)*(.85+eff('power')/300)+p*p*6.5*(1-top),curl:-cx*(30+eff('tech')*.3)*Math.min(1,p*1.4)}}
+  return{vx:ux*v,vy:uy*v,vz:lift*(8+p*15)*(.85+eff('power')/300)+p*p*6.5*(1-top),curl:-cx*(26+eff('tech')*.26)*Math.min(1,p*1.4)}}
 function flight(a,c){const L0=launch(a.ux,a.uy,a.p,c.x,c.y),b={x:S.ball.x,y:S.ball.y,z:0,vx:L0.vx,vy:L0.vy,vz:L0.vz},st={curl:L0.curl},pts=[];
   for(let i=0;i<150;i++){ballStep(b,st,1/60);if(i%4===0)pts.push({x:b.x,y:b.y,z:b.z});if(b.y<-4||hyp(b.vx,b.vy)<1.5&&b.z===0)break}return pts}
 function kick(ux,uy,p,cx=0,cy=0){const b=S.ball,tech=eff('tech'),err=(1-tech/100)*.075*(.35+p)*rnd(-1,1),c=Math.cos(err),sn=Math.sin(err),vx0=ux*c-uy*sn,vy0=ux*sn+uy*c,L0=launch(vx0,vy0,p,cx,cy);
-  b.vx=L0.vx;b.vy=L0.vy;b.vz=L0.vz;S.curl=L0.curl;const vx=vx0,vy=vy0;S.kickT=S.t;S.last='me';S.ph='play';S.ghost=null;S.hintMate=null;S.mateShot=false;S.fromMyPass=false;S.over=0;
+  b.vx=L0.vx;b.vy=L0.vy;b.vz=L0.vz;S.curl=L0.curl;S.ct=0;const vx=vx0,vy=vy0;S.kickT=S.t;S.last='me';S.ph='play';S.ghost=null;S.hintMate=null;S.mateShot=false;S.fromMyPass=false;S.over=0;
   S.cornerKick=S.type==='corner'&&!S.kicked;S.kicked=1;S.offSet=S.mates.filter(m=>offside(m,b.y));S.myAssist=false;
   S.mates.forEach(m=>{if(m.cmd){m.rn={...m.cmd};m.cmd=null}});
   S.passTo=null;let best=.3;const an=Math.atan2(vy,vx);for(const m of S.mates){const tx=m.rn?m.x+(m.rn.x-m.x)*.5:m.x,ty=m.rn?m.y+(m.rn.y-m.y)*.5:m.y,d=angD(an,Math.atan2(ty-b.y,tx-b.x));if(Math.abs(d)<best&&hyp(m.x-b.x,m.y-b.y)>4){best=Math.abs(d);S.passTo=m}}
