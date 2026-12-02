@@ -1319,7 +1319,7 @@ function update(dt){S.t+=dt;const b=S.ball;
   if(S.mode==='match')resolve(spd,py);else drillResolve(spd,py);
   camTo(dt)}
 
-function ai(dt,spd){const b=S.ball,Lv=L(),ef=.75+.25*G.energy/100,meSp=(8.5+eff('pace')*.085)*ef,since=S.t-S.kickT,db=3-G.div,mSp=9.5+db*.6,line=offLine(),H0=S.ph==='mate'?S.holder:null;
+function ai(dt,spd){const b=S.ball,Lv=L(),ef=.75+.25*G.energy/100,meSp=(8+eff('pace')*.035)*ef,since=S.t-S.kickT,db=3-G.div,mSp=9.5+db*.6,line=offLine(),H0=S.ph==='mate'?S.holder:null;
   // you
   if(S.me){if(H0){const ty=Math.max(line+.8,6,Math.min(S.me.y,H0.y-5));stepTo(S.me,clamp(S.me.x+(55-S.me.x)*.25,6,104),ty,meSp*.8,dt)}
     else if(S.passTo)stepTo(S.me,clamp(S.me.x+(55-S.me.x)*.35,6,104),Math.max(6,line+.8,S.me.y-14),meSp*.85,dt);
@@ -1388,7 +1388,7 @@ function resolve(spd,py){const b=S.ball,since=S.t-S.kickT,low=b.z<1.7,Lv=L();
   for(const m of S.mates){if(since>.12&&b.z<1.7&&spd<52&&hyp(b.x-m.x,b.y-m.y)<1.9){if(S.offSet&&S.offSet.includes(m))return end('offside');S.myAssist=S.last==='me';if(S.myAssist){M.passes++;M.rating+=.12}
       S.ph='mate';S.holder=m;m.rn=null;S.offSet=null;b.vx=b.vy=b.vz=0;b.z=0;b.x=m.x;b.y=m.y-1.2;S.wait=rnd(.35,.7);S.dribT=0;S.passTo=null;sfx('tap');return}}
   if(since>9)return end('lost')}
-function dribTick(dt){const m=S.me,b=S.ball,d=S.drib;if(!m||!d)return;const ef=.75+.25*G.energy/100,sp=(8.5+eff('pace')*.085)*ef*.82;
+function dribTick(dt){const m=S.me,b=S.ball,d=S.drib;if(!m||!d)return;const ef=.75+.25*G.energy/100,sp=(8+eff('pace')*.035)*ef*.88;
   const tx=clamp(d.x,2,108),ty=clamp(d.y,1,175),dx=tx-m.x,dy=ty-m.y,dd=hyp(dx,dy);
   if(dd>.8){stepTo(m,tx,ty,sp,dt);const ux=dx/dd,uy=dy/dd,touch=.9+.25*Math.abs(Math.sin((m.run||0)*.8)),side=uy<-.4?.65:.25;b.x=m.x+ux*touch-uy*side;b.y=m.y+uy*touch+ux*side;b.spin=(b.spin||0)+sp*dt*.35;G.energy=Math.max(0,G.energy-dt*.5*(1.2-G.sk.stam/200))}else m.mv=0;
   b.z=0;b.vx=b.vy=b.vz=0;S.kickT=S.t;
