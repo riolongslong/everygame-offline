@@ -157,7 +157,7 @@ header{display:flex;align-items:center;gap:8px}
 <div id="app" data-game="threepeat">
   <header><div class="wm">Three-<b>Peat</b></div><div class="grow"></div><span id="snd"></span><button class="hb" id="rulesBtn">Rules</button><button class="hb" id="menuBtn">New</button></header>
   <div id="view"><div class="loading"><div>Warming up<br><span class="think">5,000 players…</span></div></div></div>
-  <p class="foot" id="foot">Player data: Basketball-Reference via sumitrodatta/bball-reference-datasets, every NBA season to 2026-27.</p>
+  <p class="foot" id="foot">Player data: Basketball-Reference via sumitrodatta/bball-reference-datasets, every NBA season to 2026-27. Single-game feats from Basketball-Reference box scores via royan963/nba-site-remade.</p>
 </div>
 
 <div class="ov" id="guessOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gT">
@@ -583,6 +583,7 @@ const fits=(p,c)=>c.t==='c'?p.c.includes(c.i):p.a.includes(c.i);
 function catName(c){return c.t==='c'?D.teams[c.i][0]:D.tags[c.i][0]}
 function catShort(c){return c.t==='c'?D.teams[c.i][1]:D.tags[c.i][1]}
 function failText(c){if(c.t==='c')return`never played for the ${D.teams[c.i][0]}`;const t=D.tags[c.i],k=t[2];
+  if(t[4])return t[4];
   if(k==='college')return c.i===14?'played college basketball':`didn't play at ${t[0].replace('Played college ball at ','')}`;
   if(k==='stat')return`never had ${t[0].replace('in a season','').trim()}${t[1].includes('SEASON')?' over a season':''}`;
   return({'NBA champion':'never won an NBA title','MVP':'never won MVP','All-Star':'was never an All-Star','All-NBA team':'never made All-NBA','Hall of Fame':"isn't in the Hall of Fame",'No. 1 overall pick':"wasn't a No. 1 pick"})[t[0]]||`never won ${t[0]}`}
@@ -596,7 +597,7 @@ function tagIcon(i){const k=D.tags[i][2];
   if(k==='star')return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 l8 17 18 2 -13 12 4 18 -17 -9 -17 9 4 -18 -13 -12 18 -2z" fill="${D.tags[i][0]==='All-Star'?'#ffcf3a':'#c9d3e2'}" stroke="#5a4a10" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
   if(k==='hof')return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 46 q-8 -18 4 -34 M50 46 q8 -18 -4 -34" fill="none" stroke="#2f8a4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 4"/><circle cx="32" cy="30" r="13" fill="#d9a21b" stroke="#7a5a06" stroke-width="2"/><text x="32" y="35" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="13" fill="#fff6c9">HOF</text><path d="M24 44 l8 12 8 -12" fill="#c8323f"/></svg>`;
   if(k==='pick')return`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="10" fill="#1f63d6" stroke="#0d2b66" stroke-width="2.4"/><text x="32" y="44" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="30" fill="#fff">#1</text></svg>`;
-  if(k==='stat'){const lab=D.tags[i][1].split(' ')[0];return`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#ff8a1f" stroke="#6b2f02" stroke-width="2.4"/><path d="M7 32 h50 M32 7 v50 M15 14 q10 18 0 36 M49 14 q-10 18 0 36" fill="none" stroke="#6b2f02" stroke-width="2"/><rect x="9" y="23" width="46" height="18" rx="5" fill="#1f2329"/><text x="32" y="37.5" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${lab.length>3?12:15}" fill="#fff">${lab}</text></svg>`}
+  if(k==='stat'){const lab=D.tags[i][3]||D.tags[i][1].split(' ')[0];return`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#ff8a1f" stroke="#6b2f02" stroke-width="2.4"/><path d="M7 32 h50 M32 7 v50 M15 14 q10 18 0 36 M49 14 q-10 18 0 36" fill="none" stroke="#6b2f02" stroke-width="2"/><rect x="9" y="23" width="46" height="18" rx="5" fill="#1f2329"/><text x="32" y="37.5" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${lab.length>3?12:15}" fill="#fff">${lab}</text></svg>`}
   if(k==='college')return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12 L58 26 L8 40Z" fill="${i===14?'#8a919c':'#3b6fd6'}" stroke="#1f2329" stroke-width="2.4" stroke-linejoin="round"/><rect x="5" y="9" width="5" height="48" rx="2" fill="#6b4a2b"/>${i===14?'<path d="M18 20 L36 32" stroke="#fff" stroke-width="3"/>':''}</svg>`;
   return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8 h28 v10 c0 12 -6 18 -14 18 c-8 0 -14 -6 -14 -18z" fill="#dfe4ec" stroke="rgba(0,0,0,.35)" stroke-width="2"/><path d="M18 12 c-10 0 -10 14 2 14 M46 12 c10 0 10 14 -2 14" fill="none" stroke="#dfe4ec" stroke-width="3"/><rect x="29" y="36" width="6" height="10" fill="#dfe4ec"/><path d="M20 46 h24 v10 h-24z" fill="#3b2612"/></svg>`}
 function catIcon(c){if(c.t==='c'){const k=D.teams[c.i];return jersey(k[2],k[3])}return tagIcon(c.i)}
@@ -621,6 +622,7 @@ function makeGrid(era,seed,level='normal'){
     for(const t of shape){const pool=pools[t];let ok=false;
       for(let k=0;k<30&&!ok;k++){const c=pick(pool);if(!rows.concat(cols).some(x=>x.t===c.t&&x.i===c.i)){cols.push(c);ok=true}}if(!ok){bad=true;break}}
     if(bad)continue;
+    {const nm=cols.filter(x=>x.t==='a').map(x=>D.tags[x.i][1]);if(nm.includes('40-PT GAME')&&nm.includes('50-PT GAME'))continue}
     if(!rows.every(r=>cols.every(c=>cellOk(r,c,minF))))continue;
     for(let i=cols.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cols[i],cols[j]]=[cols[j],cols[i]]}
     return{rows,cols};
@@ -757,7 +759,7 @@ function openGuess(k){gK=k;G.sel=k;const r=G.grid.rows[Math.floor(k/3)],c=G.grid
   $('#gSkip').textContent=G.mode==='solo'?'Close':'Skip turn';
   document.querySelectorAll('.cell').forEach(b=>b.classList.toggle('sel',+b.dataset.k===k));
   $('#guessOv').hidden=false;setTimeout(()=>$('#gIn').focus(),60);suggest()}
-function closeGuess(){$('#guessOv').hidden=true;gK=-1;if(G)G.sel=-1;document.querySelectorAll('.cell.sel').forEach(b=>b.classList.remove('sel'))}
+function closeGuess(){const gi=document.getElementById('gIn');if(gi)gi.blur();$('#guessOv').hidden=true;gK=-1;if(G)G.sel=-1;document.querySelectorAll('.cell.sel').forEach(b=>b.classList.remove('sel'))}
 function search(q,limit=8){const n=norm(q);if(n.length<2)return[];const toks=n.split(' ');const out=[];
   for(const p of P){let ok=true;for(const t of toks){if(p.k.indexOf(' '+t)<0){ok=false;break}}
     if(ok){out.push(p);if(out.length>=400)break}}
@@ -766,7 +768,7 @@ function suggest(){const q=$('#gIn').value;gList=search(q);gSel=0;const ul=$('#g
   if(norm(q).length<2){ul.innerHTML='';return}
   if(!gList.length){ul.innerHTML=`<li class="none">No one by that name in our player list. Try another spelling or another player.</li>`;return}
   ul.innerHTML=gList.map((p,i)=>`<li><button data-i="${i}" class="${i===gSel?'on':''}${G.used.has(p.i)?' used':''}" role="option">${esc(p.n)}<span class="yr">${yrs(p)}${G.used.has(p.i)?' · used':''}</span></button></li>`).join('');
-  ul.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>submit(gList[+b.dataset.i])))}
+  ul.querySelectorAll('button').forEach(b=>tapKeep(b,()=>submit(gList[+b.dataset.i])))}
 function submit(p){if(!p||gK<0||!G||G.over)return;
   if(G.used.has(p.i)){say(`${esc(p.n)} is already on the board — pick someone else.`);sfx('error');return}
   const k=gK,r=G.grid.rows[Math.floor(k/3)],c=G.grid.cols[k%3],cur=G.cells[k];
@@ -786,12 +788,25 @@ function hint(){if(gK<0||!G.hints[G.turn])return;const k=gK,r=G.grid.rows[Math.f
   G.hints[G.turn]--;$('#gHintBtn').textContent=`Hint (${G.hints[G.turn]})`;$('#gHintBtn').disabled=!G.hints[G.turn];sfx('hint');
   const POS={G:'guard',F:'forward',C:'centre'},ini=p.n.split(' ').filter(w=>!/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).map(w=>w[0]).join('.')+'.';
   $('#gHint').hidden=false;$('#gHint').innerHTML=`Try a <b>${p.pos?POS[p.pos]||'player':'player'}</b> who played <b>${yrs(p)}</b>. Initials <b>${esc(ini)}</b> · ${ans.length} possible answer${ans.length===1?'':'s'}.`;paintScore()}
+/* taps inside the guess sheet act at once and keep the keyboard up (no first tap lost to closing it) */
+function tapKeep(el,fn){let sx=0,sy=0,mv=false;
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;mv=false},{passive:true});
+  el.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-sx)+Math.abs(t.clientY-sy)>10)mv=true},{passive:true});
+  el.addEventListener('touchend',e=>{if(mv)return;e.preventDefault();fn()});
+  el.addEventListener('mousedown',e=>e.preventDefault());
+  el.addEventListener('click',fn)}
+/* keep the guess sheet sitting just above the on-screen keyboard */
+(()=>{const vv=window.visualViewport,ov=document.getElementById('guessOv');if(!vv||!ov)return;
+  const fit=()=>{const sh=ov.querySelector('.sheet');if(ov.hidden){ov.style.top=ov.style.height=ov.style.bottom='';if(sh)sh.style.maxHeight='';return}
+    ov.style.top=vv.offsetTop+'px';ov.style.height=vv.height+'px';ov.style.bottom='auto';if(sh)sh.style.maxHeight=Math.max(220,vv.height-10)+'px';
+    const inp=document.getElementById('gIn');if(inp&&document.activeElement===inp)inp.scrollIntoView({block:'nearest'})};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);new MutationObserver(fit).observe(ov,{attributes:true,attributeFilter:['hidden']})})();
 $('#gIn').addEventListener('input',suggest);
 $('#gIn').addEventListener('keydown',e=>{if(!gList.length)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();gSel=(gSel+(e.key==='ArrowDown'?1:-1)+gList.length)%gList.length;document.querySelectorAll('#gSugs button').forEach((b,i)=>b.classList.toggle('on',i===gSel))}
   else if(e.key==='Enter'){e.preventDefault();submit(gList[gSel])}});
-$('#gHintBtn').addEventListener('click',hint);
-$('#gSkip').addEventListener('click',()=>{const solo=G&&G.mode==='solo';closeGuess();if(!solo&&G&&!G.over){sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)}});
+tapKeep($('#gHintBtn'),hint);
+tapKeep($('#gSkip'),()=>{const solo=G&&G.mode==='solo';closeGuess();if(!solo&&G&&!G.over){sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)}});
 $('#guessOv').addEventListener('click',e=>{if(e.target.id==='guessOv'||e.target.hasAttribute('data-close'))closeGuess()});
 
 /* ---------- computer ---------- */
@@ -850,6 +865,8 @@ function rules(){openInfo(`<h2>How to play</h2>
   <li><b>Awards</b>: MVP, Defensive Player, Rookie, Sixth Man and Most Improved winners, All-Stars, All-NBA picks, Hall of Famers and No. 1 draft picks.</li>
   <li><b>NBA champion</b>: he played for the title team that season.</li>
   <li><b>Stat seasons</b>: averaged 25+ points, 10+ rebounds or 10+ assists over a season of 40 games or more. 20K POINTS is career regular-season points.</li>
+  <li><b>Big games</b>: TRIPLE-DOUBLE (10+ points, rebounds and assists in one game), 40-PT and 50-PT GAME, 20-20 GAME (20 points and 20 rebounds) and 20-ASSIST GAME, regular season or playoffs. Box scores are fully complete from 1983-84; before that a few games lack rebounds or assists.</li>
+  <li><b>200 THREES</b>: made 200+ threes in a season. <b>6+ TEAMS</b>: played for six or more franchises.</li>
   <li><b>Colleges</b>: where he played college basketball. NO COLLEGE means he went straight to the pros or came from overseas.</li></ul>
   <p>Get three in a row, across, down or diagonally, to win. A wrong name or a skip passes the turn. Each player can only be used once per game.</p>
   <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>

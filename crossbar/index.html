@@ -157,8 +157,8 @@ header{display:flex;align-items:center;gap:8px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chalky" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></svg>
 <div id="app" data-game="crossbar">
   <header><div class="wm">Cross<b>b</b><i>a</i>r</div><div class="grow"></div><span id="snd"></span><button class="hb" id="rulesBtn">Rules</button><button class="hb" id="menuBtn">New</button></header>
-  <div id="view"><div class="loading"><div>Warming up<br><span class="think">13,000 players…</span></div></div></div>
-  <p class="foot" id="foot">Player data: Transfermarkt via salimt/football-datasets (to autumn 2025), plus hand-added legends.</p>
+  <div id="view"><div class="loading"><div>Warming up<br><span class="think">21,000 players…</span></div></div></div>
+  <p class="foot" id="foot">Player data: Transfermarkt via salimt/football-datasets (to autumn 2025) and eordo/transfermarkt-data (transfers since 1992-93), plus hand-added legends.</p>
 </div>
 
 <div class="ov" id="guessOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gT">
@@ -755,7 +755,7 @@ function openGuess(k){gK=k;G.sel=k;const r=G.grid.rows[Math.floor(k/3)],c=G.grid
   $('#gSkip').textContent=G.mode==='solo'?'Close':'Skip turn';
   document.querySelectorAll('.cell').forEach(b=>b.classList.toggle('sel',+b.dataset.k===k));
   $('#guessOv').hidden=false;setTimeout(()=>$('#gIn').focus(),60);suggest()}
-function closeGuess(){$('#guessOv').hidden=true;gK=-1;if(G)G.sel=-1;document.querySelectorAll('.cell.sel').forEach(b=>b.classList.remove('sel'))}
+function closeGuess(){const gi=document.getElementById('gIn');if(gi)gi.blur();$('#guessOv').hidden=true;gK=-1;if(G)G.sel=-1;document.querySelectorAll('.cell.sel').forEach(b=>b.classList.remove('sel'))}
 function search(q,limit=8){const n=norm(q);if(n.length<2)return[];const toks=n.split(' ');const out=[];
   for(const p of P){let ok=true;for(const t of toks){if(p.k.indexOf(' '+t)<0){ok=false;break}}
     if(ok){out.push(p);if(out.length>=400)break}}
@@ -764,7 +764,7 @@ function suggest(){const q=$('#gIn').value;gList=search(q);gSel=0;const ul=$('#g
   if(norm(q).length<2){ul.innerHTML='';return}
   if(!gList.length){ul.innerHTML=`<li class="none">No one by that name in our player list. Try another spelling or another player.</li>`;return}
   ul.innerHTML=gList.map((p,i)=>`<li><button data-i="${i}" class="${i===gSel?'on':''}${G.used.has(p.i)?' used':''}" role="option"><span class="fl">${p.nat>=0?flagOf(p.nat):''}</span>${esc(p.n)}<span class="yr">${p.y?'b. '+p.y:''}${G.used.has(p.i)?' · used':''}</span></button></li>`).join('');
-  ul.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>submit(gList[+b.dataset.i])))}
+  ul.querySelectorAll('button').forEach(b=>tapKeep(b,()=>submit(gList[+b.dataset.i])))}
 function submit(p){if(!p||gK<0||!G||G.over)return;
   if(G.used.has(p.i)){say(`${esc(p.n)} is already on the board — pick someone else.`);sfx('error');return}
   const k=gK,r=G.grid.rows[Math.floor(k/3)],c=G.grid.cols[k%3],cur=G.cells[k];
@@ -784,12 +784,25 @@ function hint(){if(gK<0||!G.hints[G.turn])return;const k=gK,r=G.grid.rows[Math.f
   G.hints[G.turn]--;$('#gHintBtn').textContent=`Hint (${G.hints[G.turn]})`;$('#gHintBtn').disabled=!G.hints[G.turn];sfx('hint');
   const POS={G:'goalkeeper',D:'defender',M:'midfielder',F:'forward'},ini=p.n.split(' ').map(w=>w[0]).join('.')+'.';
   $('#gHint').hidden=false;$('#gHint').innerHTML=`Try a ${p.pos?POS[p.pos]+' ':'player '}from <b>${esc(p.nat>=0?D.nats[p.nat][0]:'?')}</b>${p.y?`, born <b>${p.y}</b>`:''}. Initials <b>${esc(ini)}</b> · ${ans.length} possible answer${ans.length===1?'':'s'}.`;paintScore()}
+/* taps inside the guess sheet act at once and keep the keyboard up (no first tap lost to closing it) */
+function tapKeep(el,fn){let sx=0,sy=0,mv=false;
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;mv=false},{passive:true});
+  el.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-sx)+Math.abs(t.clientY-sy)>10)mv=true},{passive:true});
+  el.addEventListener('touchend',e=>{if(mv)return;e.preventDefault();fn()});
+  el.addEventListener('mousedown',e=>e.preventDefault());
+  el.addEventListener('click',fn)}
+/* keep the guess sheet sitting just above the on-screen keyboard */
+(()=>{const vv=window.visualViewport,ov=document.getElementById('guessOv');if(!vv||!ov)return;
+  const fit=()=>{const sh=ov.querySelector('.sheet');if(ov.hidden){ov.style.top=ov.style.height=ov.style.bottom='';if(sh)sh.style.maxHeight='';return}
+    ov.style.top=vv.offsetTop+'px';ov.style.height=vv.height+'px';ov.style.bottom='auto';if(sh)sh.style.maxHeight=Math.max(220,vv.height-10)+'px';
+    const inp=document.getElementById('gIn');if(inp&&document.activeElement===inp)inp.scrollIntoView({block:'nearest'})};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);new MutationObserver(fit).observe(ov,{attributes:true,attributeFilter:['hidden']})})();
 $('#gIn').addEventListener('input',suggest);
 $('#gIn').addEventListener('keydown',e=>{if(!gList.length)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();gSel=(gSel+(e.key==='ArrowDown'?1:-1)+gList.length)%gList.length;document.querySelectorAll('#gSugs button').forEach((b,i)=>b.classList.toggle('on',i===gSel))}
   else if(e.key==='Enter'){e.preventDefault();submit(gList[gSel])}});
-$('#gHintBtn').addEventListener('click',hint);
-$('#gSkip').addEventListener('click',()=>{const solo=G&&G.mode==='solo';closeGuess();if(!solo&&G&&!G.over){sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)}});
+tapKeep($('#gHintBtn'),hint);
+tapKeep($('#gSkip'),()=>{const solo=G&&G.mode==='solo';closeGuess();if(!solo&&G&&!G.over){sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)}});
 $('#guessOv').addEventListener('click',e=>{if(e.target.id==='guessOv'||e.target.hasAttribute('data-close'))closeGuess()});
 
 /* ---------- computer ---------- */
@@ -851,7 +864,7 @@ function rules(){openInfo(`<h2>How to play</h2>
   <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>
   <h3>Hints</h3><p>Three per side. A hint gives the nationality, position, birth year and initials of one answer.</p>
   <h3>Daily grid</h3><p>On your own against the clock: fill all nine squares in three minutes. A wrong guess costs ten seconds. Lesser-known answers count as deep cuts.</p>
-  <h3>The player list</h3><p>About 13,000 players who appeared for the clubs on the board, from Transfermarkt data running to autumn 2025, plus legends added by hand. If someone isn't in the list he won't appear when you type, so try another name.</p>`)}
+  <h3>The player list</h3><p>About 21,000 players who appeared for the clubs on the board, from Transfermarkt data running to autumn 2025, plus legends added by hand. If someone isn't in the list he won't appear when you type, so try another name.</p>`)}
 
 /* ---------- menu ---------- */
 function menuHtml(){const st=stats[cfg.lvl]||{w:0,l:0,d:0};
