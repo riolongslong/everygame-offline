@@ -28,6 +28,14 @@ main{max-width:780px;margin:0 auto;padding:0 16px 56px}
 .chip small{color:var(--muted);font-weight:700}
 .chip[disabled]{opacity:.35;cursor:not-allowed}
 .preview{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(255,190,60,.1);color:#ffcf6b;font-size:13px;line-height:1.4;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.arch-bn{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(120,160,255,.1);color:var(--ink);font-size:13px;line-height:1.4;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.arch-bn a{font-weight:800;white-space:nowrap;color:var(--ink)}
+.arch-lk{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:14px 16px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);background:var(--card);text-decoration:none;color:var(--ink);font-size:20px}
+.arch-lk b{display:block;font:800 17px var(--serif)}.arch-lk small{display:block;font:500 13px var(--ui);color:var(--muted);margin-top:2px}
+.alist{margin-top:14px;border-top:1px solid var(--line)}
+.arow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.arow b{font:800 17px var(--serif);min-width:74px}.arow em{display:block;font:600 13.5px var(--ui);font-style:normal}.arow .st{font:600 12.5px var(--ui);color:var(--muted)}.arow .st.done{color:#57c38a}
+.arow i{font-style:normal;color:var(--muted)}.arow.now b{color:#c1121f}.arow:hover{background:var(--card)}
 .preview button{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;white-space:nowrap}
 
 /* ---------- masthead ---------- */
@@ -570,25 +578,30 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};
 
 /* ---------- editions: one per local calendar day from launch ---------- */
-const LAUNCH=new Date(2026,11,7);
+const LAUNCH=new Date(2026,11,1),POOL=60;// POOL is rewritten by the edition build
 const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const edOn=d=>Math.round((day0(d)-LAUNCH)/864e5)+1;
 const live=edOn(new Date());
 const PREVIEW=live<1;
-const ED=PREVIEW?1:live;
-const ID=PREVIEW?'p'+ED:String(ED);
+const LIVE=PREVIEW?1:live;
+let ED=LIVE,ID=PREVIEW?'p'+ED:String(ED);
+const isLive=()=>ED===LIVE;
 const no=n=>'No. '+String(n).padStart(3,'0');
 const dateOf=n=>new Date(LAUNCH.getFullYear(),LAUNCH.getMonth(),LAUNCH.getDate()+n-1);
 const longDate=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function unscramble(n,b64){let x=(Math.imul(n,2654435761)+0x9E3779B9)>>>0;const k=[];for(let i=0;i<64;i++){x=(Math.imul(x,1103515245)+12345)&0x7fffffff;k.push(x>>16&255)}
   const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)^k[i%64];return JSON.parse(new TextDecoder().decode(u))}
-function loadEdition(n){return new Promise((ok,no)=>{if(window.EGD_ED&&EGD_ED[n])return ok(unscramble(n,EGD_ED[n]));const s=document.createElement('script');s.src='ed/'+String(n).padStart(3,'0')+'.js';s.onload=()=>EGD_ED&&EGD_ED[n]?ok(unscramble(n,EGD_ED[n])):no();s.onerror=no;document.head.appendChild(s)})}
+/* once every written edition has run, the puzzles come round again under new edition numbers */
+const fileOf=n=>((n-1)%POOL)+1;
+function loadEdition(n){const f=fileOf(n);return new Promise((ok,no)=>{if(window.EGD_ED&&EGD_ED[f])return ok(unscramble(f,EGD_ED[f]));const s=document.createElement('script');s.src='ed/'+String(f).padStart(3,'0')+'.js';s.onload=()=>window.EGD_ED&&EGD_ED[f]?ok(unscramble(f,EGD_ED[f])):no();s.onerror=no;document.head.appendChild(s)})}
 
 /* ---------- saved progress (this device only) ---------- */
 const KEY='egd.v1';
 let DB=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();DB.ed=DB.ed||{};
+/* answers given while No. 001 was a preview now count as No. 001 */
+if(DB.ed.p1&&!DB.ed['1']){DB.ed['1']=Object.assign(DB.ed.p1,{n:1});delete DB.ed.p1;try{localStorage.setItem('egd.v1',JSON.stringify(DB))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
-const rec=()=>DB.ed[ID]||(DB.ed[ID]={n:ED,tell:{},bridge:{},switch:{}});
+const rec=()=>DB.ed[ID]||(DB.ed[ID]={n:ED,late:!isLive(),tell:{},bridge:{},switch:{}});
 
 /* ---------- scoring ---------- */
 const MAX={tell:300,bridge:200,switch:300};
@@ -617,25 +630,27 @@ const exactHit=(g,acc)=>acc.some(a=>norm(a)===norm(g));
 let E=null,cur='';
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function strip(i){const r=rec();return `<div class="strip"><a href="#">← ${no(ED)}</a><span>${String(i+1).padStart(2,'0')} / 03</span></div>`}
-function nextBtn(g){const r=rec(),nx=GAMES.find(([k])=>!r[k].done);return nx?`<a class="btn" href="#${nx[0]}">Next: ${nx[1]} →</a>`:`<a class="btn" href="#results">See today's results →</a>`}
+function nextBtn(g){const r=rec(),nx=GAMES.find(([k])=>!r[k].done);return nx?`<a class="btn" href="#${nx[0]}">Next: ${nx[1]} →</a>`:`<a class="btn" href="#results">See ${isLive()?"today's ":''}results →</a>`}
 function finish(g,s,solved){s.done=true;s.solved=solved;s.score=score(g,s);stopClock();save();sfx(solved?'win':'lose');
   if(nDone(rec())===3)setTimeout(()=>sfx('fanfare'),900)}
 
 /* ================= FRONT PAGE ================= */
 function home(){
-  const r=rec(),tot=total(r),nd=nDone(r),d=PREVIEW?dateOf(1):new Date();
+  const r=rec(),tot=total(r),nd=nDone(r),d=PREVIEW?dateOf(1):isLive()?new Date():dateOf(ED);
   const nxt=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),mins=Math.max(0,Math.round((nxt-new Date())/6e4));
   V.innerHTML=`<section class="front">
     ${PREVIEW?`<div class="preview"><span>Preview edition. ${no(1)} goes live on ${longDate(dateOf(1))}. Nothing here counts yet.</span><button id="resetP">Reset preview</button></div>`:''}
+    ${isLive()?'':`<div class="arch-bn"><span>Archive edition from ${longDate(d)}. Scores here don't count towards your streak.</span><a href="#today">Today's edition →</a></div>`}
     <div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(d)}</span><span>Three games</span></div>
     <p class="tag">Three games. One daily ritual. How many can you solve?</p></div>
     <div class="prog">${GAMES.map(([g,,,c])=>`<i style="--c:${c};--p:${r[g].done?1:r[g].guesses&&r[g].guesses.length||r[g].pick!=null?.35:0}"></i>`).join('')}</div>
-    <div class="progtx"><span><b>${nd} of 3</b> solved today</span><span><b>${tot}</b> / 800</span></div>
+    <div class="progtx"><span><b>${nd} of 3</b> solved${isLive()?' today':''}</span><span><b>${tot}</b> / 800</span></div>
     <div class="cards">${GAMES.map(([g,t,tag],i)=>{const s=r[g],st=s.done?(s.solved?`<span class="st done">Solved · ${s.score}</span>`:`<span class="st miss">Not solved · ${s.score}</span>`):(s.ms?'<span class="st">In progress</span>':'<span class="st">About 2 min</span>');
       return `<a class="gc${s.done?' done':''}" href="#${g}" data-cov="${g}"><canvas width="640" height="400" aria-hidden="true"></canvas><div class="b"><span class="k">${String(i+1).padStart(2,'0')} · ${['Deduction','Words','Logic'][i]}</span><h2>${t}</h2><p>${tag}</p><div class="row">${st}<span class="go">${s.done?'Review':s.ms?'Continue':'Play'}</span></div></div></a>`}).join('')}</div>
-    ${nd===3?`<div style="margin-top:14px"><a class="btn" href="#results" style="width:100%">See today's results</a></div>`:''}
+    ${nd===3?`<div style="margin-top:14px"><a class="btn" href="#results" style="width:100%">See ${isLive()?"today's ":''}results</a></div>`:''}
     ${statsHTML()}
-    <div class="foot"><span>${PREVIEW?`Goes live in ${Math.ceil((LAUNCH-day0(new Date()))/864e5)} days`:`New edition in ${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`}</span><span>Same puzzles for everyone, every day.</span></div>
+    <a class="arch-lk" href="#archive"><span><b>The archive</b><small>${LIVE>1?`${LIVE-1} earlier edition${LIVE>2?'s':''} to play or replay`:'Earlier editions will appear here'}</small></span><span aria-hidden="true">→</span></a>
+    <div class="foot"><span>${PREVIEW?`Goes live in ${Math.ceil((LAUNCH-day0(new Date()))/864e5)} days`:isLive()?`New edition in ${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`:`Today is ${no(LIVE)}`}</span><span>Same puzzles for everyone, every day.</span></div>
   </section>`;
   const rp=$('#resetP');if(rp)rp.onclick=()=>{if(confirm('Clear your preview answers and start again?')){delete DB.ed[ID];save();home()}};
   document.querySelectorAll('.gc').forEach(a=>EGDCOV.mount(a.querySelector('canvas'),a.dataset.cov,a))}
@@ -643,8 +658,8 @@ function statsHTML(){const eds=Object.values(DB.ed).filter(r=>r&&!String(r.id||'
   const full=Object.entries(DB.ed).filter(([k])=>!k.startsWith('p')).map(([,r])=>r).filter(r=>nDone(r)===3);
   const best=full.reduce((a,r)=>Math.max(a,total(r)),0);
   return `<div class="stats"><div><b>${st.cur}</b><small>Streak</small></div><div><b>${st.best}</b><small>Longest</small></div><div><b>${full.length}</b><small>Editions</small></div><div><b>${best||'–'}</b><small>Best /800</small></div></div>`}
-function streak(){const ks=Object.keys(DB.ed).filter(k=>!k.startsWith('p')&&nDone(DB.ed[k])===3).map(Number).sort((a,b)=>a-b),set=new Set(ks);
-  let cur=0,n=live;if(!set.has(n))n--;while(set.has(n)){cur++;n--}
+function streak(){const ks=Object.keys(DB.ed).filter(k=>!k.startsWith('p')&&!DB.ed[k].late&&nDone(DB.ed[k])===3).map(Number).sort((a,b)=>a-b),set=new Set(ks);
+  let cur=0,n=LIVE;if(!set.has(n))n--;while(set.has(n)){cur++;n--}
   let best=0,run=0,prev=-9;ks.forEach(k=>{run=k===prev+1?run+1:1;prev=k;best=Math.max(best,run)});return{cur,best}}
 
 /* ================= THE TELL ================= */
@@ -782,11 +797,11 @@ function shareText(){const r=rec(),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0),st
 function results(){
   const r=rec(),tot=total(r),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0),nd=nDone(r);
   V.innerHTML=`<section>${strip(-1).replace('00 / 03','Results')}
-    <div class="mast"><div class="r"></div><h1 style="font-size:clamp(30px,9vw,52px)">EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(PREVIEW?dateOf(1):new Date())}</span></div></div>
+    <div class="mast"><div class="r"></div><h1 style="font-size:clamp(30px,9vw,52px)">EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(PREVIEW?dateOf(1):dateOf(ED))}</span></div></div>
     <div class="res">${GAMES.map(([g,t,,c])=>`<div class="ln"><span class="sw" style="background:${c}"></span><span><b>${t}</b><small>${r[g].done?(r[g].solved?'Solved':'Not solved')+` · ${marks(g,r[g])}`:'Not played yet'}</small></span><span class="p">${r[g].done?r[g].score:'–'}<small style="display:inline;color:var(--muted)"> / ${MAX[g]}</small></span></div>`).join('')}
       <div class="tot"><span style="font-weight:800">${nd===3?'Daily 3 complete':nd+' of 3 played'}</span><b>${tot}<small style="font-size:18px;color:var(--muted)"> / 800</small></b></div>
       <div class="bar">${GAMES.map(([g,,,c])=>`<i style="--c:${c};--p:0" data-p="${r[g].done?r[g].score/MAX[g]:0}"></i>`).join('')}</div>
-      <p style="color:var(--muted);margin:10px 0 0;font-size:14px">Time ${mmss(ms)} · ${PREVIEW?'Chips start from launch':`+${chipsFor(r)} chips`}</p></div>
+      <p style="color:var(--muted);margin:10px 0 0;font-size:14px">Time ${mmss(ms)} · ${PREVIEW?'Chips start from launch':r.late?'Archive edition':`+${chipsFor(r)} chips`}</p></div>
     <div class="sharebar"><button class="btn" id="shT">Share result</button><button class="btn ghost" id="shI">Share image</button><a class="btn ghost" href="#">Edition</a></div>
     <pre id="pv" style="white-space:pre-wrap;font:500 13px/1.5 var(--mono);color:var(--muted);margin-top:16px">${esc(shareText())}</pre></section>`;
   requestAnimationFrame(()=>document.querySelectorAll('.res .bar i').forEach(i=>i.style.setProperty('--p',i.dataset.p)));
@@ -800,7 +815,7 @@ function shareImage(){const W=1080,H=1350,c=document.createElement('canvas');c.w
   g.fillStyle='#0e0d0f';g.fillRect(0,0,W,H);g.fillStyle='#f1ede6';
   g.fillRect(80,96,W-160,8);g.fillRect(80,112,W-160,2);
   g.textAlign='center';g.font='900 112px Fraunces, Georgia, serif';g.fillText('EVERYGAME',W/2,236);g.font='italic 600 84px Fraunces, Georgia, serif';g.fillText('Daily',W/2,320);
-  g.fillRect(80,352,W-160,2);g.font='600 30px Figtree, sans-serif';g.fillStyle='#9a948a';g.textAlign='left';g.fillText(no(ED).toUpperCase(),80,398);g.textAlign='right';g.fillText(longDate(PREVIEW?dateOf(1):new Date()).toUpperCase(),W-80,398);
+  g.fillRect(80,352,W-160,2);g.font='600 30px Figtree, sans-serif';g.fillStyle='#9a948a';g.textAlign='left';g.fillText(no(ED).toUpperCase(),80,398);g.textAlign='right';g.fillText(longDate(PREVIEW?dateOf(1):dateOf(ED)).toUpperCase(),W-80,398);
   GAMES.forEach(([k,t,,col],i)=>{const y=470+i*210,cv=document.createElement('canvas');cv.width=320;cv.height=200;EGDCOV.draw(cv.getContext('2d'),k,320,200,2.2);
     g.save();g.beginPath();g.roundRect(80,y,320,180,14);g.clip();g.drawImage(cv,80,y-10,320,200);g.restore();
     g.textAlign='left';g.fillStyle='#f1ede6';g.font='800 54px Fraunces, Georgia, serif';g.fillText(t,440,y+70);
@@ -811,12 +826,27 @@ function shareImage(){const W=1080,H=1350,c=document.createElement('canvas');c.w
   g.textAlign='center';g.font='600 30px Figtree, sans-serif';g.fillText('everygame-offline.vercel.app/daily',W/2,1290);
   return new Promise(ok=>c.toBlob(ok,'image/png'))}
 
+/* ================= ARCHIVE ================= */
+function archive(){const rows=[];for(let n=LIVE;n>=1;n--){const r=DB.ed[String(n)],nd=r?nDone(r):0,tot=r?total(r):0;
+    const st=!r||(!nd&&!GAMES.some(([g])=>r[g].ms))?'<span class="st">Not played</span>':nd===3?`<span class="st done">${tot} / 800${r.late?'':' · on the day'}</span>`:`<span class="st">${nd} of 3 played</span>`;
+    rows.push(`<a class="arow${n===LIVE?' now':''}" href="#ed/${n}"><b>${no(n)}</b><span><em>${n===LIVE?'Today':dateOf(n).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</em>${st}</span><i aria-hidden="true">→</i></a>`)}
+  V.innerHTML=`<section><div class="strip"><a href="#today">← ${no(LIVE)}</a><span>Archive</span></div>
+    <div class="mast"><div class="r"></div><h1 style="font-size:clamp(30px,9vw,52px)">The <span>Archive</span></h1><div class="meta"><span>Every edition since ${longDate(LAUNCH)}</span></div></div>
+    <p class="tag">Missed a day? Play any earlier edition. Archive scores are saved but don't count towards your streak.</p>
+    <div class="alist">${rows.join('')}</div></section>`}
+function openEdition(n){n=Math.max(1,Math.min(LIVE,n|0));if(n===ED&&E){location.hash='';return}
+  V.innerHTML='<p style="text-align:center;color:var(--muted);margin-top:40px">Opening '+no(n)+'…</p>';
+  loadEdition(n).then(e=>{E=e;ED=n;ID=PREVIEW?'p'+n:String(n);location.hash=''}).catch(()=>{toast("That edition couldn't load");location.hash='archive'})}
+
 /* ================= router ================= */
-const VIEWS={'':home,tell,bridge,switch:swtch,results};
-function route(){stopClock();const k=location.hash.slice(1);cur=k in VIEWS?k:'';document.body.dataset.v=cur||'home';
+const VIEWS={'':home,tell,bridge,switch:swtch,results,archive};
+function route(){stopClock();const k=location.hash.slice(1);
+  if(k.startsWith('ed/')){openEdition(parseInt(k.slice(3)));return}
+  if(k==='today'){if(ED!==LIVE){openEdition(LIVE);return}location.hash='';return}
+  cur=k in VIEWS?k:'';document.body.dataset.v=cur||'home';
   EGDCOV.stopAll&&EGDCOV.stopAll();VIEWS[cur]();scrollTo(0,0)}
 $('#helpBtn').onclick=()=>{const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div class="bx" role="dialog" aria-label="How EveryGame Daily works">
-  <h3>How EveryGame Daily works</h3><p>Three short games, the same for everyone. A new edition arrives at midnight. Play them in any order.</p>
+  <h3>How EveryGame Daily works</h3><p>Three short games, the same for everyone. A new edition arrives at midnight. Play them in any order. Missed one? Every earlier edition is in the archive.</p>
   <h4>The Tell · up to 300</h4><p>Four statements about a mystery subject. Pick the one that's false (150), then name the subject: 150 on your first guess, 100 on the second, 50 on the third.</p>
   <h4>The Bridge · up to 200</h4><p>Find the word that goes before or after all four. 200, 140 or 80 depending on the guess. If a guess fits some of the words, you'll see how many.</p>
   <h4>The Switch · up to 300</h4><p>Work out the rule from the examples and apply it. 300, 180 or 90 depending on the try.</p>
@@ -825,6 +855,7 @@ $('#helpBtn').onclick=()=>{const d=document.createElement('div');d.className='sh
   <p style="margin-top:12px">Your scores are saved on this device only.</p><button class="btn" style="width:100%;margin-top:6px;background:#f1ede6;color:#111" data-x>Got it</button></div>`;
   document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.hasAttribute('data-x'))d.remove()}};
 addEventListener('hashchange',route);
+const first=location.hash.match(/^#ed\/(\d+)/);if(first){ED=Math.max(1,Math.min(LIVE,+first[1]));ID=String(ED);history.replaceState(null,'','#')}
 loadEdition(ED).then(e=>{E=e;route()}).catch(()=>{V.innerHTML=`<div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1></div><p style="text-align:center;color:var(--muted)">Today's edition couldn't load. Check your connection and try again.</p>`});
 })();
 </script>
