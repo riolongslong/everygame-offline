@@ -801,67 +801,7 @@ COV.jetdash={poster:1.35,draw(g,W,H,t,S){
   ARC.foot(g,W,H,'8,10,24',.75)}};
 
 /* ---------- QUACKERS: golden-hour pond, bulrush gaps ---------- */
-COV.quackers={poster:1.2,draw(g,W,H,t,S){
-  const PI=Math.PI,SP=70,sc=t*SP,wl=H-30;
-  K.fill(g,W,H,K.lin(g,0,0,0,H,['#3d8fd6','#7fc0ec','#ffd9a8','#ffc285']));
-  // sun
-  const sx=W*.8,sy=H*.48;K.circle(g,sx,sy,95,K.rad(g,sx,sy,10,95,['rgba(255,240,200,.75)','rgba(255,214,150,.25)','rgba(255,214,150,0)']));K.circle(g,sx,sy,24,K.rad(g,sx-5,sy-5,2,24,['#fffbe8','#ffe7a3']));
-  // clouds
-  const cloud=(x,y,s,a)=>{g.save();g.translate(x,y);g.scale(s,s);g.globalAlpha=a;const parts=[[0,0,15],[17,-8,19],[36,-2,15],[50,4,11],[24,6,14],[8,6,12]];g.fillStyle='#e9eef8';for(const [dx,dy,r] of parts){g.beginPath();g.arc(dx,dy+3,r,0,2*PI);g.fill()}g.fillStyle='#ffffff';for(const [dx,dy,r] of parts){g.beginPath();g.arc(dx-1,dy-1,r*.92,0,2*PI);g.fill()}g.fillStyle='rgba(255,200,150,.35)';g.fillRect(-15,10,80,6);g.restore();g.globalAlpha=1};
-  for(let i=0;i<5;i++){const s=.55+ARC.hash(i)*.5,x=((i*120-t*(6+s*8))%(W+180)+W+180)%(W+180)-90;cloud(x,22+ARC.hash(i+9)*60,s,.92)}
-  // far hills and tree line
-  const hill=(col,base,amp,f,par,off)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+10;x+=8)g.lineTo(x,base-Math.sin((x+sc*par)*f+off)*amp-Math.sin((x+sc*par)*f*2.3+off)*amp*.4);g.lineTo(W,H);g.fill()};
-  hill('#9cc9b0',H*.7,10,.012,.15,1);hill('#6fae74',H*.77,8,.018,.3,3);
-  for(let x=-((sc*.45)%26)-26;x<W+26;x+=26){const h=10+ARC.hash(Math.floor((x+sc*.45)/26)+40)*8;K.circle(g,x,H*.79-h,h*.8,'#4a8f55');K.circle(g,x+6,H*.79-h-3,h*.55,'#5aa364')}
-  g.fillStyle='#4a8f55';g.fillRect(0,H*.79-6,W,wl-H*.79+6);
-  // water
-  g.fillStyle=K.lin(g,0,wl,0,H,['#5fb0d8','#2f7fb4']);g.fillRect(0,wl,W,H-wl);
-  g.fillStyle='rgba(255,236,190,.55)';for(let i=0;i<8;i++){const y=wl+4+i*3.4,w=26-i*2+Math.sin(t*3+i)*4;g.fillRect(sx-w/2+Math.sin(t*2+i*1.7)*3,y,w,1.3)}
-  g.fillStyle='rgba(255,255,255,.45)';for(let i=0;i<12;i++){const x=((i*53-t*SP)%W+W)%W;g.fillRect(x,wl+5+(i%4)*6,10+i%3*4,1.3)}
-  // bulrush columns
-  const P=150,gap=74,cw=30,b0=Math.floor((sc-W)/P);const gc=k=>H*.42+Math.sin(k*1.9)*H*.17;
-  const reed=(x,y0,y1,top)=>{
-    g.fillStyle=K.lin(g,x,0,x+cw,0,['#3f7b2c','#6fae3e','#86c24f','#4a8a33']);g.fillRect(x+4,y0,cw-8,y1-y0);
-    g.strokeStyle='rgba(30,70,20,.55)';g.lineWidth=1.4;for(let y=y0+(top?6:14);y<y1-6;y+=22){g.beginPath();g.moveTo(x+4,y);g.quadraticCurveTo(x+cw/2,y+3,x+cw-4,y);g.stroke()}
-    g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+9,y0,3,y1-y0);
-    // leaves
-    g.fillStyle='#5c9c36';for(let i=0;i<3;i++){const ly=top?y1-40-i*34:y0+40+i*34;if(top?ly<y0+8:ly>y1-8)continue;const s=i%2?1:-1;g.beginPath();g.moveTo(x+cw/2,ly);g.quadraticCurveTo(x+cw/2+s*24,ly-(top?-10:10),x+cw/2+s*30,ly-(top?-26:26));g.quadraticCurveTo(x+cw/2+s*12,ly-(top?-6:6),x+cw/2,ly+6);g.fill()}
-    // cattail head at the gap
-    const hy=top?y1:y0,dy=top?-1:1;g.fillStyle=K.lin(g,x,0,x+cw,0,['#6b3e1c','#9c5f2f','#5a3215']);K.rr(g,x-1,hy+(top?-28:0),cw+2,28,12);g.fill();
-    g.fillStyle='rgba(255,255,255,.2)';K.rr(g,x+5,hy+(top?-24:4),4,20,2);g.fill();
-    g.strokeStyle='#4a8a33';g.lineWidth=3;g.beginPath();g.moveTo(x+cw/2,hy+(top?0:28)*0+(top?-28:0)+(top?0:0));g.stroke()};
-  for(let k=b0;k<b0+5;k++){const x=k*P+W*.55-sc;if(x<-cw-30||x>W+30)continue;const c=gc(k);reed(x,-4,c-gap/2,true);reed(x,c+gap/2,wl+10,false);
-    // ripples where the reed meets the water
-    g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;for(let r=0;r<2;r++){const f=((t*.8+r*.5)%1);g.globalAlpha=1-f;g.beginPath();g.ellipse(x+cw/2,wl+6,cw*.6+f*22,2+f*3,0,0,2*PI);g.stroke()}g.globalAlpha=1}
-  // duck: threads each gap
-  const dx=W*.34,wx=sc+dx,kf=(wx-W*.55-cw/2)/P,k0=Math.floor(kf),f=kf-k0,ease=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
-  const flapP=(t*2.6)%1,hop=Math.sin(flapP*PI)*7;const dy=K.lerp(gc(k0),gc(k0+1),Math.min(1,Math.max(0,(f-.25)/.6)))-hop+4;
-  const vy=(gc(k0+1)-gc(k0))*.004-Math.cos(flapP*PI)*.25;
-  // feather puffs
-  for(let i=0;i<4;i++){const a=((t*1.3+i*.25)%1);g.globalAlpha=.8*(1-a);g.save();g.translate(dx-14-a*60,dy+4+a*14+Math.sin(a*9+i)*4);g.rotate(a*5+i);g.fillStyle='#fff3b0';g.beginPath();g.ellipse(0,0,4,1.8,0,0,2*PI);g.fill();g.restore()}g.globalAlpha=1;
-  g.save();g.translate(dx,dy);g.rotate(Math.max(-.45,Math.min(.5,vy)));g.scale(1.45,1.45);
-  const flap=Math.sin(flapP*2*PI);
-  // tail
-  g.fillStyle='#f2b705';g.beginPath();g.moveTo(-15,-2);g.lineTo(-25,-9);g.lineTo(-21,2);g.closePath();g.fill();
-  // body
-  g.fillStyle=K.rad(g,-2,-8,2,22,['#fff1a0','#ffd60a','#f0a800']);g.beginPath();g.ellipse(0,0,19,14.5,0,0,2*PI);g.fill();
-  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(2,6,11,5,0,0,2*PI);g.fill();
-  // head
-  K.circle(g,12,-12,10.5,K.rad(g,9,-16,1,12,['#fff3b0','#ffd60a','#f2b705']));
-  g.fillStyle='rgba(255,120,120,.45)';g.beginPath();g.ellipse(14,-7,3.2,2,0,0,2*PI);g.fill();
-  g.fillStyle='#fff';g.beginPath();g.ellipse(15,-14,4,4.6,0,0,2*PI);g.fill();K.circle(g,16.3,-13.6,2.4,'#1b1b1b');K.circle(g,17,-14.6,.9,'#fff');
-  g.strokeStyle='#8a5a00';g.lineWidth=1.1;g.beginPath();g.moveTo(12,-20);g.quadraticCurveTo(15,-21.5,18.5,-19.5);g.stroke();
-  // bill
-  g.fillStyle='#ff8c1a';g.beginPath();g.moveTo(19,-12);g.quadraticCurveTo(31,-12,32,-9);g.quadraticCurveTo(26,-7.5,19,-8.5);g.closePath();g.fill();
-  g.fillStyle='#e56b00';g.beginPath();g.moveTo(19,-8.5);g.quadraticCurveTo(27,-7.5,31,-8.6);g.quadraticCurveTo(26,-4.5,19,-6);g.closePath();g.fill();
-  // wing
-  g.save();g.translate(-3,-2);g.rotate(-.25-flap*.75);g.fillStyle=K.lin(g,0,-12,0,6,['#ffe066','#f2b705']);g.beginPath();g.moveTo(2,0);g.quadraticCurveTo(-4,-15,-17,-14);g.quadraticCurveTo(-14,-9,-18,-6);g.quadraticCurveTo(-13,-3,-16,1);g.quadraticCurveTo(-6,4,2,0);g.fill();
-  g.strokeStyle='rgba(180,110,0,.5)';g.lineWidth=.9;g.beginPath();g.moveTo(-15,-9.5);g.lineTo(-4,-6);g.moveTo(-14,-3);g.lineTo(-3,-2);g.stroke();g.restore();
-  g.restore();
-  ARC.score(g,String(12+Math.floor(t/ (P/SP))%30),W/2,30,32);
-  ARC.foot(g,W,H,'10,40,70',.55)}};
-
-/* ---------- DIG DROP: carve a channel, water finds Sprout ---------- */
+COV.quackers=imgCov('quackers','#5fc4f0');
 COV.digdrop={poster:5.5,draw(g,W,H,t,S){
   const PI=Math.PI,cyc=7.5,T=t%cyc,gl=50;
   // sky
