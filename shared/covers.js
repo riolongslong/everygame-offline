@@ -62,6 +62,9 @@ const K={
 window.EG_K=K;
 /* ---------- detailed heads: the same big-head and shop-face art the games use ---------- */
 const HIMG={};K._dirty=0;
+/* covers painted with a game's own renderer and saved as <key>/cover.webp */
+function imgCov(key,bg){return{poster:2,draw(g,W,H,t){const im=HIMG['c_'+key]||(HIMG['c_'+key]=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src=key+'/cover.webp';return i})());
+  if(!im.complete||!im.naturalWidth){g.fillStyle=bg||'#111';g.fillRect(0,0,W,H);return}const z=1.02+.02*Math.sin(t*.25),iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(W/iw,H/ih)*z;g.drawImage(im,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s)}}}
 function svgImg(key,svg){if(HIMG[key])return HIMG[key];const im=new Image();im.onload=()=>{K._dirty++};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return HIMG[key]=im}
 const flatHead=K.head;
 K.head=function(g,x,y,r,o={}){const E=window.EGS;if(!E||!E.bigHead)return flatHead(g,x,y,r,o);
@@ -1267,27 +1270,7 @@ COV.spinshot={poster:.9,draw(g,W,H,t){
   function lerpN(a,b,x){return a+(b-a)*x}}};
 
 /* ---------- MUGSHOTS ---------- */
-COV.mugshots={poster:1.6,draw(g,W,H,t){
-  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#5b3a85');bg.addColorStop(1,'#241634');g.fillStyle=bg;g.fillRect(0,0,W,H);
-  const cols=6,cw=W/6.4,chh=cw*1.3,ox=(W-cols*cw)/2;
-  const SK=['#f6d2b5','#e9b48f','#c98e64','#a76b45','#7c4a2c'],HC=['#1f1a17','#6b3e1f','#e8c46a','#d2641f','#a9a9a9'];
-  for(let r=0;r<2;r++)for(let c=0;c<cols;c++){const i=r*cols+c,x=ox+c*cw+3,y=18+r*(chh+8),down=(i*7+Math.floor(t*1.2))%5===0&&i!==3,flip=down?1:0;
-    g.save();g.translate(x+cw/2-3,y+chh/2);g.scale(1,flip?-.25:1);g.translate(-(cw/2-3),-chh/2);
-    if(flip){g.fillStyle='#b8304e';K.rr(g,0,0,cw-6,chh,8);g.fill()}
-    else{g.fillStyle='#f6e7c9';K.rr(g,0,0,cw-6,chh,8);g.fill();g.fillStyle=['#bfe3f2','#f8d6a3','#cfe8b9','#f3c4cf'][i%4];K.rr(g,3,3,cw-12,chh*.78,6);g.fill();
-      const fx=(cw-6)/2,fy=chh*.42,s=cw/80,sk=SK[i%5],hc=HC[(i*3)%5];
-      g.fillStyle=['#3b6fb6','#c23b5a','#3e9a4a','#e08b2c'][i%4];g.beginPath();g.ellipse(fx,chh*.8,22*s,12*s,0,Math.PI,0);g.fill();
-      K.circle(g,fx,fy,17*s,sk);g.fillStyle=hc;g.beginPath();g.arc(fx,fy-2*s,17.5*s,Math.PI*1.05,Math.PI*1.95);g.fill();
-      K.circle(g,fx-6*s,fy,2.2*s,'#222');K.circle(g,fx+6*s,fy,2.2*s,'#222');g.strokeStyle='#8a3a3a';g.lineWidth=1.5*s;g.beginPath();g.arc(fx,fy+6*s,5*s,.2,Math.PI-.2);g.stroke();
-      if(i%3===0){g.strokeStyle='#222';g.lineWidth=1.6*s;g.strokeRect(fx-11*s,fy-4*s,9*s,7*s);g.strokeRect(fx+2*s,fy-4*s,9*s,7*s)}
-      if(i%4===1){g.fillStyle='#d12f2f';g.beginPath();g.arc(fx,fy-6*s,17*s,Math.PI,0);g.fill();g.fillRect(fx-2*s,fy-8*s,22*s,4*s)}
-      if(i===3){g.strokeStyle='#ffd23f';g.lineWidth=3;K.rr(g,-2,-2,cw-2,chh+4,10);g.stroke()}}
-    g.restore()}
-  // the big question mark
-  const b=Math.sin(t*2)*4;g.save();g.translate(W*.8,H*.62+b);g.rotate(.12);g.font='400 74px "Lilita One"';g.textAlign='center';g.fillStyle='rgba(0,0,0,.35)';g.fillText('?',4,5);g.fillStyle='#ffd23f';g.fillText('?',0,0);g.restore();
-  N8.foot(g,W,H,.65)}};
-
-/* ---------- RAIL RUSH ---------- */
+COV.mugshots=imgCov('mugshots','#6b3f1e');
 COV.railrush={poster:.8,draw(g,W,H,t){
   const hz=H*.36,cx=W*.5,PI=Math.PI;
   const sk=g.createLinearGradient(0,0,0,hz);sk.addColorStop(0,'#3d8fd6');sk.addColorStop(1,'#bfe6fb');g.fillStyle=sk;g.fillRect(0,0,W,hz+2);
@@ -1373,10 +1356,6 @@ COV.skywaddle={poster:1.4,draw(g,W,H,t){
   N8.foot(g,W,H,.5)}};
 
 /* ---------- STOWAWAY ---------- */
-COV.stowaway={poster:2,draw(g,W,H,t){const im=HIMG.stowaway||(HIMG.stowaway=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='stowaway/cover.webp';return i})());
-  if(!im.complete||!im.naturalWidth){g.fillStyle='#03050c';g.fillRect(0,0,W,H);return}const z=1.02+.02*Math.sin(t*.25),iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(W/iw,H/ih)*z;g.drawImage(im,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s)}};
-COV.bannerwar={poster:2,draw(g,W,H,t){/* painted with the game's own renderer, see bannerwar/cover.webp */
-  const im=HIMG.bannerwar||(HIMG.bannerwar=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='bannerwar/cover.webp';return i})());
-  if(!im.complete||!im.naturalWidth){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#7fb0e0');gr.addColorStop(.4,'#cfe3f0');gr.addColorStop(.42,'#6aa246');gr.addColorStop(1,'#4a7a30');g.fillStyle=gr;g.fillRect(0,0,W,H);return}
-  const z=1.02+.02*Math.sin(t*.25),iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(W/iw,H/ih)*z;g.drawImage(im,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s)}};
+COV.stowaway=imgCov('stowaway','#03050c');
+COV.bannerwar=imgCov('bannerwar','#7fb0e0');
 })();
