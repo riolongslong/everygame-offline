@@ -1373,29 +1373,8 @@ COV.skywaddle={poster:1.4,draw(g,W,H,t){
   N8.foot(g,W,H,.5)}};
 
 /* ---------- STOWAWAY ---------- */
-COV.stowaway={poster:1.5,draw(g,W,H,t){
-  g.fillStyle='#04060d';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<50;i++)g.fillRect(N8.h(i)*W,N8.h(i+2)*H,1.5,1.5);
-  // a room seen from above
-  g.fillStyle='#3a4a6b';g.fillRect(W*.08,H*.1,W*.84,H*.8);g.strokeStyle='#8a94b8';g.lineWidth=6;g.strokeRect(W*.08,H*.1,W*.84,H*.8);
-  g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;g.beginPath();for(let x=W*.08;x<W*.92;x+=22){g.moveTo(x,H*.1);g.lineTo(x,H*.9)}for(let y=H*.1;y<H*.9;y+=22){g.moveTo(W*.08,y);g.lineTo(W*.92,y)}g.stroke();
-  K.circle(g,W*.5,H*.42,30,'#5d6d90','#2a3352',3);K.circle(g,W*.5,H*.42,13,'#b3203a','#fff',2);
-  const crew=(x,y,c,face,walk,dead)=>{g.save();g.translate(x,y);if(dead)g.rotate(Math.PI/2);g.scale(face*1.1,1.1);const bob=Math.abs(Math.sin(walk))*2,leg=Math.sin(walk)*4;
-    g.fillStyle='rgba(0,0,0,.25)';if(!dead){g.beginPath();g.ellipse(0,18,14,4,0,0,7);g.fill()}
-    g.fillStyle=K.shade(c,.7);K.rr(g,-10+leg,6-bob,8,12,4);g.fill();K.rr(g,2-leg,6-bob,8,12,4);g.fill();g.fillStyle=K.shade(c,.75);K.rr(g,-19,-13-bob,8,18,4);g.fill();
-    K.circle(g,0,-4-bob,16,K.rad(g,-4,-12-bob,2,20,[K.shade(c,1.25),c]));g.fillStyle='#bfe8ff';g.beginPath();g.ellipse(6,-9-bob,8,6.5,0,0,7);g.fill();
-    if(dead){g.strokeStyle='#223';g.lineWidth=2;g.beginPath();g.moveTo(3,-12);g.lineTo(8,-7);g.moveTo(8,-12);g.lineTo(3,-7);g.stroke()}
-    g.strokeStyle=K.shade(c,.7);g.lineWidth=2;g.beginPath();g.moveTo(-4,-19-bob);g.lineTo(-7,-27-bob);g.stroke();K.circle(g,-7,-28-bob,3,'#fff');g.restore()};
-  crew(W*.24,H*.7,'#f46fb8',1,0,true);
-  crew(W*.2+Math.sin(t*.8)*W*.06,H*.38,'#3b6fe5',1,t*8,false);crew(W*.78,H*.62,'#62d84e',-1,t*9,false);crew(W*.68+Math.sin(t)*W*.05,H*.28,'#f3d23a',-1,t*7,false);
-  // the suspect lurks, eyes glinting
-  const sx=W*.36+Math.sin(t*.6)*6;crew(sx,H*.66,'#e5383b',-1,t*4,false);
-  // flashlight vision
-  const vg=g.createRadialGradient(W*.55,H*.5,H*.22,W*.55,H*.5,H*.75);vg.addColorStop(0,'rgba(2,3,8,0)');vg.addColorStop(1,'rgba(2,3,8,.85)');g.fillStyle=vg;g.fillRect(0,0,W,H);
-  const blink=(Math.sin(t*3)>.6);if(blink){g.fillStyle='rgba(255,60,80,.18)';g.fillRect(0,0,W,H)}
-  g.font='400 15px "Lilita One"';g.textAlign='right';g.fillStyle='#ff4f6d';g.fillText('EMERGENCY',W*.9,H*.18);
-  N8.foot(g,W,H,.65)}};
-
-/* ---------- BANNER WAR ---------- */
+COV.stowaway={poster:2,draw(g,W,H,t){const im=HIMG.stowaway||(HIMG.stowaway=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='stowaway/cover.webp';return i})());
+  if(!im.complete||!im.naturalWidth){g.fillStyle='#03050c';g.fillRect(0,0,W,H);return}const z=1.02+.02*Math.sin(t*.25),iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(W/iw,H/ih)*z;g.drawImage(im,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s)}};
 COV.bannerwar={poster:2,draw(g,W,H,t){/* painted with the game's own renderer, see bannerwar/cover.webp */
   const im=HIMG.bannerwar||(HIMG.bannerwar=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='bannerwar/cover.webp';return i})());
   if(!im.complete||!im.naturalWidth){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#7fb0e0');gr.addColorStop(.4,'#cfe3f0');gr.addColorStop(.42,'#6aa246');gr.addColorStop(1,'#4a7a30');g.fillStyle=gr;g.fillRect(0,0,W,H);return}
