@@ -995,31 +995,7 @@ const N8={
 };
 
 /* ---------- SPIN SHOT ---------- */
-COV.spinshot={poster:.9,draw(g,W,H,t){
-  const cyc=1.8,T=t%cyc,PI=Math.PI;
-  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1b3266');bg.addColorStop(1,'#0c1630');g.fillStyle=bg;g.fillRect(0,0,W,H);
-  for(let i=0;i<4;i++){const lx=W*(.15+i*.23);g.fillStyle='rgba(255,250,220,.07)';g.beginPath();g.moveTo(lx-8,0);g.lineTo(lx+8,0);g.lineTo(lx+60,H*.5);g.lineTo(lx-60,H*.5);g.fill();K.circle(g,lx,4,5,'#fffbe0')}
-  g.fillStyle='#7a3328';g.fillRect(0,H*.5,W,H*.5);g.fillStyle='#14305e';g.fillRect(0,H*.47,W,H*.05);
-  // table in perspective
-  const tl=[W*.34,H*.53],tr=[W*.66,H*.53],br=[W*.9,H*.95],bl=[W*.1,H*.95];
-  g.fillStyle='#0e2a55';g.beginPath();g.moveTo(bl[0],bl[1]);g.lineTo(br[0],br[1]);g.lineTo(br[0],br[1]+6);g.lineTo(bl[0],bl[1]+6);g.fill();
-  const tg=g.createLinearGradient(0,tl[1],0,bl[1]);tg.addColorStop(0,'#1d4f9a');tg.addColorStop(1,'#2d6bcb');g.fillStyle=tg;g.beginPath();g.moveTo(...tl);g.lineTo(...tr);g.lineTo(...br);g.lineTo(...bl);g.fill();
-  g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.lineWidth=1;g.beginPath();g.moveTo(W/2,tl[1]);g.lineTo(W/2,bl[1]);g.stroke();
-  const ny=H*.66,nl=W*.26,nr=W*.74;g.fillStyle='rgba(15,15,25,.6)';g.fillRect(nl-6,ny-13,nr-nl+12,13);g.strokeStyle='rgba(255,255,255,.25)';for(let x=nl;x<nr;x+=4){g.beginPath();g.moveTo(x,ny-13);g.lineTo(x,ny);g.stroke()}g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.moveTo(nl-6,ny-13);g.lineTo(nr+6,ny-13);g.stroke();
-  // opponent behind the far end
-  const ox=W*.5+Math.sin(t*2.2)*W*.08;g.fillStyle='#1b2333';g.fillRect(ox-9,H*.36,7,H*.15);g.fillRect(ox+2,H*.36,7,H*.15);g.fillStyle='#e8d23a';K.rr(g,ox-13,H*.22,26,H*.16,7);g.fill();K.circle(g,ox,H*.18,9,'#c98e64');g.fillStyle='#2a1a10';g.beginPath();g.arc(ox,H*.17,9.5,PI,2*PI);g.fill();
-  K.circle(g,ox-18,H*.42,7,'#d1342f','#222',2);
-  // the ball flies from near to far and back
-  const k=T/cyc,toFar=k<.5,u=toFar?k*2:(1-k)*2;const sx=lerpN(W*.66,W*.4,u),sy=lerpN(H*.86,H*.5,u)-Math.sin(u*PI)*H*.22,sr=lerpN(6,3,u);
-  for(let i=1;i<7;i++){const uu=Math.max(0,u-(toFar?i*.03:-i*.03));const x2=lerpN(W*.66,W*.4,uu),y2=lerpN(H*.86,H*.5,uu)-Math.sin(uu*PI)*H*.22;K.circle(g,x2,y2,sr*(1-i/9),`rgba(255,190,120,${.3-i*.04})`)}
-  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(sx,lerpN(H*.92,H*.56,u),sr,sr*.4,0,0,7);g.fill();
-  K.circle(g,sx,sy,sr,K.rad(g,sx-2,sy-2,1,sr,['#fff','#ffb36b']));
-  // your bat, big in the foreground
-  const sw=toFar?Math.max(0,1-u*4):0;g.save();g.translate(W*.76,H*.86);g.rotate(-.5+sw*.8);g.fillStyle='#d9b37a';K.rr(g,-5,12,10,26,4);g.fill();g.fillStyle='#222';g.beginPath();g.ellipse(0,0,21,23,0,0,7);g.fill();g.fillStyle='#d1342f';g.beginPath();g.ellipse(0,-1,19.5,21.5,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-6,-8,7,4,-.5,0,7);g.fill();g.restore();
-  N8.foot(g,W,H,.55);
-  function lerpN(a,b,x){return a+(b-a)*x}}};
-
-/* ---------- MUGSHOTS ---------- */
+COV.spinshot=imgCov('spinshot','#0c1838');
 COV.mugshots=imgCov('mugshots','#6b3f1e');
 COV.railrush=imgCov('railrush','#2f9cf2');
 COV.blobfeast=imgCov('blobfeast','#f2f5f8');
