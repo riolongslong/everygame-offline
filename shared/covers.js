@@ -1256,25 +1256,7 @@ COV.blobfeast={poster:1.2,draw(g,W,H,t){
   N8.foot(g,W,H,.5)}};
 
 /* ---------- POP PATROL ---------- */
-COV.poppatrol={poster:1.1,draw(g,W,H,t){
-  g.fillStyle='#5fae45';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<60;i++)g.fillRect(N8.h(i)*W,N8.h(i+3)*H,2,7);
-  const path=[[-20,H*.3],[W*.4,H*.3],[W*.4,H*.72],[W*.78,H*.72],[W*.78,-20]];g.lineCap='round';g.lineJoin='round';g.strokeStyle='#c4a271';g.lineWidth=40;g.beginPath();path.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.strokeStyle='#e0c08a';g.lineWidth=32;g.stroke();
-  for(const [x,y,r] of [[W*.12,H*.75,20],[W*.95,H*.88,22],[W*.58,H*.12,16],[W*.6,H*.47,14]]){K.circle(g,x+3,y+4,r,'rgba(0,0,0,.2)');K.circle(g,x,y,r,'#3d8a3a');K.circle(g,x-r*.3,y-r*.3,r*.55,'#4fa34a')}
-  let L=0;const segs=[];for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);segs.push([path[i-1],path[i],l,L]);L+=l}
-  const at=d=>{for(const[a,b,l,s] of segs)if(d<=s+l){const k=(d-s)/l;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}return path[path.length-1]};
-  const BC=['#e8383b','#3b8de8','#4cbf3a','#f5d22a','#ff7fbf','#e8383b','#3b8de8'];
-  const pops=[];for(let i=0;i<12;i++){const d=((t*70+i*58)%(L+200))-60;if(d<0)continue;const[x,y]=at(d);const popped=i%4===1&&d>L*.38&&d<L*.44;if(popped){pops.push([x,y,BC[i%7]]);continue}if(i%4===1&&d>=L*.44)continue;
-    g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1;g.beginPath();g.moveTo(x,y+12);g.quadraticCurveTo(x+3,y+17,x,y+22);g.stroke();g.fillStyle=BC[i%7];g.beginPath();g.ellipse(x,y,10,12,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(x-3,y-4,2.2,3.6,-.4,0,7);g.fill()}
-  for(const[x,y,c] of pops){g.strokeStyle=c;g.lineWidth=3;for(let i=0;i<6;i++){const a=i/6*7;g.beginPath();g.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8);g.lineTo(x+Math.cos(a)*15,y+Math.sin(a)*15);g.stroke()}}
-  // defenders
-  const duck=(x,y,a)=>{g.save();g.translate(x,y);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,14,16,6,0,0,7);g.fill();g.rotate(a);K.circle(g,0,0,15,'#f2c230','#a8860b',2.5);g.fillStyle='#ff8a1f';g.beginPath();g.ellipse(15,0,8,5,0,0,7);g.fill();g.fillStyle='#8a5a2b';g.fillRect(16,-2,14,4);for(const s of[-1,1]){K.circle(g,4,s*6,4,'#fff');K.circle(g,5,s*6,2,'#111')}g.restore()};
-  duck(W*.28,H*.52,-.7+Math.sin(t*3)*.2);
-  g.save();g.translate(W*.6,H*.52);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,14,16,6,0,0,7);g.fill();for(let i=0;i<8;i++){const a=i/8*7+t*3;g.fillStyle='#ddd';g.beginPath();g.moveTo(Math.cos(a)*14,Math.sin(a)*14);g.lineTo(Math.cos(a+.15)*22,Math.sin(a+.15)*22);g.lineTo(Math.cos(a-.15)*14,Math.sin(a-.15)*14);g.fill()}K.circle(g,0,0,14,'#a35ee8','#6a3aa0',2.5);g.restore();
-  // flying darts
-  for(let i=0;i<3;i++){const k=((t*2+i/3)%1);const x=W*.28+Math.cos(-.7)*k*80,y=H*.52+Math.sin(-.7)*k*80;g.save();g.translate(x,y);g.rotate(-.7);g.fillStyle='#5a3a1a';g.fillRect(-6,-1,12,2);g.fillStyle='#ccc';g.beginPath();g.moveTo(6,-3);g.lineTo(10,0);g.lineTo(6,3);g.fill();g.restore()}
-  N8.foot(g,W,H,.55)}};
-
-/* ---------- SKY WADDLE ---------- */
+COV.poppatrol=imgCov('poppatrol','#6cc04a');
 COV.skywaddle=imgCov('skywaddle','#8fd0f6');
 COV.stowaway=imgCov('stowaway','#03050c');
 COV.bannerwar=imgCov('bannerwar','#7fb0e0');
