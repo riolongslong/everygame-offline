@@ -1022,24 +1022,7 @@ COV.spinshot={poster:.9,draw(g,W,H,t){
 /* ---------- MUGSHOTS ---------- */
 COV.mugshots=imgCov('mugshots','#6b3f1e');
 COV.railrush=imgCov('railrush','#2f9cf2');
-COV.blobfeast={poster:1.2,draw(g,W,H,t){
-  g.fillStyle='#f2f5f8';g.fillRect(0,0,W,H);g.strokeStyle='rgba(0,0,0,.07)';g.lineWidth=1;g.beginPath();const o=(t*12)%26;for(let x=-o;x<W;x+=26){g.moveTo(x,0);g.lineTo(x,H)}for(let y=-o*.5;y<H;y+=26){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
-  const C=['#ff5d5d','#ffa24d','#ffd23f','#7ad14c','#38c5e8','#4d8bff','#9a6bff','#ff6bd0'];
-  for(let i=0;i<70;i++){const x=(N8.h(i)*W*1.2-t*12)%W,y=N8.h(i+9)*H;K.circle(g,(x+W)%W,y,3,C[i%8])}
-  // virus
-  g.save();g.translate(W*.86,H*.25);g.rotate(t*.3);g.fillStyle='rgba(79,216,79,.9)';g.beginPath();for(let i=0;i<=32;i++){const a=i/32*7,r=(i%2?.86:1)*30;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();g.strokeStyle='#2ea02e';g.lineWidth=3;g.stroke();g.restore();
-  const blob=(x,y,r,c,name)=>{g.fillStyle=K.shade(c,.75);g.beginPath();for(let i=0;i<=40;i++){const a=i/40*7,k=1+Math.sin(a*5+t*3)*.015;g.lineTo(x+Math.cos(a)*r*k,y+Math.sin(a)*r*k)}g.fill();
-    K.circle(g,x,y,r*.93,K.rad(g,x-r*.3,y-r*.35,r*.1,r,[K.shade(c,1.25),c]));K.circle(g,x-r*.38,y-r*.42,r*.15,'rgba(255,255,255,.35)');
-    if(name){g.font=`400 ${r*.36}px "Lilita One"`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=r*.06;g.strokeStyle='rgba(0,0,0,.45)';g.strokeText(name,x,y);g.fillStyle='#fff';g.fillText(name,x,y);g.textBaseline='alphabetic'}};
-  // a big blob chases a small one; the small one gets swallowed in the loop
-  const cyc=3.2,T=t%cyc,k=T/cyc;const bx=W*.28+k*W*.3,by=H*.5+Math.sin(t)*6,sx=W*.62+k*W*.08,sy=H*.46+Math.sin(t*1.3)*8;
-  blob(W*.18,H*.2,22,'#ff6bd0');blob(W*.9,H*.7,18,'#ffa24d');
-  if(k<.82)blob(sx,sy,24,'#4d8bff','Mochi');
-  blob(bx,by,64+(k>.82?6:0),'#3ddc97','You');
-  if(k>.82&&k<.95){g.fillStyle='rgba(255,255,255,.7)';g.font='400 18px "Lilita One"';g.textAlign='center';g.fillText('+24',bx+40,by-70-(k-.82)*120)}
-  N8.foot(g,W,H,.5)}};
-
-/* ---------- POP PATROL ---------- */
+COV.blobfeast=imgCov('blobfeast','#f2f5f8');
 COV.poppatrol=imgCov('poppatrol','#6cc04a');
 COV.skywaddle=imgCov('skywaddle','#8fd0f6');
 COV.stowaway=imgCov('stowaway','#03050c');
