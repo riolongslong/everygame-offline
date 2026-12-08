@@ -730,77 +730,7 @@ const ARC={
 };
 
 /* ---------- JET DASH: lab corridor, machine-gun jetpack ---------- */
-COV.jetdash={poster:1.35,draw(g,W,H,t,S){
-  const PI=Math.PI,SP=130,sc=t*SP,cap=ARC.cap,hx=W*.36;
-  const hyAt=tt=>H*.43+Math.sin(tt*1.6)*H*.15+Math.sin(tt*3.7)*H*.03;
-  const hy=hyAt(t),ceil=20,floor=H-34;
-  // far wall
-  K.fill(g,W,H,K.lin(g,0,0,0,H,['#10162c','#1b2650','#121a36']));
-  const fw=56,fo=(sc*.3)%fw;g.fillStyle='rgba(90,130,230,.07)';for(let x=-fo;x<W+fw;x+=fw){g.fillRect(x,ceil,2,floor-ceil);g.fillRect(x+fw*.5,ceil+18,fw*.3,floor-ceil-40)}
-  // near wall panels
-  const nw=132,no=(sc*.62)%nw;
-  for(let x=-no-nw;x<W+nw;x+=nw){
-    g.fillStyle=K.lin(g,0,ceil,0,floor,['#2c3d7a','#354a92','#26356a']);K.rr(g,x+7,ceil+8,nw-14,floor-ceil-16,5);g.fill();
-    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;g.stroke();
-    for(const [px,py,pw,ph] of [[x+18,ceil+20,nw*.36,(floor-ceil)*.28],[x+nw*.52,ceil+20,nw*.36,(floor-ceil)*.28],[x+18,floor-14-(floor-ceil)*.3,nw*.36,(floor-ceil)*.3],[x+nw*.52,floor-14-(floor-ceil)*.3,nw*.36,(floor-ceil)*.3]]){
-      g.fillStyle='#22315f';K.rr(g,px,py,pw,ph,3);g.fill();g.fillStyle='rgba(255,255,255,.06)';g.fillRect(px+2,py+2,pw-4,2)}
-    // pillar with warning light
-    g.fillStyle=K.lin(g,x-9,0,x+9,0,['#25336a','#5f78c8','#2a3a76']);g.fillRect(x-9,ceil,18,floor-ceil);
-    g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+7,ceil,2,floor-ceil);
-    for(let r=ceil+12;r<floor;r+=22){K.circle(g,x-4,r,1.3,'#8fa6ea');K.circle(g,x+4,r,1.3,'#8fa6ea')}
-    const on=Math.sin(t*6+x*.03)>0;K.circle(g,x,ceil+30,4,on?'#ff4d5e':'#6b1f28');if(on)K.circle(g,x,ceil+30,12,K.rad(g,x,ceil+30,2,12,['rgba(255,77,94,.5)','rgba(255,77,94,0)']))}
-  // yellow wall band
-  g.fillStyle='#f2c230';g.fillRect(0,H*.47,W,5);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,H*.47+5,W,2);
-  // ceiling with hazard stripes
-  g.fillStyle='#0b1020';g.fillRect(0,0,W,ceil);g.save();g.beginPath();g.rect(0,ceil-6,W,6);g.clip();g.fillStyle='#f2c230';g.fillRect(0,ceil-6,W,6);g.fillStyle='#161616';for(let x=-((sc)%16)-16;x<W+16;x+=16){g.beginPath();g.moveTo(x,ceil);g.lineTo(x+8,ceil-6);g.lineTo(x+14,ceil-6);g.lineTo(x+6,ceil);g.fill()}g.restore();
-  for(let x=-((sc*.62)%66);x<W;x+=66){g.fillStyle='#dfe8ff';K.rr(g,x+10,3,40,6,3);g.fill();g.fillStyle='rgba(220,232,255,.12)';g.beginPath();g.moveTo(x+10,9);g.lineTo(x+50,9);g.lineTo(x+64,40);g.lineTo(x-4,40);g.fill()}
-  // floor
-  g.fillStyle=K.lin(g,0,floor,0,H,['#3a4466','#1a2036']);g.fillRect(0,floor,W,H-floor);g.fillStyle='#9aa8d6';g.fillRect(0,floor,W,2);
-  for(let x=-((sc)%48);x<W;x+=48){g.fillStyle='#ff4fa3';K.glow(g,'#ff4fa3',10);g.fillRect(x+6,floor+7,26,3);K.noGlow(g);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+40,floor+2,2,H-floor)}
-  // ---- world objects on a repeating track: coins and a zapper ----
-  const P=520,base=Math.floor((sc-W)/P);
-  for(let k=base;k<base+4;k++){
-    // coins: a ribbon that follows the hero's path
-    for(let i=0;i<9;i++){const X=k*P+150+i*17,sx=X-sc,tp=(X-hx)/SP;if(sx<-12||sx>W+12)continue;const cy=hyAt(tp)+4;
-      if(sx<hx+4){const a=(hx+4-sx)/40;if(a<1){g.globalAlpha=1-a;for(let j=0;j<5;j++){const an=j*1.26+i;K.circle(g,sx+Math.cos(an)*a*14,cy+Math.sin(an)*a*14,2.2*(1-a),'#fff3a0')}g.globalAlpha=1}continue}
-      const sw=Math.abs(Math.cos(t*5+i*.45));g.save();g.translate(sx,cy);g.scale(Math.max(.18,sw),1);K.circle(g,0,0,6.5,K.rad(g,-2,-2,1,7,['#fff6b5','#ffcf3a','#c98a0b']));K.circle(g,0,0,4.2,null,'rgba(150,95,0,.7)',1.2);g.restore()}
-    // zapper: two glowing nodes with live current, placed clear of the hero
-    const ZX=k*P+430,zs=ZX-sc;if(zs>-60&&zs<W+60){const hz=hyAt((ZX-hx)/SP),up=hz>H*.45,y1=up?ceil+16:hz+42,y2=up?hz-42:floor-14,x1=zs-14,x2=zs+14;
-      g.save();g.lineCap='round';for(const [w,c,b] of [[9,'rgba(255,230,90,.25)',0],[4,'#ffe66d',16],[1.6,'#ffffff',0]]){g.strokeStyle=c;g.lineWidth=w;if(b)K.glow(g,'#ffd23f',b);g.beginPath();g.moveTo(x1,y1);for(let s2=1;s2<12;s2++){const f=s2/12;g.lineTo(K.lerp(x1,x2,f)+(ARC.hash(s2+Math.floor(t*24))-.5)*10,K.lerp(y1,y2,f))}g.lineTo(x2,y2);g.stroke();K.noGlow(g)}
-      g.restore();for(const [x,y] of [[x1,y1],[x2,y2]]){K.circle(g,x,y,13,K.rad(g,x,y,2,13,['rgba(255,240,150,.7)','rgba(255,240,150,0)']));K.circle(g,x,y,6.5,'#3c4048');K.circle(g,x,y,4,'#ffe66d');K.circle(g,x-1,y-1,1.5,'#fff')}}}
-  // ---- bullets and casings from the gun-pack ----
-  const nzX=hx-19,nzY=y=>y+30;
-  g.lineCap='round';for(let i=0;i<16;i++){const age=((t*22)%1+i)/22,y0=nzY(hyAt(t-age)),bx=nzX-age*SP+age*-30,by=y0+age*560;if(by>floor){const f=(by-floor)/80;if(f<1){g.fillStyle=`rgba(255,220,120,${1-f})`;for(let j=0;j<3;j++)K.circle(g,bx+(j-1)*5*f*3,floor-f*10*(j%2+1),1.6,`rgba(255,220,120,${1-f})`)}continue}
-    g.strokeStyle='#ffe9a8';g.lineWidth=2.2;K.glow(g,'#ffb100',6);g.beginPath();g.moveTo(bx,by);g.lineTo(bx+3,by-12);g.stroke();K.noGlow(g)}
-  for(let i=0;i<7;i++){const age=((t*9)%1+i)/9,y0=hyAt(t-age)+8,cx=hx-30-age*SP*.9-age*40,cy=y0+age*-60+age*age*600;if(cy>floor-2)continue;g.save();g.translate(cx,cy);g.rotate(age*18);g.fillStyle='#e0a526';g.fillRect(-1.6,-3,3.2,6);g.restore()}
-  // ---- hero ----
-  g.save();g.translate(hx,hy);g.scale(1.3,1.3);const tilt=Math.cos(t*1.6)*-.08;g.rotate(tilt);
-  // muzzle flash
-  const fl=.7+ARC.hash(Math.floor(t*30))*.6;g.save();g.translate(-15,22);g.scale(fl,fl);K.glow(g,'#ff9f1c',16);g.fillStyle='#ffd166';g.beginPath();for(let i=0;i<10;i++){const a=PI/2+(i-5)*.32,r=i%2?5:15;g.lineTo(Math.cos(a)*r*(i%2?1:1.2)*(a>PI/2-.2&&a<PI/2+.2?1.4:1),Math.sin(a)*r)}g.closePath();g.fill();K.circle(g,0,2,4.5,'#fff7d6');K.noGlow(g);g.restore();
-  // legs trailing
-  cap(g,-2,18,-12,34,5,4.4,'#e8692c');cap(g,-12,34,-20,44,4.4,4,'#e8692c');cap(g,4,18,0,36,5,4.4,'#ff7d36');cap(g,0,36,-4,47,4.4,4,'#ff7d36');
-  for(const [x,y,a] of [[-22,46,.6],[-6,49,.2]]){g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#2b2f3a';K.rr(g,-5,-3,11,6.5,3);g.fill();g.restore()}
-  // gun-pack
-  g.fillStyle=K.lin(g,-26,0,-8,0,['#7d8796','#c9d1dc','#6c7684']);K.rr(g,-27,-10,17,30,6);g.fill();g.fillStyle='#e0313f';g.fillRect(-27,-2,17,4);
-  g.fillStyle='#3d434d';K.rr(g,-21,18,9,8,2);g.fill();g.fillStyle='#22262d';g.fillRect(-19,24,5,5);
-  // body
-  g.fillStyle=K.lin(g,-10,-8,12,-8,['#ff8a3d','#ff9d55','#e2611f']);K.rr(g,-11,-10,24,30,9);g.fill();
-  g.fillStyle='#2b2f3a';g.fillRect(-11,9,24,4);g.fillStyle='#f2c230';g.fillRect(-1,9,5,4);
-  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1.5;g.beginPath();g.moveTo(-3,-8);g.lineTo(-3,8);g.stroke();
-  // arm forward on the stick
-  cap(g,5,-4,15,6,4.2,3.8,'#ff8a3d');K.circle(g,17,7,4,'#f1c7a1');g.fillStyle='#3d434d';g.fillRect(16,7,3,10);
-  // head with helmet
-  K.head(g,3,-22,12.5,{skin:'#f1c7a1',hair:'#3b2416',look:.55,helmet:'#eef2f7'});
-  g.fillStyle='rgba(120,210,255,.85)';K.rr(g,-2,-31,17,6,3);g.fill();g.fillStyle='rgba(255,255,255,.8)';g.fillRect(1,-30,5,1.5);
-  g.restore();
-  // speed streaks
-  g.strokeStyle='rgba(200,220,255,.18)';g.lineWidth=1.2;for(let i=0;i<9;i++){const y=30+ARC.hash(i)*(H-80),x=W-((t*420+ARC.hash(i+3)*900)%(W+200));g.beginPath();g.moveTo(x,y);g.lineTo(x+60,y);g.stroke()}
-  // HUD
-  ARC.score(g,`${Math.floor(240+t*13)}m`,14,36,22,'left');
-  g.save();K.circle(g,W-56,22,7,K.rad(g,W-58,20,1,7,['#fff6b5','#ffcf3a','#c98a0b']));g.restore();ARC.score(g,String(37+Math.floor(t*2.2)%60),W-44,23,17,'left');
-  ARC.foot(g,W,H,'8,10,24',.75)}};
-
-/* ---------- QUACKERS: golden-hour pond, bulrush gaps ---------- */
+COV.jetdash=imgCov('jetdash','#2f3770');
 COV.quackers=imgCov('quackers','#5fc4f0');
 COV.digdrop=imgCov('digdrop','#6a3c1c');
 COV.slicerush=imgCov('slicerush','#6e3c1c');

@@ -48,6 +48,31 @@ details summary{font:700 12px var(--ui)!important;letter-spacing:.12em;text-tran
 .lvls button:disabled{opacity:.3}
 .lvls button small{position:absolute;bottom:3px;left:0;right:0;font:700 9px var(--ui);letter-spacing:-.5px}
 </style>
+<style>
+/* Jet Dash: secret-lab steel panels with hazard tape, a chrome-and-flame logo */
+:root{--acc:#ffc21a;--card:#2a3266}
+header .wm{display:none}
+#ovStart{background:linear-gradient(rgba(10,12,30,0) 30%,rgba(10,12,30,.75));backdrop-filter:none;-webkit-backdrop-filter:none;flex-direction:column;justify-content:space-between;padding:58px 14px max(14px,env(safe-area-inset-bottom,0px))}
+#ovStart .card{margin-top:auto}
+.ov{background:rgba(10,12,30,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+.card{position:relative;background:radial-gradient(circle at 12px 12px,#9aa6d8 0 3px,#3a4070 3.5px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) 12px,#9aa6d8 0 3px,#3a4070 3.5px,transparent 4.5px),radial-gradient(circle at 12px calc(100% - 12px),#9aa6d8 0 3px,#3a4070 3.5px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#9aa6d8 0 3px,#3a4070 3.5px,transparent 4.5px),repeating-linear-gradient(-45deg,#ffc21a 0 12px,#15172a 12px 24px) top/100% 12px no-repeat,linear-gradient(#4a5490,#2f3770);border:3px solid #15172a;border-radius:8px;padding-top:28px;box-shadow:inset 0 0 0 3px #6a76b8,0 8px 0 #15172a,0 20px 40px rgba(0,0,0,.5);animation:none}
+.card h1{font:400 clamp(38px,11vw,50px)/1 var(--disp);color:#ffd23a;-webkit-text-stroke:3px #15172a;paint-order:stroke fill;text-shadow:0 5px 0 #15172a}
+.card h1 img{display:block;width:min(340px,96%);margin:0 auto}
+#ovStart h1{position:fixed;left:0;right:0;top:56px;pointer-events:none}
+#ovStart .card>p{display:none}
+.card h2{color:#5ff0ff;-webkit-text-stroke:2px #15172a;paint-order:stroke fill}
+.card .big{color:#fff;-webkit-text-stroke:3px #15172a;paint-order:stroke fill;text-shadow:0 5px 0 #15172a}
+.card p,.tips{color:#e2e8ff}
+.card .lab{color:#9fb0ff;font:400 14px var(--disp);letter-spacing:.12em}
+.chip{background:#20264c;border:2.5px solid #15172a;border-radius:6px;font:400 17px var(--disp);color:#c9d4ff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+.chip[aria-pressed="true"]{background:linear-gradient(#5ff0ff,#22b8e0);color:#15172a;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 14px rgba(95,240,255,.5)}
+.best{color:#ffd23a;font:400 15px var(--disp);text-shadow:0 2px 0 #15172a}
+.btn{border-radius:8px;background:linear-gradient(#ffe066,#ff9a1a);color:#3a1a00;border:3px solid #15172a;font:400 28px var(--disp);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),0 6px 0 #15172a;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.btn.alt{background:#20264c;color:#e2e8ff;font:400 17px var(--disp);box-shadow:0 4px 0 #15172a;text-shadow:none}
+details summary{color:#9fb0ff!important}
+.hb,.hud{background:rgba(21,23,42,.7);border:2px solid #15172a;backdrop-filter:none;-webkit-backdrop-filter:none}
+.toast{color:#ffd23a;-webkit-text-stroke:3px #15172a;paint-order:stroke fill;text-shadow:0 5px 0 #15172a}
+</style>
 <div id="app" data-game="jetdash">
   <div id="stage"><canvas id="cv"></canvas></div>
   <header><div class="wm">Jet Dash</div><div class="grow"></div><div class="hud" id="hud"></div><span id="snd"></span><button class="hb" id="hintBtn" aria-label="Hint">💡</button><button class="hb" id="pauseBtn" aria-label="Pause">II</button></header>
@@ -625,11 +650,11 @@ function drawLaser(c,o){const y=o.y,on=o.ph==='fire',ch=o.ph==='charge',k=ch?1-o
 
 /* ---------- game ---------- */
 const PATS=[['oooooooooo'],['oooooooo','oooooooo','oooooooo'],[' oo   oo ','oooo oooo','ooooooooo',' ooooooo ','  ooooo  ','   ooo   ','    o    '],['    o    ','   ooo   ','  ooooo  ',' ooooooo ','  ooooo  ','   ooo   ','    o    '],['   o','    o','ooooooo','    o','   o'],['o   o','oo  o','o o o','o  oo','o   o'],['ooooo','o','ooo','o','ooooo'],['wave'],['wave2']];
-const GAME={title:'Jet Dash',unit:'m',hintCount:3,
+const GAME={get title(){return `<img alt="Jet Dash" src="${logo()}">`},unit:'m',hintCount:3,
   pitch:'Hold to fire your jetpack, let go to drop. Dodge zappers, missiles and lasers, grab coins, and see how far you get.',
   tips:['Press and hold anywhere (or Space) to rise. Let go to fall.','Zappers are electric beams between two posts. Some spin.','A yellow ! on the right means a missile is coming. When it turns red, it has locked on.','Red dotted lines mean lasers are charging. Get out of the way before they fire.','Grab the green shield token to survive one hit.','💡 Hint: a 3-second shield that eats one hit.'],
   menuExtra:d=>`<div class="best">Best on ${d}: ${store.get('best.'+d,0)} m · Coins banked: ${store.get('coins',0)}</div>`,
-  idle(){S=null},
+  idle(){S=null;cancelAnimationFrame(MRAF);const f=()=>{if(ARC.state!=='menu')return;drawScene(ctx,W,H);MRAF=requestAnimationFrame(f)};MRAF=requestAnimationFrame(f)},
   resize(){geo()},
   reset(d){const k=DIFF[d];if(!COIN)geo();S={k,d,x:0,v:k.v0,py:(T0+B0)/2,vy:0,thrust:false,t:0,obs:[],coins:[],sci:[],fx:[],smoke:[],bul:[],shells:[],next:500,nextM:7,nextL:24/k.laser,nextS:2,nextTok:30,run:0,coin:0,shield:0,bubble:false,inv:0,dead:false,deadT:0,rest:0,rot:0,rotV:0,gunT:0,shake:0,best:store.get('best.'+d,0),bestShown:false,zone:0,lasers:false};ARC.hud('')},
   down(){if(S)S.thrust=true},up(){if(S)S.thrust=false},
@@ -717,6 +742,17 @@ function finish(){const s=S;store.set('coins',store.get('coins',0)+s.coin);
   ARC.over({title:'Wrecked!',score:s.run,unit:'m',extra:`<p>${s.coin} coin${s.coin===1?'':'s'} collected · ${store.get('coins',0)} banked</p>`})}
 
 /* ---------- frame ---------- */
+let MRAF=0,LOGO=null;
+function logo(){if(LOGO)return LOGO;const ready=document.fonts.check('40px "Lilita One"'),o=document.createElement('canvas');o.width=760;o.height=300;const c=o.getContext('2d');c.lineJoin='round';c.textBaseline='middle';
+  // flame trail and speed lines
+  const fg=c.createLinearGradient(20,0,420,0);fg.addColorStop(0,'rgba(255,90,20,0)');fg.addColorStop(.6,'#ff7a1a');fg.addColorStop(1,'#ffe066');c.fillStyle=fg;c.beginPath();c.moveTo(10,190);c.quadraticCurveTo(200,150,430,170);c.lineTo(430,230);c.quadraticCurveTo(200,240,10,200);c.fill();
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=6;c.lineCap='round';for(const[y,l] of [[80,90],[120,60],[250,80]]){c.beginPath();c.moveTo(30,y);c.lineTo(30+l,y);c.stroke()}
+  c.save();c.translate(390,150);c.rotate(-.06);c.transform(1,0,-.2,1,0,0);c.textAlign='center';
+  const word=(t,y,sz)=>{c.font=`400 ${sz}px "Lilita One"`;c.lineWidth=sz*.3;c.strokeStyle='#15172a';c.strokeText(t,6,y+10);c.strokeText(t,0,y);c.lineWidth=sz*.1;c.strokeStyle='#fff';c.strokeText(t,0,y);
+    const g=c.createLinearGradient(0,y-sz*.42,0,y+sz*.42);g.addColorStop(0,'#fff6c0');g.addColorStop(.45,'#ffd23a');g.addColorStop(.5,'#ff9a1a');g.addColorStop(1,'#e0560a');c.fillStyle=g;c.fillText(t,0,y);
+    c.fillStyle='rgba(255,255,255,.55)';const w=c.measureText(t).width;c.fillRect(-w/2+10,y-sz*.3,w-20,sz*.06)};
+  word('JET',-52,124);word('DASH',62,138);c.restore();const u=o.toDataURL();if(ready)LOGO=u;return u}
+document.fonts.load('40px "Lilita One"').then(()=>{if(!LOGO&&ARC.state==='menu')renderStart()});
 function drawScene(c,w,h){if(!COIN)geo();const s=S,t=s?s.t:performance.now()/1000,scroll=s?s.x:performance.now()/5;
   c.save();if(s&&s.shake>0){const m=s.shake*7;c.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}
   drawWorld(c,scroll);
