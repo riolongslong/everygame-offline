@@ -1275,27 +1275,7 @@ COV.poppatrol={poster:1.1,draw(g,W,H,t){
   N8.foot(g,W,H,.55)}};
 
 /* ---------- SKY WADDLE ---------- */
-COV.skywaddle={poster:1.4,draw(g,W,H,t){
-  const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#4ea8e8');sk.addColorStop(1,'#d8f1ff');g.fillStyle=sk;g.fillRect(0,0,W,H);
-  for(let i=0;i<5;i++){const x=((i*110-t*18)%(W+120)+W+120)%(W+120)-60,y=20+(i*37)%70;for(const [dx,dy,r] of [[0,0,14],[16,-6,17],[34,0,13]])K.circle(g,x+dx,y+dy,r,'rgba(255,255,255,.85)')}
-  g.fillStyle='#b9d8ea';g.beginPath();g.moveTo(0,H*.78);for(let x=0;x<=W;x+=10)g.lineTo(x,H*.7-Math.sin(x*.02)*10-Math.sin(x*.05)*4);g.lineTo(W,H);g.lineTo(0,H);g.fill();
-  const sea=g.createLinearGradient(0,H*.78,0,H);sea.addColorStop(0,'#2f8fd0');sea.addColorStop(1,'#0e4a7c');g.fillStyle=sea;g.fillRect(0,H*.78,W,H*.22);
-  // ramp at left
-  g.fillStyle='#f4fbff';g.beginPath();g.moveTo(0,H*.25);g.quadraticCurveTo(W*.12,H*.7,W*.26,H*.66);g.lineTo(W*.3,H*.8);g.lineTo(0,H*.8);g.fill();g.strokeStyle='#8a5a2b';g.lineWidth=3;g.beginPath();g.moveTo(0,H*.25);g.quadraticCurveTo(W*.12,H*.7,W*.26,H*.66);g.stroke();
-  // flags
-  for(let i=1;i<6;i++){const x=W*.3+i*W*.13;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x,H*.78);g.lineTo(x,H*.7);g.stroke();g.fillStyle=i%2?'#ff7a1a':'#d1342f';g.beginPath();g.moveTo(x,H*.7);g.lineTo(x+10,H*.72);g.lineTo(x,H*.74);g.fill()}
-  // the flight: arc across the sky with a smoke trail
-  const k=((t*.25)%1),px=W*.26+k*W*.62,py=H*.62-Math.sin(k*Math.PI)*H*.45,ang=-Math.cos(k*Math.PI)*.7;
-  for(let i=1;i<14;i++){const kk=k-i*.012;if(kk<0)break;const x=W*.26+kk*W*.62,y=H*.62-Math.sin(kk*Math.PI)*H*.45;K.circle(g,x-6,y+3,3+i*.5,`rgba(220,225,235,${.6-i*.04})`)}
-  g.save();g.translate(px,py);g.rotate(ang);const s=2.2;g.scale(s,s);
-  g.fillStyle='#ccd3dc';K.rr(g,-12,-12,16,7,3.5);g.fill();g.fillStyle='#d1342f';g.beginPath();g.moveTo(4,-12);g.lineTo(9,-8.5);g.lineTo(4,-5);g.fill();g.fillStyle='#ffb11a';g.beginPath();g.moveTo(-12,-11);g.lineTo(-20-Math.sin(t*40)*3,-8.5);g.lineTo(-12,-6);g.fill();
-  g.fillStyle='#1d2433';g.beginPath();g.ellipse(0,0,11,6.5,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(1,1.8,8.5,4.2,0,0,7);g.fill();
-  K.circle(g,9.5,-1.5,4.6,'#1d2433');K.circle(g,11,-2.4,1.3,'#fff');K.circle(g,11.4,-2.4,.6,'#000');g.fillStyle='#ffb11a';g.beginPath();g.moveTo(13.5,-1.6);g.lineTo(17,-.6);g.lineTo(13.5,.4);g.fill();
-  g.fillStyle='#d1342f';g.fillRect(5,1,4,2);g.beginPath();g.moveTo(5,2);g.lineTo(-3,5+Math.sin(t*20));g.lineTo(5,3.5);g.fill();
-  g.fillStyle='#ffd23f';g.globalAlpha=.9;g.beginPath();g.moveTo(-8,-5);g.lineTo(2,-16);g.lineTo(10,-5);g.closePath();g.fill();g.globalAlpha=1;g.restore();
-  N8.foot(g,W,H,.5)}};
-
-/* ---------- STOWAWAY ---------- */
+COV.skywaddle=imgCov('skywaddle','#8fd0f6');
 COV.stowaway=imgCov('stowaway','#03050c');
 COV.bannerwar=imgCov('bannerwar','#7fb0e0');
 })();
