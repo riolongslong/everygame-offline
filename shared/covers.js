@@ -1211,33 +1211,7 @@ COV.spinshot={poster:.9,draw(g,W,H,t){
 
 /* ---------- MUGSHOTS ---------- */
 COV.mugshots=imgCov('mugshots','#6b3f1e');
-COV.railrush={poster:.8,draw(g,W,H,t){
-  const hz=H*.36,cx=W*.5,PI=Math.PI;
-  const sk=g.createLinearGradient(0,0,0,hz);sk.addColorStop(0,'#3d8fd6');sk.addColorStop(1,'#bfe6fb');g.fillStyle=sk;g.fillRect(0,0,W,hz+2);
-  for(let i=0;i<9;i++){const bx=(i*61-t*8)%(W+80);const x=(bx+W+80)%(W+80)-40,bh=20+(i%4)*12;g.fillStyle='#86b7d8';g.fillRect(x,hz-bh,40,bh)}
-  g.fillStyle='#8a7a68';g.fillRect(0,hz,W,H-hz);
-  const P=(x,z)=>[cx+x*W*.45/z,hz+H*.62/z];// x in lanes, z depth
-  // walls
-  for(const s of[-1,1]){g.fillStyle=s<0?'#b8664a':'#c47552';const a=P(s*2.2,1),b=P(s*2.2,40);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(a[0],a[1]-H*.9);g.lineTo(b[0],b[1]-H*.03);g.lineTo(b[0],b[1]);g.fill()}
-  for(const l of[-1,0,1]){const a=P(l*.7-.32,.9),b=P(l*.7+.32,.9),c=P(l*.7+.32,40),d=P(l*.7-.32,40);g.fillStyle='#6e5f52';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.fill();
-    for(let z=1+((t*6)%1);z<30;z+=.9){const p=P(l*.7-.31,z),q=P(l*.7+.31,z+.25);g.fillStyle='#5a3f2a';g.fillRect(p[0],q[1],q[0]-p[0],Math.max(1,p[1]-q[1]))}
-    g.strokeStyle='#c9ced6';g.lineWidth=2;for(const r of[-.2,.2]){const p=P(l*.7+r,.9),q=P(l*.7+r,40);g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}}
-  // a train coming down the left lane
-  const tz=3.2+((-t*2)%6+6)%6;{const a=P(-.7-.3,tz),b=P(-.7+.3,tz),hgt=H*.55/tz;g.fillStyle='#2f6fd1';g.fillRect(a[0],a[1]-hgt,b[0]-a[0],hgt);g.fillStyle='#22334a';g.fillRect(a[0]+(b[0]-a[0])*.12,a[1]-hgt*.85,(b[0]-a[0])*.76,hgt*.32);
-    const on=Math.sin(t*12)>0;K.circle(g,a[0]+(b[0]-a[0])*.22,a[1]-hgt*.3,(b[0]-a[0])*.07,on?'#fffbd0':'#e8d590');K.circle(g,a[0]+(b[0]-a[0])*.78,a[1]-hgt*.3,(b[0]-a[0])*.07,on?'#fffbd0':'#e8d590')}
-  // barrier and coins
-  {const a=P(.7-.3,4.5),b=P(.7+.3,4.5),hh=H*.14/4.5;g.fillStyle='#eee';g.fillRect(a[0],a[1]-hh,b[0]-a[0],hh);g.fillStyle='#e23b3b';for(let i=0;i<4;i++)g.fillRect(a[0]+i*(b[0]-a[0])/4,a[1]-hh,(b[0]-a[0])/8,hh*.6)}
-  for(let i=0;i<6;i++){const z=1.9+i*.9-((t*2)%.9);const p=P(0,z);const r=W*.025/z*3,sw=Math.abs(Math.cos(t*5+i));g.fillStyle='#ffcf2e';g.beginPath();g.ellipse(p[0],p[1]-H*.16/z,Math.max(1,r*sw),r,0,0,7);g.fill()}
-  // runner mid-jump
-  const j=Math.abs(Math.sin(t*2.4)),rx=cx,ry=H*.8-j*H*.12,sw2=Math.sin(t*12);g.save();g.translate(rx,ry);const s=H/230;g.scale(s,s);
-  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,30+j*28,16,4,0,0,7);g.fill();
-  g.strokeStyle='#2b3a67';g.lineWidth=7;g.lineCap='round';for(const d of[-1,1]){g.beginPath();g.moveTo(d*4,-2);g.lineTo(d*6+sw2*d*5,14);g.lineTo(d*5,26-j*8);g.stroke()}
-  g.fillStyle='#ff8a1f';K.rr(g,-12,-34,24,34,8);g.fill();g.fillStyle='#4cc0e6';K.rr(g,-9,-30,18,22,5);g.fill();
-  for(const d of[-1,1]){g.strokeStyle='#ff8a1f';g.lineWidth=6;g.beginPath();g.moveTo(d*11,-30);g.lineTo(d*18,-44+j*4);g.stroke()}
-  K.circle(g,0,-44,10,'#c98e64');g.fillStyle='#e23b3b';g.beginPath();g.arc(0,-47,10.5,PI,2*PI);g.fill();g.fillRect(-6,-48,12,3);g.restore();
-  N8.foot(g,W,H,.55)}};
-
-/* ---------- BLOB FEAST ---------- */
+COV.railrush=imgCov('railrush','#2f9cf2');
 COV.blobfeast={poster:1.2,draw(g,W,H,t){
   g.fillStyle='#f2f5f8';g.fillRect(0,0,W,H);g.strokeStyle='rgba(0,0,0,.07)';g.lineWidth=1;g.beginPath();const o=(t*12)%26;for(let x=-o;x<W;x+=26){g.moveTo(x,0);g.lineTo(x,H)}for(let y=-o*.5;y<H;y+=26){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
   const C=['#ff5d5d','#ffa24d','#ffd23f','#7ad14c','#38c5e8','#4d8bff','#9a6bff','#ff6bd0'];
