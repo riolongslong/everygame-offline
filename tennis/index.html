@@ -129,12 +129,34 @@ body{background:radial-gradient(90% 60% at 50% 0%,#18402a,#0a1a10 70%)}
 .btn.alt{color:#f2ecd8}.sheet h2{color:#f2ecd8;text-shadow:0 3px 0 #5e2a84;font-weight:900}
 .seg button[aria-pressed="true"]{background:#d7f36a;color:#173a22}.rung.next{box-shadow:inset 0 0 0 1.5px #d7f36a}
 .seg button{background:rgba(255,255,255,.07);color:rgba(242,236,216,.75)}
+
+/* portrait: a jumbotron scoreboard fills the space between the court and the pads */
+.mbox{display:none}
+@media (orientation:portrait) and (max-aspect-ratio:3/4){
+  .stage{justify-content:flex-start;gap:12px}.pads{margin-top:0}.rot{display:none!important}.keys{display:none}
+  .mbox{display:grid;grid-template-columns:1fr auto 1fr;align-content:center;align-items:center;gap:8px;flex:1;max-height:340px;min-height:0;width:100%;max-width:640px;padding:14px 10px 12px;box-sizing:border-box;border-radius:16px;position:relative;
+    background:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.6px) 0 0/6px 6px,linear-gradient(#15181f,#0b0d12);border:2px solid rgba(255,255,255,.1);box-shadow:inset 0 0 0 4px #05070a,0 10px 30px rgba(0,0,0,.5)}
+  .mbox .mt{display:grid;justify-items:center;gap:3px;min-width:0}
+  .mbox .mt img{width:clamp(64px,22vw,110px);height:clamp(64px,22vw,110px);filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+  .mbox .mt b{font:400 clamp(14px,4.2vw,18px)/1 var(--display);color:#fff;letter-spacing:.04em;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mbox .mt small{display:flex;align-items:center;gap:5px;font:700 11px var(--cond);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .mbox .mt small i{width:16px;height:11px;border-radius:2px;display:block}
+  .mbox .mt.a b{color:var(--p1c,#7cc8ff)}.mbox .mt.b b{color:var(--p2c,#ff8a9a)}
+  .mbox .msc{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:8px;font:400 clamp(44px,14vw,64px)/1 var(--display);color:#fff;text-shadow:0 0 18px rgba(255,255,255,.25)}
+  .mbox .msc em{font-style:normal;font:400 13px/1 var(--display);color:var(--muted);align-self:center}
+  .mbox .clk{grid-column:1/-1;justify-self:center;margin-top:6px;padding:4px 12px;border-radius:6px;background:#000;color:var(--gold);font:400 clamp(20px,6vw,26px)/1 'Press Start 2P',var(--display);letter-spacing:.02em;text-shadow:0 0 10px var(--gold)}
+  .mbox .clk.low{color:#ff5252;text-shadow:0 0 10px #ff5252}
+  .mbox .clk:empty{display:none}
+  .mbox .msg{grid-column:1/-1;text-align:center;font:400 clamp(18px,5.6vw,24px)/1 var(--display);color:var(--gold);letter-spacing:.06em;min-height:1em;text-transform:uppercase}
+  .mbox .tip{grid-column:1/-1;text-align:center;font:700 11px var(--cond);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+}
 </style>
 
 <div id="app">
   <header><div class="wm">Head <b>Tennis</b></div><div class="grow"></div><span id="snd"></span><button class="hb" id="hintBtn" aria-label="Hint">💡<span class="t"> Hint</span></button><button class="hb" id="pauseBtn">Pause</button><button class="hb" id="menuBtn">Menu</button></header>
   <div class="stage">
     <div class="cv" id="cvw"><canvas id="cv" aria-label="Head Tennis court"></canvas></div>
+    <div class="mbox" id="mbox" aria-hidden="true"><div class="mt a"><img alt=""><b></b><small><i></i><span></span></small></div><div class="msc"><span class="s0">0</span><em>–</em><span class="s1">0</span><div class="clk"></div></div><div class="mt b"><img alt=""><b></b><small><i></i><span></span></small></div><div class="msg"></div><div class="tip">📱 Turn sideways for a bigger view</div></div>
     <div class="rot" aria-hidden="true"><span>📱</span> Turn your phone sideways for a bigger court</div>
     <div class="pads auto" id="pads">
       <div class="pad p1"><button data-p="0" data-c="l" aria-label="Left">◀</button><button data-p="0" data-c="r" aria-label="Right">▶</button><button class="j" data-p="0" data-c="j" aria-label="Jump">▲</button><button class="k" data-p="0" data-c="k" aria-label="SWING">SWING</button></div>
@@ -910,4 +932,19 @@ demo();show('menu');
   document.body?go():addEventListener('DOMContentLoaded',go);
 })();
 </script><!--/EGBACK-->
+<script>
+/* portrait jumbotron: mirrors the match state into the panel under the court */
+(function(){const box=document.getElementById('mbox');if(!box)return;let last='',lastP='';const $q=s=>box.querySelector(s);
+  function who(p){const c=p.ch||(p.team&&p.team.star)||null,nm=p.ch?p.ch.name:(p.team?p.team.nation:''),nat=p.ch?p.ch.nat:(p.team?p.team.code:''),nick=p.ch?(p.ch.nick||''):(p.team?p.team.nick||'':'');return{c,nm,nat,nick}}
+  function tick(){requestAnimationFrame(tick);if(!M||getComputedStyle(box).display==='none')return;
+    const ids=M.p.map(p=>{const w=who(p);return w.nm}).join('|');
+    if(ids!==lastP){lastP=ids;M.p.forEach((p,i)=>{const w=who(p),el=$q(i?'.mt.b':'.mt.a');try{const av=w.c?avatar(w.c):'';el.querySelector('img').src=!av?'':typeof av==='string'?(av.startsWith('<svg')?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(av.includes('xmlns=')?av:av.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')):av):av.url}catch(e){}
+      el.querySelector('b').textContent=(M.mode==='two'?(i?'P2 ':'P1 '):'')+(w.nm.length>10&&!w.nm.includes(' ')&&w.nat?w.nat:(w.nm.split(' ').slice(-1)[0]||''));const fl=el.querySelector('i');fl.className=w.nat?'f-'+w.nat:'';el.querySelector('span').textContent=w.nick||w.nat||''})}
+    const sc=typeof S!=='undefined'&&S.scoreText?S.scoreText(M):[String(M.score[0]),String(M.score[1])];
+    let clk='';const timed=typeof S==='undefined'?true:!!S.timed;
+    if(M.state==='golden')clk=(typeof S!=='undefined'&&S.goldenText)||'GOLDEN GOAL';else if(timed&&M.time!=null){const tm=Math.max(0,Math.ceil(M.time));clk=`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`}else if(typeof S!=='undefined'&&S.midText)clk=S.midText(M)||'';
+    const msg=M.msgT>0&&M.msg?M.msg:'';const key=sc.join()+clk+msg;if(key===last)return;last=key;
+    $q('.s0').textContent=sc[0];$q('.s1').textContent=sc[1];const ck=$q('.clk');ck.textContent=clk;ck.classList.toggle('low',timed&&M.time!=null&&M.time<=10&&M.state==='play');$q('.msg').textContent=msg}
+  requestAnimationFrame(tick)})();
+</script>
 </body></html>
