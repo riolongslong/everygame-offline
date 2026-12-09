@@ -1,4 +1,22 @@
-<!doctype html><html lang="en-GB" data-game="cambio"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1a1b3b"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0f1720}</style></head><body>
+<!doctype html><html lang="en-GB" data-game="cambio"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1a1b3b"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#0f1720}
+/* the floating shop bag sits where the back link would be, so make room for it */
+.egs-shop.float{left:calc(10px + env(safe-area-inset-left,0px))!important}
+.brand{padding-left:46px}
+/* real card faces */
+.fr{background:linear-gradient(160deg,#fffdf7,#f3ecdc)!important}
+.fr .rk{display:flex;flex-direction:column;align-items:center;line-height:.9;font-size:calc(var(--w)*.24)!important;z-index:1}
+.fr .rk small{font-size:calc(var(--w)*.2)}
+.fr .pf{position:absolute;inset:0}
+.fr .pf i{position:absolute;font-style:normal;font-size:calc(var(--w)*.18);line-height:1;transform:translate(-50%,-50%)}
+.fr .pf i.u{transform:translate(-50%,-50%) rotate(180deg)}
+.fr .pf.ace i{font-size:calc(var(--w)*.5)}
+.fr .ct{position:absolute;left:27%;right:27%;top:15%;bottom:17%;border-radius:calc(var(--w)*.05);overflow:hidden;border:1.5px solid currentColor;background:linear-gradient(#fbe9b0,#f2c96a)}
+.card.red .fr .ct{background:linear-gradient(#ffe3d6,#f7b79e)}
+.fr .ct svg{position:absolute;inset:0;width:100%;height:100%}
+.fr .pt{z-index:1}
+.bk{background:radial-gradient(ellipse 34% 26% at 50% 50%,#fbf6ec 0 92%,transparent 96%),linear-gradient(45deg,transparent 46%,rgba(255,255,255,.22) 46% 54%,transparent 54%) 0 0/9px 9px,linear-gradient(-45deg,transparent 46%,rgba(255,255,255,.22) 46% 54%,transparent 54%) 0 0/9px 9px,#e2553a!important}
+.bk::after{inset:30% 22%!important;background:none!important;font-family:Georgia,serif!important;font-style:italic}
+</style></head><body>
 <title>Cambio</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
@@ -715,11 +733,25 @@ async function endRound(){
     on('nextr',()=>r(true));on('again',()=>{r(false);newMatch()});on('setup',()=>{r(false);setup()})})}
 
 /* ---------- rendering ---------- */
+const PIPS={2:[[50,25],[50,75]],3:[[50,25],[50,50],[50,75]],4:[[37,25],[63,25],[37,75],[63,75]],5:[[37,25],[63,25],[50,50],[37,75],[63,75]],6:[[37,25],[63,25],[37,50],[63,50],[37,75],[63,75]],
+  7:[[37,25],[63,25],[50,37],[37,50],[63,50],[37,75],[63,75]],8:[[37,25],[63,25],[50,37],[37,50],[63,50],[50,63],[37,75],[63,75]],9:[[37,24],[63,24],[37,42],[63,42],[50,50],[37,58],[63,58],[37,76],[63,76]],
+  10:[[37,24],[63,24],[50,33],[37,42],[63,42],[37,58],[63,58],[50,67],[37,76],[63,76]]};
+function courtSVG(r,red){const c=red?'#c02a20':'#1b2a5a',c2=red?'#1b2a5a':'#c02a20',g='#e0a81a';
+  const head=`<circle cx="50" cy="52" r="15" fill="#f6d9b8" stroke="#3a2a1a" stroke-width="2"/><circle cx="44" cy="51" r="2" fill="#2a1a10"/><circle cx="56" cy="51" r="2" fill="#2a1a10"/><path d="M45 60q5 4 10 0" stroke="#7a2a1a" stroke-width="2" fill="none"/>`;
+  const body=`<path d="M18 120 Q22 74 50 70 Q78 74 82 120Z" fill="${c}" stroke="#2a1a10" stroke-width="2"/><path d="M50 70 L42 120 M50 70 L58 120" stroke="${g}" stroke-width="3"/><path d="M30 86h40" stroke="${g}" stroke-width="4"/>`;
+  let hat='';if(r==='K')hat=`<path d="M32 40 L34 22 L42 32 L50 18 L58 32 L66 22 L68 40Z" fill="${g}" stroke="#2a1a10" stroke-width="2"/><circle cx="50" cy="30" r="3" fill="${c2}"/><path d="M38 62 Q50 80 62 62 Q60 72 50 74 Q40 72 38 62Z" fill="#8a5a2a"/>`;
+  else if(r==='Q')hat=`<path d="M34 42 Q50 24 66 42 Z" fill="${g}" stroke="#2a1a10" stroke-width="2"/><circle cx="42" cy="34" r="3" fill="${c2}"/><circle cx="58" cy="34" r="3" fill="${c2}"/><path d="M33 48 Q30 66 36 74 M67 48 Q70 66 64 74" stroke="#7a4a1a" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  else hat=`<path d="M30 44 Q50 22 70 44 Z" fill="${c2}" stroke="#2a1a10" stroke-width="2"/><path d="M62 34 Q78 18 84 26" stroke="${g}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}${head}${hat}</svg>`}
+function cambioPips(c){const R=c.r==='10'||c.r==='T'?10:c.r,sym=c.s;
+  if(R==='A')return `<div class="pf ace"><i style="left:50%;top:52%">${sym}</i></div>`;
+  if(R==='J'||R==='Q'||R==='K')return `<div class="ct">${courtSVG(R,isRed(c))}</div>`;
+  const n=+R,P=PIPS[n];if(!P)return '';return `<div class="pf n${n}">${P.map(([x,y])=>`<i class="${y>55?'u':''}" style="left:${x}%;top:${y}%">${sym}</i>`).join('')}</div>`}
 function cardHTML(c,{up,o,s,cls=''}={}){
   if(!c)return `<div class="slot" aria-hidden="true"></div>`;
   const at=o!=null?`data-o="${o}" data-s="${s}"`:'';
   const lab=up?cname(c)+`, ${val(c)} points`:(o===0?`Your card ${s+1}, face down`:o!=null?`${G.players[o].name}'s card ${s+1}, face down`:'Face-down card');
-  const face=c.r==='JK'?`<span class="jk">JOKER</span><span class="pt lo">0</span>`:`<span class="rk">${c.r}</span><span class="su">${c.s}</span><span class="pt ${val(c)<=1?'lo':''}">${val(c)}</span>`;
+  const face=c.r==='JK'?`<span class="jk">JOKER</span><span class="pt lo">0</span>`:`${cambioPips(c)}<span class="rk">${c.r}<small>${c.s}</small></span><span class="pt ${val(c)<=1?'lo':''}">${val(c)}</span>`;
   return `<button type="button" class="card ${up?'up':''} ${isRed(c)?'red':''} ${cls}" ${at} aria-label="${lab}" tabindex="${cls.includes('pick')?0:-1}"><span class="bk"></span><span class="fr">${face}</span></button>`}
 let prevUp=new Set();
 function pickable(o,s){
