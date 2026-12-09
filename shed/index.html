@@ -150,6 +150,21 @@ header button{padding:.45em .8em;font-size:13px}
 body.cb4 .card.sH{color:#d0201a}body.cb4 .card.sD{color:#1f5fd6}body.cb4 .card.sC{color:#14833b}body.cb4 .card.sS{color:#111}
 @media (max-width:520px){.centre{grid-template-columns:auto auto 1fr!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== real card faces: pip layouts, corner indices both ends, illustrated courts ===== */
+.card:not(.back):not(.mini){background:linear-gradient(160deg,#fffdf7,#f3ecdc)}
+.card .pf{position:absolute;inset:0;pointer-events:none}
+.card .pf i{position:absolute;font-style:normal;font-size:calc(var(--cw)*.19);line-height:1;transform:translate(-50%,-50%)}
+.card .pf i.u{transform:translate(-50%,-50%) rotate(180deg)}
+.card .pf.ace i{font-size:calc(var(--cw)*.56)}
+.card .pf.n7 i,.card .pf.n8 i,.card .pf.n9 i,.card .pf.n10 i{font-size:calc(var(--cw)*.18)}
+.card.has-pf .pip{display:none}
+.card .ix2{position:absolute;bottom:5%;right:9%;transform:rotate(180deg);text-align:center;line-height:.95;font-weight:800;font-size:calc(var(--cw)*.28)}
+.card .ix2 small{display:block;font-size:calc(var(--cw)*.24)}
+.card .ct{position:absolute;left:27%;right:27%;top:15%;bottom:15%;border-radius:calc(var(--cw)*.05);overflow:hidden;border:1.5px solid currentColor;background:linear-gradient(#fbe9b0,#f2c96a)}
+.card .ct svg{position:absolute;inset:0;width:100%;height:100%}
+.card.red .ct{background:linear-gradient(#ffe3d6,#f7b79e)}
+@media (max-width:420px){.card .pf.n9 i,.card .pf.n10 i,.card .pf.n8 i{font-size:calc(var(--cw)*.16)}}
 </style>
 
 <div id="app"></div>
@@ -804,11 +819,26 @@ function getNick(){try{return localStorage.getItem('shed.nick')||''}catch(e){ret
 function setNick(v){try{localStorage.setItem('shed.nick',v)}catch(e){}}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
+/* pip layouts and court art for full-size cards */
+const PIPS={2:[[50,25],[50,75]],3:[[50,25],[50,50],[50,75]],4:[[37,25],[63,25],[37,75],[63,75]],5:[[37,25],[63,25],[50,50],[37,75],[63,75]],6:[[37,25],[63,25],[37,50],[63,50],[37,75],[63,75]],
+  7:[[37,25],[63,25],[50,37],[37,50],[63,50],[37,75],[63,75]],8:[[37,25],[63,25],[50,37],[37,50],[63,50],[50,63],[37,75],[63,75]],9:[[37,24],[63,24],[37,42],[63,42],[50,50],[37,58],[63,58],[37,76],[63,76]],
+  10:[[37,24],[63,24],[50,33],[37,42],[63,42],[37,58],[63,58],[50,67],[37,76],[63,76]]};
+function courtSVG(r,red){const c=red?'#c02a20':'#1b2a5a',c2=red?'#1b2a5a':'#c02a20',g='#e0a81a';
+  const head=`<circle cx="50" cy="52" r="15" fill="#f6d9b8" stroke="#3a2a1a" stroke-width="2"/><circle cx="44" cy="51" r="2" fill="#2a1a10"/><circle cx="56" cy="51" r="2" fill="#2a1a10"/><path d="M45 60q5 4 10 0" stroke="#7a2a1a" stroke-width="2" fill="none"/>`;
+  const body=`<path d="M18 120 Q22 74 50 70 Q78 74 82 120Z" fill="${c}" stroke="#2a1a10" stroke-width="2"/><path d="M50 70 L42 120 M50 70 L58 120" stroke="${g}" stroke-width="3"/><path d="M30 86h40" stroke="${g}" stroke-width="4"/>`;
+  let hat='';if(r==='K')hat=`<path d="M32 40 L34 22 L42 32 L50 18 L58 32 L66 22 L68 40Z" fill="${g}" stroke="#2a1a10" stroke-width="2"/><circle cx="50" cy="30" r="3" fill="${c2}"/><path d="M38 62 Q50 80 62 62 Q60 72 50 74 Q40 72 38 62Z" fill="#8a5a2a"/>`;
+  else if(r==='Q')hat=`<path d="M34 42 Q50 24 66 42 Z" fill="${g}" stroke="#2a1a10" stroke-width="2"/><circle cx="42" cy="34" r="3" fill="${c2}"/><circle cx="58" cy="34" r="3" fill="${c2}"/><path d="M33 48 Q30 66 36 74 M67 48 Q70 66 64 74" stroke="#7a4a1a" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  else hat=`<path d="M30 44 Q50 22 70 44 Z" fill="${c2}" stroke="#2a1a10" stroke-width="2"/><path d="M62 34 Q78 18 84 26" stroke="${g}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}${head}${hat}</svg>`}
+function pipFace(r,s){const sym=SUIT[s],R=r==='T'?10:r;
+  if(R==='A')return `<div class="pf ace"><i style="left:50%;top:52%">${sym}</i></div>`;
+  if(R==='J'||R==='Q'||R==='K')return `<div class="ct">${courtSVG(R,s==='H'||s==='D')}</div>`;
+  const n=+R,P=PIPS[n];if(!P)return '';return `<div class="pf n${n}">${P.map(([x,y])=>`<i class="${y>55?'u':''}" style="left:${x}%;top:${y}%">${sym}</i>`).join('')}</div>`}
 function cardHTML(c,o={}){
   if(o.back)return `<div class="card back${o.mini?' mini':''}${o.cls?' '+o.cls:''}"${o.attrs||''}></div>`;
   const r=rk(c),s=c[1],red=s==='H'||s==='D';
-  return `<div class="card s${s}${red?' red':''}${o.mini?' mini':''}${o.cls?' '+o.cls:''}"${o.attrs||''} aria-label="${word(r)} of ${({S:'spades',H:'hearts',D:'diamonds',C:'clubs'})[s]}">
-    <div class="ix">${lab(r)}<small>${SUIT[s]}</small></div>${o.mini?'':`<div class="pip">${SUIT[s]}</div>`}${TAG[r]&&!o.mini?`<span class="tag">${TAG[r]}</span>`:''}</div>`;
+  return `<div class="card s${s}${red?' red':''}${o.mini?' mini':' has-pf'}${o.cls?' '+o.cls:''}"${o.attrs||''} aria-label="${word(r)} of ${({S:'spades',H:'hearts',D:'diamonds',C:'clubs'})[s]}">
+    <div class="ix">${lab(r)}<small>${SUIT[s]}</small></div>${o.mini?'':`<div class="pip">${SUIT[s]}</div>${pipFace(r,s)}<div class="ix2">${lab(r)}<small>${SUIT[s]}</small></div>`}${TAG[r]&&!o.mini?`<span class="tag">${TAG[r]}</span>`:''}</div>`;
 }
 
 /* ---------- Commit (local or shared) ---------- */
