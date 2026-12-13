@@ -39,6 +39,9 @@ header{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom
 .row{grid-column:1/-1;display:flex;gap:5px;padding-top:6px}
 .row::-webkit-scrollbar{display:none}
 .row .fl,.row .q{flex:1 1 0;min-width:0;max-width:52px;aspect-ratio:4/3;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.row .pick{flex:1 1 0;min-width:0;max-width:52px;padding:0;display:block;border-radius:3px}
+.row .pick .fl{width:100%;max-width:none;flex:none;cursor:pointer}
+.row .pick:hover .fl:not(.cur){transform:translateY(-2px);box-shadow:0 0 0 2px var(--sea2),0 3px 8px rgba(0,0,0,.2)}
 .row .q{display:grid;place-items:center;background:repeating-linear-gradient(45deg,rgba(42,33,22,.08) 0 3px,transparent 3px 6px);font:700 14px var(--disp);color:var(--soft)}
 .row .cur{box-shadow:0 0 0 2.5px var(--ink),0 3px 8px rgba(0,0,0,.25);transform:translateY(-2px)}
 .row .done{opacity:.35;filter:grayscale(.6)}
@@ -554,9 +557,10 @@ function build(seed){for(let tries=0;tries<60;tries++){const R=rng(seed*7919+tri
   return null}
 function scoreOf(c,k){return CATS[k].f(byC[c])}
 /* best total from country i onwards with the boxes in mask already used */
-function solve(cs,cats,start,mask0){const n=cs.length,memo=new Map();
-  const f=(i,m)=>{if(i===n)return 0;const key=i*512+m;if(memo.has(key))return memo.get(key);let b=-1;for(let j=0;j<9;j++)if(!(m>>j&1)){const v=scoreOf(cs[i],cats[j])+f(i+1,m|1<<j);if(v>b)b=v}memo.set(key,b);return b};
-  const best=f(start,mask0),plan=[];let m=mask0;for(let i=start;i<n;i++){for(let j=0;j<9;j++)if(!(m>>j&1)&&scoreOf(cs[i],cats[j])+f(i+1,m|1<<j)===f(i,m)){plan.push(j);m|=1<<j;break}}return{best,plan}}
+/* best total for the countries in idx with the boxes in mask0 already used; plan[k] is the box for idx[k] */
+function solve(cs,cats,idx,mask0){if(typeof idx==='number')idx=[...Array(cs.length-idx).keys()].map(k=>k+idx);const n=idx.length,memo=new Map();
+  const f=(i,m)=>{if(i===n)return 0;const key=i*512+m;if(memo.has(key))return memo.get(key);let b=-1;for(let j=0;j<9;j++)if(!(m>>j&1)){const v=scoreOf(cs[idx[i]],cats[j])+f(i+1,m|1<<j);if(v>b)b=v}memo.set(key,b);return b};
+  const best=f(0,mask0),plan=[];let m=mask0;for(let i=0;i<n;i++){for(let j=0;j<9;j++)if(!(m>>j&1)&&scoreOf(cs[idx[i]],cats[j])+f(i+1,m|1<<j)===f(i,m)){plan.push(j);m|=1<<j;break}}return{best,plan}}
 /* ---------- state ---------- */
 let cfg=Object.assign({lvl:'normal'},ld('cfg',{})),G=null;
 function start(kind,lvl){const day=today(),seed=kind==='daily'?day+1:Math.floor(Math.random()*1e9),pz=build(seed);
@@ -571,9 +575,10 @@ function render(){const L=LV[G.lvl],cur=G.cs[G.at],t=total();
   $('#tag').textContent=G.kind==='daily'?'Daily map No. '+String(G.no).padStart(3,'0'):'Practice map';$('#mode').textContent=L.n;
   $('#tot').textContent=t;$('#cnt').textContent=G.put.filter(j=>j>=0).length+' / 9';
   $('#barI').style.width=(G.max?t/G.max*100:0)+'%';$('#barT').textContent=t+' / '+G.max;
-  if(!G.done){const f=$('#nowF');f.outerHTML=flag(cur,'big').replace('class="fl big"','class="fl big" id="nowF"');$('#nowN').textContent=byC[cur].n;$('#prompt').textContent='Tap a box to place '+byC[cur].n}
+  if(!G.done){const f=$('#nowF');f.outerHTML=flag(cur,'big').replace('class="fl big"','class="fl big" id="nowF"');$('#nowN').textContent=byC[cur].n;$('#prompt').textContent=L.see&&G.put.filter(j=>j<0).length>1?'Tap a box to place '+byC[cur].n+', or tap another flag to switch':'Tap a box to place '+byC[cur].n}
   else{$('#nowN').textContent='Map complete';$('#prompt').textContent='You scored '+t+' of a possible '+G.max}
-  $('#row').innerHTML=G.cs.map((c,i)=>i<G.at||G.done?flag(c,'done'):i===G.at?flag(c,'cur'):L.see?flag(c):`<span class="q" aria-label="Hidden country">?</span>`).join('');
+  $('#row').innerHTML=G.cs.map((c,i)=>{const placed=G.put[i]>=0;if(placed||G.done)return flag(c,'done');if(i===G.at)return L.see?`<button class="pick" data-i="${i}" aria-pressed="true" aria-label="Placing ${esc(byC[c].n)}">${flag(c,'cur')}</button>`:flag(c,'cur');
+    return L.see?`<button class="pick" data-i="${i}" aria-label="Place ${esc(byC[c].n)} next">${flag(c)}</button>`:`<span class="q" aria-label="Hidden country">?</span>`}).join('');
   $('#grid').innerHTML=G.cats.map((k,j)=>{const C=CATS[k],who=G.put.indexOf(j);
     if(who>=0){const c=G.cs[who],v=scoreOf(c,k);return `<div class="blk full" data-j="${j}"><h3>${esc(C.n)}</h3>${flag(c)}<div class="cn">${esc(byC[c].n)}</div><span class="stamp${v?'':' z'}${G.last===j?' in':''}">${v}</span></div>`}
     const pv=L.pv&&!G.done?`<span class="pv">+${scoreOf(cur,k)}</span>`:'';
@@ -581,9 +586,9 @@ function render(){const L=LV[G.lvl],cur=G.cs[G.at],t=total();
   G.last=-1;
   $('#hintB').textContent='Hint ('+G.hints+')';$('#hintB').disabled=G.done||G.hints<=0;$('#newB').hidden=G.kind!=='practice'||!G.done}
 function place(j){if(G.done||G.put.includes(j))return;G.put[G.at]=j;G.last=j;G.hint=-1;const v=scoreOf(G.cs[G.at],G.cats[j]);
-  sfx(v>=80?'good':v>=40?'place':'miss');buzz(v>=80?20:10);G.at++;if(G.at>=9){G.done=true;G.at=8;finish()}persist();render();
+  sfx(v>=80?'good':v>=40?'place':'miss');buzz(v>=80?20:10);const nx=[...Array(9).keys()].map(k=>(G.at+1+k)%9).find(k=>G.put[k]<0);if(nx==null){G.done=true;finish()}else G.at=nx;persist();render();
   if(G.done)setTimeout(results,900)}
-function hint(){if(G.done||G.hints<=0)return;const{plan}=solve(G.cs,G.cats,G.at,usedMask());G.hint=plan[0];G.hints--;sfx('hint');persist();render()}
+function hint(){if(G.done||G.hints<=0)return;const rest=[G.at,...[...Array(9).keys()].filter(k=>k!==G.at&&G.put[k]<0)];const{plan}=solve(G.cs,G.cats,rest,usedMask());G.hint=plan[0];G.hints--;sfx('hint');persist();render()}
 function finish(){const t=total();if(G.kind!=='daily')return;const st=ld('stats',{played:0,streak:0,best:0,last:-9,pct:[]});
   if(st.last!==G.day){st.played++;st.streak=st.last===G.day-1?st.streak+1:1;st.last=G.day}const p=Math.round(t/G.max*100);st.best=Math.max(st.best||0,p);sv('stats',st);sfx(p>=90?'fanfare':'win')}
 /* ---------- overlays ---------- */
@@ -619,6 +624,7 @@ function share(){const t=total(),em=v=>v>=90?'🟩':v>=60?'🟨':v>=30?'🟧':'�
 function toast(s){const e=document.createElement('div');e.className='toast';e.textContent=s;document.body.append(e);setTimeout(()=>e.remove(),2200)}
 /* ---------- wiring ---------- */
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('.blk.open');if(b)place(+b.dataset.j)});
+$('#row').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b||G.done||!LV[G.lvl].see)return;const i=+b.dataset.i;if(G.put[i]>=0||i===G.at)return;G.at=i;G.hint=-1;sfx('tab');render()});
 $('#hintB').onclick=hint;$('#newB').onclick=()=>start('practice',G.lvl);$('#menuB').onclick=()=>{sfx('open');menu()};$('#helpB').onclick=()=>{sfx('open');help()};
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&G)closeOv()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&G&&!$('#ov').hidden)closeOv();if(!G||G.done||!$('#ov').hidden)return;const n=+e.key;if(n>=1&&n<=9)place(n-1)});
