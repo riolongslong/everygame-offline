@@ -220,7 +220,7 @@ header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-botto
   <div class="results-card" id="resultsCard"></div>
 </div>
 
-<script src="../shared/eg.js"></script>
+<script src="../shared/eg.js"></script><script src="../shared/sfx.js"></script>
 <script>
 'use strict';
 
@@ -461,7 +461,7 @@ function maybeCpu(){if(!isCpuTurn())return;clearTimeout(cpuTimer);renderTurn('th
 function cpuMove(){
   if(!isCpuTurn())return;
   const open=[...Array(9).keys()].filter(i=>!M.cells[i]&&openAnswers(i).length);
-  if(!open.length){M.misses++;M.turns++;toast('Computer passes');endTurn();return}
+  if(!open.length){M.misses++;M.turns++;SFX('flip');toast('Computer passes');endTurn();return}
   const wins=o=>open.filter(i=>LINES.some(l=>l.includes(i)&&l.filter(j=>j!==i).every(j=>M.cells[j]&&M.cells[j].o===o)));
   const smart=Math.random()<({easy:.45,normal:.8,hard:1})[M.lvl];
   let pickC=null;
@@ -474,7 +474,7 @@ function cpuMove(){
   const ok=claim(pickC,name);
   flash(pickC,ok);toast(ok?'Computer: '+name+' ✓':'Computer: '+name+' ✗ not a match');
   endTurn()}
-function pass(){if(M.done||isCpuTurn())return;M.misses++;M.turns++;M.log.push({p:M.turn,pass:true});toast(who(M.turn)+(M.mode==='cpu'?' pass':' passes'));endTurn()}
+function pass(){if(M.done||isCpuTurn())return;SFX('flip');M.misses++;M.turns++;M.log.push({p:M.turn,pass:true});toast(who(M.turn)+(M.mode==='cpu'?' pass':' passes'));endTurn()}
 
 /* ═══════════════════ RENDERING ═══════════════════ */
 const $=id=>document.getElementById(id);
@@ -503,18 +503,19 @@ function renderGrid(){
   el.innerHTML=h;
   el.querySelectorAll('button.cell:not(.locked)').forEach(c=>c.addEventListener('click',()=>openSearch(+c.dataset.ci)));
 }
-function flash(ci,ok){requestAnimationFrame(()=>{const e=document.querySelector('[data-ci="'+ci+'"]');if(e){e.classList.add(ok?'pop':'wrong');}})}
+const SFX=n=>{try{window.EGSFX&&EGSFX.play(n)}catch(e){}};
+function flash(ci,ok){SFX(ok?'claim':'bad');if(!ok&&window.EGSFX)EGSFX.buzz(40);requestAnimationFrame(()=>{const e=document.querySelector('[data-ci="'+ci+'"]');if(e){e.classList.add(ok?'pop':'wrong');}})}
 
 /* ═══════════════════ SEARCH MODAL ═══════════════════ */
 let hlIdx=-1;
-function openSearch(ci){
+function openSearch(ci){SFX('tap');
   if(M.done||isCpuTurn()||M.cells[ci])return;activeCell=ci;
   const[rc,cc]=cellCats(ci),rl=CAT_LABELS[rc],cl=CAT_LABELS[cc];
   $('cellCats').textContent=(M.mode==='two'?'Player '+M.turn+': ':'')+rl[1]+' + '+cl[1];
   $('cellHint').innerHTML='<span class="chip">'+rl[0]+' '+rl[1]+'</span><span class="chip">'+cl[0]+' '+cl[1]+'</span><button class="chip hintb" id="hintBtn">Hint ('+M.hints[M.turn]+')</button>';
   $('hintBtn').disabled=M.hints[M.turn]<=0;$('hintBtn').onclick=useHint;$('hintTxt').textContent='';
   $('searchInput').value='';hlIdx=-1;renderResults('');$('searchModal').hidden=false;setTimeout(()=>$('searchInput').focus(),100)}
-function useHint(){if(M.hints[M.turn]<=0)return;M.hints[M.turn]--;const a=openAnswers(activeCell);
+function useHint(){if(M.hints[M.turn]<=0)return;SFX('hint');M.hints[M.turn]--;const a=openAnswers(activeCell);
   $('hintTxt').textContent=a.length?a.length+' unused answer'+(a.length===1?'':'s')+' left. One starts with “'+a[Math.floor(Math.random()*a.length)][0]+'”.':'No unused answers left for this square: try another.';
   $('hintBtn').textContent='Hint ('+M.hints[M.turn]+')';$('hintBtn').disabled=M.hints[M.turn]<=0;save()}
 function closeSearch(){$('searchModal').hidden=true;activeCell=-1}
@@ -533,7 +534,7 @@ function submitGuess(name){
 
 /* ═══════════════════ RESULTS ═══════════════════ */
 function showResults(){
-  const s=loadStats(),won=M.result==='X'&&M.mode==='cpu';
+  const s=loadStats(),won=M.result==='X'&&M.mode==='cpu';SFX(M.result==='draw'?'draw':M.mode==='cpu'?(won?'win':'lose'):'win');
   let g='<div class="rgrid">';for(let i=0;i<9;i++){const c=M.cells[i];g+='<i class="'+(c?'r'+c.o:'')+(M.line&&M.line.includes(i)?' w':'')+'">'+(c?c.o==='X'?'✕':'◯':'')+'</i>'}g+='</div>';
   const title=M.result==='draw'?'Draw':M.mode==='cpu'?(won?'You win!':'Computer wins'):'Player '+M.result+' wins!';
   $('resultsCard').innerHTML='<h2>'+title+'</h2><div class="rsub">'+(board.random?'Practice board':'GeoGrid #'+board.boardNum)+' · '+(M.mode==='cpu'?'vs computer, '+LV[M.lvl].n:'two players')+'</div>'+g+
