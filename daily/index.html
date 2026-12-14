@@ -578,7 +578,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};
 
 /* ---------- editions: one per local calendar day from launch ---------- */
-const LAUNCH=new Date(2026,11,1),POOL=60;// POOL is rewritten by the edition build
+const LAUNCH=new Date(2026,11,7),POOL=60;// POOL is rewritten by the edition build
+/* No. 001 is 7 December 2026. The puzzle files started on 1 December, so each date keeps the puzzle it always had. */
+const FILE0=6;
 const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const edOn=d=>Math.round((day0(d)-LAUNCH)/864e5)+1;
 const live=edOn(new Date());
@@ -592,7 +594,7 @@ const longDate=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',mon
 function unscramble(n,b64){let x=(Math.imul(n,2654435761)+0x9E3779B9)>>>0;const k=[];for(let i=0;i<64;i++){x=(Math.imul(x,1103515245)+12345)&0x7fffffff;k.push(x>>16&255)}
   const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)^k[i%64];return JSON.parse(new TextDecoder().decode(u))}
 /* once every written edition has run, the puzzles come round again under new edition numbers */
-const fileOf=n=>((n-1)%POOL)+1;
+const fileOf=n=>(((n+FILE0-1)%POOL)+POOL)%POOL+1;
 function loadEdition(n){const f=fileOf(n);return new Promise((ok,no)=>{if(window.EGD_ED&&EGD_ED[f])return ok(unscramble(f,EGD_ED[f]));const s=document.createElement('script');s.src='ed/'+String(f).padStart(3,'0')+'.js';s.onload=()=>window.EGD_ED&&EGD_ED[f]?ok(unscramble(f,EGD_ED[f])):no();s.onerror=no;document.head.appendChild(s)})}
 
 /* ---------- saved progress (this device only) ---------- */
@@ -600,6 +602,10 @@ const KEY='egd.v1';
 let DB=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();DB.ed=DB.ed||{};
 /* answers given while No. 001 was a preview now count as No. 001 */
 if(DB.ed.p1&&!DB.ed['1']){DB.ed['1']=Object.assign(DB.ed.p1,{n:1});delete DB.ed.p1;try{localStorage.setItem('egd.v1',JSON.stringify(DB))}catch(e){}}
+/* renumbering (Dec 2026): editions used to count from 1 December. Move every saved result down six so each one
+   stays on its own date and puzzle; 1 to 6 December become 0 and below, which keeps streaks unbroken but stays out of the archive */
+if(!DB.renum){const o={};for(const k in DB.ed){const r=DB.ed[k];if(/^-?\d+$/.test(k)){const n=+k-FILE0;o[String(n)]=Object.assign(r,{n})}else o[k]=r}
+  DB.ed=o;DB.renum=1;try{localStorage.setItem('egd.v1',JSON.stringify(DB))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 const rec=()=>DB.ed[ID]||(DB.ed[ID]={n:ED,late:!isLive(),tell:{},bridge:{},switch:{}});
 
