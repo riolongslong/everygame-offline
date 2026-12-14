@@ -8,6 +8,8 @@
   /* Shared progress (plays, wins, the daily streak) */
   function prog(cb){if(window.EGP)return cb();try{var me2=document.currentScript&&document.currentScript.src;var p=document.createElement('script');p.src=me2?me2.replace(/eg\.js(\?.*)?$/,'progress.js'):'../shared/progress.js';p.onload=cb;(document.head||document.documentElement).appendChild(p)}catch(e){}}
   prog(function(){EGP.note(game,'open')});
+  /* Achievements and best scores */
+  if(!window.EGA){try{var me3=document.currentScript&&document.currentScript.src;var ac=document.createElement('script');ac.src=me3?me3.replace(/eg\.js(\?.*)?$/,'achieve.js'):'../shared/achieve.js';(document.head||document.documentElement).appendChild(ac)}catch(e){}}
   addEventListener('pagehide',function(){window.EGP&&EGP.sync()});
   var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
   function won(){window.EGP&&EGP.note(game,'win');pay()}

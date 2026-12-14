@@ -1747,6 +1747,33 @@ body:not([class*="v-"]) .top h1.brand .mark{box-shadow:inset 0 0 0 1.5px rgba(25
 .top .tools{width:auto;margin:0 0 0 auto;flex-wrap:nowrap;gap:6px}
 .top .tools .partybtn{margin-left:0}
 .streak{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 12px 0 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-weight:800;flex:none}
+
+/* trophies */
+.tgrp{display:inline-flex;align-items:center;gap:8px;flex:none}
+.trophybtn{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-weight:800;flex:none}
+.trophybtn svg{width:18px;height:18px}.trophybtn b{color:var(--text);font:800 16px/1 var(--disp)}.trophybtn small{font-size:11.5px;font-weight:700}
+.trophybtn.lit{color:#e6b43a;border-color:rgba(230,180,58,.45)}
+.trophybtn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+@media (max-width:560px){.top .tgrp{grid-column:1;grid-row:2;justify-self:start}.top .tgrp .streak,.top .tgrp .trophybtn{height:42px}}
+@media (max-width:430px){.tgrp{gap:6px}.trophybtn{padding:0 11px 0 9px}.trophybtn small{display:none}.trophybtn:not(:has(b)) small{display:inline}}
+@media (max-width:384px){.tgrp .streak.zero small{display:none}.tgrp .streak.zero{padding:0 12px}.tgrp .streak small{display:none}}
+.trov{position:fixed;inset:0;z-index:9600;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(4,5,10,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.trov.in{opacity:1}
+.trc{width:min(620px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:20px;border-radius:22px;background:linear-gradient(170deg,#211a0e,#0f0d09);color:#f6ead0;border:1px solid rgba(230,180,58,.35);box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(16px);transition:transform .3s cubic-bezier(.2,1.2,.4,1)}
+.trov.in .trc{transform:none}
+.trh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.trh h2{margin:0;font:800 28px/1 var(--disp);color:#f2c94c}.trh p{margin:6px 0 0;color:#bfae88;font-size:14px}
+.trh .x{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#f6ead0;flex:none}
+.trbar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);margin:14px 0 4px;overflow:hidden}.trbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#b8860b,#f2c94c)}
+.trc section{margin-top:16px}
+.trc h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font:800 13px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:#d8c49a}
+.trc h3 a{color:inherit;text-decoration:none}.trc h3 a:hover{text-decoration:underline}.trc h3 span{color:#f2c94c;letter-spacing:.04em}
+.tra{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.tra div{position:relative;display:grid;gap:2px;padding:9px 40px 9px 11px;border-radius:12px;background:rgba(255,255,255,.04);opacity:.62}
+.tra div.got{opacity:1;background:rgba(242,201,76,.1);box-shadow:inset 0 0 0 1.5px rgba(242,201,76,.45)}
+.tra b{font-size:14px}.tra small{font-size:12px;color:#bfae88;line-height:1.3}
+.tra i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:800;font-size:12px;color:#f2c94c}
+.trc .none{color:#bfae88;line-height:1.5;margin:14px 0 0}
 .streak svg{width:18px;height:18px}.streak b{color:var(--text);font:800 16px/1 var(--disp)}.streak small{font-size:11.5px;font-weight:700}
 .streak.lit{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
 .streak.lit svg{animation:egFlame 1.6s ease-out 1}
@@ -2050,7 +2077,7 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<script src="shared/progress.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
+<script src="shared/progress.js"></script><script src="shared/achieve.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
    The game tiles and their covers are untouched; this script only arranges them. */
 (()=>{
@@ -2081,6 +2108,20 @@ html{scroll-behavior:smooth}
   const flame='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.2 4.8 5.7 4.8 11a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.3-5 .2 1.7 1 2.8 2.1 3.2C11 8.8 11 5.4 12 2z" fill="currentColor"/></svg>';
   if(tools){const s=el('a','streak'+(st.today?' lit':'')+(st.current?'':' zero'),st.current?`${flame}<b>${st.current}</b><small>${st.current===1?'day':'days'}</small>`:`${flame}<small>Start a streak</small>`);s.href='#today';
     s.setAttribute('aria-label',st.current?`${st.current}-day streak${st.today?', done today':', play a daily to keep it'}`:'No streak yet. Finish any daily game to start one');tools.prepend(s)}
+  /* ---------- trophies: achievements from every game ---------- */
+  if(tools&&window.EGA){const sm=EGA.summary(),cup='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>';
+    const tb=el('button','trophybtn'+(sm.got?' lit':''),`${cup}${sm.all?`<b>${sm.got}</b><small>/ ${sm.all}</small>`:'<small>Trophies</small>'}`);tb.type='button';
+    tb.setAttribute('aria-label',sm.all?`Trophies: ${sm.got} of ${sm.all} achievements`:'Trophies');
+    const sk=tools.querySelector('.streak'),grp=el('span','tgrp','');if(sk){sk.replaceWith(grp);grp.append(sk,tb)}else tools.prepend(tb);
+    const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    tb.addEventListener('click',()=>{const s2=EGA.summary(),ov=el('div','trov','');ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Trophies');
+      const games=s2.games.sort((x,y)=>y.got-x.got||x.t.localeCompare(y.t));
+      ov.innerHTML=`<div class="trc"><div class="trh"><div><h2>Trophies</h2><p>${s2.got} of ${s2.all} achievements${s2.all?'':''}</p></div><button class="x" type="button" aria-label="Close">✕</button></div>
+        ${s2.all?`<div class="trbar"><i style="width:${Math.round(100*s2.got/Math.max(1,s2.all))}%"></i></div>`:''}
+        ${games.length?games.map(g=>`<section><h3><a href="${esc(g.g)}/index.html">${esc(g.t)}</a><span>${g.got} / ${g.all}</span></h3><div class="tra">${EGA.list(g.g).map(a=>`<div class="${a.at?'got':''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small><i>${a.at?'✓':'+'+a.c}</i></div>`).join('')}</div></section>`).join(''):'<p class="none">Achievements appear here as you play. Noggin League has the first set: win a career league, lift the Noggin Cup, go a season unbeaten.</p>'}</div>`;
+      const shut=()=>{ov.classList.remove('in');setTimeout(()=>ov.remove(),250)};ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))shut()});
+      addEventListener('keydown',function k(e){if(e.key==='Escape'){shut();removeEventListener('keydown',k)}});
+      document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('in'));ov.querySelector('.x').focus()})}
 
   /* ---------- Today ---------- */
   const d=new Date(),dayIdx=(y,m,dd)=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(y,m,dd))/864e5);
