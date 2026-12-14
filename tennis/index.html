@@ -108,6 +108,14 @@ table.lg td.pts{font-weight:800;color:var(--gold)}
 .pick em{font:700 11px var(--cond);color:var(--gold);font-style:normal;letter-spacing:.06em;text-transform:uppercase}
 .sb{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;width:100%;font:700 10px var(--cond);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .sb i{display:block;height:5px;border-radius:3px;background:var(--gold)}
+
+/* world tour */
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tier{display:grid;gap:2px;justify-items:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dv) 35%,transparent);color:var(--text)}
+.tier b{font:400 15px var(--display);color:var(--dv)}.tier small{font:700 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tier.on{background:color-mix(in srgb,var(--dv) 16%,transparent);box-shadow:inset 0 0 0 2px var(--dv)}
+.tier.lock{opacity:.4}
+.coins{font:400 20px var(--display);color:#ffd84d;white-space:nowrap}.coins::before{content:"";display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:-2px;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c230 45%,#b8860b)}
 .ladder{display:grid;gap:6px}
 .rung{display:grid;grid-template-columns:22px 40px 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.04);font:600 14px var(--cond)}
 .rung img{width:40px;height:40px}.rung b{font:400 16px var(--display);font-weight:400}.rung .n{color:var(--muted)}.rung i{font-style:normal;color:var(--gold);font-weight:800}
@@ -836,7 +844,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,Math.max(0,(n
     else if(M.state==='point'){M.t-=dt;const n=4;for(let i=0;i<n;i++){S.settle?S.settle(M,dt/n):null}stepPlayers(dt);if(M.t<=0){if(M.endNow)return finish();S.reset(M,M.nextServe)}}
     else{const n=6;for(let i=0;i<n;i++){stepPlayers(dt/n);stepBall(dt/n);if(M.state==='point')break}
       if(S.timed&&M.state==='play'){const before=Math.ceil(M.time);M.time-=dt;if(Math.ceil(M.time)!==before&&M.time<=5&&M.time>0)sfx('tick');
-        if(M.time<=0){M.time=0;sfx('buzzer');if(M.score[0]===M.score[1]){M.state='golden';M.msg=S.goldenMsg||'SUDDEN DEATH';M.msgT=1.4}else return finish()}}}}
+        if(M.time<=0){M.time=0;sfx('buzzer');if(M.score[0]===M.score[1]){M.state='golden';M.wentGolden=true;M.msg=S.goldenMsg||'SUDDEN DEATH';M.msgT=1.4}else return finish()}}}}
   draw()}
 function finish(){if(M.state==='over')return;M.state='over';M.msg=S.overMsg||'FULL TIME';M.msgT=2;sfx('whistle');draw();const sc=M.score.slice();setTimeout(()=>M.onEnd&&M.onEnd(sc),1300)}
 /* ---------- input ---------- */
@@ -854,51 +862,95 @@ function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.s
 $('#pauseBtn').onclick=togglePause;$('#hintBtn').onclick=useHint;
 $('#menuBtn').onclick=()=>show('menu');
 /* ================= MENUS ================= */
-let ov=null,opts=ld('opts',{len:S.lens[1][0],level:'normal',me:0}),CH=ld('champ',null);
+let ov=null,opts=ld('opts',{len:S.lens[1][0],level:'normal',me:0});
 const LV={easy:.25,normal:.55,hard:.85};
 const flag=c=>`<i class="fl f-${c.nat}"></i>`;
 const headI=(c,cls='')=>`<img class="${cls}" src="${avatar(c).url}" alt="">`;
 function statBars(c){return['speed','jump','power'].map(k=>`<div class="sb"><span>${k}</span><i style="width:${Math.round(((c[k]||1)-.85)/.3*100)}%"></i></div>`).join('')}
 addEventListener('eg-equip',()=>{if(ov==='menu'||ov==='champ')render()});
+/* ---------- the tour: four tiers of seven, coins, a locker room, achievements ---------- */
+const GKEY=document.documentElement.dataset.game||S.key,SPN=S.title||'Head Sports';
+const TIERS=[{n:'Bronze',c:'#d99058',ai:0,pay:1},{n:'Silver',c:'#cfd8e3',ai:.08,pay:1.3},{n:'Gold',c:'#ffd84d',ai:.16,pay:1.7},{n:'Legends',c:'#c4a2ff',ai:.26,pay:2.2}];
+const COST=[200,350,550,800,1100],UPS=[['speed','👟','Speed','Quicker across the court',.03],['jump','🦘','Jump','Higher off the ground',.03],['power','💥','Power','Harder shots',.04]];
+const ACH=[['win1','First win','Beat the computer in any match',50],['clean','Whitewash','Win without the computer scoring',75],
+  ['golden','Sudden death','Win a match that went to sudden death',75],['streak5','On fire','Win 5 tour matches in a row',150],
+  ['maxed','Fully loaded','Max out an upgrade',100],['t0','Bronze trophy','Win the Bronze Tour',100],['t1','Silver trophy','Win the Silver Tour',150],
+  ['t2','Gold trophy','Win the Gold Tour',250],['t3','Legend','Win the Legends Tour',500],['flaw','Flawless','Win a whole tour without losing',300]];
+let achDef=false;
+function defAch(){if(achDef||!window.EGA)return;EGA.define(GKEY,SPN,ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}
+function ach(id){try{defAch();window.EGA&&EGA.unlock(GKEY,id)}catch(e){}}
+addEventListener('load',()=>setTimeout(()=>{try{defAch()}catch(e){}},400));
+function matchAch(sc,mode){if(mode==='two'||sc[0]<=sc[1])return;ach('win1');if(sc[1]===0)ach('clean');if(M&&M.wentGolden)ach('golden')}
+let TR=ld('tour',null);
+(function(){const old=ld('champ',null);if(!TR){TR={me:old?old.me:opts.me,tier:0,unlocked:0,won:old&&old.won<7?old.won:0,opp:old&&old.won<7?old.opp:null,coins:0,up:{speed:0,jump:0,power:0},
+  cups:[0,0,0,0],lost:0,run:0,w:0,l:0};sv('tour',TR)}})();
+function newTier(t){const others=CAST.map((_,i)=>i).filter(i=>i!==TR.me);others.sort((a,b)=>(CAST[a].power+CAST[a].speed+CAST[a].jump)-(CAST[b].power+CAST[b].speed+CAST[b].jump));
+  if(t>0)for(let i=others.length-1;i>0;i--){if(Math.random()<.35){const j=i-1;[others[i],others[j]]=[others[j],others[i]]}}
+  TR.tier=t;TR.won=0;TR.lost=0;TR.opp=others;sv('tour',TR)}
+if(!TR.opp)newTier(TR.tier||0);
+const boosted=c=>{const u=TR.up,o=Object.assign({},c);UPS.forEach(([k,,,,m])=>{o[k]=(c[k]||1)*(1+m*u[k])});return o};
+const prize=(won,rung)=>Math.round((won?150+50*rung:30)*TIERS[TR.tier].pay);
+const tierBadge=(t,on)=>`<button class="tier${t===TR.tier?' on':''}${t>TR.unlocked?' lock':''}" data-tier="${t}" style="--dv:${TIERS[t].c}" ${t>TR.unlocked?'disabled':''}><b>${TIERS[t].n}</b><small>${TR.cups[t]?'🏆 ×'+TR.cups[t]:t>TR.unlocked?'Locked':'Tour'}</small></button>`;
 function show(name,data){ov=name;render(data);if(M&&M.mode!=='demo'&&M.state!=='over'&&M.state!=='paused'&&name){M.resume=M.state;M.state='paused'}}
 function close(){ov=null;$('#ov').innerHTML='';if(M&&M.state==='paused')M.state=M.resume||'play'}
 function render(data){const o=$('#ov');if(!ov){o.innerHTML='';return}let h='';
   const seg=(key,items)=>`<div class="seg">${items.map(([v,l])=>`<button data-o="${key}" data-v="${v}" aria-pressed="${opts[key]==v}">${l}</button>`).join('')}</div>`;
   if(ov==='menu'){const me=mine(CAST[opts.me]);h=`<div class="title"><div class="logo">${S.logo[0]}<b>${S.logo[1]}</b></div><div class="heads">${headI(CAST[(opts.me+3)%8])}${headI(me)}${headI(CAST[(opts.me+5)%8])}</div></div>
-    <div class="big"><button class="btn" data-a="champ">${S.champName||'Championship'}<small>${CH?`Beat all 7 · ${CH.won} won so far`:'Beat 7 opponents in a row'}</small></button>
+    <div class="big"><button class="btn" data-a="champ">World Tour<small>${TIERS[TR.tier].n} Tour · ${TR.won} of 7 beaten · ${TR.coins} coins</small></button>
       <div class="row"><button class="btn alt" data-a="quick">Quick match<small>vs computer</small></button><button class="btn alt" data-a="two">2 players<small>one screen</small></button></div></div>
     <h3>Your player</h3><button class="me" data-a="pick">${headI(me)}<span><b>${me.name}</b>${flag(me)} ${me.nation}</span><i>Change ›</i></button>
     <h3>Difficulty</h3>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}<h3>${S.lenLabel||'Match length'}</h3>${seg('len',S.lens)}
     <div class="row">${M&&M.mode!=='demo'&&M.state==='paused'?'<button class="btn alt" data-a="resume">Resume</button>':''}<button class="btn alt" data-a="rules">How to play</button></div>`}
-  else if(ov==='pick'){h=`<h2>Pick your player</h2><div class="picks">${CAST.map((c,i)=>`<button class="pick" data-pick="${i}" aria-pressed="${i===opts.me}">${headI(c)}<b>${c.name}</b><span>${flag(c)} ${c.nation}</span><em>${c.nick||''}</em>${statBars(c)}</button>`).join('')}</div><button class="btn" data-a="menu">Done</button>`}
-  else if(ov==='rules'){h=`<h2>How to play</h2>${S.rules}<p class="note">Keyboard: ← → move · ↑ jump · Space ${S.act.toLowerCase()} · H hint · P pause. Two players: left uses A D W S.</p><p class="note">💡 Hints (3 a match) show where the ball is heading and where to stand.</p><button class="btn" data-a="menu">Back</button>`}
-  else if(ov==='champ'){if(!CH)CH=newChamp();const me=mine(CAST[CH.me]);
-    h=`<h2>${S.champName||'Championship'}</h2><p>Playing as ${me.name} ${flag(me)}. Win 7 in a row to lift the trophy.</p><div class="ladder">${CH.opp.map((oi,i)=>{const c=CAST[oi];return`<div class="rung ${i<CH.won?'done':i===CH.won?'next':''}"><span class="n">${i+1}</span>${headI(c)}<b>${c.name}</b><span>${flag(c)}</span><i>${i<CH.won?'✓':i===CH.won?'NEXT':''}</i></div>`}).join('')}</div>
-      <div class="row"><button class="btn alt" data-a="champreset">Start over</button><button class="btn" data-a="champplay">Play match ${CH.won+1}</button></div><button class="btn alt" data-a="menu">Back</button>`}
+  else if(ov==='pick'){h=`<h2>Pick your player</h2><div class="picks">${CAST.map((c,i)=>`<button class="pick" data-pick="${i}" aria-pressed="${i===opts.me}">${headI(c)}<b>${c.name}</b><span>${flag(c)} ${c.nation}</span><em>${c.nick||''}</em>${statBars(c)}</button>`).join('')}</div><p class="note">Your tour player stays the same until you start the tour again.</p><button class="btn" data-a="menu">Done</button>`}
+  else if(ov==='rules'){h=`<h2>How to play</h2>${S.rules}<p class="note">Keyboard: ← → move · ↑ jump · Space ${S.act.toLowerCase()} · H hint · P pause. Two players: left uses A D W S.</p><p class="note">💡 Hints (3 a match) show where the ball is heading and where to stand.</p>
+    <p><b>World Tour:</b> beat seven opponents in a row to win a tier, from Bronze up to Legends. Each tier pays more coins and the opponents play sharper. Lose and you replay that match. Spend coins in the locker room on speed, jump and power.</p><button class="btn" data-a="menu">Back</button>`}
+  else if(ov==='champ'){const me=mine(CAST[TR.me]);
+    h=`<h2>World Tour</h2><div class="tiers">${TIERS.map((_,t)=>tierBadge(t)).join('')}</div>
+      <div class="row" style="align-items:center"><p>${me.name} ${flag(me)} · ${TIERS[TR.tier].n} Tour</p><span class="coins">${TR.coins} coins</span></div>
+      <div class="ladder">${TR.opp.map((oi,i)=>{const c=CAST[oi];return`<div class="rung ${i<TR.won?'done':i===TR.won?'next':''}"><span class="n">${i+1}</span>${headI(c)}<b>${c.name}</b><span>${flag(c)}</span><i>${i<TR.won?'✓':i===TR.won?`+${prize(true,i)}`:''}</i></div>`}).join('')}</div>
+      <div class="row"><button class="btn alt" data-a="locker">Locker room</button><button class="btn" data-a="champplay">${TR.won>=7?'Tour won':'Play match '+(TR.won+1)}</button></div>
+      <div class="row"><button class="btn alt" data-a="menu">Back</button><button class="btn alt" data-a="champreset">New tour</button></div>`}
+  else if(ov==='locker'){const row=([k,ic,nm,desc])=>{const lv=TR.up[k],cost=COST[lv];return`<div class="up"><span class="ic">${ic}</span><div><b>${nm}</b><div class="note">${desc}</div><div class="bars">${[0,1,2,3,4].map(i=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
+      <button class="btn${lv>=5||TR.coins<cost?' alt':''}" data-buy="${k}" ${lv>=5||TR.coins<cost?'disabled':''}>${lv>=5?'Max':cost}</button></div>`};
+    h=`<h2>Locker room</h2><span class="coins">${TR.coins} coins</span><div class="shop">${UPS.map(row).join('')}</div><p class="note">Upgrades apply to your tour matches.</p><button class="btn" data-a="champ">Done</button>`}
+  else if(ov==='cupwin'){const t=data.t;h=`<div class="title"><div class="trophy">🏆</div><h2 style="text-align:center">${TIERS[t].n} Tour champion!</h2><p style="text-align:center">${t<3?`The ${TIERS[t+1].n} Tour is open. Sharper opponents, bigger prizes.`:'Top of the world. Defend the Legends crown whenever you like.'}</p></div>
+    <div class="row"><button class="btn alt" data-a="menu">Menu</button><button class="btn" data-a="nexttier">${t<3?`Enter the ${TIERS[t+1].n} Tour`:'Defend the crown'}</button></div>`}
   else if(ov==='result'){const d=data,won=d.sc[0]>d.sc[1];const [ta,tb]=S.finalText?S.finalText(d.sc,M):[d.sc[0],d.sc[1]];
     h=`<div class="title">${d.mode==='two'?`<h2>${d.sc[0]===d.sc[1]?'All square!':(won?'Player 1':'Player 2')+' wins!'}</h2>`:`<div class="trophy">${won?(d.champDone?'🏆':'🎉'):'😤'}</div><h2>${won?(d.champDone?'Champion!':'You win!'):'You lose'}</h2>`}
       <div class="fix">${headI(M.p[0].ch)}<span class="v">${ta} – ${tb}</span>${headI(M.p[1].ch)}</div>${d.note?`<p>${d.note}</p>`:''}</div>
-      <div class="row">${d.mode==='champ'?(d.champDone?'<button class="btn" data-a="menu">Back to menu</button>':`<button class="btn alt" data-a="menu">Menu</button><button class="btn" data-a="champ">${won?'Next match':'Try again'}</button>`):`<button class="btn alt" data-a="menu">Menu</button><button class="btn" data-a="again">Rematch</button>`}</div>`}
+      <div class="row">${d.mode==='champ'?(d.champDone?`<button class="btn" data-a="cupwin">Lift the trophy</button>`:`<button class="btn alt" data-a="locker">Locker room</button><button class="btn" data-a="champ">${won?'Next match':'Try again'}</button>`):`<button class="btn alt" data-a="menu">Menu</button><button class="btn" data-a="again">Rematch</button>`}</div>`}
   o.innerHTML=`<div class="ov"><div class="sheet">${h}</div></div>`;
   o.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{opts[b.dataset.o]=b.dataset.o==='len'?+b.dataset.v:b.dataset.v;sv('opts',opts);sfx('tap');render()});
   o.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{opts.me=+b.dataset.pick;sv('opts',opts);sfx('tap');render()});
+  o.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{const t=+b.dataset.tier;if(t>TR.unlocked||t===TR.tier)return;newTier(t);sfx('tap');render()});
+  o.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy,c=COST[TR.up[k]];if(TR.coins>=c&&TR.up[k]<5){TR.coins-=c;TR.up[k]++;sv('tour',TR);sfx('coin');if(TR.up[k]>=5)ach('maxed');render()}});
   o.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sfx('click');act(b.dataset.a)})}
-function newChamp(){const others=CAST.map((_,i)=>i).filter(i=>i!==opts.me);others.sort((a,b)=>(CAST[a].power+CAST[a].speed+CAST[a].jump)-(CAST[b].power+CAST[b].speed+CAST[b].jump));CH={me:opts.me,opp:others,won:0};sv('champ',CH);return CH}
-let lastO=null;
+let lastO=null,lastCup=0;
 function start(o){close();lastO=o;$('#pad2').hidden=o.mode!=='two';newMatch(o)}
 function act(a){
-  if(a==='menu')show('menu');else if(a==='resume')close();else if(a==='pick')show('pick');else if(a==='rules')show('rules');
-  else if(a==='champ'){if(CH&&CH.won>=7)CH=null;show('champ')}else if(a==='champreset'){CH=null;sv('champ',null);show('champ')}
+  if(a==='menu')show('menu');else if(a==='resume')close();else if(a==='pick')show('pick');else if(a==='rules')show('rules');else if(a==='locker')show('locker');
+  else if(a==='champ')show('champ');
+  else if(a==='champreset'){TR.me=opts.me;newTier(TR.tier);show('champ')}
+  else if(a==='cupwin')show('cupwin',{t:lastCup});
+  else if(a==='nexttier'){TR.unlocked=Math.max(TR.unlocked,Math.min(3,lastCup+1));newTier(Math.min(3,lastCup+1));show('champ')}
   else if(a==='quick'){const pool=CAST.map((_,i)=>i).filter(i=>i!==opts.me),them=CAST[pool[Math.floor(Math.random()*pool.length)]];
-    start({mode:'quick',len:opts.len,me:mine(CAST[opts.me]),them,c0:'human',c1:'cpu',s1:LV[opts.level],onEnd:sc=>show('result',{sc,mode:'quick'})})}
+    start({mode:'quick',len:opts.len,me:mine(CAST[opts.me]),them,c0:'human',c1:'cpu',s1:LV[opts.level],onEnd:sc=>{matchAch(sc,'quick');show('result',{sc,mode:'quick'})}})}
   else if(a==='two'){const pool=CAST.map((_,i)=>i).filter(i=>i!==opts.me);start({mode:'two',len:opts.len,me:mine(CAST[opts.me]),them:CAST[pool[0]],c0:'human',c1:'human',onEnd:sc=>show('result',{sc,mode:'two'})})}
-  else if(a==='champplay'){const i=CH.won,them=CAST[CH.opp[i]],skill=Math.min(.97,LV[opts.level]-.15+i*.07);
-    start({mode:'champ',len:opts.len,me:mine(CAST[CH.me]),them,c0:'human',c1:'cpu',s1:skill,onEnd:sc=>{let note='';if(sc[0]>sc[1]){CH.won++;note=CH.won>=7?'You beat all seven. The trophy is yours!':`${7-CH.won} to go.`}else note='Lose and you stay on this rung. Go again!';sv('champ',CH);show('result',{sc,mode:'champ',champDone:CH.won>=7,note})}})}
+  else if(a==='champplay'){if(TR.won>=7){show('cupwin',{t:TR.tier});lastCup=TR.tier;return}
+    const i=TR.won,them=CAST[TR.opp[i]],skill=Math.max(.15,Math.min(.97,LV[opts.level]-.15+i*.07+TIERS[TR.tier].ai));
+    start({mode:'champ',len:opts.len,me:boosted(mine(CAST[TR.me])),them,c0:'human',c1:'cpu',s1:skill,onEnd:sc=>{let note='';const won=sc[0]>sc[1],pay=prize(won,i);
+      TR.coins+=pay;matchAch(sc,'champ');
+      if(won){TR.won++;TR.w++;TR.run++;if(TR.run>=5)ach('streak5');
+        if(TR.won>=7){lastCup=TR.tier;TR.cups[TR.tier]++;TR.unlocked=Math.max(TR.unlocked,Math.min(3,TR.tier+1));ach('t'+TR.tier);if(!TR.lost)ach('flaw');note=`+${pay} coins. You beat all seven.`}
+        else note=`+${pay} coins · ${7-TR.won} to go.`}
+      else{TR.l++;TR.lost++;TR.run=0;note=`+${pay} coins. Lose and you stay on this rung. Go again!`}
+      sv('tour',TR);show('result',{sc,mode:'champ',champDone:TR.won>=7,note})}})}
   else if(a==='again'&&lastO)start(lastO)}
 size();requestAnimationFrame(loop);
 /* demo match behind the title screen */
 function demo(){newMatch({mode:'demo',len:999,me:CAST[opts.me],them:CAST[(opts.me+1)%8],c0:'cpu',c1:'cpu',s0:.55,s1:.55,onEnd:()=>{if(M&&M.mode==='demo')demo()}});M.hints=0}
 demo();show('menu');
+
 
 </script>
 <script src="../shared/eg.js"></script>
