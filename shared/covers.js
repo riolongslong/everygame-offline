@@ -984,6 +984,7 @@ COV.poppatrol=imgCov('poppatrol','#6cc04a');
 COV.skywaddle=imgCov('skywaddle','#8fd0f6');
 COV.stowaway=imgCov('stowaway','#03050c');
 COV.bannerwar=imgCov('bannerwar','#7fb0e0');
+COV.wayfarer=imgCov('wayfarer','#c9a86c');
 COV.ninenations=imgCov('ninenations','#efe2c2');
 
 })();
