@@ -449,17 +449,19 @@ function mkC(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Ma
    Every soldier is built from a jointed skeleton, so walking, striking and falling are real poses.
    Each pose is painted once with light and shade, then cached as an image. */
 const HIPY=-19.5,THIGH=10.2,SHIN=9.8,TORSO=12.8,UARM=7.4,FARM=6.9;
+const STY={on:0,ol:0,olc:'#140b05',shade:'soft',head:1,limb:1,torso:1};function setStyle(o){Object.assign(STY,o)}function styled(fn){return function(){STY.on++;try{return fn.apply(this,arguments)}finally{STY.on--}}}
 const dk=(c,k=.72)=>typeof c==='string'&&c[0]==='#'?shade(c,k):c;
 function ik(ax,ay,bx,by,l1,l2,dir){const dx=bx-ax,dy=by-ay;let d=Math.hypot(dx,dy);d=clamp(d,Math.abs(l1-l2)+.01,l1+l2-.01);
   const an=Math.atan2(dy,dx),of=Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),t=an-dir*of;return[ax+Math.cos(t)*l1,ay+Math.sin(t)*l1]}
 /* a tapered limb with cylinder shading: shadow side, body colour, highlight */
-function seg(g,x1,y1,x2,y2,w1,w2,c){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||.001;let nx=-dy/L,ny=dx/L;if(nx+ny>0){nx=-nx;ny=-ny}// n points towards the light (upper left)
+function seg(g,x1,y1,x2,y2,w1,w2,c){if(STY.on){w1*=STY.limb;w2*=STY.limb}const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||.001;let nx=-dy/L,ny=dx/L;if(nx+ny>0){nx=-nx;ny=-ny}// n points towards the light (upper left)
   const cap=(ox,oy,k)=>{g.beginPath();g.moveTo(x1+nx*w1/2*k+ox,y1+ny*w1/2*k+oy);g.lineTo(x2+nx*w2/2*k+ox,y2+ny*w2/2*k+oy);g.lineTo(x2-nx*w2/2*k+ox,y2-ny*w2/2*k+oy);g.lineTo(x1-nx*w1/2*k+ox,y1-ny*w1/2*k+oy);g.fill();
     g.beginPath();g.arc(x1+ox,y1+oy,w1/2*k,0,TAU);g.arc(x2+ox,y2+oy,w2/2*k,0,TAU);g.fill()};
+  if(STY.on){if(STY.ol){g.fillStyle=STY.olc;cap(0,0,1+2*STY.ol/Math.max(.5,Math.min(w1,w2)))}if(STY.shade==='flat'){g.fillStyle=c;cap(0,0,1);return}if(STY.shade==='cel'){g.fillStyle=c;cap(0,0,1);g.fillStyle=dk(c,1.2);cap(nx*w1*.2,ny*w1*.2,.45);return}}
   g.fillStyle=dk(c,.7);cap(0,0,1);g.fillStyle=c;cap(nx*w1*.1,ny*w1*.1,.8);g.fillStyle=dk(c,1.28);cap(nx*w1*.27,ny*w1*.27,.3)}
-function poly(g,pts,c){g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}
-function grad(g,x0,y0,x1,y1,c,k1=1.22,k2=.72){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,dk(c,k1));gr.addColorStop(.5,c);gr.addColorStop(1,dk(c,k2));return gr}
-function ell(g,x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fill()}
+function poly(g,pts,c){if(STY.on&&STY.ol&&pts.length>3){g.strokeStyle=STY.olc;g.lineWidth=STY.ol*2;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke()}g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}
+function grad(g,x0,y0,x1,y1,c,k1=1.22,k2=.72){if(STY.on&&STY.shade==='flat')return c;if(STY.on&&STY.shade==='cel'){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,dk(c,1.15));gr.addColorStop(.42,dk(c,1.15));gr.addColorStop(.42,c);gr.addColorStop(1,c);return gr}const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,dk(c,k1));gr.addColorStop(.5,c);gr.addColorStop(1,dk(c,k2));return gr}
+function ell(g,x,y,rx,ry,c,rot=0){if(STY.on&&STY.ol&&Math.min(rx,ry)>.85){g.fillStyle=STY.olc;g.beginPath();g.ellipse(x,y,rx+STY.ol,ry+STY.ol,rot,0,TAU);g.fill()}g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fill()}
 
 /* ---------- poses ---------- */
 function stepFeet(p,s,lift,hx){const f=q=>{q=((q%1)+1)%1;return q<.5?[hx+lerp(s,-s,q*2),0]:[hx+lerp(-s,s,(q-.5)*2),-Math.sin((q-.5)*2*Math.PI)*lift]};return[f(p+.5),f(p)]}
@@ -481,7 +483,7 @@ function arm(g,P,h,L,far,sleeve){const m=L.bones?.45:1,e=elbow(P,h),c=far?dk(sle
   seg(g,P.sh[0],P.sh[1],e[0],e[1],3.2*m,2.6*m,c);seg(g,e[0],e[1],h[0],h[1],2.6*m,2*m,L.bracers?(far?dk(L.bracers,.78):L.bracers):s);
   if(!L.gloves)ell(g,h[0],h[1],1.35,1.35,s);else ell(g,h[0],h[1],1.45,1.45,far?dk(L.gloves,.78):L.gloves);return e}
 function torso(g,P,L){const[hx,hy]=P.hip,[nx,ny]=P.nk,ln=P.lean,c=L.tunic;const cx=Math.sin(ln),cy=-Math.cos(ln);
-  const pt=(t,o)=>[lerp(hx,nx,t)+cy*-o,lerp(hy,ny,t)+cx*o];// along the spine, o = offset forwards (+) or back (-)
+  const tw=STY.on?STY.torso:1,pt=(t,o)=>[lerp(hx,nx,t)+cy*-o*tw,lerp(hy,ny,t)+cx*o*tw];// along the spine, o = offset forwards (+) or back (-)
   const pts=[pt(0,-2.9),pt(0,2.6),pt(.45,3),pt(.78,3.5),pt(.97,2.3),pt(1,.2),pt(.97,-2.6),pt(.6,-3),pt(.25,-2.8)];
   poly(g,pts,grad(g,hx-4,ny,hx+4,hy,c));if(L.chest){poly(g,[pt(.35,-2.4),pt(.35,2.8),pt(.8,3.3),pt(.96,2),pt(.96,-2.4),pt(.7,-2.8)],grad(g,hx-4,ny,hx+4,hy,L.chest,1.4,.6));g.fillStyle='rgba(255,255,255,.35)';g.fillRect(...pt(.8,1.2),1,2.6)}
   if(L.ribs){g.strokeStyle=L.ribs;g.lineWidth=.8;for(let i=0;i<4;i++){const a=pt(.45+i*.12,-2.2),b=pt(.45+i*.12,2.4);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo((a[0]+b[0])/2,a[1]+1.4,b[0],b[1]);g.stroke()}seg(g,...pt(0,-.6),...pt(1,-.6),1.2,1.2,L.ribs)}
@@ -492,6 +494,7 @@ function skirt(g,P,L){if(!L.skirt)return;const[hx,hy]=P.hip,nk=knee(P,P.F[1]),fk
   const bot=hy+len,pts=[[hx-2.9,hy-1.6],[hx+2.6,hy-1.6],[Math.max(hx+3.4,fr+1.6),bot],[Math.min(hx-3.6,bk-1.8),bot+.4]];poly(g,pts,grad(g,hx-4,hy,hx+4,bot,L.skirt,1.15,.7));
   g.strokeStyle=dk(L.skirt,.6);g.lineWidth=.5;for(let i=1;i<4;i++){const t=i/4;g.beginPath();g.moveTo(lerp(hx-2.9,hx+2.6,t),hy-1);g.lineTo(lerp(pts[3][0],pts[2][0],t),bot);g.stroke()}
   if(L.belt){g.fillStyle=L.belt;g.fillRect(hx-3.1,hy-2.6,5.9,1.6);ell(g,hx+1.4,hy-1.8,.8,.8,'#d8c070')}}
+function headS(g,P,L){if(!STY.on||(STY.head===1&&!STY.ol))return headG(g,P,L);const[x,y]=P.hd,[nx,ny]=P.nk,k=STY.head;g.save();g.translate(nx,ny);g.scale(k,k);g.translate(-nx,-ny);if(STY.ol&&!L.bones){g.fillStyle=STY.olc;g.beginPath();g.ellipse(x,y,2.75+STY.ol/k,3.3+STY.ol/k,.1,0,TAU);g.fill()}headG(g,P,L);g.restore()}
 function headG(g,P,L){const[x,y]=P.hd,[nx,ny]=P.nk;seg(g,nx,ny+.6,x-.3,y+2.2,2.2,2,L.bones?L.skin:dk(L.skin,.92));
   if(L.bones){ell(g,x,y-.2,2.9,3,L.skin);poly(g,[[x-1,y+1.5],[x+2.9,y+1],[x+2.6,y+3.2],[x-.6,y+3.2]],L.skin);ell(g,x+1.4,y-.1,.9,1.05,'#1a1410');ell(g,x+2.6,y+.6,.4,.6,'#1a1410');g.strokeStyle='#8a8270';g.lineWidth=.35;for(let i=0;i<4;i++){g.beginPath();g.moveTo(x+.2+i*.7,y+2.3);g.lineTo(x+.2+i*.7,y+3.1);g.stroke()}
     if(L.eyeGlow){ell(g,x+1.4,y-.1,.45,.5,L.eyeGlow)}return}
@@ -535,13 +538,13 @@ function shield(g,x,y,kind,c,c2,s=1){g.save();g.translate(x,y);g.scale(s,s);
 function cape(g,P,c,len=17){const[sx,sy]=P.sh,sw=P.walk?Math.sin(P.p*TAU*2)*1.2:0;g.fillStyle=grad(g,sx-6,sy,sx,sy+len,c,1.1,.6);g.beginPath();g.moveTo(sx+.8,sy-.6);g.quadraticCurveTo(sx-3,sy+len*.4,sx-6.5+sw,sy+len);g.lineTo(sx-2.2+sw*.5,sy+len+.6);g.quadraticCurveTo(sx-1,sy+len*.5,sx+.8,sy+2);g.fill()}
 
 /* ---------- a standing soldier: draws itself in layers ---------- */
-function figure(g,P,L,kit){if(L.cape)cape(g,P,L.cape,L.capeLen);
+const figure=styled(function(g,P,L,kit){if(L.cape)cape(g,P,L.cape,L.capeLen);
   leg(g,P,P.F[0],L,1);if(kit.farBack)kit.farBack(g,P);arm(g,P,kit.fh,L,1);if(kit.farItem)kit.farItem(g,P);
   if(L.robe){const[hx,hy]=P.hip,fx=Math.max(P.F[0][0],P.F[1][0]),bx=Math.min(P.F[0][0],P.F[1][0]);poly(g,[[hx-3,hy-3],[hx+2.8,hy-3],[fx+2.6,-.4],[bx-3.6,0]],grad(g,hx-5,hy,hx+5,0,L.robe,1.15,.6));
     g.strokeStyle=dk(L.robe,.55);g.lineWidth=.5;for(let i=1;i<4;i++){g.beginPath();g.moveTo(hx-2+i*1.2,hy-1);g.lineTo(bx-3+i*(fx-bx+6)/4,-.6);g.stroke()}}
   torso(g,P,L);if(!L.robe)leg(g,P,P.F[1],L,0);skirt(g,P,L);if(L.robe){const f=P.F[1];poly(g,[[f[0]-1,-1.6],[f[0]+3.2,-.9],[f[0]+3.4,0],[f[0]-1.2,0]],L.boots)}
   if(L.pauldron){const[sx,sy]=P.sh;ell(g,sx+.2,sy+.6,2.7,2.1,grad(g,sx-3,sy-2,sx+3,sy+3,L.pauldron,1.4,.6),-.3)}
-  headG(g,P,L);if(kit.shield)kit.shield(g,P);if(kit.nearBack)kit.nearBack(g,P);const e=arm(g,P,kit.nh,L,0);if(kit.nearItem)kit.nearItem(g,P,e)}
+  headS(g,P,L);if(kit.shield)kit.shield(g,P);if(kit.nearBack)kit.nearBack(g,P);const e=arm(g,P,kit.nh,L,0);if(kit.nearItem)kit.nearItem(g,P,e)})
 
 /* ---------- attack timing: t runs 0→1 over a swing; the blow lands early ---------- */
 const swingAng=(t,up,down)=>t<.18?lerp(down*.4,up,t/.18):t<.42?lerp(up,down,(t-.18)/.24):lerp(down,down*.4+up*.1,(t-.42)/.58);
@@ -755,6 +758,7 @@ function think(G,s){const S=G.sides[s],D=DIFF[G.diff],E=ERAS[S.era],foe=G.sides[
     let idx=RNG()<.55?0:1;if(ranged>melee+1)idx=0;if((heavyFoes||RNG()<.18)&&S.gold>=E.units[2].cost*(1.1+RNG()*.6))idx=2;
     if(S.gold>=E.units[idx].cost&&(near.length||theirs.length>=mine.length-1||S.gold>E.units[idx].cost*2.5||RNG()<.45))train(G,s,idx)}}
 
+setStyle({ol:.6,olc:'#111111',shade:'flat',head:1.7,limb:1.28,torso:1.15});
 /* ===================== ERA SIEGE: drawing ===================== */
 const SIDEC=[{main:'#2f5fa8',trim:'#e0c060',flag:'#2f5fa8'},{main:'#a8322a',trim:'#e8e0c8',flag:'#a8322a'}];
 function rngA(s){let x=s>>>0||3;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
@@ -854,9 +858,9 @@ function tank(g,c,p,ang,fire){g.fillStyle='#2a2a2a';rr(g,-30,-14,60,14,7);g.fill
 function fieldCannon(g,ang,fire,p){g.save();g.translate(4,-8);g.rotate(-(ang||0)*.4);g.fillStyle='#2a2a2a';rr(g,-6,-4,30,7,3.5);g.fill();g.fillStyle='#3a3a3a';g.fillRect(22,-4.5,3,8);if(fire>0){g.fillStyle=`rgba(255,210,120,${Math.min(1,fire*4)})`;g.beginPath();g.arc(28,-.5,6,0,TAU);g.fill()}g.restore();
   g.fillStyle='#6a4024';g.fillRect(-14,-6,18,4);cartWheel(g,0,-8,8,p)}
 function seated(g,sad,L,kitFn){const P={p:0,walk:false,hip:[sad[0],sad[1]-1],lean:.08,sw:0};P.nk=[P.hip[0]+Math.sin(P.lean)*TORSO,P.hip[1]-Math.cos(P.lean)*TORSO];P.hd=[P.nk[0]+.9,P.nk[1]-3.8];P.sh=[P.nk[0]-.3,P.nk[1]+1.4];
-  const f=[P.hip[0]+3.6,P.hip[1]+12.8];P.F=[f,f];const kit=kitFn(P);const k2=[P.hip[0]+6.4,P.hip[1]+4.2];arm(g,P,kit.fh,L,1);torso(g,P,L);seg(g,P.hip[0],P.hip[1],k2[0],k2[1],4.2,3.2,L.legs);seg(g,k2[0],k2[1],f[0],f[1],3.2,2.4,L.legs);headG(g,P,L);const e=arm(g,P,kit.nh,L,0);if(kit.nearItem)kit.nearItem(g,P,e)}
+  const f=[P.hip[0]+3.6,P.hip[1]+12.8];P.F=[f,f];const kit=kitFn(P);const k2=[P.hip[0]+6.4,P.hip[1]+4.2];arm(g,P,kit.fh,L,1);torso(g,P,L);seg(g,P.hip[0],P.hip[1],k2[0],k2[1],4.2,3.2,L.legs);seg(g,k2[0],k2[1],f[0],f[1],3.2,2.4,L.legs);headS(g,P,L);const e=arm(g,P,kit.nh,L,0);if(kit.nearItem)kit.nearItem(g,P,e)}
 /* draw one unit at the origin, facing right */
-function drawUnit(g,u,t){const U=unitDef(u.era,u.idx),c=SIDEC[u.side],L=lookU(U.id,u.side),walk=u.mode==='walk',atk=u.mode==='atk',k=Math.min(1,u.t/.45),p=u.p||0;
+function drawUnit0(g,u,t){const U=unitDef(u.era,u.idx),c=SIDEC[u.side],L=lookU(U.id,u.side),walk=u.mode==='walk',atk=u.mode==='atk',k=Math.min(1,u.t/.45),p=u.p||0;
   if(U.mount==='mammoth'){const top=mammoth(g,p,walk);seated(g,[top[0],top[1]+1],L,(P)=>{const a=atk?swingAng(k,-2.6,.5):-1.3,h=fromSh(P,a*.42+.95,10);return{nh:h,fh:[P.sh[0]+5,P.sh[1]+7],nearItem:(g)=>shaft(g,h,a,3,14,4,'#6a4a2a')}});return}
   if(U.mount==='chariot'){const M={len:24,body:10,leg:14,neck:10,head:4.2,stride:4.4,lift:3,coat:'#8a5a32',mane:'#2a1a10',tail:'#2a1a10',tl:10,hoof:'#2a2420',gallop:walk?1:0,cloth:c.main,trim:c.trim};g.save();g.translate(20,0);quad(g,p,0,M);g.restore();
     g.strokeStyle='#5a3a20';g.lineWidth=1.6;g.beginPath();g.moveTo(-6,-16);g.lineTo(12,-20);g.stroke();g.fillStyle=c.main;g.beginPath();g.moveTo(-20,-24);g.lineTo(-4,-24);g.lineTo(-2,-10);g.lineTo(-20,-10);g.fill();g.fillStyle=c.trim;g.fillRect(-20,-24,18,2);cartWheel(g,-12,-9,9,p);
@@ -896,6 +900,8 @@ function drawFall(g,f,toX,toY,H){const k=Math.max(0,Math.min(1,f.t/.7));if(f.t<0
   g.restore()}
 let SC=()=>3;
 
+const drawUnit=styled(drawUnit0);
+
 /* ===================== ERA SIEGE: screens and controls ===================== */
 const $=s=>document.querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -918,10 +924,11 @@ function titleV(){$('#game').hidden=true;$('#app').hidden=false;document.body.cl
   $$('[data-d]').forEach(b=>b.onclick=()=>{META.diff=b.dataset.d;saveMeta();sfx('tap');titleV()});
   $('#tN').onclick=()=>{sfx('tap');G=newBattle(META.diff);META.played++;saveMeta();startGame();setTimeout(()=>{if(G&&G.t<1)toast('Train a Club Warrior to begin. Tap ▶ or drag to look around.')},600)};
   $('#tH').onclick=howTo;$('#tR').onclick=records;
-  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');const s=r.height/170;
+  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;paintEsHero(c,c.getBoundingClientRect(),Math.min(2,devicePixelRatio||1));const h=$('.hero');if(h)esTitle(h)})}
+function paintEsHero(c,r,d){c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');const s=r.height/170;
     const L=paintLand(2,s,r.height,d);g.drawImage(L.c,-(L.W*d-c.width)/2,0);g.setTransform(d*s,0,0,d*s,d*r.width*.12,d*GROUND_Y(r.height));drawBase(g,2,0,1,0);g.setTransform(-d*s,0,0,d*s,d*r.width*.88,d*GROUND_Y(r.height));drawBase(g,1,1,.5,0);
     const fake=(side,era,idx,x,mode)=>{g.setTransform(d*s*(side?-1:1),0,0,d*s,d*r.width*x,d*GROUND_Y(r.height));drawUnit(g,{side,era,idx,mode,t:.2,p:x*7,id:1,hp:1},0)};
-    fake(0,2,2,.36,'walk');fake(0,2,0,.27,'walk');fake(0,0,2,.45,'atk');fake(1,1,2,.6,'walk');fake(1,1,0,.53,'atk');fake(1,1,1,.7,'idle');const h=$('.hero');if(h)esTitle(h)})}
+    fake(0,2,2,.36,'walk');fake(0,2,0,.27,'walk');fake(0,0,2,.45,'atk');fake(1,1,2,.6,'walk');fake(1,1,0,.53,'atk');fake(1,1,1,.7,'idle');}
 function howTo(){modal(`<h2>How to play</h2><ul class="tips">
  <li><b>Train troops</b> from the bar at the bottom. Melee fighters hold the line, ranged troops shoot over them, heavy units smash through. Up to five wait in the queue.</li>
  <li><b>Gold</b> trickles in, and every enemy you kill pays out. <b>Experience</b> comes from kills too.</li>
