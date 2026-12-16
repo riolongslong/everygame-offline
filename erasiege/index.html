@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../shared/eg.css">
 <script src="../shared/store.js"></script>
 <style>
-:root{--ink:#f4ecd8;--panel:#2a2016;--gold:#ffd977;--red:#c0392b;--blue:#3a8ad0;--muted:#c8b898;--disp:'Fraunces',Georgia,serif;--body:'Karla',system-ui,sans-serif}
+:root{--ink:#f4ecd8;--panel:#2a2016;--gold:#ffd977;--red:#c0392b;--blue:#3a8ad0;--muted:#c8b898;--disp:'Archivo Black','Fraunces',Georgia,serif;--logo:'Rubik Dirt',Impact,sans-serif;--body:'Karla',system-ui,sans-serif}
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font:15px/1.4 var(--body);color:var(--ink);background:radial-gradient(120% 70% at 50% 0%,#4a3a26,#171009 70%);background-attachment:fixed;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button:disabled{cursor:default}[hidden]{display:none!important}
 .au{font-weight:800;white-space:nowrap;color:var(--gold)}.au::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.25em;vertical-align:-.05em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b8,#e8b84a 45%,#8a6418);box-shadow:0 0 0 1px #6b4a12}
@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}.acts2{display:grid;gap:8px}
 .seg{display:flex;gap:3px;background:rgba(0,0,0,.3);border-radius:12px;padding:3px}.seg button{flex:1;padding:9px 6px;border-radius:9px;font-weight:800}.seg button[aria-pressed="true"]{background:var(--gold);color:#2a1a08}
 #app{min-height:100%;display:flex;flex-direction:column}#top{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(#2e2216,#171009);border-bottom:1px solid rgba(255,217,119,.2)}
-#top .wm{font:900 22px var(--disp);color:var(--gold)}.grow{flex:1}#view{flex:1;padding:12px 14px 30px;max-width:1040px;width:100%;margin:0 auto}
+#top .wm{font:400 24px var(--logo);color:var(--gold);letter-spacing:.04em}.grow{flex:1}#view{flex:1;padding:12px 14px 30px;max-width:1040px;width:100%;margin:0 auto}
 .hero{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/8;max-height:56vh;width:100%;box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,217,119,.3)}.hero canvas{position:absolute;inset:0;width:100%;height:100%}
 .ht{position:absolute;left:0;right:0;top:0;padding:16px 18px;background:linear-gradient(rgba(20,12,6,.8),transparent)}.ht h1{font:900 clamp(42px,10vw,76px)/.95 var(--disp);margin:0;color:#fff4dc;text-shadow:0 3px 0 rgba(0,0,0,.4)}.ht p{margin:4px 0 0;max-width:34em}
 .menu{display:grid;gap:8px;max-width:460px;margin:14px auto 0}
@@ -49,6 +49,10 @@ h2{font:800 26px var(--disp);margin:0 0 6px}h3{font:800 18px var(--disp);margin:
 body.ingame #app{display:none}
 @media (max-width:700px){#hud{gap:5px;padding:5px 6px;flex-wrap:wrap}.gold{min-width:0;font-size:15px;padding:4px 9px}.xp{order:5;flex:1 1 100%}.tm{font-size:12px}.hb{width:34px;height:34px}
  .uc{width:92px}.uc canvas{height:54px}.uc b{font-size:11px}.spec{width:84px}.spec b{font-size:10.5px}.slots{min-width:110px}.pan{width:36px;height:54px}}
+
+.hero .logoC{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.lede{color:var(--muted);text-align:center;max-width:620px;margin:10px auto 4px;font-size:14.5px}
+.hero{aspect-ratio:16/9!important;max-height:60vh!important}@media (max-width:560px){.hero{aspect-ratio:4/3.6!important}}
+h2,h3,.big,#top .pill{font-weight:400!important}
 
 </style>
 </head><body>
@@ -595,6 +599,38 @@ function rider(g,p,a,L,M,kitFn){const walk=true,sad=quad(g,p,a,M),P={p,walk:fals
   if(L.cape)cape(g,P,L.cape,12);arm(g,P,kit.fh,L,1);if(kit.farItem)kit.farItem(g,P);torso(g,P,L);ridLeg(footN,0);headG(g,P,L);if(kit.shield)kit.shield(g,P);const e=arm(g,P,kit.nh,L,0);if(kit.nearItem)kit.nearItem(g,P,e)}
 
 
+/* ===================== brand kit: logo lettering shared by the Cult Classics ===================== */
+const BK={
+  fonts(list){try{return Promise.all(list.map(f=>document.fonts.load(f))).catch(()=>{})}catch(e){return Promise.resolve()}},
+  grad(g,y0,y1,stops){const gr=g.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>gr.addColorStop(Array.isArray(c)?c[0]:i/(stops.length-1),Array.isArray(c)?c[1]:c));return gr},
+  /* layered display text: shadow, outer strokes, fill, top shine */
+  text(g,t,x,y,o){g.save();g.font=o.font;g.textAlign=o.align||'center';g.textBaseline='alphabetic';g.lineJoin='round';g.miterLimit=2;if(o.sp!=null&&'letterSpacing'in g)g.letterSpacing=o.sp+'px';
+    const sz=o.size||parseFloat(/(\d+)px/.exec(o.font)[1]);
+    if(o.shadow){g.fillStyle=o.shadow[2];if(o.shadow[3]){g.shadowColor=o.shadow[2];g.shadowBlur=o.shadow[3]}g.fillText(t,x+o.shadow[0],y+o.shadow[1]);g.shadowBlur=0}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];g.strokeText(t,x+(s[2]||0),y+(s[3]||0))}
+    g.fillStyle=Array.isArray(o.fill)?BK.grad(g,y-sz*.8,y+sz*.1,o.fill):o.fill;g.fillText(t,x,y);
+    if(o.shine){const m=g.measureText(t),w=m.width,x0=g.textAlign==='center'?x-w/2:g.textAlign==='right'?x-w:x;g.save();g.beginPath();g.rect(x0-10,y-sz*.85,w+20,sz*o.shine);g.clip();g.fillStyle='rgba(255,255,255,.28)';g.fillText(t,x,y);g.restore()}
+    if(o.inner){g.strokeStyle=o.inner[0];g.lineWidth=o.inner[1];g.strokeText(t,x,y)}
+    const w=g.measureText(t).width;g.restore();return w},
+  width(g,t,font,sp){g.save();g.font=font;if(sp!=null&&'letterSpacing'in g)g.letterSpacing=sp+'px';const w=g.measureText(t).width;g.restore();return w},
+  /* text along an arc, centred at angle -90° */
+  arc(g,t,cx,cy,r,o){g.save();g.font=o.font;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';const ws=[...t].map(c=>g.measureText(c).width+(o.sp||0)),tot=ws.reduce((a,b)=>a+b,0);let a=-Math.PI/2-tot/r/2;
+    const glyph=(fn)=>{let aa=a;[...t].forEach((c,i)=>{const m=aa+ws[i]/r/2;g.save();g.translate(cx+Math.cos(m)*r,cy+Math.sin(m)*r);g.rotate(m+Math.PI/2);fn(c);g.restore();aa+=ws[i]/r})};
+    if(o.shadow){g.fillStyle=o.shadow[2];glyph(c=>g.fillText(c,o.shadow[0],o.shadow[1]))}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];glyph(c=>g.strokeText(c,0,0))}
+    const sz=parseFloat(/(\d+)px/.exec(o.font)[1]);glyph(c=>{g.fillStyle=Array.isArray(o.fill)?BK.grad(g,-sz*.8,sz*.1,o.fill):o.fill;g.fillText(c,0,0)});g.restore()},
+  /* a ribbon banner with folded tails, text centred */
+  ribbon(g,cx,cy,w,h,c1,c2,dark,t,font,ink,sp){g.save();g.lineJoin='round';g.lineWidth=Math.max(2,h*.08);g.strokeStyle=dark;g.fillStyle=c2;
+    for(const sd of[-1,1]){g.beginPath();g.moveTo(sd*(w/2-h*.3)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.55)+cx,cy+h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy+h*.75);g.lineTo(sd*(w/2-h*.3)+cx,cy+h*.75);g.closePath();g.fill();g.stroke()}
+    g.fillStyle=BK.grad(g,cy-h/2,cy+h/2,[c1,c2]);g.beginPath();g.moveTo(cx-w/2,cy-h/2);g.quadraticCurveTo(cx,cy-h*.75,cx+w/2,cy-h/2);g.lineTo(cx+w/2,cy+h/2);g.quadraticCurveTo(cx,cy+h*.25,cx-w/2,cy+h/2);g.closePath();g.fill();g.stroke();
+    if(t)BK.text(g,t,cx,cy+h*.2,{font,fill:ink,strokes:[[dark,Math.max(2,h*.12)]],sp});g.restore()},
+  /* a canvas laid over an element, redrawn on resize */
+  art:{},loadArt(src){if(!src)return Promise.resolve(null);if(BK.art[src]!==undefined)return Promise.resolve(BK.art[src]);return new Promise(r=>{const im=new Image();im.onload=()=>{BK.art[src]=im;r(im)};im.onerror=()=>{BK.art[src]=null;r(null)};im.src=src})},
+  coverFit(g,im,w,h){const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;g.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)},
+  overlay(host,cls,draw,fonts,art){let c=host.querySelector('canvas.'+cls);if(!c){c=document.createElement('canvas');c.className=cls;c.setAttribute('aria-hidden','true');host.appendChild(c)}
+    const go=()=>{if(!c.isConnected)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const im=art&&BK.art[art];if(im)BK.coverFit(g,im,r.width,r.height);draw(g,r.width,r.height,!!im)};
+    go();BK.fonts(fonts||[]).then(go);if(art)BK.loadArt(art).then(im=>{if(im)go()});if(!host._bkRO&&window.ResizeObserver){host._bkRO=new ResizeObserver(()=>go());host._bkRO.observe(host)}return c}};
+
 /* ===================== ERA SIEGE: data ===================== */
 const WORLD=1200,BASE_X=[70,1130],LANES=1;
 const ERAS=[
@@ -875,7 +911,7 @@ let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.defi
 const fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 /* ---------- title ---------- */
 function titleV(){$('#game').hidden=true;$('#app').hidden=false;document.body.classList.remove('ingame');const has=(()=>{try{return!!localStorage.getItem(SAVEB)}catch(e){return false}})();const V=$('#view');
-  V.innerHTML=`<div class="hero"><canvas id="heroC"></canvas><div class="ht"><p class="kick">Five ages. Two bases. One winner.</p><h1>Era Siege</h1><p>Raise an army in the Stone Age and fight your way to the Age of Steel. Train troops, build turrets, call down the sky, and evolve before your enemy does.</p></div></div>
+  V.innerHTML=`<div class="hero"><canvas id="heroC"></canvas><h1 class="vh">Era Siege</h1></div><p class="lede">Raise an army in the Stone Age and fight your way to the Age of Steel. Train troops, build turrets, call down the sky, and evolve before your enemy does.</p>
    <div class="menu">${has?'<button class="big" id="tC">Continue battle</button>':''}<div class="seg" role="group" aria-label="Difficulty">${['easy','normal','hard'].map(d=>`<button data-d="${d}" aria-pressed="${META.diff===d}">${d[0].toUpperCase()+d.slice(1)}</button>`).join('')}</div>
    <button class="${has?'alt':'big'}" id="tN">New battle</button><div class="two"><button class="alt" id="tH">How to play</button><button class="alt" id="tR">Records</button></div></div>`;
   if(has)$('#tC').onclick=()=>{try{G=JSON.parse(localStorage.getItem(SAVEB));UID=1+Math.max(0,...G.units.map(u=>u.id));G.fx=[];startGame()}catch(e){toast('That battle could not be loaded.')}};
@@ -885,7 +921,7 @@ function titleV(){$('#game').hidden=true;$('#app').hidden=false;document.body.cl
   requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');const s=r.height/170;
     const L=paintLand(2,s,r.height,d);g.drawImage(L.c,-(L.W*d-c.width)/2,0);g.setTransform(d*s,0,0,d*s,d*r.width*.12,d*GROUND_Y(r.height));drawBase(g,2,0,1,0);g.setTransform(-d*s,0,0,d*s,d*r.width*.88,d*GROUND_Y(r.height));drawBase(g,1,1,.5,0);
     const fake=(side,era,idx,x,mode)=>{g.setTransform(d*s*(side?-1:1),0,0,d*s,d*r.width*x,d*GROUND_Y(r.height));drawUnit(g,{side,era,idx,mode,t:.2,p:x*7,id:1,hp:1},0)};
-    fake(0,2,2,.36,'walk');fake(0,2,0,.27,'walk');fake(0,0,2,.45,'atk');fake(1,1,2,.6,'walk');fake(1,1,0,.53,'atk');fake(1,1,1,.7,'idle')})}
+    fake(0,2,2,.36,'walk');fake(0,2,0,.27,'walk');fake(0,0,2,.45,'atk');fake(1,1,2,.6,'walk');fake(1,1,0,.53,'atk');fake(1,1,1,.7,'idle');const h=$('.hero');if(h)esTitle(h)})}
 function howTo(){modal(`<h2>How to play</h2><ul class="tips">
  <li><b>Train troops</b> from the bar at the bottom. Melee fighters hold the line, ranged troops shoot over them, heavy units smash through. Up to five wait in the queue.</li>
  <li><b>Gold</b> trickles in, and every enemy you kill pays out. <b>Experience</b> comes from kills too.</li>
@@ -1005,6 +1041,31 @@ function bindInput(){const st=$('#stage');
   addEventListener('resize',()=>{UI.W=0;if(G)buildDock()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over&&$('#ov').hidden&&!$('#game').hidden)pause()})}
 function boot(){bindInput();document.fonts.ready.then(titleV)}
+
+/* ===================== ERA SIEGE: stone-cut logo ===================== */
+const ES_FONTS=['400 120px "Rubik Dirt"','900 120px "Rubik"','400 20px "Archivo Black"'];
+function esLogo(g,cx,cy,w,opt){opt=opt||{};const s=w/640;g.save();g.translate(cx,cy);g.scale(s,s);
+  /* a club and a sword crossed behind */
+  const club=()=>{g.save();g.rotate(-.55);g.fillStyle='#7a4a22';g.strokeStyle='#120a04';g.lineWidth=6;g.beginPath();g.moveTo(-10,150);g.lineTo(-16,-40);g.quadraticCurveTo(-30,-150,0,-170);g.quadraticCurveTo(32,-150,16,-40);g.lineTo(10,150);g.closePath();g.fill();g.stroke();g.fillStyle='#5a3216';for(const[x,y]of[[-8,-120],[8,-80],[-4,-40]]){g.beginPath();g.arc(x,y,6,0,7);g.fill()}g.restore()};
+  const blade=()=>{g.save();g.rotate(.55);const bl=BK.grad(g,-180,40,['#ffffff','#b8c6d8','#5a6a80']);g.fillStyle=bl;g.strokeStyle='#120a04';g.lineWidth=6;g.beginPath();g.moveTo(-12,40);g.lineTo(-12,-150);g.lineTo(0,-180);g.lineTo(12,-150);g.lineTo(12,40);g.closePath();g.fill();g.stroke();g.fillStyle='#d8a040';g.fillRect(-42,40,84,16);g.strokeRect(-42,40,84,16);g.fillStyle='#4a2a14';g.fillRect(-8,56,16,60);g.strokeRect(-8,56,16,60);g.restore()};
+  g.save();g.translate(0,-20);club();blade();g.restore();
+  /* the name: the fill runs through the ages, stone to bronze to steel */
+  const age=['#e2d6bc','#b8a888','#d89a44','#b86a22','#8aa6c8','#dfe8f4'];
+  const f1='400 76px "Rubik Dirt",Impact,sans-serif',f2='400 150px "Rubik Dirt",Impact,sans-serif';
+  const draw=(t,px,y)=>{const fb=`900 ${px}px "Rubik",Impact,sans-serif`,fd=`400 ${px}px "Rubik Dirt",Impact,sans-serif`,tw=BK.width(g,t,fb,4),k=Math.min(1,600/tw);g.save();g.scale(k,k);g.textAlign='center';g.lineJoin='round';g.font=fb;if('letterSpacing'in g)g.letterSpacing='4px';
+    for(let i=10;i>=1;i--){g.fillStyle=i>8?'#0d0804':'#3a2210';g.fillText(t,i*.6,y+i)}g.strokeStyle='#0d0804';g.lineWidth=16;g.strokeText(t,0,y);
+    const m=g.getTransform(),o=document.createElement('canvas');o.width=g.canvas.width;o.height=g.canvas.height;const q=o.getContext('2d');q.setTransform(m);q.font=fb;q.textAlign='center';if('letterSpacing'in q)q.letterSpacing='4px';
+    const gr=q.createLinearGradient(-tw/2,0,tw/2,0);age.forEach((c,i)=>gr.addColorStop(i/(age.length-1),c));q.fillStyle=gr;q.fillText(t,0,y);q.globalCompositeOperation='source-atop';
+    const sh=q.createLinearGradient(0,y-px*.8,0,y);sh.addColorStop(0,'rgba(255,255,255,.4)');sh.addColorStop(.45,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,0,0,.3)');q.fillStyle=sh;q.fillRect(-tw,y-px,tw*2,px*1.2);
+    q.font=fd;q.fillStyle='rgba(40,24,10,.55)';q.fillText(t,2,y+1);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(o,0,0);g.restore();g.restore()};
+  draw('ERA',76,-50);draw('SIEGE',150,80);
+  /* the five ages as a timeline */
+  if(opt.sub!==false){const y=126,cols=['#9a8a6a','#c8822e','#8a8a92','#5a5a62','#7aa0d0'];g.strokeStyle='#0d0804';g.lineWidth=12;g.beginPath();g.moveTo(-200,y);g.lineTo(200,y);g.stroke();g.strokeStyle='#ffd977';g.lineWidth=5;g.stroke();
+    cols.forEach((c,i)=>{const x=-200+i*100;g.fillStyle=c;g.strokeStyle='#0d0804';g.lineWidth=5;g.beginPath();g.arc(x,y,17,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(x-5,y-6,6,0,7);g.fill()});
+    BK.text(g,'FIVE AGES · TWO BASES · ONE WINNER',0,y+52,{font:'400 22px "Archivo Black",Impact,sans-serif',sp:3,fill:'#ffe9b0',strokes:[['#0d0804',7]]})}
+  g.restore()}
+function esTitle(host){BK.overlay(host,'logoC',(g,w,h)=>{const vg=g.createLinearGradient(0,0,0,h);vg.addColorStop(0,'rgba(10,6,2,.6)');vg.addColorStop(.55,'rgba(10,6,2,0)');g.fillStyle=vg;g.fillRect(0,0,w,h);
+  const mob=w<560;esLogo(g,w/2,mob?h*.3:h*.34,Math.min(w*(mob?.82:.58),640))},ES_FONTS,'art/title.png')}
 
 
 try{document.getElementById('tsnd').appendChild(RG.button())}catch(e){}

@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 body{background:radial-gradient(90% 50% at 50% 0%,#3a2a16,transparent 70%),#17110b;color:var(--ink)}
 
 /* ===== Banner War: parchment, iron and gold ===== */
-:root{--acc:#e0b85a;--accInk:#2a1d06;--bg:#17110b;--disp:'Fraunces','Playfair Display',Georgia,serif;--ink:#f3e6c8;--muted:#bfae8a;--panel:#241a10;--panel2:#2e2214;--line:rgba(224,184,90,.22);--good:#7fd36a;--bad:#ff8a7a}
+:root{--acc:#e0b85a;--accInk:#2a1d06;--bg:#17110b;--disp:'Grenze Gotisch','Fraunces',Georgia,serif;--logo:'UnifrakturMaguntia','Grenze Gotisch',serif;--ink:#f3e6c8;--muted:#bfae8a;--panel:#241a10;--panel2:#2e2214;--line:rgba(224,184,90,.22);--good:#7fd36a;--bad:#ff8a7a}
 body{background:radial-gradient(90% 50% at 50% 0%,#3a2a16,transparent 70%),#17110b;color:var(--ink)}
 .ov .sh{background:linear-gradient(180deg,#2e2214,#1c140b);border-color:var(--line);width:min(520px,100%)}
 .ov h2{font-weight:800}.ov h2 b{color:var(--acc)}.ov p,.ov li{color:#e6d6b4}
@@ -54,7 +54,7 @@ body{background:radial-gradient(90% 50% at 50% 0%,#3a2a16,transparent 70%),#1711
 .seg{background:rgba(224,184,90,.1);flex-wrap:wrap}.seg button[aria-pressed="true"]{background:var(--acc);color:#2a1d06}
 #home{position:fixed;inset:0;display:flex;flex-direction:column}
 #top{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top,0px)) 10px 6px;flex:none;border-bottom:1px solid var(--line);background:linear-gradient(#1d150c,#17110b)}
-#top .wm{font:800 21px/1 var(--disp);white-space:nowrap;display:flex;align-items:center;gap:7px}#top .wm svg{width:34px;height:35px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+#top .wm{font:400 24px/1 var(--logo);white-space:nowrap;display:flex;align-items:center;gap:7px}#top .wm svg{width:34px;height:35px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 #top .grow{flex:1}
 .goldp{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.35);font:800 14px var(--ui);color:#ffd977;white-space:nowrap}
 .rankp{font:800 11px var(--ui);color:var(--muted);text-align:right;line-height:1.15}.rankp b{display:block;color:var(--ink);font:800 13px var(--disp)}
@@ -64,7 +64,7 @@ body{background:radial-gradient(90% 50% at 50% 0%,#3a2a16,transparent 70%),#1711
 #tabs button i{font-style:normal;font-size:19px;line-height:1}#tabs button[aria-current="page"]{color:var(--ink);background:rgba(224,184,90,.14)}
 .sec{font:800 22px var(--disp);margin:12px 0 2px}.lead{color:var(--muted);margin:2px 0 10px;font-size:14px;line-height:1.45}
 /* main menu */
-.hero{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line),0 16px 36px rgba(0,0,0,.55);margin:6px 0 12px;aspect-ratio:16/8;max-height:44vh;width:100%}
+.hero{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line),0 16px 36px rgba(0,0,0,.55);margin:6px 0 12px;aspect-ratio:16/9;max-height:58vh;width:100%}.hero .logoC{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}@media (max-width:560px){.hero{aspect-ratio:4/3.4}}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%}
 .hero .tt{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(10,6,2,.85))}
 .hero .tt b{display:block;font:800 clamp(30px,8vw,52px)/1 var(--disp);text-shadow:0 3px 0 rgba(0,0,0,.5)}.hero .tt small{color:#e6d6b4;font:700 13px var(--ui)}
@@ -576,6 +576,38 @@ function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect
 function circle(g,x,y,r,f,s,lw){g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw||1;g.stroke()}}
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g2=n>>8&255,b=n&255;const f=v=>Math.round(clamp(k<1?v*k:v+(255-v)*(k-1),0,255));return'#'+((1<<24)+(f(r)<<16)+(f(g2)<<8)+f(b)).toString(16).slice(1)}
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ===================== brand kit: logo lettering shared by the Cult Classics ===================== */
+const BK={
+  fonts(list){try{return Promise.all(list.map(f=>document.fonts.load(f))).catch(()=>{})}catch(e){return Promise.resolve()}},
+  grad(g,y0,y1,stops){const gr=g.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>gr.addColorStop(Array.isArray(c)?c[0]:i/(stops.length-1),Array.isArray(c)?c[1]:c));return gr},
+  /* layered display text: shadow, outer strokes, fill, top shine */
+  text(g,t,x,y,o){g.save();g.font=o.font;g.textAlign=o.align||'center';g.textBaseline='alphabetic';g.lineJoin='round';g.miterLimit=2;if(o.sp!=null&&'letterSpacing'in g)g.letterSpacing=o.sp+'px';
+    const sz=o.size||parseFloat(/(\d+)px/.exec(o.font)[1]);
+    if(o.shadow){g.fillStyle=o.shadow[2];if(o.shadow[3]){g.shadowColor=o.shadow[2];g.shadowBlur=o.shadow[3]}g.fillText(t,x+o.shadow[0],y+o.shadow[1]);g.shadowBlur=0}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];g.strokeText(t,x+(s[2]||0),y+(s[3]||0))}
+    g.fillStyle=Array.isArray(o.fill)?BK.grad(g,y-sz*.8,y+sz*.1,o.fill):o.fill;g.fillText(t,x,y);
+    if(o.shine){const m=g.measureText(t),w=m.width,x0=g.textAlign==='center'?x-w/2:g.textAlign==='right'?x-w:x;g.save();g.beginPath();g.rect(x0-10,y-sz*.85,w+20,sz*o.shine);g.clip();g.fillStyle='rgba(255,255,255,.28)';g.fillText(t,x,y);g.restore()}
+    if(o.inner){g.strokeStyle=o.inner[0];g.lineWidth=o.inner[1];g.strokeText(t,x,y)}
+    const w=g.measureText(t).width;g.restore();return w},
+  width(g,t,font,sp){g.save();g.font=font;if(sp!=null&&'letterSpacing'in g)g.letterSpacing=sp+'px';const w=g.measureText(t).width;g.restore();return w},
+  /* text along an arc, centred at angle -90° */
+  arc(g,t,cx,cy,r,o){g.save();g.font=o.font;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';const ws=[...t].map(c=>g.measureText(c).width+(o.sp||0)),tot=ws.reduce((a,b)=>a+b,0);let a=-Math.PI/2-tot/r/2;
+    const glyph=(fn)=>{let aa=a;[...t].forEach((c,i)=>{const m=aa+ws[i]/r/2;g.save();g.translate(cx+Math.cos(m)*r,cy+Math.sin(m)*r);g.rotate(m+Math.PI/2);fn(c);g.restore();aa+=ws[i]/r})};
+    if(o.shadow){g.fillStyle=o.shadow[2];glyph(c=>g.fillText(c,o.shadow[0],o.shadow[1]))}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];glyph(c=>g.strokeText(c,0,0))}
+    const sz=parseFloat(/(\d+)px/.exec(o.font)[1]);glyph(c=>{g.fillStyle=Array.isArray(o.fill)?BK.grad(g,-sz*.8,sz*.1,o.fill):o.fill;g.fillText(c,0,0)});g.restore()},
+  /* a ribbon banner with folded tails, text centred */
+  ribbon(g,cx,cy,w,h,c1,c2,dark,t,font,ink,sp){g.save();g.lineJoin='round';g.lineWidth=Math.max(2,h*.08);g.strokeStyle=dark;g.fillStyle=c2;
+    for(const sd of[-1,1]){g.beginPath();g.moveTo(sd*(w/2-h*.3)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.55)+cx,cy+h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy+h*.75);g.lineTo(sd*(w/2-h*.3)+cx,cy+h*.75);g.closePath();g.fill();g.stroke()}
+    g.fillStyle=BK.grad(g,cy-h/2,cy+h/2,[c1,c2]);g.beginPath();g.moveTo(cx-w/2,cy-h/2);g.quadraticCurveTo(cx,cy-h*.75,cx+w/2,cy-h/2);g.lineTo(cx+w/2,cy+h/2);g.quadraticCurveTo(cx,cy+h*.25,cx-w/2,cy+h/2);g.closePath();g.fill();g.stroke();
+    if(t)BK.text(g,t,cx,cy+h*.2,{font,fill:ink,strokes:[[dark,Math.max(2,h*.12)]],sp});g.restore()},
+  /* a canvas laid over an element, redrawn on resize */
+  art:{},loadArt(src){if(!src)return Promise.resolve(null);if(BK.art[src]!==undefined)return Promise.resolve(BK.art[src]);return new Promise(r=>{const im=new Image();im.onload=()=>{BK.art[src]=im;r(im)};im.onerror=()=>{BK.art[src]=null;r(null)};im.src=src})},
+  coverFit(g,im,w,h){const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;g.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)},
+  overlay(host,cls,draw,fonts,art){let c=host.querySelector('canvas.'+cls);if(!c){c=document.createElement('canvas');c.className=cls;c.setAttribute('aria-hidden','true');host.appendChild(c)}
+    const go=()=>{if(!c.isConnected)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const im=art&&BK.art[art];if(im)BK.coverFit(g,im,r.width,r.height);draw(g,r.width,r.height,!!im)};
+    go();BK.fonts(fonts||[]).then(go);if(art)BK.loadArt(art).then(im=>{if(im)go()});if(!host._bkRO&&window.ResizeObserver){host._bkRO=new ResizeObserver(()=>go());host._bkRO.observe(host)}return c}};
 
 /* ===================== BANNER WAR: data ===================== */
 const NL=6;
@@ -1821,7 +1853,7 @@ function renderTabs(){const T=[['map','🗺️','Map'],['army','🛡️','Army']
   $$('#tabs button').forEach(b=>b.onclick=()=>{sfx('tab');if(b.dataset.t==='menu'){UI.view='menu'}else UI.tab=b.dataset.t;render()})}
 /* ---------- main menu with a painted battle scene ---------- */
 function menuView(v){const C=SV.camp;
-  v.innerHTML=`<div class="hero"><canvas id="heroC"></canvas><div class="tt"><b>Banner War</b><small>Six lanes. Two strongholds. One banner left standing.</small></div></div>
+  v.innerHTML=`<div class="hero"><canvas id="heroC" aria-hidden="true"></canvas><h1 class="vh">Banner War: six lanes, two strongholds, one banner left standing</h1></div>
   <div class="menu">${C&&!C.done?`<button class="mb big" id="mCont"><i>🗺️</i><b>Continue campaign</b><small>${FAC[C.fac].n} · ${({easy:'Easy',normal:'Normal',hard:'Hard'})[C.diff]} · turn ${C.turn} · ${NODES.filter(n=>owned(C,n.id)).length}/26 territories${C.raid?' · <span style="color:#ff9a8a">raid!</span>':''}</small></button>`:''}
    <button class="mb ${C&&!C.done?'':'big'}" id="mNew"><i>⚔️</i><b>New campaign</b><small>Conquer 26 territories, four realms and their commanders.</small></button>
    <button class="mb" id="mSk"><i>🏳️</i><b>Skirmish</b><small>One battle, your rules. Every unit unlocked.</small></button>
@@ -1832,7 +1864,7 @@ function menuView(v){const C=SV.camp;
   const h=$('#mCont');if(h)h.onclick=()=>{sfx('tap');UI.view='camp';UI.tab='map';render()};
   $('#mNew').onclick=()=>{sfx('tap');newCampSheet()};$('#mSk').onclick=()=>{sfx('tap');skirmSheet()};$('#mSv').onclick=()=>{sfx('tap');survSheet()};$('#mCh').onclick=()=>{sfx('tap');challSheet()};
   $('#mRec').onclick=()=>{sfx('tap');UI.view='rec';render()};$('#mHow').onclick=()=>{sfx('tap');howTo()};
-  requestAnimationFrame(()=>paintHero($('#heroC')))}
+  requestAnimationFrame(()=>{paintHero($('#heroC'));const h=$('.hero');if(h)bwTitle(h)})}
 let HEROT=0;
 function paintHero(cv){if(!cv)return;const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext('2d');
   const save={...LAY};LAY.W=0;layout(r.width,r.height*1.25);const bg=paintField('meadow',['field','road','field','road','field','field'].map(t=>({terr:t})));
@@ -2138,6 +2170,26 @@ function results(){const B=BV.B,win=B.res==='win',M=BV.mode,S=B.s[MINE],E=B.s[1]
 function boot(){loadSave();try{defAch()}catch(e){}bindBattleInput();addEventListener('resize',()=>{if(UI.view==='menu'&&!BV.B)requestAnimationFrame(()=>paintHero($('#heroC')));if(UI.view==='camp'&&UI.tab==='map')MAPBGK=''});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&BV.B&&!BV.B.over&&!BV.paused)pauseMenu()});
   UI.view=SV.camp&&!SV.camp.done?'menu':'menu';render()}
+
+/* ===================== BANNER WAR: heraldic logo ===================== */
+const BW_FONTS=['400 100px "UnifrakturMaguntia"','800 26px "Grenze Gotisch"'];
+function bwFlag(g,px,py,len,ang,col,charge,side){g.save();g.translate(px,py);g.rotate(ang);g.strokeStyle='#1a0f06';g.lineWidth=6;g.lineCap='round';const pg=BK.grad(g,0,-len,['#6a4220','#c08a4a','#6a4220']);g.strokeStyle='#1a0f06';g.lineWidth=11;g.beginPath();g.moveTo(0,0);g.lineTo(0,-len);g.stroke();g.strokeStyle=pg;g.lineWidth=6;g.stroke();
+  g.fillStyle='#f0c14a';g.beginPath();g.arc(0,-len-8,9,0,Math.PI*2);g.fill();g.lineWidth=3;g.strokeStyle='#1a0f06';g.stroke();
+  const fw=150*side,fh=110,y0=-len+6;g.beginPath();g.moveTo(0,y0);g.bezierCurveTo(fw*.35,y0-18,fw*.65,y0+14,fw,y0-2);g.lineTo(fw*.82,y0+fh*.5);g.lineTo(fw,y0+fh);g.bezierCurveTo(fw*.65,y0+fh+16,fw*.35,y0+fh-16,0,y0+fh);g.closePath();
+  g.fillStyle=BK.grad(g,y0,y0+fh,col);g.fill();g.lineWidth=5;g.strokeStyle='#1a0f06';g.stroke();g.save();g.clip();g.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<4;i++){g.beginPath();g.ellipse(fw*(.2+i*.22),y0+fh/2,10,fh,0,0,Math.PI*2);g.fill()}g.restore();
+  g.translate(fw*.45,y0+fh*.5);g.fillStyle='#f3c24a';g.strokeStyle='#1a0f06';g.lineWidth=3;
+  if(charge==='tower'){g.beginPath();g.rect(-16,-18,32,40);for(let i=0;i<3;i++)g.rect(-16+i*12,-28,8,10);g.fill();g.stroke();g.fillStyle='#1a0f06';g.fillRect(-5,6,10,16)}
+  else{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?11:26;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke()}g.restore()}
+function bwShield(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);const P=()=>{g.beginPath();g.moveTo(-60,-70);g.lineTo(60,-70);g.lineTo(60,0);g.quadraticCurveTo(60,55,0,85);g.quadraticCurveTo(-60,55,-60,0);g.closePath()};
+  P();g.fillStyle='#1a0f06';g.lineWidth=16;g.strokeStyle='#1a0f06';g.stroke();P();g.save();g.clip();g.fillStyle='#2a55b8';g.fillRect(-70,-80,70,180);g.fillStyle='#b8241c';g.fillRect(0,-80,70,180);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(-70,-80,140,40);g.restore();
+  P();g.lineWidth=7;g.strokeStyle='#f0c14a';g.stroke();for(const a of[-.75,.75]){g.save();g.rotate(a);g.fillStyle='#e6ebf3';g.strokeStyle='#1a0f06';g.lineWidth=3;g.beginPath();g.moveTo(-5,40);g.lineTo(-5,-58);g.lineTo(0,-68);g.lineTo(5,-58);g.lineTo(5,40);g.closePath();g.fill();g.stroke();g.fillStyle='#f0c14a';g.fillRect(-16,38,32,7);g.strokeRect(-16,38,32,7);g.fillStyle='#6a4220';g.fillRect(-3,45,6,18);g.restore()}g.restore()}
+function bwLogo(g,cx,cy,w,opt){opt=opt||{};const s=w/640;g.save();g.translate(cx,cy);g.scale(s,s);
+  bwFlag(g,-150,150,250,-.42,['#3a6ad8','#1d3c8e'],'star',-1);bwFlag(g,150,150,250,.42,['#e0402e','#8a1610'],'tower',1);bwShield(g,0,-34,.95);
+  const f='400 128px "UnifrakturMaguntia",serif',tw=BK.width(g,'Banner War',f),k=Math.min(1,600/tw);g.save();g.scale(k,k);
+  BK.text(g,'Banner War',0,62,{font:f,fill:['#ffffff','#e8ecf3','#a8b2c4','#6a7488'],strokes:[['#0d0703',26],['#f0c14a',12],['#0d0703',5]],shadow:[6,10,'rgba(0,0,0,.6)',14],shine:.35});g.restore();
+  if(opt.sub!==false)BK.ribbon(g,0,118,330,46,'#c8302a','#7e140e','#0d0703','Six Lanes · One Banner','800 27px "Grenze Gotisch",serif','#fff0cf',2);g.restore()}
+function bwTitle(host){BK.overlay(host,'logoC',(g,w,h)=>{const vg=g.createLinearGradient(0,0,0,h);vg.addColorStop(0,'rgba(8,5,2,.55)');vg.addColorStop(.6,'rgba(8,5,2,.05)');vg.addColorStop(1,'rgba(8,5,2,.55)');g.fillStyle=vg;g.fillRect(0,0,w,h);
+  const mob=w<560;bwLogo(g,w/2,mob?h*.36:h*.38,Math.min(w*(mob?.76:.6),640))},BW_FONTS,'art/title.png')}
 
 boot();
 </script>

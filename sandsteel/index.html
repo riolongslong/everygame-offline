@@ -926,7 +926,7 @@ function show(v){UI.view=v;$('#fight').hidden=true;$('#app').hidden=false;topBar
 function titleV(V){const has=SV&&SV.g;V.innerHTML=`<div class="scroll"><canvas id="heroC" aria-label="Sand and Steel: The Arena of Valtrea"></canvas><h1 class="vh">Sand &amp; Steel</h1>
   <div class="menu">${has?`<button class="rb" id="tC">Continue<small>${esc(SV.g.name)} · level ${SV.g.lv}</small></button>`:''}<button class="rb" id="tN">New gladiator</button><button class="rb" id="tH">How to fight</button>${has?'<button class="rb" id="tR">Hall of fame</button>':''}</div></div>`;
   if(has)$('#tC').onclick=()=>{sfx('tap');show('town')};$('#tN').onclick=()=>{if(has&&!armed())return;sfx('tap');show('create')};$('#tH').onclick=howTo;if(has)$('#tR').onclick=()=>{sfx('tap');show('records')};
-  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;drawTitleArt(c);brandFonts().then(()=>{if(c.isConnected)drawTitleArt(c)})})}
+  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;drawTitleArt(c);brandFonts().then(()=>{if(c.isConnected)drawTitleArt(c)});brArt().then(im=>{if(im&&c.isConnected)drawTitleArt(c)})})}
 let armT=0;function armed(){if(Date.now()-armT<4000)return true;armT=Date.now();toast('Tap again: your current gladiator will be lost');return false}
 function howTo(){modal(`<h2>How to fight</h2><ul class="tips"><li><b>Close the distance.</b> You can only strike when your weapon reaches. Spears reach furthest, daggers least.</li>
  <li><b>Quick strike</b> rarely misses but hits lightly. <b>Strike</b> is the honest middle. <b>Power blow</b> hits hard, knocks them back and halves their chance to block, but misses more.</li>
@@ -1379,7 +1379,7 @@ function placeMeds(){const box=$('#acts');if(!box||!F)return;const wide=innerWid
   bs.forEach((b,i)=>{const a=Math.PI*(1.08+.84*(n===1?.5:i/(n-1)));let x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R*.85;x=Math.max(36,Math.min(W-36,x));y=Math.max(70,y);b.style.left=x+'px';b.style.top=y+'px'})}
 
 /* ===================== SAND & STEEL: title art and logo ===================== */
-const BR={ready:false};
+const BR={ready:false,art:undefined};function brArt(){if(BR.art!==undefined)return Promise.resolve(BR.art);return new Promise(r=>{const im=new Image();im.onload=()=>{BR.art=im;r(im)};im.onerror=()=>{BR.art=null;r(null)};im.src='art/title.png'})}
 function brandFonts(){if(BR.ready)return Promise.resolve();try{return Promise.all(['900 80px "Cinzel Decorative"','800 30px "Cinzel"','600 20px "Cinzel"'].map(f=>document.fonts.load(f))).then(()=>{BR.ready=true}).catch(()=>{})}catch(e){return Promise.resolve()}}
 function spaced(g,t,x,y,sp,mode){const w=[...t].reduce((a,c)=>a+g.measureText(c).width,0)+sp*(t.length-1);let cx=x-w/2;for(const c of t){if(mode==='s')g.strokeText(c,cx,y);else g.fillText(c,cx,y);cx+=g.measureText(c).width+sp}return w}
 function logoSword(g,x,y,a,L){g.save();g.translate(x,y);g.rotate(a);const bl=g.createLinearGradient(-9,0,9,0);bl.addColorStop(0,'#5d6675');bl.addColorStop(.45,'#f4f6fb');bl.addColorStop(.55,'#c3cad6');bl.addColorStop(1,'#4a5160');
@@ -1432,7 +1432,7 @@ function rimGlad(g,d,x,y,s,face,gl,mode,t,body,rim){const W=g.canvas.width,H=g.c
   for(const[dx,dy]of[[-2,-1],[2,-1],[0,-2]])g.drawImage(rimC,dx*d*.9,dy*d*.9);g.drawImage(o,0,0);g.restore()}
 function heroGlads(){const A=genFoe(9,'pit',{w:'sword',t:3,s:'round'}),B=genFoe(9,'pit',{w:'axe',t:3,s:'scutum'});for(const k of AK){A.gear[k]=3;B.gear[k]=2}A.gear.helm=4;B.gear.helm=3;return[A,B]}
 function drawTitleArt(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d'),w=r.width,h=r.height,mob=w<700;
-  g.setTransform(d,0,0,d,0,0);const base=drawArena(g,w,h,11);const[A,B]=BR.glads||(BR.glads=heroGlads());
+  g.setTransform(d,0,0,d,0,0);if(BR.art){const im=BR.art,k=Math.max(w/im.width,h/im.height);g.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k);g.setTransform(d,0,0,d,0,0);drawLogo(g,w/2,mob?h*.2:h*.3,mob?w*.86:Math.min(w*.6,720));return}const base=drawArena(g,w,h,11);const[A,B]=BR.glads||(BR.glads=heroGlads());
   const fs=mob?h/230:h/130;rimGlad(g,d,mob?w*.2:w*.15,mob?h*.97:h*.95,fs,1,A,'win',0,'#170d2e','#ffb35a');rimGlad(g,d,mob?w*.8:w*.85,mob?h*.97:h*.95,fs,-1,B,'atk',.3,'#170d2e','#ffb35a');
   g.setTransform(d,0,0,d,0,0);const lw=mob?w*.86:Math.min(w*.6,720);drawLogo(g,w/2,mob?h*.2:h*.3,lw)}
 /* hub cover: the same art, framed for 1280×780 */

@@ -66,6 +66,11 @@ body.ingame #app{display:none}
 
 @media (hover:hover) and (pointer:fine){#pad{display:none!important}}
 
+.hero .logoC{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.lede{text-align:center;color:var(--mut);max-width:600px;margin:10px auto 0}.hero{aspect-ratio:16/9;max-height:60vh}@media (max-width:760px){.hero{aspect-ratio:4/3.6}}
+#top .wm{font:400 17px 'Press Start 2P',monospace!important;letter-spacing:.02em}#top .wm i{color:var(--acc)}
+
+.big{font-family:'Silkscreen',monospace!important;font-weight:700!important;letter-spacing:.02em}.big small{font-family:var(--body)!important}h2{font-family:'Silkscreen',monospace;font-weight:700}
+
 </style>
 </head><body>
 <div id="app"><header id="top"><span class="wm">Grain<i>fall</i></span><span class="grow"></span><span id="tsnd"></span></header><main id="view"></main></div>
@@ -450,6 +455,38 @@ const RG=(()=>{
 
 <script>
 /* ===== GRAINFALL ===== */
+/* ===================== brand kit: logo lettering shared by the Cult Classics ===================== */
+const BK={
+  fonts(list){try{return Promise.all(list.map(f=>document.fonts.load(f))).catch(()=>{})}catch(e){return Promise.resolve()}},
+  grad(g,y0,y1,stops){const gr=g.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>gr.addColorStop(Array.isArray(c)?c[0]:i/(stops.length-1),Array.isArray(c)?c[1]:c));return gr},
+  /* layered display text: shadow, outer strokes, fill, top shine */
+  text(g,t,x,y,o){g.save();g.font=o.font;g.textAlign=o.align||'center';g.textBaseline='alphabetic';g.lineJoin='round';g.miterLimit=2;if(o.sp!=null&&'letterSpacing'in g)g.letterSpacing=o.sp+'px';
+    const sz=o.size||parseFloat(/(\d+)px/.exec(o.font)[1]);
+    if(o.shadow){g.fillStyle=o.shadow[2];if(o.shadow[3]){g.shadowColor=o.shadow[2];g.shadowBlur=o.shadow[3]}g.fillText(t,x+o.shadow[0],y+o.shadow[1]);g.shadowBlur=0}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];g.strokeText(t,x+(s[2]||0),y+(s[3]||0))}
+    g.fillStyle=Array.isArray(o.fill)?BK.grad(g,y-sz*.8,y+sz*.1,o.fill):o.fill;g.fillText(t,x,y);
+    if(o.shine){const m=g.measureText(t),w=m.width,x0=g.textAlign==='center'?x-w/2:g.textAlign==='right'?x-w:x;g.save();g.beginPath();g.rect(x0-10,y-sz*.85,w+20,sz*o.shine);g.clip();g.fillStyle='rgba(255,255,255,.28)';g.fillText(t,x,y);g.restore()}
+    if(o.inner){g.strokeStyle=o.inner[0];g.lineWidth=o.inner[1];g.strokeText(t,x,y)}
+    const w=g.measureText(t).width;g.restore();return w},
+  width(g,t,font,sp){g.save();g.font=font;if(sp!=null&&'letterSpacing'in g)g.letterSpacing=sp+'px';const w=g.measureText(t).width;g.restore();return w},
+  /* text along an arc, centred at angle -90° */
+  arc(g,t,cx,cy,r,o){g.save();g.font=o.font;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';const ws=[...t].map(c=>g.measureText(c).width+(o.sp||0)),tot=ws.reduce((a,b)=>a+b,0);let a=-Math.PI/2-tot/r/2;
+    const glyph=(fn)=>{let aa=a;[...t].forEach((c,i)=>{const m=aa+ws[i]/r/2;g.save();g.translate(cx+Math.cos(m)*r,cy+Math.sin(m)*r);g.rotate(m+Math.PI/2);fn(c);g.restore();aa+=ws[i]/r})};
+    if(o.shadow){g.fillStyle=o.shadow[2];glyph(c=>g.fillText(c,o.shadow[0],o.shadow[1]))}
+    for(const s of(o.strokes||[])){g.strokeStyle=s[0];g.lineWidth=s[1];glyph(c=>g.strokeText(c,0,0))}
+    const sz=parseFloat(/(\d+)px/.exec(o.font)[1]);glyph(c=>{g.fillStyle=Array.isArray(o.fill)?BK.grad(g,-sz*.8,sz*.1,o.fill):o.fill;g.fillText(c,0,0)});g.restore()},
+  /* a ribbon banner with folded tails, text centred */
+  ribbon(g,cx,cy,w,h,c1,c2,dark,t,font,ink,sp){g.save();g.lineJoin='round';g.lineWidth=Math.max(2,h*.08);g.strokeStyle=dark;g.fillStyle=c2;
+    for(const sd of[-1,1]){g.beginPath();g.moveTo(sd*(w/2-h*.3)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy-h*.25);g.lineTo(sd*(w/2+h*.55)+cx,cy+h*.25);g.lineTo(sd*(w/2+h*.9)+cx,cy+h*.75);g.lineTo(sd*(w/2-h*.3)+cx,cy+h*.75);g.closePath();g.fill();g.stroke()}
+    g.fillStyle=BK.grad(g,cy-h/2,cy+h/2,[c1,c2]);g.beginPath();g.moveTo(cx-w/2,cy-h/2);g.quadraticCurveTo(cx,cy-h*.75,cx+w/2,cy-h/2);g.lineTo(cx+w/2,cy+h/2);g.quadraticCurveTo(cx,cy+h*.25,cx-w/2,cy+h/2);g.closePath();g.fill();g.stroke();
+    if(t)BK.text(g,t,cx,cy+h*.2,{font,fill:ink,strokes:[[dark,Math.max(2,h*.12)]],sp});g.restore()},
+  /* a canvas laid over an element, redrawn on resize */
+  art:{},loadArt(src){if(!src)return Promise.resolve(null);if(BK.art[src]!==undefined)return Promise.resolve(BK.art[src]);return new Promise(r=>{const im=new Image();im.onload=()=>{BK.art[src]=im;r(im)};im.onerror=()=>{BK.art[src]=null;r(null)};im.src=src})},
+  coverFit(g,im,w,h){const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;g.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)},
+  overlay(host,cls,draw,fonts,art){let c=host.querySelector('canvas.'+cls);if(!c){c=document.createElement('canvas');c.className=cls;c.setAttribute('aria-hidden','true');host.appendChild(c)}
+    const go=()=>{if(!c.isConnected)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const im=art&&BK.art[art];if(im)BK.coverFit(g,im,r.width,r.height);draw(g,r.width,r.height,!!im)};
+    go();BK.fonts(fonts||[]).then(go);if(art)BK.loadArt(art).then(im=>{if(im)go()});if(!host._bkRO&&window.ResizeObserver){host._bkRO=new ResizeObserver(()=>go());host._bkRO.observe(host)}return c}};
+
 /* ===================== GRAINFALL: the simulation ===================== */
 const K_S=0,K_P=1,K_L=2,K_G=3,K_F=4;
 /* key, label, kind, density, colour, shade spread, flammability, wind mobility */
@@ -932,13 +969,13 @@ function demoScene(){T.fill(0);Lf.fill(0);AX.fill(0);AY.fill(0);clearEnts();G.de
 /* ---------- menus ---------- */
 function show(h){const V=$('#view');V.innerHTML=h;V.scrollTop=0;scrollTo(0,0)}
 function titleV(){leaveGame();const nd=Object.keys(META.disc).length,sv=getSaves().length;
-  show(`<div class="hero"><canvas id="heroC" aria-label="Grains falling"></canvas><div class="ht"><h1>Grainfall</h1><p>The falling-dot sandbox. Thirty-four elements, wind, stick figures, fireworks and lightning.</p></div></div>
+  show(`<div class="hero"><canvas id="heroC" aria-hidden="true"></canvas><h1 class="vh">Grainfall</h1></div><p class="lede">Thirty-four elements, wind, stick figures, fireworks and lightning. Pour, burn, grow and blow it all up.</p>
   <div class="menu"><button class="big" id="tPlay">Sandbox<small>Every element, no rules${localStorage.getItem(LASTK)?' · carries on where you left off':''}</small></button>
   <button class="big alt2" id="tCh">Challenges<small>${doneN()} of ${CH.length} done · Easy, Normal and Hard</small></button>
   <div class="two"><button class="alt" id="tBook">Recipe book <span class="dot">${nd}/${DISCS.length}</span></button><button class="alt" id="tSaves">My saves${sv?` <span class="dot">${sv}</span>`:''}</button></div>
   <button class="alt" id="tHow">How to play</button></div>`);
   $('#tPlay').onclick=()=>{sfx('click');startSandbox()};$('#tCh').onclick=()=>{sfx('click');challengesV()};$('#tBook').onclick=()=>{sfx('click');bookV()};$('#tSaves').onclick=()=>{sfx('click');savesV()};$('#tHow').onclick=()=>{sfx('click');howV()};
-  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;G.target=c;newGrid(c,3);G.mode='demo';DISC_ON=false;demoScene();G.on=true})}
+  requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;G.target=c;newGrid(c,3);G.mode='demo';DISC_ON=false;demoScene();G.on=true;gfTitle($('.hero'))})}
 function head(t,extra){return `<div class="scrollhead"><button class="alt sm" id="bk">‹ Menu</button><h2>${t}</h2>${extra||''}</div>`}
 function stopDemo(){if(G.mode==='demo'){G.on=false;G.mode='';clearEnts()}}
 function challengesV(){stopDemo();const d=META.diff||'easy';
@@ -1055,6 +1092,22 @@ function pasteAt(p){const c=G.clip,x0=p.x-(c.w>>1),y0=p.y-(c.h>>1);for(let y=0;y
 function createAt(P){const[x0,y0,x1,y1]=rectOf(P),cells=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=y*W+x,t=T[p];if(!t||K[t]===K_G||K[t]===K_F||t===E.wheel)continue;const s=(Sh[p]-128)/128*CV[t];cells.push([x-x0,y-y0,`rgb(${CR[t]+s|0},${CG[t]+s|0},${CB[t]+s|0})`])}
   if(!cells.length){toast('Draw something first, then drag a box round it.');return}if(cells.length>2500){toast('That is too big. Try a smaller shape.');return}for(const c of cells)T[(y0+c[1])*W+x0+c[0]]=0;addBody('shape',x0,y0,0,cells);sfx('pop')}
 function boot(){bindInput();requestAnimationFrame(loop);titleV()}
+
+/* ===================== GRAINFALL: a logo made of grains ===================== */
+const GF_FONTS=['400 40px "Press Start 2P"','400 20px "Silkscreen"'];
+function gfLogo(g,cx,cy,w,opt){opt=opt||{};const s=w/640;g.save();g.translate(cx,cy);g.scale(s,s);
+  const f='400 72px "Press Start 2P",monospace',o=document.createElement('canvas');o.width=700;o.height=110;const q=o.getContext('2d');q.font=f;q.textAlign='center';q.textBaseline='middle';const tw=q.measureText('GRAINFALL').width,k=Math.min(1,640/tw);q.save();q.translate(350,55);q.scale(k,k);q.fillStyle='#fff';q.fillText('GRAINFALL',0,4);q.restore();
+  const D=q.getImageData(0,0,700,110).data,G=4;let R=7;const rn=()=>(R=(R*16807)%2147483647)/2147483647;const rows=[];
+  const pal=[[255,240,170],[255,214,110],[255,176,64],[255,128,40],[230,80,30]];
+  for(let y=0;y<=110-G;y+=G)for(let x=0;x<=700-G;x+=G){const a=D[((y+G/2|0)*700+(x+G/2|0))*4+3];if(a<128)continue;const t=Math.min(4,Math.max(0,(y-24)/62*4)),c=pal[Math.round(t)],v=(rn()-.5)*36;
+    g.fillStyle='#0b0d12';g.fillRect(x-350-1.5,y-55-1.5,G+3,G+3);rows.push([x-350,y-55,`rgb(${c[0]+v|0},${c[1]+v|0},${c[2]+v|0})`])}
+  for(const r of rows){g.fillStyle=r[2];g.fillRect(r[0],r[1],G-.6,G-.6)}
+  /* grains trickling out of the letters into a pile */
+  const cols=[-250,-120,10,150,265];for(const x0 of cols){for(let i=0;i<30;i++){const y=40+i*4+rn()*6,x=x0+(rn()-.5)*(i*.5);g.fillStyle=`rgba(255,${190-i*3|0},${80-i*2|0},${1-i/34})`;g.fillRect(x,y,G-.8,G-.8)}
+    for(let j=0;j<46;j++){const h=Math.max(0,1-Math.abs(j-23)/23),x=x0-46+j*2,n=Math.round(h*5);for(let z=0;z<n;z++){g.fillStyle=pal[Math.min(4,z+1)].map(v=>v-10*z).reduce((a,v,i)=>a+(i?',':'')+v,'rgb(')+')';g.fillRect(x,170-z*4,2.6,3.4)}}}
+  if(opt.sub!==false)BK.text(g,'THE FALLING-DOT SANDBOX',0,-82,{font:'400 22px "Silkscreen",monospace',sp:4,fill:'#d8e6ff',strokes:[['#0b0d12',8]]});
+  g.restore()}
+function gfTitle(host){BK.overlay(host,'logoC',(g,w,h)=>{const mob=w<560,cy=mob?h*.36:h*.38,bg=g.createLinearGradient(0,cy-h*.3,0,cy+h*.3);bg.addColorStop(0,'rgba(11,13,18,0)');bg.addColorStop(.3,'rgba(11,13,18,.82)');bg.addColorStop(.7,'rgba(11,13,18,.82)');bg.addColorStop(1,'rgba(11,13,18,0)');g.fillStyle=bg;g.fillRect(0,cy-h*.3,w,h*.6);gfLogo(g,w/2,mob?h*.36:h*.38,Math.min(w*(mob?.9:.66),720))},GF_FONTS,'art/title.png')}
 
 
 try{document.getElementById('tsnd').appendChild(RG.button())}catch(e){}
