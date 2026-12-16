@@ -2023,6 +2023,10 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 /* Board Games: walnut */
 .b-board{background:#2b1a10;background-image:repeating-linear-gradient(178deg,rgba(255,255,255,.025) 0 3px,transparent 3px 11px);color:#f4e6d2}
 .b-board .bk{color:#e3a35c}.b-board h2{font:400 clamp(34px,8.6vw,54px)/1 'Alfa Slab One',Georgia,serif}
+.b-classics{background:radial-gradient(120% 90% at 15% 0,#3b2170,transparent 60%),radial-gradient(90% 80% at 100% 100%,#4a1236,transparent 60%),#150c27;color:#efe7ff}
+.b-classics .bk{color:#ffcf4a;display:inline-flex;align-items:center;gap:10px}.b-classics .bk::after{content:"";width:64px;height:7px;border-radius:4px;border:1px solid rgba(255,207,74,.6);background:linear-gradient(#ffcf4a,#ffcf4a) no-repeat;background-size:0 100%;animation:egLoad 2.4s steps(8) infinite}
+.b-classics h2{font:italic 900 clamp(36px,9vw,58px)/1 'Fraunces',Georgia,serif;letter-spacing:-.03em;background:linear-gradient(#fff3c4,#ffcf4a 55%,#ff7a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes egLoad{to{background-size:100% 100%}}
 /* Retro Arcade: CRT */
 .b-arcade{background:#07070c;color:#d8f7ff}
 .b-arcade::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(transparent 0 2px,rgba(255,255,255,.035) 2px 3px)}
@@ -2045,7 +2049,7 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 .azl a small{margin-left:auto;flex:none;font-size:11px;color:var(--muted);letter-spacing:.04em}
 .azl a:hover b{text-decoration:underline;text-underline-offset:3px}
 .azl a.n-d{--notch:#ffb547}.azl a.n-c{--notch:#ff5c8a}.azl a.n-s{--notch:#6fe3ff}.azl a.n-p{--notch:#8f7bff}
-@media (prefers-reduced-motion:reduce){.b-arcade .bk{animation:none}}
+@media (prefers-reduced-motion:reduce){.b-arcade .bk,.b-classics .bk::after{animation:none}}
 
 /* ===== Today: flick-through pages with dots ===== */
 .today2{display:block!important}
@@ -2099,7 +2103,7 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 .cj a:hover{border-color:var(--text)}
 .cj a small{color:var(--muted);font-weight:700;font-size:11.5px}
 .cj a i{width:8px;height:8px;border-radius:2px}
-.cj-sport i{background:#c6ff3d}.cj-cards i{background:#e9c46a}.cj-puzzle i{background:#ffd166}.cj-board i{background:#e3a35c}.cj-arcade i{background:#ff4fd8}.cj-casino i{background:#d8b26a}
+.cj-sport i{background:#c6ff3d}.cj-cards i{background:#e9c46a}.cj-puzzle i{background:#ffd166}.cj-board i{background:#e3a35c}.cj-arcade i{background:#ff4fd8}.cj-casino i{background:#d8b26a}.cj-classics i{background:#ffcf4a}
 .band{scroll-margin-top:12px}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -2236,15 +2240,16 @@ html{scroll-behavior:smooth}
   try{sessionStorage.removeItem('eg-cat')}catch(e){}
   tiles.forEach(t=>t.hidden=false);
   const BANDS=[
+    ['classics','Now loading','Cult Classics','Our own takes on the browser games everyone played at school. Bigger games with campaigns, upgrades and saves.',['wayfarer','sandsteel','erasiege','inklegion','grainfall','bannerwar']],
     ['sport','Floodlights on','The Arena','Quick matches and close finishes, against the computer or a friend.',['wonderkid','boardroom','darts','crossbar','higherlower','noggin','basketball','tennis','hockey','volleyball','soccer','pool','spinshot','threepeat']],
-    ['arcade','Insert coin','Retro Arcade','One-thumb, one-more-go classics.',['jetdash','quackers','digdrop','slicerush','railrush','blobfeast','skywaddle','poppatrol','bannerwar','wayfarer','sandsteel','erasiege','inklegion','grainfall','stowaway','neonhockey']],
+    ['arcade','Insert coin','Retro Arcade','One-thumb, one-more-go classics.',['jetdash','quackers','digdrop','slicerush','railrush','blobfeast','skywaddle','poppatrol','stowaway','neonhockey']],
     ['cards','Deal me in','The Card Table','Pub classics and quiet patience games.',['wildtrumps','shed','cheat','cambio','rummy','solitaire','startingxi','findmatch']],
     ['puzzle','Brain gym','Puzzles & Words','Short puzzles that make you think, with hints when you need them.',['fiver','sudoku','quiz','maths','memory','minesweeper','2048','numbermatch']],
     ['board','Your move','Board Games','Timeless games for two, at three levels against the computer.',['chess','checkers','backgammon','connect4','dots','mugshots']],
     ['casino',"Rio's Casino",'The Casino','One stack of play chips across every table. No real money, ever.',['casino#bj','casino#ru','casino#pk','casino#hr','casino#st','casino#sb','casino#cp','shop']]];
   shelf.hidden=true;const rows=[];
   /* a chapter break between the picks above and the rooms below, with a jump to each room */
-  const chap=el('section','chapter',`<span class="chk">Explore</span><h2>Find your game</h2><p>Six rooms, every game in its place.</p><nav class="cj" aria-label="Jump to a section"></nav>`);
+  const chap=el('section','chapter',`<span class="chk">Explore</span><h2>Find your game</h2><p>Seven rooms, every game in its place.</p><nav class="cj" aria-label="Jump to a section"></nav>`);
   feat.after(chap);let prev=chap;const cj=chap.querySelector('.cj');
   BANDS.forEach(([id,kick,title,sub,keys])=>{const list=keys.map(k=>by[k]).filter(Boolean);if(!list.length)return;
     const nGames=list.length;const j=el('a','cj-'+id,`<i></i>${title}<small>${nGames}</small>`);j.href='#room-'+id;cj.append(j);
