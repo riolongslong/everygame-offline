@@ -987,6 +987,7 @@ COV.bannerwar=imgCov('bannerwar','#7fb0e0');
 COV.wayfarer=imgCov('wayfarer','#c9a86c');
 COV.sandsteel=imgCov('sandsteel','#c98a4a');
 COV.erasiege=imgCov('erasiege','#6aa4d8');
+COV.inklegion=imgCov('inklegion','#e9dcbc');
 COV.ninenations=imgCov('ninenations','#efe2c2');
 
 })();
