@@ -1,0 +1,60 @@
+# EveryGame Offline
+
+A collection of browser games that work offline. Plain HTML, CSS and JavaScript, no framework, no bundler. Vercel deploys `main` automatically to https://everygame-offline.vercel.app. The hub is `index.html`; each game lives in its own folder (`<game>/index.html` plus `cover.webp`).
+
+## Before you start
+
+- **Always `git pull` first.** ChatGPT is also connected to this repo and commits to it.
+- **Never commit the note-box change in `index.html`.** The owner keeps an uncommitted edit to the note box in the hub. If `git diff index.html` shows it, save it (`git diff index.html > /tmp/notebox.patch`), restore the file (`git checkout index.html`), make and commit your own hub edits, then put it back unstaged (`git apply --3way /tmp/notebox.patch && git reset -q index.html`).
+- **Secrets:** never ask for, print or commit tokens or passwords. `NOTES_TOKEN` lives only in Vercel's settings. The creator pass is stored only as a hash.
+
+## How games are built
+
+The big games are built from sources in `src/`:
+
+| Folder | Game |
+|---|---|
+| `src/bannerwar` | Banner War |
+| `src/sandsteel` | Sand & Steel |
+| `src/wayfarer` | Wayfarer |
+| `src/erasiege` | Era Siege |
+| `src/inklegion` | Ink Legion |
+| `src/grainfall` | Grainfall |
+| `src/gotcha` | Gotcha! |
+
+- Edit the files in `src/<game>/`, then run `python3 src/release.py <game>`. That rebuilds `<game>/index.html` (checking every script with `node --check`) and stamps a new `VERSION` in `sw.js`.
+- **Never hand-edit a built `<game>/index.html` for these seven games.** The next build overwrites it.
+- Each `build.py` joins: the page head, `src/_shared/kit.html` (sound, music and the `RG` helpers), the game's own files in a fixed order, `shared/eg.js`, and `src/_shared/tail.html` (the back button and shared footer).
+- `src/_shared/brand_kit.js` (`BK`) draws logo lettering on canvas: layered text, arcs, ribbons, and title overlays. Each game's `*_brand.js` uses it for its logo, title screen and cover.
+- Sand & Steel, Wayfarer and Era Siege share the figure renderer in `src/sandsteel/g0_lib.js`. Each sets its own look with `setStyle({...})` (outline, shading, head size, limb and torso width). Banner War has its own copy of the body code.
+- `src/release.py` with no arguments rebuilds everything.
+- `src/` is not deployed (see `.vercelignore`).
+
+All other games (chess, checkers, GeoGrid, Three-Peat, Crossbar and the rest) are edited directly in their `index.html`.
+
+## Shared site files
+
+- `shared/store.js`, `shared/eg.js`, `shared/eg.css`: chips (`EGS.earn(n, why)`), achievements (`EGA.define/unlock/has`), progress and the back button.
+- `shared/covers.js`: `COV.<game>=imgCov('<game>','#hex');` for each cover.
+- `fonts/fonts.css`: self-hosted fonts. New fonts come from `@fontsource/*` npm packages (OFL licences only), with the latin `woff2` copied into `fonts/`.
+- `sw.js`: the offline cache. `FILES` lists what is precached, and `VERSION` must change on every deploy (`src/release.py` does this).
+
+## Adding a game to the hub
+
+1. A tile in `index.html` (copy a neighbour: `<a class="tile nx" data-cat="solo" href="KEY/index.html">` with `.scene` and `.info`).
+2. A `DESC` entry and a place in a `BANDS` list. The Cult Classics band holds the big classic-inspired games.
+3. `COV.KEY=...` in `shared/covers.js` and a 1280×780 `KEY/cover.webp`.
+4. `"./KEY/index.html", "./KEY/cover.webp"` in `sw.js` `FILES`.
+
+## Art
+
+Each Cult Classics game shows `<game>/art/title.png` behind its logo if that file exists (painted art made from the briefs in the owner's art-brief doc). After adding one, rebuild that game's cover so it matches.
+
+## Rules for every game
+
+- **Original names, characters and art only.** Games can be inspired by classics but must not copy their names, logos, characters, art or question content.
+- **Easy, Normal and Hard, plus hints, in every game.**
+- **Test real gameplay, not just the loading screen, at 390px and 1280px wide.** Play the actual rules, not only menus.
+- Work in small steps and don't break other games.
+- UK English in all text.
+- Commit as `Rio Atherton <riolongslong@users.noreply.github.com>`. After pushing, wait for Vercel and check `https://everygame-offline.vercel.app/sw.js` shows the new `VERSION`.

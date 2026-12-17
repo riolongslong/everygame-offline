@@ -1,0 +1,87 @@
+/* ===================== GRAINFALL: panel, tips, discoveries, challenges ===================== */
+/* the word panel: seven columns of ten, left to right */
+const PANEL=[
+ [['el','sand'],['el','water'],['el','fire'],['el','seed'],['el','gpow'],['el','fan'],['el','ice'],['el','sball'],['el','clone'],['el','fworks']],
+ [['el','oil'],['el','c4'],['el','stone'],['el','magma'],['el','virus'],['el','nitro'],['el','ant'],['el','torch'],['el','gas'],['el','soapy']],
+ [['el','thunder'],['el','metal'],['el','bomb'],['el','laser'],['el','acid'],['el','vine'],['el','salt'],['el','glass'],['el','bird'],['el','mercury']],
+ [['el','zap'],['el','fuse'],['el','cloud'],['el','pump'],null,null,null,null,null,null],
+ [['tool','wind'],['tool','air'],['tool','drag'],['tool','bubble'],['tool','wheel'],['tool','player'],['tool','fighter'],['tool','box'],['tool','ball'],['tool','create']],
+ [['el','wall'],['tool','erase'],['set','clear'],['tool','copy'],['tool','text'],['set','pen'],['set','pens'],['set','scale'],['set','speed'],['set','run']],
+ [['set','upload'],['set','save'],['set','load'],['set','minimap'],['set','menu'],['set','side'],['set','grid'],['set','bg'],['set','dot'],['set','reset']]];
+const LCOL={sand:'#f2c98a',water:'#5b7bff',fire:'#ff5a3c',seed:'#9be35a',gpow:'#d8a070',fan:'#8c9cff',ice:'#b8e8ff',sball:'#ff7ad0',clone:'#d8b060',fworks:'#ffa070',
+ oil:'#c0703a',c4:'#f0e6b8',stone:'#b8b2aa',magma:'#ff7a2a',virus:'#d070ff',nitro:'#5ed05e',ant:'#d07a52',torch:'#ff9a4a',gas:'#c8bc8a',soapy:'#f0f0ff',
+ thunder:'#ffff60',metal:'#a8aac8',bomb:'#9a9aa8',laser:'#ff4a4a',acid:'#c8ff4a',vine:'#3ed43e',salt:'#ffffff',glass:'#a8dce8',bird:'#e8e4c8',mercury:'#d0d4e0',
+ zap:'#ffe070',fuse:'#c89070',cloud:'#e0e4f0',pump:'#5a72e0',tool:'#9ab4ff',wall:'#b0b0b0',set:'#f4f4f4',file:'#ff7a9a'};
+const TIPS={sand:'Falls and piles up.',water:'Flows. Puts out fire. Carries a shock.',fire:'Burns anything that burns.',seed:'Sprouts into a plant when it touches water.',gpow:'Gunpowder. Explodes when lit.',fan:'Blows air the way you drag when you draw it.',ice:'Freezes water it touches. Melts in heat or salt.',sball:'A super-bouncy ball that never stops.',clone:'Copies the first thing it touches, for ever.',fworks:'Light it and it shoots up and bursts.',
+ oil:'Floats on water. Burns fast.',c4:'A big explosion. Stays where you put it.',stone:'Heavy. Sinks through liquids.',magma:'Melts powder into glass, boils water, sets things alight.',virus:'Turns what it touches into more virus. Fire kills it.',nitro:'A liquid that explodes when lit.',ant:'Walks, climbs and digs through powder.',torch:'Burns for ever.',gas:'Rises and burns in a flash.',soapy:'Blow wind across it to make bubbles.',
+ thunder:'A lightning bolt. Shocks water, sparks metal.',metal:'Carries sparks.',bomb:'Explodes as soon as it lands on something.',laser:'A beam that burns. Draw it in the direction you want it to fly. Bounces off metal and glass.',acid:'Eats almost anything except glass and block.',vine:'Grows on its own.',salt:'Dissolves into water. Melts ice.',glass:'Acid-proof. Reflects lasers.',bird:'Flies about.',mercury:'A heavy liquid metal that carries sparks.',
+ zap:'A spark. Runs along metal.',fuse:'Burns slowly along its length.',cloud:'Drifts and rains.',pump:'Lifts liquid up to its top.',
+ wind:'Drag to blow.',air:'Hold to push air outwards.',drag:'Drag to move things.',bubble:'Blow bubbles.',wheel:'Draw a spinning wheel.',player:'Place your stick figure. Move with ◀ ▶, jump with ▲, throw the selected element with ✦.',fighter:'Place a fighter. Fighters attack each other and you.',box:'Drop a box.',ball:'Drop a ball.',create:'Drag a box round what you drew to turn it into one solid object.',
+ wall:'A solid block nothing gets through.',erase:'Removes things.',clear:'Clears everything.',copy:'Drag to copy an area, then tap to paste it.',text:'Tap to write words in the selected element.',pen:'Free: draw freely. Line: straight lines. Lock: only across or down.',pens:'Pen size.',scale:'Zoom in. Drag the minimap to look around.',speed:'Simulation speed.',run:'Start or stop time.',
+ upload:'Copy a code anyone can paste in.',save:'Save to a slot.',load:'Load a slot or a code.',minimap:'Show the minimap when zoomed in.',menu:'Show these tips.',side:'Walls at the edges, or let things fall off.',grid:'Snap drawing to a grid.',bg:'Background: plain, wind lines, wind glow, motion blur or shade.',dot:'Dot size. Bigger dots, fewer of them.',reset:'Put every setting back.'};
+const DISCS=[
+['steam','Steam','Fire or magma meets water.','Heat some water.'],
+['rain','Rain','Steam or clouds drop water.','Watch steam for a while.'],
+['stone','Stone','Magma cools in water.','Pour magma into water.'],
+['glass','Glass','Magma or lightning melts powder.','Pour magma onto powder.'],
+['plant','Sprout','A seed touches water.','Seeds need a drink.'],
+['flower','Flower','A plant blooms at the top of its growth.','Let a plant grow tall.'],
+['vine','Vine','Vines grow on their own.','Draw some vine.'],
+['ash','Ash','Burnt wood leaves ash.','Let something wooden burn out.'],
+['ice','Freezing','Ice freezes the water it touches.','Put ice next to water.'],
+['melt','Melting','Heat or salt melts ice.','Bring fire to ice.'],
+['brine','Salt water','Salt dissolves in water.','Drop salt in water.'],
+['boom','Explosion','G-Powder, C-4, Nitro or a Bomb goes off.','Light some G-Powder.'],
+['whoosh','Gas flash','Gas burns in one rush.','Light some gas.'],
+['firework','Firework','F-Works shoot up and burst.','Set fire to F-Works.'],
+['dissolve','Acid','Acid eats anything except glass, block and water.','Pour acid on something.'],
+['spark','Current','Sparks run along metal.','Put a spark on metal.'],
+['shock','Shock','Electricity runs through water.','Strike water with thunder.'],
+['virus','Infection','Virus turns things into virus.','Drop virus on something.'],
+['ant','Digging','Ants dig through powder.','Drop ants on a powder pile.'],
+['bubble','Bubbles','Wind across soapy liquid blows bubbles.','Blow wind over soapy.'],
+['clone','Copying','Clone copies the first thing it touches.','Drop powder on a clone block.'],
+['wind','Wind','The wind tool blows grains, gas and fire.','Try the wind tool.']];
+const ACH=[['first','First grains','Place 1,000 dots',10],['boom','Kaboom','Cause an explosion',10],['chem','Chemist','Make 10 discoveries',20],['book','Full book','Make every discovery',50],['save','Keeper','Save a creation',10],['bloom','Gardener','Grow a flower',15],['player','Stick to it','Put your stick figure in the world',10],['easy','Easy done','Finish every Easy challenge',20],['normal','Normal done','Finish every Normal challenge',40],['hard','Hard done','Finish every Hard challenge',80],['nohint','No help needed','Finish a Hard challenge without a hint',30]];
+/* challenge helpers: fractions of the grid */
+const fx=f=>Math.round(f*(W-1)),fy=f=>Math.round(f*(H-1));
+function fill(x0,y0,x1,y1,t,prob){for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(!prob||rnd()<prob)set(y*W+x,t)}
+function basin(x0,y0,x1,y1,t,th){th=th||2;fill(x0,y0,x0+th-1,y1,t);fill(x1-th+1,y0,x1,y1,t);fill(x0,y1-th+1,x1,y1,t);return[x0+th,y0,x1-th,y1-th]}
+function floorRow(t){fill(0,H-2,W-1,H-1,t||E.wall)}
+const CH=[
+{d:'easy',n:'First rain',goal:'Fill the glass bowl with water.',hint:'Hold your finger above the bowl. Water flows sideways, so keep pouring until it settles to the brim.',pal:['water','wall'],
+ setup(c){floorRow();c.reg=basin(fx(.37),fy(.64),fx(.63),fy(.92),E.glass);c.area=(c.reg[2]-c.reg[0]+1)*(c.reg[3]-c.reg[1]+1)},
+ check(c){return count(E.water,...c.reg)/(c.area*.82)}},
+{d:'easy',n:'Spring',goal:'Grow a plant up to the dotted line.',hint:'Drop seeds on the ground, then water them. A plant keeps growing for as long as it can drink.',pal:['seed','water'],
+ setup(c){fill(0,fy(.86),W-1,H-1,E.sand);c.line=fy(.58);c.base=fy(.86)},
+ check(c){let top=H;for(let y=0;y<H&&top===H;y++)for(let x=0;x<W;x++)if(T[y*W+x]===E.plant){top=y;break}return top>=H?0:(c.base-top)/(c.base-c.line)}},
+{d:'easy',n:'Bonfire',goal:'Burn the wooden cabin to the ground.',hint:'Wood is slow to catch. Pour oil over it first, then add fire.',pal:['fire','oil'],
+ setup(c){floorRow();const x0=fx(.36),x1=fx(.64),y0=fy(.62),y1=H-3;basin(x0,y0,x1,y1,E.wood,3);fill(x0,y0,x1,y0+2,E.wood);for(let k=0;k<(x1-x0)/2;k++)fill(x0+k,y0-k-1,x1-k,y0-k-1,E.wood);c.init=count(E.wood)},
+ check(c){return 1-(count(E.wood)+count(E.ember))/c.init}},
+{d:'easy',n:'Kettle',goal:'Boil a sixth of the water into steam.',hint:'Fire fizzles out in water. Magma keeps on heating, so pour magma straight in.',pal:['fire','magma','torch'],
+ setup(c){floorRow();const r=basin(fx(.28),fy(.55),fx(.72),fy(.95),E.glass);fill(r[0],fy(.68),r[2],r[3],E.water);c.init=count(E.water);c.best=0},
+ check(c){c.best=Math.max(c.best,count(E.steam));return c.best/(c.init*.16)}},
+{d:'normal',n:'Glassblower',goal:'Turn the powder into glass.',hint:'Magma melts powder into glass where they touch. Pour the magma slowly so it spreads over the whole pile.',pal:['magma','wall'],
+ setup(c){floorRow();for(let x=0;x<W;x++){const h=Math.max(0,1-Math.abs(x/W-.5)*2.6)*H*.22|0;fill(x,H-3-h,x,H-3,E.sand)}c.goal=Math.max(80,N*.0028|0)},
+ check(c){return count(E.glass)/c.goal}},
+{d:'normal',n:'Light up',goal:'Light the lamp.',hint:'Draw one unbroken metal wire from the red battery to the lamp. Go over the wall, not through it.',pal:['metal'],ink:1,
+ setup(c){floorRow();fill(fx(.06),fy(.7),fx(.06)+4,fy(.7)+4,E.battery);fill(fx(.9)-4,fy(.7),fx(.9),fy(.7)+4,E.lamp);fill(fx(.5)-1,fy(.35),fx(.5)+1,H-3,E.wall);c.ink=Math.round((W+H)*1.3);c.lit=0},
+ check(c){for(let p=0;p<N;p++)if(T[p]===E.lamp&&Sh[p]>0){c.lit=1;break}return c.lit}},
+{d:'normal',n:'Dam buster',goal:'Blast a hole in the glass dam and let the water through.',hint:'Pile G-Powder against the dry side of the dam, right at the bottom, then light it. Water finds the hole on its own.',pal:['gpow','fire'],ink:1,
+ setup(c){floorRow();fill(fx(.5),fy(.3),fx(.5)+3,H-3,E.glass);fill(0,fy(.42),fx(.5)-1,H-3,E.water);c.reg=[fx(.5)+4,0,W-1,H-3];c.init=count(E.water);c.ink=Math.round(N*.006)},
+ check(c){return count(E.water,...c.reg)/(c.init*.05)}},
+{d:'normal',n:'Oil slick',goal:'Burn off all the oil and keep the lake.',hint:'Oil floats. Light it at one edge and let the flames run across. Do not boil away the water.',pal:['fire'],
+ setup(c){floorRow();const r=basin(fx(.08),fy(.55),fx(.92),fy(.96),E.glass);fill(r[0],fy(.72),r[2],r[3],E.water);fill(r[0],fy(.66),r[2],fy(.72)-1,E.oil);c.oil=count(E.oil);c.water=count(E.water)},
+ check(c){c.fail=count(E.water)<c.water*.75?'Too much of the lake boiled away.':'';return(1-count(E.oil)/c.oil)/.97}},
+{d:'hard',n:'Deep freeze',goal:'Freeze most of the lake.',hint:'Ice freezes the water it touches, and new ice keeps going. Spread small dots along the surface instead of one big lump.',pal:['ice'],ink:1,
+ setup(c){floorRow();const r=basin(fx(.05),fy(.5),fx(.95),fy(.96),E.glass);fill(r[0],fy(.62),r[2],r[3],E.water);c.init=count(E.water);c.ink=Math.max(30,Math.round(c.init*.012))},
+ check(c){return count(E.ice)/(c.init*.7)}},
+{d:'hard',n:'Chain reaction',goal:'Set off all four charges with one spark.',hint:'Metal carries a spark to everything it touches. Run one wire past all four charges, then spark it once.',pal:['metal','zap'],ink:1,sparks:1,
+ setup(c){floorRow();const P=[[.15,.8],[.38,.4],[.62,.65],[.86,.3]];for(const[a,b]of P){fill(fx(a)-6,fy(b)+3,fx(a)+6,fy(b)+4,E.wall);fill(fx(a)-2,fy(b)-2,fx(a)+2,fy(b)+2,E.c4)}c.init=count(E.c4);c.ink=Math.round((W+H)*1.6)},
+ check(c){return 1-count(E.c4)/c.init}},
+{d:'hard',n:'Acid test',goal:'Dissolve the wood but save the garden.',hint:'Acid runs sideways like water. Build a wall between the wood and the garden before you pour.',pal:['acid','wall'],ink:1,
+ setup(c){floorRow();fill(fx(.14),fy(.74),fx(.36),H-3,E.wood);fill(fx(.62),fy(.82),fx(.92),H-3,E.plant);c.wood=count(E.wood);c.plant=count(E.plant);c.ink=Math.round(N*.03)},
+ check(c){c.fail=count(E.plant)<c.plant*.85?'The acid reached the garden.':'';return 1-count(E.wood)/c.wood}},
+{d:'hard',n:'Rain maker',goal:'Move water into the right-hand tank without pouring.',hint:'Boil the left tank with magma. Steam rises and cools into rain. Use the Wind tool to blow the steam over the right tank.',pal:['fire','magma','torch','wall'],wind:1,
+ setup(c){floorRow();const a=basin(fx(.04),fy(.58),fx(.36),fy(.96),E.glass);fill(a[0],fy(.68),a[2],a[3],E.water);c.reg=basin(fx(.64),fy(.58),fx(.96),fy(.96),E.glass);c.init=count(E.water);c.goal=Math.max(50,c.init*.08|0)},
+ check(c){return count(E.water,...c.reg)/c.goal}}];
