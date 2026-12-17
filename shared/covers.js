@@ -989,6 +989,7 @@ COV.sandsteel=imgCov('sandsteel','#c98a4a');
 COV.erasiege=imgCov('erasiege','#6aa4d8');
 COV.inklegion=imgCov('inklegion','#e9dcbc');
 COV.grainfall=imgCov('grainfall','#10121a');
+COV.gotcha=imgCov('gotcha','#c04dff');
 COV.ninenations=imgCov('ninenations','#efe2c2');
 
 })();
