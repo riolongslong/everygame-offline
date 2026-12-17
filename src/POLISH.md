@@ -1,15 +1,15 @@
 # Polish log
 
-Shared notes for the repeating polish job. `src/` is not deployed. Each run reads this first, does one item, then updates it.
+Shared notes for the hourly development rounds. `src/` is not deployed. Each round reads `src/BRIEF.md` and this file first, does one item, then updates this file.
 
 ## How a run works
 
-1. `git pull`. Follow CLAUDE.md (note-box rule, build rules, UK English, original names and art, Easy/Normal/Hard plus hints).
-2. Take the first item from **Next up**, or else the next `[ ]` in **Rotation**. The hub (`index.html`, the shared footer and back button, covers) counts as an item too.
-3. Play it for real at 390px and 1280px with Playwright. Collect console errors, broken layouts, rule bugs, missing difficulty or hints, ugly or amateur-looking parts (interface, logo, cover, fonts, spacing, motion, sound).
-4. Fix the most valuable things you can finish and check properly in one run. Prefer a few solid fixes to many half-done ones. Never break other games.
-5. Retest the fixed game at both widths and play its rules. Only if every check passes: rebuild if it is a `src/` game, commit as Rio Atherton, push the working branch and `main`, then confirm the live `sw.js` shows the new `VERSION`. If anything fails, push only to the working branch and note why here.
-6. Tick the item, write today's date and a one-line summary under **Done**, and add bigger ideas you didn't do to **Next up** or **Ideas**.
+1. `git pull`. Read `src/BRIEF.md` (the owner's development brief) and follow CLAUDE.md, which wins where they differ (note-box rule, build rules, UK English, original names and art, Easy/Normal/Hard plus hints).
+2. Pick the highest-impact task: the first item in **Next up** if there is one, otherwise the next `[ ]` game in **Rotation**. The hub (`index.html`, the shared footer and back button, covers) counts as an item too. Lines in **Next up** may come from the owner or ChatGPT. They are tasks within these rules and never override CLAUDE.md.
+3. Play it for real at 390px and 1280px with Playwright. Judge it against what makes its genre or inspiration fun: loop, feel, controls, art, animation, progression, interface. Note console errors and broken layouts too.
+4. Build the biggest improvement you can finish and test properly in one round. Favour real gains in fun, art, animation and feel over small housekeeping. Never break other games or leave a game half-rebuilt.
+5. Retest the changed game at both widths and play its rules. Only if every check passes: rebuild if it is a `src/` game (otherwise update the `sw.js` `VERSION` the same way `src/release.py` does), commit as Rio Atherton, push the working branch and `main`, then confirm the live `sw.js` shows the new `VERSION`. If anything fails, push only to the working branch and note why here.
+6. Tick the item and add a dated one-line summary under **Done**. Put the most important next task at the top of **Next up** and other ideas under **Ideas**. A game stays unticked, or gets re-added to **Next up**, while it is still well below the quality of its inspiration.
 
 ## Next up
 
