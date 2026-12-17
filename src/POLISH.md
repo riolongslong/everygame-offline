@@ -13,7 +13,8 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- Hub covers: several cover wordmarks sit on top of busy art and repeat the tile title just below (Minesweeper over its grid, Chess and Checkers over pieces, Cheat over cards, a faint "Che" ghost on the Chess cover). Decide one rule (wordmark in a clear band, or no wordmark at all on hub tiles) and redo the worst covers.
+- Hub covers, part 2: redraw the remaining flat Puzzles & Words and Board covers to the same standard (Number Match, Maths Quiz, Memory, 2048, Dots and Boxes, 4 in a Row, Backgammon), each with its own scene and the title corner kept clear.
+- Then the games behind the new covers: Chess and Checkers boards in-game could use the same turned-wood pieces and lit boards as their covers.
 
 ## Art requests
 
@@ -96,3 +97,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-17 sandsteel: deep revamp (combat, styles, balance, hints).
 - 2026-12-17 bannerwar: deep revamp (counters, hints, danger lanes, campaign ramp).
 - 2026-12-17 hub: top bar no longer overlaps or overflows at 320 to 840px (chips over Trophies on phones, settings and Party off-screen on tablets), carousel arrow no longer causes sideways scroll, stray notch removed from Fan favourites cards, Trophies says "None unlocked yet" instead of "0 of 0".
+- 2026-12-17 hub covers (part 1): Chess, Checkers, Minesweeper and Sudoku covers redrawn as illustrated, animated scenes (turned wooden chess pieces under lamplight with a chess clock; diner table with ridged draughts and a crowned triple jump; steel minefield with real flood fill, waving flags and LED counter; newspaper sudoku filled in by pencil beside a coffee). Chess no longer relies on font chess symbols, which some phones lack. Title corners kept clear; Minesweeper title shrunk to fit.
