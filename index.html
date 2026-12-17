@@ -2113,6 +2113,27 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 .band{scroll-margin-top:12px}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* ===== Polish 2026-12: top bar fits every width, quieter big cards ===== */
+@media (min-width:561px) and (max-width:840px){
+  .top{flex-wrap:wrap;row-gap:14px}
+  .top .tools{width:100%;margin:0;flex-wrap:wrap;row-gap:8px}
+}
+@media (max-width:560px){
+  .top{grid-template-columns:minmax(0,1fr) auto auto}
+  .top .tgrp{min-width:0}
+  .top .chipbtn{flex:none}
+}
+@media (max-width:430px){
+  .top .trophybtn small,.top .trophybtn:not(:has(b)) small{display:none}
+  .top .trophybtn:not(:has(b)){width:42px;padding:0;justify-content:center}
+}
+@media (max-width:360px){
+  .top{column-gap:6px}
+  .top .tools .partybtn{padding:8px 10px;gap:5px}
+}
+@media (max-width:340px){body:not([class*="v-"]) .top h1.brand{font-size:17px;column-gap:7px}}
+@media (min-width:760px) and (max-width:1259px){.tnav.prev{left:-8px}.tnav.next{right:-8px}}
+.fgrid a.tile::after{display:none}
 </style>
 <script src="shared/progress.js"></script><script src="shared/achieve.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
@@ -2153,7 +2174,7 @@ html{scroll-behavior:smooth}
     const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     tb.addEventListener('click',()=>{const s2=EGA.summary(),ov=el('div','trov','');ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Trophies');
       const games=s2.games.sort((x,y)=>y.got-x.got||x.t.localeCompare(y.t));
-      ov.innerHTML=`<div class="trc"><div class="trh"><div><h2>Trophies</h2><p>${s2.got} of ${s2.all} achievements${s2.all?'':''}</p></div><button class="x" type="button" aria-label="Close">✕</button></div>
+      ov.innerHTML=`<div class="trc"><div class="trh"><div><h2>Trophies</h2><p>${s2.all?`${s2.got} of ${s2.all} achievements`:'None unlocked yet'}</p></div><button class="x" type="button" aria-label="Close">✕</button></div>
         ${s2.all?`<div class="trbar"><i style="width:${Math.round(100*s2.got/Math.max(1,s2.all))}%"></i></div>`:''}
         ${games.length?games.map(g=>`<section><h3><a href="${esc(g.g)}/index.html">${esc(g.t)}</a><span>${g.got} / ${g.all}</span></h3><div class="tra">${EGA.list(g.g).map(a=>`<div class="${a.at?'got':''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small><i>${a.at?'✓':'+'+a.c}</i></div>`).join('')}</div></section>`).join(''):'<p class="none">Achievements appear here as you play. Noggin League has the first set: win a career league, lift the Noggin Cup, go a season unbeaten.</p>'}</div>`;
       const shut=()=>{ov.classList.remove('in');setTimeout(()=>ov.remove(),250)};ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))shut()});
