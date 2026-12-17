@@ -153,6 +153,8 @@ function preBattle(id,raid){const C=SV.camp,cfg=battleCfg(C,id,raid?C.raid:null)
 function howTo(){openOv(`<h2>How to <b>play</b></h2><ul>
  <li><b>Six lanes, two strongholds.</b> Your castle is on the left. Each pair of lanes is guarded by one of your three wall segments, and your keep stands behind them.</li>
  <li><b>Deploy:</b> tap a unit card, then tap a lane. Units cost gold and need a moment to muster again. Gold flows in over time, faster for every lane you control, and you earn a bounty for every kill.</li>
+ <li><b>Read the field.</b> A lane glowing red at your wall is about to break. Green <i>counter!</i> means your troops are hitting what they are strong against; red means theirs are. Tap the arrow by your wall to set a lane to Advance, Hold (wait by your wall and take less damage) or Charge.</li>
+ <li><b>Hints:</b> tap 💡 in battle and the best card and lane glow, with the reason underneath. They are on for Easy and your first campaign battles.</li>
  <li><b>Counters win battles.</b> Spears stop cavalry charges cold. Shield bearers soak arrows and cover the troops behind them. Cavalry and assassins tear through archers and siege engines. Catapults and rams crack walls but die if left alone.</li>
  <li><b>Walls:</b> break a segment and the enemy keep is open in those two lanes. Towers shoot anyone close to a standing wall.</li>
  <li><b>Lane orders</b> (the buttons on the left): ➜ advance, ⛨ hold at your line (tougher), » charge (faster and harder-hitting, but exposed).</li>

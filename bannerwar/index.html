@@ -155,6 +155,16 @@ body.inb .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px))}
 
 @media (max-width:700px){.mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.mapwrap canvas{width:760px!important}#top .wm.sm span{display:none}}
 
+/* ---- revamp: hints, danger, stance labels ---- */
+#hintB{position:absolute;right:8px;top:8px;z-index:3;width:36px;height:36px;border-radius:10px;background:rgba(15,10,5,.62);border:1.5px solid rgba(255,255,255,.25);font-size:17px;opacity:.65}#hintB[aria-pressed=true]{opacity:1;border-color:#ffd977;background:rgba(90,60,10,.75)}
+.hintx{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;max-width:min(620px,92%);padding:6px 12px;border-radius:12px;background:rgba(15,10,5,.86);border:1.5px solid rgba(255,217,119,.55);font:700 12.5px/1.3 var(--ui);color:#ffe8b0;text-align:center;pointer-events:none}.hintx[hidden]{display:none}
+.card.hint,.ab.hint{border-color:#ffd977!important;box-shadow:0 0 0 2px #ffd977,0 0 16px 4px rgba(255,217,119,.6);animation:bwglow 1.1s ease-in-out infinite}
+@keyframes bwglow{50%{box-shadow:0 0 0 2px #ffd977,0 0 6px 1px rgba(255,217,119,.3)}}
+.lc{width:auto!important;min-width:30px;padding:0 7px;gap:4px;grid-auto-flow:column}.lc span{font:800 11px var(--ui)}
+@media (max-width:760px){.lc span{display:none}.lc{padding:0}.hintx{font-size:12px;bottom:4px}}
+@media (prefers-reduced-motion:reduce){.card.hint,.ab.hint{animation:none}}
+@media (max-width:760px){.coach{max-width:calc(100% - 104px)!important;white-space:normal!important;text-align:center}}
+
 </style>
 </head><body>
 <div id="app">
@@ -164,7 +174,7 @@ body.inb .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px))}
    <div class="wb"><span class="nm" id="bnm0"></span><div class="wsegs" id="w0"></div></div>
    <div class="bt" id="bobj"></div>
    <div class="wb foe"><span class="nm" id="bnm1"></span><div class="wsegs" id="w1"></div></div></header>
-  <div class="bf"><canvas id="bcv" aria-label="The battlefield: six lanes. Your stronghold is on the left."></canvas><div class="coach" id="coach" hidden></div></div>
+  <div class="bf"><canvas id="bcv" aria-label="The battlefield: six lanes. Your stronghold is on the left."></canvas><div class="coach" id="coach" hidden></div><button id="hintB" aria-label="Hints" aria-pressed="false">💡</button><div class="hintx" id="hintx" role="status" aria-live="polite" hidden></div></div>
   <div class="dock"><div class="sup"><span>🪙</span><b id="gold">0</b><div class="bar"><i id="goldbar"></i></div><em id="inc"></em></div>
    <div class="abil" id="abil"></div><div class="cards" id="cards"></div></div>
  </div>
@@ -662,7 +672,7 @@ const FAC={
    roster:[['swords','Blade Dancer'],['archer','Archer'],['spear','Glaive Warden'],['longbow','Longbow'],['shield','Grove Guard'],['cav','Stag Rider'],['assassin','Shadowblade'],['heavy','Treant'],['ballista','Bolt Thrower'],['xbow','Repeater'],['knight','Silver Knight']]},
  legion:{n:'The Black Legion',short:'Black Legion',col:'#7d5bc4',col2:'#9fe8c8',dark:'#2a1d46',race:'dead',terr:'blight',
    blurb:'An army that does not sleep, led by knights who long ago stopped being men.',style:'Elite and siege. Expensive, tough troops, the best siege train, and the dead keep getting up.',
-   trait:{hp:.06,dmg:.04,cost:.2,revive:.1,siege:.2},power:{id:'raise',n:'Raise the Dead',d:'Four skeletons claw out of the ground at the front of a lane.',cd:44},
+   trait:{hp:.06,dmg:.04,cost:.1,revive:.2,siege:.2},power:{id:'raise',n:'Raise the Dead',d:'Four skeletons claw out of the ground at the front of a lane.',cd:44},
    roster:[['swords','Skeleton'],['archer','Bone Archer'],['spear','Bone Spear'],['shield','Grave Guard'],['xbow','Dread Crossbow'],['heavy','Death Guard'],['cav','Nightmare Rider'],['catapult','Plague Catapult'],['assassin','Wraith'],['knight','Death Knight'],['ballista','Ballista'],['ram','Bone Ram'],['tower','Siege Tower']]},
  horde:{n:'The Ironjaw Horde',short:'Ironjaw Horde',col:'#6f9a2a',col2:'#c8402a',dark:'#33480f',race:'orc',terr:'badlands',ai:1,
    blurb:'Clans of the red badlands who settle every argument with an axe.',style:'Brutal. Tough, cheap melee and rock-throwing siege, little archery.',
@@ -703,7 +713,7 @@ const LAYOUTS={
  mixed:['forest','road','field','mud','hill','field']};
 const TERRN={field:'Open field',road:'Road',forest:'Forest',mud:'Mud',river:'River',hill:'Hill'};
 const TERRD={road:'Troops march 15% faster.',forest:'Horses slow to a walk and arrows lose a third of their bite. Assassins love it.',mud:'Everyone wades at 70% speed.',river:'Impassable. Nobody fights here.',hill:'Ranged troops on a hill shoot 15% further.'};
-const DIFFS={easy:{inc:.8,think:1.6,smart:.5,lv:-1,hp:.85},normal:{inc:.9,think:1.1,smart:.72,lv:0,hp:.92},hard:{inc:1.03,think:.8,smart:.95,lv:1,hp:1.02}};
+const DIFFS={easy:{inc:.8,think:1.6,smart:.5,lv:-1,hp:.85},normal:{inc:.9,think:1.1,smart:.72,lv:0,hp:.92},hard:{inc:1.12,think:.75,smart:.95,lv:1,hp:1.1}};
 /* named commanders for boss battles */
 const BOSS={iron:{n:'Lord Marshal Corvin',type:'knight',hp:2600,dmg:60},clans:{n:'Jarl Hrafna the Red',type:'berserker',hp:2200,dmg:70},elves:{n:'Archon Sylvaine',type:'longbow',hp:1500,dmg:55},
   legion:{n:'The Pale King',type:'knight',hp:3000,dmg:65},horde:{n:'Gorrak Ironjaw',type:'heavy',hp:3200,dmg:75}};
@@ -716,7 +726,8 @@ const MAXU=80;
 function tlv(tech,id){return(tech&&tech[id])||0}
 function tpick(tech,id){return!!(tech&&tech.picks&&tech.picks.includes(id))}
 /* unit stats for one side: base type, faction traits, tech, difficulty */
-function unitStats(side,type){const b=UT[type],F=FAC[side.fac],tr=F.trait||{},tech=side.tech||{},s={...b,vs:{...(b.vs||{})}};
+const CTR=+(globalThis.CTR_K||1.6);/* counters bite: every 'strong against' bonus is stretched by this much */
+function unitStats(side,type){const b=UT[type],F=FAC[side.fac],tr=F.trait||{},tech=side.tech||{},s={...b,vs:{...(b.vs||{})}};for(const k in s.vs)s.vs[k]=1+(s.vs[k]-1)*CTR;
   s.name=(F.roster.find(r=>r[0]===type)||[type,b.n])[1];
   let hp=b.hp*1.5,dmg=b.dmg,spd=b.spd,range=b.range||0,arm=b.arm||0,cost=b.cost,train=b.train,rate=b.rate;
   hp*=1+(tr.hp||0);dmg*=1+(tr.dmg||0);spd*=1+(tr.spd||0);cost*=1+(tr.cost||0);arm+=tr.arm||0;
@@ -738,7 +749,7 @@ function newBattle(cfg){// cfg:{me:{fac,tech,abil,roster}, foe:{fac,tech,roster,
   const mk=(c,i)=>{const F=FAC[c.fac],tech=c.tech||{},tr=F.trait||{};
     const wallHP=900*(1+(c.wallB||0))*(tr.wall||1)*(1+.15*tlv(tech,'stone'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.8:1)*(i?DIFFS[cfg.diff||'normal'].hp*(1+.015*(c.tier||0)):1),keepHP=1800*(tr.wall||1)*(1+.15*tlv(tech,'stone'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.4:1)*(i?DIFFS[cfg.diff||'normal'].hp:1);
     const S={i,fac:c.fac,F,ban:c.ban,tech,tier:c.tier||0,diff:cfg.diff,roster:(c.roster||F.roster.map(r=>r[0])).filter(t=>F.roster.some(r=>r[0]===t)),
-      gold:120+40*tlv(tech,'quarter')+(i&&cfg.obj&&cfg.obj.k==='defend'?60:0),cap:450,inc:7*(1+.1*tlv(tech,'treasury'))*(i?DIFFS[cfg.diff||'normal'].inc*(1+.01*(c.tier||0)):1)*(i&&cfg.obj&&cfg.obj.k==='defend'?1.25:1)*(cfg.obj&&cfg.obj.k==='survival'?(i?.25:1.5):1),
+      gold:120+40*tlv(tech,'quarter')+(i&&cfg.obj&&cfg.obj.k==='defend'?60:0),cap:450,inc:7*(1+.1*tlv(tech,'treasury'))*(i?DIFFS[cfg.diff||'normal'].inc*(1+.01*(c.tier||0)):1)*(i&&cfg.obj&&cfg.obj.k==='defend'?1.25:1)*(cfg.obj&&cfg.obj.k==='survival'?(i?.25:1.5):1)*(i&&c.early?[1,.7,.85][c.early]:1),
       cool:{},abil:(c.abil||[]).slice(0,tpick(tech,'council')?3:2),acd:{},pcd:15,stance:Array(NL).fill('adv'),
       segs:[0,1,2].map(()=>({hp:wallHP,max:wallHP,tcd:Math.random(),ocd:2,sil:0,dead:0})),keep:{hp:keepHP,max:keepHP,tcd:1},
       tw:(tr.tower||1)*(1+.15*tlv(tech,'towers'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.4:1),dep:0,kills:0,lost:0,spent:0,hist:{},stats:{}};
@@ -748,6 +759,7 @@ function newBattle(cfg){// cfg:{me:{fac,tech,abil,roster}, foe:{fac,tech,roster,
   if(B.obj.k==='survival'){B.wave=0;B.waveT=8;B.s[1].gold=0}
   return B}
 const passable=(B,l)=>B.lanes[l].terr!=='river';
+const LANEG=.8;// gold per second for each lane you hold
 const wallX=si=>XW[si];
 const holdX=si=>si?XW[1]-200:XW[0]+200;
 
@@ -796,7 +808,7 @@ function mult(B,u,t){const s=u.st,S=B.s[u.si];let m=1;
   if(t){const vs=s.vs||{};m*=vs[t.st.cls]||1;if(vs.big&&(t.st.heavy||t.st.cls==='sie'||t.st.cls==='cav'))m*=vs.big}
   return m}
 function pref(s,ts){const vs=s.vs||{};let p=vs[ts.cls]||1;if(vs.big&&(ts.heavy||ts.cls==='sie'||ts.cls==='cav'))p*=vs.big;if(s.ap&&ts.heavy)p*=1.6;if(ts.cls==='rng'&&!s.shot)p*=1.2;return p}
-function strike(B,u,t){const s=u.st;let dmg=s.dmg*mult(B,u,t);
+function strike(B,u,t){const s=u.st;let dmg=s.dmg*mult(B,u,t);const cv=pref(s,t.st);if(cv>=1.6&&!(u._ct>B.t-5)){u._ct=B.t;B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y-.3,s:'counter!',t:0,ctr:u.si===0?1:-1});if(u.si===0)B.s[0].ctrs=(B.s[0].ctrs||0)+1}
   if(s.charge&&u.run>=60){if(t.st.brace){dmg*=.6;deal(B,t,u,t.st.dmg*2.5,'melee');B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y,s:'braced!',t:0});B.ev.push({k:'brace',si:t.si})}else{dmg*=s.charge;B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y,s:'charge!',t:0});B.shake=Math.max(B.shake,.08)}}
   u.run=0;if(u.stealth){u.stealth=false;B.fx.push({k:'txt',x:u.x,lane:u.lane,y:u.y,s:'ambush!',t:0});dmg*=1.6}
   if(s.shot){shoot(B,u,t,dmg);return}
@@ -846,7 +858,7 @@ function step(B,dt){if(B.over){B.endT+=dt;stepFx(B,dt);return}B.t+=dt;B.shake=Ma
   if(Math.floor(B.t*2)!==Math.floor((B.t-dt)*2)){for(let l=0;l<NL;l++){if(!passable(B,l))continue;let a=0,b=0;for(const u of B.u)if(!u.dead&&u.lane===l&&u.x>400&&u.x<600&&!u.stealth){if(u.si)b++;else a++}
     const L=B.lanes[l],was=L.ctl;if(a&&!b)L.ctl=0;else if(b&&!a)L.ctl=1;if(L.ctl!==was&&L.ctl>=0)B.ev.push({k:'ctl',l,si:L.ctl})}}
   const held=[0,0];for(const L of B.lanes)if(L.ctl>=0)held[L.ctl]++;
-  for(const S of B.s){S.gold=Math.min(S.cap,S.gold+(S.inc*esc+held[S.i]*.55)*dt);S.pcd=Math.max(0,S.pcd-dt);for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);for(const k in S.acd)S.acd[k]=Math.max(0,S.acd[k]-dt);if(S.scoutT)S.scoutT=Math.max(0,S.scoutT-dt)}
+  for(const S of B.s){S.gold=Math.min(S.cap,S.gold+(S.inc*esc+held[S.i]*LANEG)*dt);S.pcd=Math.max(0,S.pcd-dt);for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);for(const k in S.acd)S.acd[k]=Math.max(0,S.acd[k]-dt);if(S.scoutT)S.scoutT=Math.max(0,S.scoutT-dt)}
   // objective timers
   const O=B.obj;
   if(O.k==='defend'&&B.t>=O.t)end(B,'win','held');
@@ -970,11 +982,47 @@ function think(B,si,dt){const A=B.ai[si];A.t-=dt;if(A.t>0||B.over)return;const S
     const sieges=S.roster.filter(t=>UT[t].cls==='sie');
     if(sieges.length&&(B.t>50||S.tier>=2)&&Math.random()<.45+smart*.3){const wall=tgt.weak>0;const s=wall&&tgt.th.length<=2?sieges.find(t=>t==='ram'||t==='tower')||sieges[0]:sieges.find(t=>t==='catapult'||t==='ballista')||sieges[0];list.push(s)}
     if(tgt.th.some(u=>u.st.cls==='rng'||u.st.cls==='sie')){const r=S.roster.find(t=>t==='cav'||t==='assassin');if(r)list.splice(1,0,r)}
-    A.plan={lane:tgt.l,list,i:0}}
+    // a feint: one cheap soldier down another lane, so the whole field matters
+    let fl=null;const others=L.filter(x=>x.l!==tgt.l);if(others.length&&Math.random()<.35){fl=others[Math.floor(Math.random()*others.length)].l;list.splice(1,0,pool.slice().sort((a,b)=>S.ust[a].cost-S.ust[b].cost)[0])}
+    A.plan={lane:tgt.l,list,i:0,fl,fi:1}}
   const P=A.plan,next=P.list[P.i];if(!next){A.plan=null;return}
   const st=S.ust[next];
-  if(st&&st.cost<=S.gold&&!(S.cool[next]>0)){if(deploy(B,si,next,P.lane)===''){P.i++;if(P.i>=P.list.length)A.plan=null}}
+  if(st&&st.cost<=S.gold&&!(S.cool[next]>0)){if(deploy(B,si,next,P.fl!=null&&P.i===P.fi?P.fl:P.lane)===''){P.i++;if(P.i>=P.list.length)A.plan=null}}
   else if(S.gold>=S.cap*.95&&afford.length){deploy(B,si,afford[Math.floor(Math.random()*afford.length)],P.lane)}}
+/* ---------- hints: the move a good general would make now, and why (for side 0) ---------- */
+const PLU=n=>/man$/.test(n)?n.replace(/man$/,'men'):/(s|x)$/.test(n)?n:n+'s';
+const LANEN=l=>['top lane','second lane','third lane','fourth lane','fifth lane','bottom lane'][l];
+function laneInfo(B,si){const S=B.s[si],E=B.s[1-si],mw=wallX(si),scout=S.scoutT>0,out=[];
+  for(let l=0;l<NL;l++){if(!passable(B,l)){out.push(null);continue}const mine=[],th=[];for(const u of B.u){if(u.dead||u.lane!==l||u.onWall)continue;if(u.si===si)mine.push(u);else if(!u.stealth||scout)th.push(u)}
+    const vm=mine.reduce((a,u)=>a+val(u),0),vt=th.reduce((a,u)=>a+val(u),0),near=th.length?Math.min(...th.map(u=>Math.abs(u.x-mw))):1000,seg=S.segs[SEGOF(l)],eseg=E.segs[SEGOF(l)];
+    out.push({l,mine,th,vm,vt,near,danger:(vt-vm*.9)*(near<420?1.6:near<650?1:.5)+(seg.dead&&vt>0?80:0),eweak:eseg.dead?0:eseg.hp/eseg.max})}return out}
+function hintFor(B){const si=0,S=B.s[si];if(B.over)return null;const L=laneInfo(B,si).filter(Boolean);if(!L.length)return null;
+  const avail=S.roster.filter(t=>!(S.cool[t]>0)&&!UT[t].wallOnly&&!UT[t].docks),afford=avail.filter(t=>S.ust[t].cost<=S.gold);
+  const pick=(foes,pool)=>{let b=null,bs=-1e9;for(const t of pool){const sc=counterScore(S.ust[t],foes);if(sc>bs){bs=sc;b=t}}return b};
+  const nm=t=>S.ust[t].name,why=(t,foes)=>{const top={};for(const u of foes)top[u.st.name]=(top[u.st.name]||0)+u.st.cost;const k=Object.keys(top).sort((a,b)=>top[b]-top[a])[0];return k?`${PLU(nm(t))} are strong against their ${PLU(k)}`:''};
+  // 1) a lane about to break
+  const hot=L.filter(x=>x.danger>45).sort((a,b)=>b.danger-a.danger)[0];
+  if(hot){const sh=hot.th.filter(u=>!u.st.block&&!u.st.roof).length;
+    if(S.pcd<=0&&S.F.power.id!=='horn'&&S.F.power.id!=='raise'&&hot.th.length>=3)return{t:'power',l:hot.l,why:`Use ${S.F.power.n} on the ${LANEN(hot.l)}: it is about to break.`};
+    if(S.abil.includes('volley')&&!(S.acd.volley>0)&&S.gold>=ABIL.volley.cost&&sh>=4)return{t:'abil',id:'volley',l:hot.l,why:`An Arrow Volley will thin the crowd on the ${LANEN(hot.l)}.`};
+    if(S.abil.includes('fire')&&!(S.acd.fire>0)&&S.gold>=ABIL.fire.cost&&hot.th.length>=4)return{t:'abil',id:'fire',l:hot.l,why:`Fire Pots on the ${LANEN(hot.l)}: they are bunched up.`};
+    if(S.abil.includes('reinforce')&&!(S.acd.reinforce>0))return{t:'abil',id:'reinforce',l:hot.l,why:`Free Reinforcements for the ${LANEN(hot.l)}.`};
+    const t=pick(hot.th,afford);if(t)return{t:'unit',id:t,l:hot.l,why:`Defend the ${LANEN(hot.l)}. ${why(t,hot.th)}.`};
+    const w=pick(hot.th,avail);if(w)return{t:'save',id:w,l:hot.l,why:`Save up for a ${nm(w)} to defend the ${LANEN(hot.l)}.`}}
+  if(S.abil.includes('repair')&&!(S.acd.repair>0)&&S.gold>=ABIL.repair.cost&&S.segs.some(g=>g.dead||g.hp<g.max*.4))return{t:'abil',id:'repair',l:0,why:'Your wall is crumbling: send the Masons.'};
+  // 2) press an attack: back up a lane you are winning, or open the weakest one
+  let push=L.filter(x=>x.vm>0&&x.vm>=x.vt).sort((a,b)=>(b.vm-b.vt)-(a.vm-a.vt))[0],second=false;
+  // a lane that is safely yours: open a second front instead of piling on
+  if(push&&push.vm>push.vt*2+160){const o=L.filter(x=>x.l!==push.l&&x.vt<60).sort((a,b)=>(a.vt+a.eweak*120+Math.abs(a.l-push.l)*-8)-(b.vt+b.eweak*120+Math.abs(b.l-push.l)*-8))[0];if(o){push=null;second=o}}
+  const tgt=second||push||L.slice().sort((a,b)=>(a.vt+a.eweak*150)-(b.vt+b.eweak*150))[0];
+  const enemyMix=B.u.filter(u=>!u.dead&&u.si===1&&!u.stealth);
+  const sieges=avail.filter(t=>UT[t].cls==='sie');
+  if(tgt.vm>=120&&tgt.th.length<=1&&tgt.eweak>0&&sieges.length){const s=sieges.find(t=>S.ust[t].cost<=S.gold);if(s)return{t:'unit',id:s,l:tgt.l,why:`Your troops hold the ${LANEN(tgt.l)}: send a ${nm(s)} to batter their wall.`};if(S.gold<S.cap*.9)return{t:'save',id:sieges[0],l:tgt.l,why:`Save for a ${nm(sieges[0])} to batter their wall.`}}
+  if(S.gold<70&&S.gold<S.cap*.9)return{t:'wait',why:'Let your gold build up for a moment: troops sent together win.'};
+  const front=pick(enemyMix.length?enemyMix:tgt.th,afford.filter(t=>UT[t].cls==='inf'||UT[t].cls==='cav'))||afford[0];
+  const sup=pick(enemyMix.length?enemyMix:tgt.th,afford.filter(t=>UT[t].cls==='rng'));
+  const lead=tgt.mine.filter(u=>u.st.cls==='inf'||u.st.cls==='cav').length,t=lead>=2&&sup&&tgt.mine.filter(u=>u.st.cls==='rng').length<lead?sup:front;
+  if(!t)return null;return{t:'unit',id:t,l:tgt.l,why:second?`The ${LANEN(L.find(x=>x.vm>x.vt*2+160).l)} is yours. Open a second front on the ${LANEN(tgt.l)}.`:push?`Reinforce the push on the ${LANEN(tgt.l)}.`:`Open a new front on the ${LANEN(tgt.l)}: it is their weakest.`}}
 
 /* ================= BANNER WAR: the battlefield painter ================= */
 /* Six lanes in gentle perspective: far lanes (top) are a little smaller. Static scenery is painted once and cached. */
@@ -1619,7 +1667,7 @@ function fxSpawn(f,B,CI){const s=f.lane!=null?SCL(f.lane):LAY.sc;const at=()=>({
   else if(f.k==='oil'){const fc=wallFace(f.si,f.seg);for(let i=0;i<14;i++)addP({x:fc.x+(f.si?-1:1)*Math.random()*10*s,y:fc.y-LAY.lhs[0]*.5,vx:(f.si?-1:1)*Math.random()*30*s,vy:20*s,gr:300*s,r:2*s,c:'#2a2014',life:.6,floor:fc.y+6*s});for(let i=0;i<5;i++)addP({x:fc.x+(f.si?-1:1)*(10+Math.random()*30)*s,y:fc.y,vx:0,vy:-25*s,r:7*s,c:'#c8c0b0',k:'smoke',life:1.2})}
   else if(f.k==='power'&&f.p==='raise')B.flash={c:'125,255,176',t:.6};else if(f.k==='power')B.flash={c:f.p==='lust'||f.p==='horn'?'255,90,40':f.p==='roots'?'120,200,80':'255,230,160',t:.45}}
 function drawFx(g,B,CI){for(const f of B.fx){if(!f._s){f._s=1;fxSpawn(f,B,CI)}const s=f.lane!=null?SCL(f.lane):LAY.sc;
-  if(f.k==='txt'){const k=f.t/.8,x=SX(f.x,f.lane,f.y),y=LY(f.lane,f.y)-(32+k*18)*s;g.globalAlpha=1-k*k;g.font=`800 ${Math.round(10*s+4)}px Georgia,serif`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(f.s,x,y);g.fillStyle=f.s==='braced!'?'#9ad8ff':f.s==='charge!'?'#ffd060':'#fff0d0';g.fillText(f.s,x,y);g.globalAlpha=1}
+  if(f.k==='txt'){const k=f.t/.8,x=SX(f.x,f.lane,f.y),y=LY(f.lane,f.y)-(32+k*18)*s;g.globalAlpha=1-k*k;g.font=`800 ${Math.round((f.ctr?12:10)*s+4)}px Georgia,serif`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(f.s,x,y);g.fillStyle=f.ctr>0?'#8affa0':f.ctr<0?'#ff8a7a':f.s==='braced!'?'#9ad8ff':f.s==='charge!'?'#ffd060':'#fff0d0';g.fillText(f.s,x,y);g.globalAlpha=1}
   else if(f.k==='volley'){const S=B.s[f.si],x0=SX(f.si?150:300,f.lane),x1=SX(f.si?700:850,f.lane),y=LY(f.lane,0);for(let i=0;i<26;i++){const k=(f.t*1.4-i*.025);if(k<0||k>1)continue;const ax=lerp(x0,x1,(i*.383)%1),ay=lerp(LAY.sky*.2,y+((i*.71)%1-.5)*LAY.lhs[f.lane]*.5,k);g.save();g.translate(ax,ay);g.rotate(Math.PI/2+(f.si?.25:-.25));g.strokeStyle='#3a2a1a';g.lineWidth=.9*s;g.beginPath();g.moveTo(-9*s,0);g.lineTo(3*s,0);g.stroke();g.fillStyle='#d8dde2';g.fillRect(3*s,-1*s,3*s,2*s);g.restore()}}
   else if(f.k==='fire'){const x=SX(f.x,f.lane),y=LY(f.lane,0),a=f.t<1.8?1:1-(f.t-1.8)/.4;g.globalAlpha=Math.max(0,a);for(let i=0;i<7;i++)flame(g,x+(i-3)*9*s,y+((i*37)%5-2)*s,s*(1.1+Math.sin(i*2+f.t*4)*.2),'fire',B.t+i);g.globalAlpha=1}}
   if(B.flash){B.flash.t-=1/60;if(B.flash.t<=0)B.flash=null}}
@@ -1767,9 +1815,10 @@ function aiTech(tier){const l=n=>Math.max(0,Math.min(3,Math.floor((tier-n)/2)));
 /* which enemy units a realm fields at a given strength */
 function aiRoster(fac,tier){const r=FAC[fac].roster.map(x=>x[0]);return r.slice(0,Math.max(2,Math.min(r.length,4+tier)))}
 function objFor(C,id,raid){const n=NODE[id];if(raid)return{k:'defend',t:150};
+  if(C.won<2&&n.k!=='cap')return{k:'conquest'};// learn to break a wall before anything fancier
   if(n.k==='cap')return{k:'boss',at:45};if(n.k==='field')return{k:'hold',t:55};if(n.k==='fort')return{k:'siege'};return{k:'conquest'}}
-function battleCfg(C,id,raid){const t=C.T[id],foe=raid?raid.by:t.owner,tier=raid?raid.tier:Math.max(-2,t.tier-(t.weak||0));
-  return{layout:NODE[id].lay||'open',diff:C.diff,obj:objFor(C,id,raid),me:{fac:C.fac,tech:C.tech,abil:C.loadout,roster:C.unl,ban:C.ban,wallB:C.fortB||0},foe:{fac:foe,tech:aiTech(tier),roster:aiRoster(foe,tier),tier},node:id,raid:!!raid}}
+function battleCfg(C,id,raid){const t=C.T[id],foe=raid?raid.by:t.owner,early=!raid&&C.won<2&&NODE[id].k!=='cap',tier=raid?raid.tier:early?Math.min(C.won-1,t.tier-(t.weak||0)):Math.max(-2,t.tier-(t.weak||0));
+  return{layout:NODE[id].lay||'open',diff:C.diff,obj:objFor(C,id,raid),me:{fac:C.fac,tech:C.tech,abil:C.loadout,roster:C.unl,ban:C.ban,wallB:C.fortB||0},foe:{fac:foe,tech:aiTech(tier),roster:aiRoster(foe,tier),tier,early:early?C.won+1:0},node:id,raid:!!raid}}
 const rewardFor=(C,id)=>{const n=NODE[id],t=C.T[id];return Math.round((110+45*t.tier)*(n.k==='cap'?2:1)+(n.k==='town'?40:0))};
 /* after a battle: returns a list of things that happened, for the results screen */
 function applyResult(C,id,res,B){const out=[],n=NODE[id],raid=C.raid&&C.raid.id===id?C.raid:null,T=C.T[id],win=res==='win';C.turn++;
@@ -1961,6 +2010,8 @@ function preBattle(id,raid){const C=SV.camp,cfg=battleCfg(C,id,raid?C.raid:null)
 function howTo(){openOv(`<h2>How to <b>play</b></h2><ul>
  <li><b>Six lanes, two strongholds.</b> Your castle is on the left. Each pair of lanes is guarded by one of your three wall segments, and your keep stands behind them.</li>
  <li><b>Deploy:</b> tap a unit card, then tap a lane. Units cost gold and need a moment to muster again. Gold flows in over time, faster for every lane you control, and you earn a bounty for every kill.</li>
+ <li><b>Read the field.</b> A lane glowing red at your wall is about to break. Green <i>counter!</i> means your troops are hitting what they are strong against; red means theirs are. Tap the arrow by your wall to set a lane to Advance, Hold (wait by your wall and take less damage) or Charge.</li>
+ <li><b>Hints:</b> tap 💡 in battle and the best card and lane glow, with the reason underneath. They are on for Easy and your first campaign battles.</li>
  <li><b>Counters win battles.</b> Spears stop cavalry charges cold. Shield bearers soak arrows and cover the troops behind them. Cavalry and assassins tear through archers and siege engines. Catapults and rams crack walls but die if left alone.</li>
  <li><b>Walls:</b> break a segment and the enemy keep is open in those two lanes. Towers shoot anyone close to a standing wall.</li>
  <li><b>Lane orders</b> (the buttons on the left): ➜ advance, ⛨ hold at your line (tougher), » charge (faster and harder-hitting, but exposed).</li>
@@ -1972,13 +2023,14 @@ function howTo(){openOv(`<h2>How to <b>play</b></h2><ul>
 /* ===================== BANNER WAR: the battle screen ===================== */
 const BV={dpr:Math.min(2,window.devicePixelRatio||1),B:null,mode:null,sel:null,tgt:null,hover:-1,paused:false,raf:0,last:0,W:0,H:0,bg:null,CI:[null,null],acc:0,hud:0,snd:{},coachT:0,stats:null};
 const MINE=0;
-function startBattle(cfg,mode){const B=newBattle(cfg);BV.B=B;BV.mode=mode;BV.shown=false;BV.out=[];BV.sel=null;BV.tgt=null;BV.hover=-1;BV.paused=false;BV.snd={};BV.coach=SV.seen.tut?0:1;BV.braces=0;BV.peak=0;
+function startBattle(cfg,mode){const B=newBattle(cfg);BV.B=B;BV.mode=mode;BV.shown=false;BV.out=[];BV.sel=null;BV.tgt=null;BV.hover=-1;BV.paused=false;BV.snd={};BV.coach=SV.seen.tut?0:1;BV.tut2=!SV.seen.tut2&&mode.kind==='camp';BV.braces=0;BV.peak=0;BV.hint=null;BV.hT=0;BV.danger=[];BV.gs=0;BV.gn=0;BV.abUsed=0;BV.foeDep={};BV.lostL=Array(NL).fill(0);
   PARTS.length=0;document.body.classList.add('inb');$('#home').hidden=true;$('#battle').hidden=false;closeSheet();
   const F=FAC[cfg.me.fac],E=FAC[cfg.foe.fac];$('#bnm0').textContent=F.short||F.n;$('#bnm1').textContent=E.short||E.n;
-  buildDock();resizeBattle(true);warm2(B);BV.last=performance.now();cancelAnimationFrame(BV.raf);BV.raf=requestAnimationFrame(loop);
+  buildDock();resizeBattle(true);$('#hintB').onclick=()=>{SV.hints=hintsOn()?0:1;saveNow();sfx('tap');toast(SV.hints?'Hints on: the glowing card and lane are a good move':'Hints off');BV.hT=0};warm2(B);BV.last=performance.now();cancelAnimationFrame(BV.raf);BV.raf=requestAnimationFrame(loop);
   try{RG.setMusic&&RG.setMusic(true)}catch(e){}
   sfx('fanfare');banner(mode.kind==='surv'?'Survival':OBJN[B.obj.k],objLine(B),1800);if(BV.coach)setCoach('Tap a unit card, then tap a lane to send it in')}
 function leaveBattle(){cancelAnimationFrame(BV.raf);BV.B=null;document.body.classList.remove('inb');$('#battle').hidden=true;$('#home').hidden=false;render()}
+const hintsOn=()=>SV.hints!=null?!!SV.hints:(BV.B&&BV.B.cfg.diff==='easy')||!SV.seen.tut2||(SV.camp&&BV.mode&&BV.mode.kind==='camp'&&SV.camp.won<3);
 function setCoach(t){const c=$('#coach');if(!t){c.hidden=true;return}c.textContent=t;c.hidden=false;BV.coachT=7}
 /* ---------- the dock: gold, abilities, power, unit cards ---------- */
 function buildDock(){const B=BV.B,S=B.s[MINE],f=S.fac;
@@ -1991,16 +2043,16 @@ function buildDock(){const B=BV.B,S=B.s[MINE],f=S.fac;
   $$('.lc').forEach(b=>b.remove());const bf=$('.bf');for(let l=0;l<NL;l++){const b=document.createElement('button');b.className='lc';b.dataset.l=l;b.onclick=e=>{e.stopPropagation();cycleStance(l)};bf.appendChild(b)}}
 function selCard(t){const B=BV.B;BV.tgt=null;if(BV.sel===t){BV.sel=null}else{BV.sel=t;sfx('tap');const S=B.s[MINE];if(BV.coach===1){BV.coach=2;setCoach('Now tap a lane. Watch the gold bar.')}}updHud(true)}
 function useAb(a){const B=BV.B,S=B.s[MINE],A=ABIL[a];if(B.over)return;if((S.acd[a]||0)>0){sfx('error');toast(`${A.n} is recharging`);return}if(S.gold<A.cost){sfx('error');toast(`${A.n} needs ${A.cost} gold`);return}
-  if(a==='repair'||a==='scouts'){const r=useAbil(B,MINE,a,0);if(r){sfx('error');toast(r==='full'?'Your walls are whole':String(r))}else sfx('reveal');return}
+  if(a==='repair'||a==='scouts'){const r=useAbil(B,MINE,a,0);if(r){sfx('error');toast(r==='full'?'Your walls are whole':String(r))}else{sfx('reveal');BV.abUsed++}return}
   BV.sel=null;BV.tgt=BV.tgt&&BV.tgt.a===a?null:{a};sfx('tap');if(BV.tgt)setCoach(`${A.n}: tap a lane`);else setCoach('');updHud(true)}
 function usePow(){const B=BV.B,S=B.s[MINE],P=S.F.power;if(B.over)return;if(S.pcd>0){sfx('error');toast(`${P.n} returns in ${Math.ceil(S.pcd)}s`);return}
-  if(P.id==='horn'){usePower(B,MINE,0);sfx('reveal');return}BV.sel=null;BV.tgt=BV.tgt&&BV.tgt.p?null:{p:1};sfx('tap');setCoach(BV.tgt?`${P.n}: tap a lane`:'');updHud(true)}
-function cycleStance(l){const S=BV.B.s[MINE],o=['adv','hold','charge'],n=o[(o.indexOf(S.stance[l])+1)%3];S.stance[l]=n;sfx('click');toast(`Lane ${l+1}: ${({adv:'advance',hold:'hold the line',charge:'charge!'})[n]}`);updHud(true)}
+  if(P.id==='horn'){usePower(B,MINE,0);sfx('reveal');BV.abUsed++;return}BV.sel=null;BV.tgt=BV.tgt&&BV.tgt.p?null:{p:1};sfx('tap');setCoach(BV.tgt?`${P.n}: tap a lane`:'');updHud(true)}
+function cycleStance(l){const S=BV.B.s[MINE],o=['adv','hold','charge'],n=o[(o.indexOf(S.stance[l])+1)%3];S.stance[l]=n;sfx('click');toast(({adv:`Lane ${l+1}: advance. Troops march to the enemy wall.`,hold:`Lane ${l+1}: hold the line. Troops wait near your wall and take less damage.`,charge:`Lane ${l+1}: charge! Faster and harder-hitting, but they take more damage.`})[n]);updHud(true)}
 function laneAct(l){const B=BV.B;if(!B||B.over||l<0)return;
-  if(BV.tgt){const r=BV.tgt.p?usePower(B,MINE,l):useAbil(B,MINE,BV.tgt.a,l);if(r){sfx('error');toast(r==='river'?'Nobody can fight in the river':r==='gold'?'Not enough gold':String(r))}else{sfx('reveal');BV.tgt=null;setCoach('')}updHud(true);return}
+  if(BV.tgt){const r=BV.tgt.p?usePower(B,MINE,l):useAbil(B,MINE,BV.tgt.a,l);if(r){sfx('error');toast(r==='river'?'Nobody can fight in the river':r==='gold'?'Not enough gold':String(r))}else{sfx('reveal');BV.tgt=null;BV.abUsed++;setCoach('');BV.hT=0}updHud(true);return}
   if(!BV.sel){const t=B.lanes[l].terr;toast(`${TICON[t]} ${TERRN[t]}: ${TERRD[t]}`);return}
   const r=deploy(B,MINE,BV.sel,l);if(r){sfx('error');const m={gold:`Need ${B.s[MINE].ust[BV.sel].cost} gold`,cool:'Still mustering',river:'Nobody can cross the river',full:'The field is full',over:''};if(m[r])toast(m[r]);return}
-  sfx('place');if(BV.coach===2){BV.coach=3;SV.seen.tut=1;saveNow();setCoach('Break a wall segment, then the keep behind it')}}
+  sfx('place');BV.hT=0;if(BV.coach===2){BV.coach=3;SV.seen.tut=1;saveNow();setCoach('Good! Keep sending troops: soldiers who march together win')}}
 /* ---------- input ---------- */
 function laneAtY(y){for(let l=0;l<NL;l++)if(y>=LAY.ly[l]&&y<LAY.ly[l]+LAY.lhs[l])return l;return y<LAY.sky?-1:NL-1}
 function bindBattleInput(){const cv=$('#bcv');
@@ -2032,12 +2084,24 @@ const TERRK=B=>FAC[B.s[1].fac].terr||'meadow';
 function loop(now){BV.raf=requestAnimationFrame(loop);const B=BV.B;if(!B)return;let dt=Math.min(.1,(now-BV.last)/1000);BV.last=now;resizeBattle();
   if(!BV.paused){const sp=BV.fast||1;BV.acc+=dt*sp;let n=0;while(BV.acc>=1/30&&n<6*sp){const pre=B.over;step(B,1/30);BV.acc-=1/30;n++;if(!pre&&B.over)onEnd()}if(n>=6*sp)BV.acc=0;stepParts(dt);
     for(const u of B.u){u._mv=u._px!=null&&Math.abs(u.x-u._px)>.01?1:0;u._px=u.x}events(B)}
+  if(!BV.paused&&!B.over){BV.gs+=B.s[0].gold*dt;BV.gn+=dt;if((BV.hT-=dt)<=0){BV.hT=.7;BV.danger=laneInfo(B,MINE).map(x=>x?x.danger:0);BV.hint=hintsOn()?hintFor(B):null;showHint()}tutor(B)}
   draw(B,dt);if((BV.hud+=dt)>.1){BV.hud=0;updHud()}if(BV.coachT>0&&(BV.coachT-=dt)<=0&&BV.coach>=3)setCoach('');
   if(B.over&&B.endT>2.3&&!BV.shown){BV.shown=true;results()}}
+function showHint(){const h=BV.hint,x=$('#hintx');$('#hintB').setAttribute('aria-pressed',hintsOn());$$('#cards .card,#abil .ab').forEach(c=>c.classList.remove('hint'));
+  if(!h){x.hidden=true;return}x.hidden=false;x.textContent='💡 '+h.why;
+  const el=h.t==='unit'||h.t==='save'?$(`#cards .card[data-t="${h.id}"]`):h.t==='abil'?$(`#abil .ab[data-a="${h.id}"]`):h.t==='power'?$('#abil .ab[data-p]'):null;if(el&&h.t!=='save')el.classList.add('hint')}
+/* the first campaign battle teaches one thing at a time */
+function tutor(B){if(!BV.tut2||BV.coach&&BV.coach<3)return;const T=BV.tstep||0,foe=B.u.some(u=>!u.dead&&u.si===1);
+  const say=(n,t)=>{BV.tstep=n;setCoach(t);BV.coachT=8};
+  if(T<1&&foe)say(1,'Enemies coming! Red lanes are in danger. The glowing card counters them');
+  else if(T<2&&B.t>40)say(2,'Tap the arrow by your wall to set a lane: Advance, Hold or Charge');
+  else if(T<3&&B.t>70)say(3,'Abilities and your faction power are bottom left: use them on a crowded lane');
+  else if(T<4&&B.t>100)say(4,'Holding the middle of a lane earns extra gold. Break a wall, then the keep behind it')}
 function events(B){const ev=B.ev;B.ev=[];const t=B.t;for(const e of ev){
+  if(e.k==='dep'&&e.si===1)BV.foeDep[e.type]=(BV.foeDep[e.type]||0)+1;if(e.k==='kill'&&e.si===MINE)BV.lostL[e.lane]++;
   if(e.k==='kill'&&e.si===1)B.s[0].kc=(B.s[0].kc||0)+1;
   if(e.k==='brace'&&e.si===MINE)BV.braces++;
-  if(e.k==='breach'){sfx('boom');setTimeout(()=>sfx('drop'),180);toast(e.si===MINE?'💥 Your wall is breached!':'💥 Their wall is down! Strike the keep.')}
+  if(e.k==='breach'){sfx('boom');setTimeout(()=>sfx('drop'),180);B.flash={c:e.si===MINE?'255,60,40':'255,220,120',t:.7};banner(e.si===MINE?'Wall breached!':'Their wall is down!',e.si===MINE?'Hold the gap or lose the keep':'Strike the keep behind it',1400)}
   if(e.k==='boss'){sfx('buzzer');banner(e.n||'The commander rides out',e.si===MINE?'':'Bring spears and bolts',1600)}
   if(e.k==='dock'&&e.si===1)toast('⚠️ A siege tower reached your wall!');
   if(e.k==='power'&&e.si===1){sfx('hit');toast(`Enemy: ${B.s[1].F.power.n}!`)}
@@ -2059,6 +2123,10 @@ function draw(B,dt){const cv=$('#bcv'),g=cv.getContext('2d'),d=DPR(),W=BV.W,H=BV
   const act=BV.sel||BV.tgt;if(act&&BV.hover>=0){const l=BV.hover,ok=passable(B,l);g.fillStyle=ok?(BV.tgt?'rgba(255,170,60,.13)':'rgba(255,240,180,.12)'):'rgba(255,60,40,.14)';g.fillRect(0,LAY.ly[l],W,LAY.lhs[l]);
     if(ok&&BV.sel){const x=SX(XW[0]+30,l);g.strokeStyle='rgba(255,240,180,.7)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,LY(l,0));g.lineTo(x+60*SCL(l),LY(l,0));g.stroke();g.setLineDash([])}}
   else if(act){g.fillStyle='rgba(255,240,180,.05)';for(let l=0;l<NL;l++)if(passable(B,l))g.fillRect(0,LAY.ly[l]+2,W,LAY.lhs[l]-4)}
+  // danger: red at your wall where a lane is about to break; the hinted lane pulses gold
+  for(let l=0;l<NL;l++){const d=BV.danger[l]||0;if(d>45&&passable(B,l)){const a=Math.min(.45,.15+d/600)*(.7+.3*Math.sin(B.t*6)),gx=SX(XW[0]+20,l),gr=g.createLinearGradient(gx,0,gx+170*SCL(l),0);gr.addColorStop(0,`rgba(230,40,30,${a})`);gr.addColorStop(1,'rgba(230,40,30,0)');g.fillStyle=gr;g.fillRect(gx,LAY.ly[l],170*SCL(l),LAY.lhs[l]);
+    g.font=`900 ${Math.round(13*SCL(l)+6)}px Georgia,serif`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=gx+60*SCL(l),ty=LY(l,0)-14*SCL(l);g.strokeText('!',tx,ty);g.fillStyle='#ff6a50';g.fillText('!',tx,ty)}}
+  const HN=BV.hint;if(HN&&HN.t!=="save"&&HN.t!=="abil"&&HN.l!=null&&passable(B,HN.l)||HN&&HN.t==="abil"&&!["repair","scouts"].includes(HN.id)){const l=HN.l,a=.35+.25*Math.sin(B.t*5);g.strokeStyle=`rgba(255,217,119,${a+.2})`;g.lineWidth=2.5;g.setLineDash([8,6]);g.strokeRect(3,LAY.ly[l]+2,W-6,LAY.lhs[l]-4);g.setLineDash([])}
   // lane control flags
   for(let l=0;l<NL;l++){const c=B.lanes[l].ctl;if(c<0||!passable(B,l))continue;const s=SCL(l),x=SX(500,l,-.95),y=LY(l,-.95);g.fillStyle='#4a3018';g.fillRect(x-.8*s,y-22*s,1.6*s,22*s);const S=B.s[c];bannerCloth(g,x,y-22*s,9*s,S.ban||S.F.col,S.F.col2,B.t*1.5+l,s*.7)}
   drawCastle(g,B.s[0],0,B,BV.CI[0]);drawCastle(g,B.s[1],1,B,BV.CI[1]);
@@ -2070,13 +2138,13 @@ function draw(B,dt){const cv=$('#bcv'),g=cv.getContext('2d'),d=DPR(),W=BV.W,H=BV
   if(B.over){const k=Math.min(1,B.endT/1.5);g.fillStyle=`rgba(10,6,2,${k*.35})`;g.fillRect(0,0,W,H)}}
 /* ---------- HUD numbers ---------- */
 function updHud(force){const B=BV.B;if(!B)return;const S=B.s[MINE],E=B.s[1];
-  const held=B.lanes.filter(L=>L.ctl===MINE).length,esc=B.t<150?1:B.t<300?1.25:1.55;$('#gold').textContent=Math.floor(S.gold);$('#goldbar').style.width=(S.gold/S.cap*100)+'%';$('#inc').textContent=`+${(S.inc*esc+held*.55).toFixed(1)}/s · ${held} lane${held===1?'':'s'}`;
+  const held=B.lanes.filter(L=>L.ctl===MINE).length,esc=B.t<150?1:B.t<300?1.25:1.55;$('#gold').textContent=Math.floor(S.gold);$('#goldbar').style.width=(S.gold/S.cap*100)+'%';$('#inc').textContent=`+${(S.inc*esc+held*LANEG).toFixed(1)}/s · ${held} lane${held===1?'':'s'}`;
   for(const[si,el]of[[0,'#w0'],[1,'#w1']]){const X=B.s[si];$(el).innerHTML=X.segs.map(s=>`<i class="${s.dead?'dead':''}"><b style="width:${s.hp/s.max*100}%"></b></i>`).join('')+`<i class="k"><b style="width:${X.keep.hp/X.keep.max*100}%"></b></i>`}
   $('#bobj').innerHTML=`<b>${OBJN[B.obj.k]}</b>${esc2(objLine(B))}`;
   $$('#cards .card').forEach(c=>{const t=c.dataset.t,st=S.ust[t],cd=S.cool[t]||0;c.classList.toggle('sel',BV.sel===t);c.classList.toggle('poor',S.gold<st.cost);c.querySelector('.cdm').style.height=(cd>0?cd/st.train*100:0)+'%'});
   $$('#abil .ab').forEach(b=>{if(b.dataset.p){const P=S.F.power;b.querySelector('.cdm').style.width=(S.pcd>0?S.pcd/P.cd*100:0)+'%';b.classList.toggle('ready',S.pcd<=0);b.classList.toggle('on',!!(BV.tgt&&BV.tgt.p));return}
     const a=b.dataset.a,A=ABIL[a],cd=S.acd[a]||0;b.querySelector('.cdm').style.width=(cd>0?cd/A.cd*100:0)+'%';b.classList.toggle('poor',S.gold<A.cost);b.classList.toggle('on',!!(BV.tgt&&BV.tgt.a===a))});
-  $$('.lc').forEach(b=>{const st=S.stance[+b.dataset.l];b.className='lc '+st;b.textContent=({adv:'➜',hold:'⛨',charge:'»'})[st];b.title=({adv:'Advance',hold:'Hold the line',charge:'Charge'})[st]})}
+  $$('.lc').forEach(b=>{const st=S.stance[+b.dataset.l];b.className='lc '+st;b.innerHTML=`${({adv:'➜',hold:'⛨',charge:'»'})[st]}<span>${({adv:'Advance',hold:'Hold',charge:'Charge'})[st]}</span>`;b.title=({adv:'Advance',hold:'Hold the line',charge:'Charge'})[st]})}
 const esc2=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
 /* ---------- unit card info ---------- */
 function unitInfo(f,t,inBattle){const st=BV.B&&inBattle?BV.B.s[MINE].ust[t]:unitStats({fac:f,F:FAC[f],tech:SV.camp&&SV.camp.fac===f?SV.camp.tech:{},i:0},t),U=UT[t];if(inBattle&&BV.B&&!BV.B.over)BV.paused=true;
@@ -2143,12 +2211,20 @@ function challSheet(){const ov=openOv(`<h2>Challenges</h2><p>Fixed battles with 
   $('#chX').onclick=()=>{sfx('tap');closeOv()};$$('[data-c]',ov).forEach(b=>b.onclick=()=>{const c=CHALL.find(x=>x.id===b.dataset.c);closeOv();
     startBattle({layout:c.layout,diff:c.diff,obj:c.obj,me:{fac:c.me.fac,roster:c.me.roster,tech:aiTech(3),abil:['volley','rally'],ban:banCol()},foe:{fac:c.foe.fac,roster:c.foe.roster,tech:aiTech(c.foe.tier),tier:c.foe.tier}},{kind:'chall',id:c.id})})}
 /* ---------- the end of a battle ---------- */
+function lossTip(B){const S=B.s[MINE],avg=BV.gn?BV.gs/BV.gn:0,top=Object.keys(BV.foeDep).sort((a,b)=>BV.foeDep[b]*B.s[1].ust[b].cost-BV.foeDep[a]*B.s[1].ust[a].cost)[0];
+  if(avg>S.cap*.55)return`Your purse sat at ${Math.round(avg)} gold on average. Spend it: troops win battles, gold does not.`;
+  if(top){const st=B.s[1].ust[top];let best=null,bs=-1e9;for(const t of S.roster){if(UT[t].wallOnly||UT[t].docks)continue;const sc=matchup(S.ust[t],st);if(sc>bs){bs=sc;best=t}}if(best&&bs>1.3)return`Their ${PLU(st.name)} did the damage. ${PLU(S.ust[best].name)} are strong against them (tap ⓘ on a card to check).`}
+  const worst=BV.lostL.indexOf(Math.max(...BV.lostL));if(Math.max(...BV.lostL)>=8)return`You lost ${BV.lostL[worst]} soldiers on the ${LANEN(worst)}. Watch for red lanes and set a lane to Hold while you gather.`;
+  if(!BV.abUsed)return'You never used an ability. An Arrow Volley or your faction power on a crowded lane can turn a battle.';
+  if(!SV.hints)return'Switch on hints with 💡 at the top right: the glowing card and lane are a good move.';
+  return'Gather a few soldiers before you push: troops that march together beat troops sent one by one.'}
 function onEnd(){const B=BV.B,win=B.res==='win',M=BV.mode,R=SV.rec,S=B.s[MINE],out=[];BV.shown=false;BV.out=out;sfx(win?'fanfare':'lose');
   if(B.why!=='retreat'||M.kind==='camp'){R.battles++;R.kills+=S.kills;if(win){R.wins++;if(!R.fast||B.t<R.fast)R.fast=Math.round(B.t)}else R.losses++}
   if(win){ach('first');if(S.segs.every(s=>!s.dead))ach('flaw');if(B.s[1].segs.every(s=>s.dead))ach('siege');if(B.t<120)ach('fast');if(B.boss&&B.boss.dead)ach('boss')}
   if(BV.braces>=5)ach('brace');if(BV.peak>=40)ach('horde');
   // chips: a small earn per win, inside the daily cap
   if(win&&window.EGS)try{const c=M.kind==='camp'?8+Math.max(0,(BV.B.s[1].tier||0))*2:M.kind==='chall'?15:6;const got=EGS.earn&&EGS.earn(c,'Banner War');const n=typeof got==='number'?got:c;if(n>0)out.push(['🪙',`+${n} chips`])}catch(e){}
+  if(!win&&B.why!=='retreat')out.push(['💡',lossTip(B)]);if(win&&M.kind==='camp'){SV.seen.tut2=1;saveNow()}
   if(M.kind==='camp'){const C=SV.camp;out.push(...applyResult(C,M.id,B.why==='retreat'?'lose':B.res,B));if(!M.raid&&!C.done){const r=rollRaid(C);if(r)out.push(['⚔️',`The ${FAC[r.by].n} march on ${nodeName(C,r.id)}!`])}
     if(C.raidsWon>=3)ach('raid');if(NODES.filter(n=>owned(C,n.id)).length>=10)ach('ten');if(C.caps.length)ach('cap');if(C.unl.length>=FAC[C.fac].roster.length)ach('army');
     for(const f of C.caps)if(BANNERS.some(b=>b.id===f))giveBanner(f);

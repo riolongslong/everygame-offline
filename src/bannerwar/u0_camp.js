@@ -48,9 +48,10 @@ function aiTech(tier){const l=n=>Math.max(0,Math.min(3,Math.floor((tier-n)/2)));
 /* which enemy units a realm fields at a given strength */
 function aiRoster(fac,tier){const r=FAC[fac].roster.map(x=>x[0]);return r.slice(0,Math.max(2,Math.min(r.length,4+tier)))}
 function objFor(C,id,raid){const n=NODE[id];if(raid)return{k:'defend',t:150};
+  if(C.won<2&&n.k!=='cap')return{k:'conquest'};// learn to break a wall before anything fancier
   if(n.k==='cap')return{k:'boss',at:45};if(n.k==='field')return{k:'hold',t:55};if(n.k==='fort')return{k:'siege'};return{k:'conquest'}}
-function battleCfg(C,id,raid){const t=C.T[id],foe=raid?raid.by:t.owner,tier=raid?raid.tier:Math.max(-2,t.tier-(t.weak||0));
-  return{layout:NODE[id].lay||'open',diff:C.diff,obj:objFor(C,id,raid),me:{fac:C.fac,tech:C.tech,abil:C.loadout,roster:C.unl,ban:C.ban,wallB:C.fortB||0},foe:{fac:foe,tech:aiTech(tier),roster:aiRoster(foe,tier),tier},node:id,raid:!!raid}}
+function battleCfg(C,id,raid){const t=C.T[id],foe=raid?raid.by:t.owner,early=!raid&&C.won<2&&NODE[id].k!=='cap',tier=raid?raid.tier:early?Math.min(C.won-1,t.tier-(t.weak||0)):Math.max(-2,t.tier-(t.weak||0));
+  return{layout:NODE[id].lay||'open',diff:C.diff,obj:objFor(C,id,raid),me:{fac:C.fac,tech:C.tech,abil:C.loadout,roster:C.unl,ban:C.ban,wallB:C.fortB||0},foe:{fac:foe,tech:aiTech(tier),roster:aiRoster(foe,tier),tier,early:early?C.won+1:0},node:id,raid:!!raid}}
 const rewardFor=(C,id)=>{const n=NODE[id],t=C.T[id];return Math.round((110+45*t.tier)*(n.k==='cap'?2:1)+(n.k==='town'?40:0))};
 /* after a battle: returns a list of things that happened, for the results screen */
 function applyResult(C,id,res,B){const out=[],n=NODE[id],raid=C.raid&&C.raid.id===id?C.raid:null,T=C.T[id],win=res==='win';C.turn++;

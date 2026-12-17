@@ -51,7 +51,7 @@ const FAC={
    roster:[['swords','Blade Dancer'],['archer','Archer'],['spear','Glaive Warden'],['longbow','Longbow'],['shield','Grove Guard'],['cav','Stag Rider'],['assassin','Shadowblade'],['heavy','Treant'],['ballista','Bolt Thrower'],['xbow','Repeater'],['knight','Silver Knight']]},
  legion:{n:'The Black Legion',short:'Black Legion',col:'#7d5bc4',col2:'#9fe8c8',dark:'#2a1d46',race:'dead',terr:'blight',
    blurb:'An army that does not sleep, led by knights who long ago stopped being men.',style:'Elite and siege. Expensive, tough troops, the best siege train, and the dead keep getting up.',
-   trait:{hp:.06,dmg:.04,cost:.2,revive:.1,siege:.2},power:{id:'raise',n:'Raise the Dead',d:'Four skeletons claw out of the ground at the front of a lane.',cd:44},
+   trait:{hp:.06,dmg:.04,cost:.1,revive:.2,siege:.2},power:{id:'raise',n:'Raise the Dead',d:'Four skeletons claw out of the ground at the front of a lane.',cd:44},
    roster:[['swords','Skeleton'],['archer','Bone Archer'],['spear','Bone Spear'],['shield','Grave Guard'],['xbow','Dread Crossbow'],['heavy','Death Guard'],['cav','Nightmare Rider'],['catapult','Plague Catapult'],['assassin','Wraith'],['knight','Death Knight'],['ballista','Ballista'],['ram','Bone Ram'],['tower','Siege Tower']]},
  horde:{n:'The Ironjaw Horde',short:'Ironjaw Horde',col:'#6f9a2a',col2:'#c8402a',dark:'#33480f',race:'orc',terr:'badlands',ai:1,
    blurb:'Clans of the red badlands who settle every argument with an axe.',style:'Brutal. Tough, cheap melee and rock-throwing siege, little archery.',
@@ -92,7 +92,7 @@ const LAYOUTS={
  mixed:['forest','road','field','mud','hill','field']};
 const TERRN={field:'Open field',road:'Road',forest:'Forest',mud:'Mud',river:'River',hill:'Hill'};
 const TERRD={road:'Troops march 15% faster.',forest:'Horses slow to a walk and arrows lose a third of their bite. Assassins love it.',mud:'Everyone wades at 70% speed.',river:'Impassable. Nobody fights here.',hill:'Ranged troops on a hill shoot 15% further.'};
-const DIFFS={easy:{inc:.8,think:1.6,smart:.5,lv:-1,hp:.85},normal:{inc:.9,think:1.1,smart:.72,lv:0,hp:.92},hard:{inc:1.03,think:.8,smart:.95,lv:1,hp:1.02}};
+const DIFFS={easy:{inc:.8,think:1.6,smart:.5,lv:-1,hp:.85},normal:{inc:.9,think:1.1,smart:.72,lv:0,hp:.92},hard:{inc:1.12,think:.75,smart:.95,lv:1,hp:1.1}};
 /* named commanders for boss battles */
 const BOSS={iron:{n:'Lord Marshal Corvin',type:'knight',hp:2600,dmg:60},clans:{n:'Jarl Hrafna the Red',type:'berserker',hp:2200,dmg:70},elves:{n:'Archon Sylvaine',type:'longbow',hp:1500,dmg:55},
   legion:{n:'The Pale King',type:'knight',hp:3000,dmg:65},horde:{n:'Gorrak Ironjaw',type:'heavy',hp:3200,dmg:75}};

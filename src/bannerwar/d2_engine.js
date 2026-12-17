@@ -6,7 +6,8 @@ const MAXU=80;
 function tlv(tech,id){return(tech&&tech[id])||0}
 function tpick(tech,id){return!!(tech&&tech.picks&&tech.picks.includes(id))}
 /* unit stats for one side: base type, faction traits, tech, difficulty */
-function unitStats(side,type){const b=UT[type],F=FAC[side.fac],tr=F.trait||{},tech=side.tech||{},s={...b,vs:{...(b.vs||{})}};
+const CTR=+(globalThis.CTR_K||1.6);/* counters bite: every 'strong against' bonus is stretched by this much */
+function unitStats(side,type){const b=UT[type],F=FAC[side.fac],tr=F.trait||{},tech=side.tech||{},s={...b,vs:{...(b.vs||{})}};for(const k in s.vs)s.vs[k]=1+(s.vs[k]-1)*CTR;
   s.name=(F.roster.find(r=>r[0]===type)||[type,b.n])[1];
   let hp=b.hp*1.5,dmg=b.dmg,spd=b.spd,range=b.range||0,arm=b.arm||0,cost=b.cost,train=b.train,rate=b.rate;
   hp*=1+(tr.hp||0);dmg*=1+(tr.dmg||0);spd*=1+(tr.spd||0);cost*=1+(tr.cost||0);arm+=tr.arm||0;
@@ -28,7 +29,7 @@ function newBattle(cfg){// cfg:{me:{fac,tech,abil,roster}, foe:{fac,tech,roster,
   const mk=(c,i)=>{const F=FAC[c.fac],tech=c.tech||{},tr=F.trait||{};
     const wallHP=900*(1+(c.wallB||0))*(tr.wall||1)*(1+.15*tlv(tech,'stone'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.8:1)*(i?DIFFS[cfg.diff||'normal'].hp*(1+.015*(c.tier||0)):1),keepHP=1800*(tr.wall||1)*(1+.15*tlv(tech,'stone'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.4:1)*(i?DIFFS[cfg.diff||'normal'].hp:1);
     const S={i,fac:c.fac,F,ban:c.ban,tech,tier:c.tier||0,diff:cfg.diff,roster:(c.roster||F.roster.map(r=>r[0])).filter(t=>F.roster.some(r=>r[0]===t)),
-      gold:120+40*tlv(tech,'quarter')+(i&&cfg.obj&&cfg.obj.k==='defend'?60:0),cap:450,inc:7*(1+.1*tlv(tech,'treasury'))*(i?DIFFS[cfg.diff||'normal'].inc*(1+.01*(c.tier||0)):1)*(i&&cfg.obj&&cfg.obj.k==='defend'?1.25:1)*(cfg.obj&&cfg.obj.k==='survival'?(i?.25:1.5):1),
+      gold:120+40*tlv(tech,'quarter')+(i&&cfg.obj&&cfg.obj.k==='defend'?60:0),cap:450,inc:7*(1+.1*tlv(tech,'treasury'))*(i?DIFFS[cfg.diff||'normal'].inc*(1+.01*(c.tier||0)):1)*(i&&cfg.obj&&cfg.obj.k==='defend'?1.25:1)*(cfg.obj&&cfg.obj.k==='survival'?(i?.25:1.5):1)*(i&&c.early?[1,.7,.85][c.early]:1),
       cool:{},abil:(c.abil||[]).slice(0,tpick(tech,'council')?3:2),acd:{},pcd:15,stance:Array(NL).fill('adv'),
       segs:[0,1,2].map(()=>({hp:wallHP,max:wallHP,tcd:Math.random(),ocd:2,sil:0,dead:0})),keep:{hp:keepHP,max:keepHP,tcd:1},
       tw:(tr.tower||1)*(1+.15*tlv(tech,'towers'))*(i&&cfg.obj&&cfg.obj.k==='siege'?1.4:1),dep:0,kills:0,lost:0,spent:0,hist:{},stats:{}};
@@ -38,6 +39,7 @@ function newBattle(cfg){// cfg:{me:{fac,tech,abil,roster}, foe:{fac,tech,roster,
   if(B.obj.k==='survival'){B.wave=0;B.waveT=8;B.s[1].gold=0}
   return B}
 const passable=(B,l)=>B.lanes[l].terr!=='river';
+const LANEG=.8;// gold per second for each lane you hold
 const wallX=si=>XW[si];
 const holdX=si=>si?XW[1]-200:XW[0]+200;
 
@@ -86,7 +88,7 @@ function mult(B,u,t){const s=u.st,S=B.s[u.si];let m=1;
   if(t){const vs=s.vs||{};m*=vs[t.st.cls]||1;if(vs.big&&(t.st.heavy||t.st.cls==='sie'||t.st.cls==='cav'))m*=vs.big}
   return m}
 function pref(s,ts){const vs=s.vs||{};let p=vs[ts.cls]||1;if(vs.big&&(ts.heavy||ts.cls==='sie'||ts.cls==='cav'))p*=vs.big;if(s.ap&&ts.heavy)p*=1.6;if(ts.cls==='rng'&&!s.shot)p*=1.2;return p}
-function strike(B,u,t){const s=u.st;let dmg=s.dmg*mult(B,u,t);
+function strike(B,u,t){const s=u.st;let dmg=s.dmg*mult(B,u,t);const cv=pref(s,t.st);if(cv>=1.6&&!(u._ct>B.t-5)){u._ct=B.t;B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y-.3,s:'counter!',t:0,ctr:u.si===0?1:-1});if(u.si===0)B.s[0].ctrs=(B.s[0].ctrs||0)+1}
   if(s.charge&&u.run>=60){if(t.st.brace){dmg*=.6;deal(B,t,u,t.st.dmg*2.5,'melee');B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y,s:'braced!',t:0});B.ev.push({k:'brace',si:t.si})}else{dmg*=s.charge;B.fx.push({k:'txt',x:t.x,lane:t.lane,y:t.y,s:'charge!',t:0});B.shake=Math.max(B.shake,.08)}}
   u.run=0;if(u.stealth){u.stealth=false;B.fx.push({k:'txt',x:u.x,lane:u.lane,y:u.y,s:'ambush!',t:0});dmg*=1.6}
   if(s.shot){shoot(B,u,t,dmg);return}
@@ -136,7 +138,7 @@ function step(B,dt){if(B.over){B.endT+=dt;stepFx(B,dt);return}B.t+=dt;B.shake=Ma
   if(Math.floor(B.t*2)!==Math.floor((B.t-dt)*2)){for(let l=0;l<NL;l++){if(!passable(B,l))continue;let a=0,b=0;for(const u of B.u)if(!u.dead&&u.lane===l&&u.x>400&&u.x<600&&!u.stealth){if(u.si)b++;else a++}
     const L=B.lanes[l],was=L.ctl;if(a&&!b)L.ctl=0;else if(b&&!a)L.ctl=1;if(L.ctl!==was&&L.ctl>=0)B.ev.push({k:'ctl',l,si:L.ctl})}}
   const held=[0,0];for(const L of B.lanes)if(L.ctl>=0)held[L.ctl]++;
-  for(const S of B.s){S.gold=Math.min(S.cap,S.gold+(S.inc*esc+held[S.i]*.55)*dt);S.pcd=Math.max(0,S.pcd-dt);for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);for(const k in S.acd)S.acd[k]=Math.max(0,S.acd[k]-dt);if(S.scoutT)S.scoutT=Math.max(0,S.scoutT-dt)}
+  for(const S of B.s){S.gold=Math.min(S.cap,S.gold+(S.inc*esc+held[S.i]*LANEG)*dt);S.pcd=Math.max(0,S.pcd-dt);for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);for(const k in S.acd)S.acd[k]=Math.max(0,S.acd[k]-dt);if(S.scoutT)S.scoutT=Math.max(0,S.scoutT-dt)}
   // objective timers
   const O=B.obj;
   if(O.k==='defend'&&B.t>=O.t)end(B,'win','held');

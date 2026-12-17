@@ -21,7 +21,7 @@ head='''<!doctype html><html lang="en-GB" data-game="bannerwar"><head><meta char
    <div class="wb"><span class="nm" id="bnm0"></span><div class="wsegs" id="w0"></div></div>
    <div class="bt" id="bobj"></div>
    <div class="wb foe"><span class="nm" id="bnm1"></span><div class="wsegs" id="w1"></div></div></header>
-  <div class="bf"><canvas id="bcv" aria-label="The battlefield: six lanes. Your stronghold is on the left."></canvas><div class="coach" id="coach" hidden></div></div>
+  <div class="bf"><canvas id="bcv" aria-label="The battlefield: six lanes. Your stronghold is on the left."></canvas><div class="coach" id="coach" hidden></div><button id="hintB" aria-label="Hints" aria-pressed="false">💡</button><div class="hintx" id="hintx" role="status" aria-live="polite" hidden></div></div>
   <div class="dock"><div class="sup"><span>🪙</span><b id="gold">0</b><div class="bar"><i id="goldbar"></i></div><em id="inc"></em></div>
    <div class="abil" id="abil"></div><div class="cards" id="cards"></div></div>
  </div>

@@ -56,12 +56,20 @@ function challSheet(){const ov=openOv(`<h2>Challenges</h2><p>Fixed battles with 
   $('#chX').onclick=()=>{sfx('tap');closeOv()};$$('[data-c]',ov).forEach(b=>b.onclick=()=>{const c=CHALL.find(x=>x.id===b.dataset.c);closeOv();
     startBattle({layout:c.layout,diff:c.diff,obj:c.obj,me:{fac:c.me.fac,roster:c.me.roster,tech:aiTech(3),abil:['volley','rally'],ban:banCol()},foe:{fac:c.foe.fac,roster:c.foe.roster,tech:aiTech(c.foe.tier),tier:c.foe.tier}},{kind:'chall',id:c.id})})}
 /* ---------- the end of a battle ---------- */
+function lossTip(B){const S=B.s[MINE],avg=BV.gn?BV.gs/BV.gn:0,top=Object.keys(BV.foeDep).sort((a,b)=>BV.foeDep[b]*B.s[1].ust[b].cost-BV.foeDep[a]*B.s[1].ust[a].cost)[0];
+  if(avg>S.cap*.55)return`Your purse sat at ${Math.round(avg)} gold on average. Spend it: troops win battles, gold does not.`;
+  if(top){const st=B.s[1].ust[top];let best=null,bs=-1e9;for(const t of S.roster){if(UT[t].wallOnly||UT[t].docks)continue;const sc=matchup(S.ust[t],st);if(sc>bs){bs=sc;best=t}}if(best&&bs>1.3)return`Their ${PLU(st.name)} did the damage. ${PLU(S.ust[best].name)} are strong against them (tap ⓘ on a card to check).`}
+  const worst=BV.lostL.indexOf(Math.max(...BV.lostL));if(Math.max(...BV.lostL)>=8)return`You lost ${BV.lostL[worst]} soldiers on the ${LANEN(worst)}. Watch for red lanes and set a lane to Hold while you gather.`;
+  if(!BV.abUsed)return'You never used an ability. An Arrow Volley or your faction power on a crowded lane can turn a battle.';
+  if(!SV.hints)return'Switch on hints with 💡 at the top right: the glowing card and lane are a good move.';
+  return'Gather a few soldiers before you push: troops that march together beat troops sent one by one.'}
 function onEnd(){const B=BV.B,win=B.res==='win',M=BV.mode,R=SV.rec,S=B.s[MINE],out=[];BV.shown=false;BV.out=out;sfx(win?'fanfare':'lose');
   if(B.why!=='retreat'||M.kind==='camp'){R.battles++;R.kills+=S.kills;if(win){R.wins++;if(!R.fast||B.t<R.fast)R.fast=Math.round(B.t)}else R.losses++}
   if(win){ach('first');if(S.segs.every(s=>!s.dead))ach('flaw');if(B.s[1].segs.every(s=>s.dead))ach('siege');if(B.t<120)ach('fast');if(B.boss&&B.boss.dead)ach('boss')}
   if(BV.braces>=5)ach('brace');if(BV.peak>=40)ach('horde');
   // chips: a small earn per win, inside the daily cap
   if(win&&window.EGS)try{const c=M.kind==='camp'?8+Math.max(0,(BV.B.s[1].tier||0))*2:M.kind==='chall'?15:6;const got=EGS.earn&&EGS.earn(c,'Banner War');const n=typeof got==='number'?got:c;if(n>0)out.push(['🪙',`+${n} chips`])}catch(e){}
+  if(!win&&B.why!=='retreat')out.push(['💡',lossTip(B)]);if(win&&M.kind==='camp'){SV.seen.tut2=1;saveNow()}
   if(M.kind==='camp'){const C=SV.camp;out.push(...applyResult(C,M.id,B.why==='retreat'?'lose':B.res,B));if(!M.raid&&!C.done){const r=rollRaid(C);if(r)out.push(['⚔️',`The ${FAC[r.by].n} march on ${nodeName(C,r.id)}!`])}
     if(C.raidsWon>=3)ach('raid');if(NODES.filter(n=>owned(C,n.id)).length>=10)ach('ten');if(C.caps.length)ach('cap');if(C.unl.length>=FAC[C.fac].roster.length)ach('army');
     for(const f of C.caps)if(BANNERS.some(b=>b.id===f))giveBanner(f);
