@@ -11,6 +11,28 @@ CLAUDE.md always wins where the two differ:
 - Art is original and made here (canvas, SVG or our own drawn sprites). No copied or scraped assets. No new dependencies unless they are clearly worth it.
 - Push to `main` only after real gameplay tests pass at 390px and 1280px. Otherwise push to the working branch and say why in `src/POLISH.md`.
 
+## The quality bar (owner, 2026-12-17)
+
+The rules above must never become an excuse for watered-down games or basic art. **A game that works perfectly can still need major work. Passing tests is not the definition of success.**
+
+**Gameplay.** For each game, study its inspirations in depth and reproduce what makes them enjoyable: mechanics, movement, physics, pacing, progression, difficulty curve, depth and overall feel. Aim to get as close as possible to the original gameplay experience, with original implementation and presentation.
+
+**Art.** Each game needs its own distinct art direction and a polished visual identity that looks intentional, detailed and professionally designed. Use sophisticated SVG illustration, canvas rendering, custom-drawn sprites and sprite sheets, layered environments with parallax, detailed backgrounds, lighting and shadow, and procedural effects. Don't use basic geometric shapes as a stand-in for artwork when something more detailed is achievable.
+
+**Keep experimenting with:**
+
+- more interesting character designs
+- detailed environments and backgrounds
+- animated sprites and character expressions
+- smooth movement and transitions
+- satisfying click interactions and visual feedback
+- particle effects and environmental animation
+- more engaging menus and game interfaces
+
+**External art.** If hand-made or painted art would significantly improve a game, list it under **Art requests** in `src/POLISH.md`. Give the game, exact file path (`<game>/art/<name>.png`), pixel size, transparency, what it should show, the style, and where the game uses it. Build the code so it uses the file when present and falls back to the drawn version when it isn't.
+
+Be ambitious and self-critical. If something looks basic, improve it. If something feels clunky, redesign it. If a game is boring, make it more interesting.
+
 ## Priorities, in order
 
 1. Make existing games significantly more fun, engaging and replayable.

@@ -15,6 +15,10 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 - Hub covers: several cover wordmarks sit on top of busy art and repeat the tile title just below (Minesweeper over its grid, Chess and Checkers over pieces, Cheat over cards, a faint "Che" ghost on the Chess cover). Decide one rule (wordmark in a clear band, or no wordmark at all on hub tiles) and redo the worst covers.
 
+## Art requests
+
+Painted or hand-made assets the owner could supply. Each line: game, path, size, transparency, subject and style, where it is used. Games must work without them.
+
 ## Ideas
 
 - Hub: the Trophies count only knows achievements from games already opened on this device, so new players see none. Consider a static list of every game's achievements so the hub can show "0 of N".
