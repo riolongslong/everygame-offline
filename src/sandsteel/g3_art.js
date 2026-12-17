@@ -53,12 +53,12 @@ function mace(g,h,ang,len,c){g.save();g.translate(h[0],h[1]);g.rotate(ang);seg(g
 /* draw one fighter. st: {mode,t,p} */
 function drawGlad(g,gl,side,st){const L=lookOf(gl,side),G=gl.gear,w=G.weapon.w,met=TIERS[G.weapon.t].m,sh=SHIELDS[G.shield],col=SIDE_COL[side];
   const m=st.mode,t=st.t||0;let P;
-  if(m==='walk')P=pose(st.p||0,true,{stride:4.6});else P=pose(0,false,{lean:m==='hit'?-.18:m==='taunt'?-.12:m==='rest'?.25:m==='win'?-.1:.06+Math.sin((st.idle||0)*2)*.02,hunch:m==='rest'?1.2:0});
+  if(m==='walk')P=pose(st.p||0,true,{stride:4.6});else P=pose(0,false,{lean:m==='hit'?-.18:m==='wind'?-.2:m==='block'?-.06:m==='taunt'?-.12:m==='rest'?.25:m==='win'?-.1:.06+Math.sin((st.idle||0)*2)*.02,hunch:m==='rest'?1.2:0});
   if(m==='walk'&&st.back){P.F.reverse()}
   let ang=-.9+(m==='walk'?P.sw*.12:0),reachR=9,fang=null,thr=0;
   const at=m==='atk';
   if(at){if(WEAP[w].anim==='thrust'||WEAP[w].anim==='stab'){thr=thrust(t);ang=-.08}else if(WEAP[w].anim==='chop'){ang=swingAng(t,-2.9,.55)}else ang=swingAng(t,-2.5,.35);reachR=13}
-  if(m==='taunt'){ang=-2.3+Math.sin(t*20)*.2;reachR=11}if(m==='win'){ang=-2.6;reachR=12}if(m==='rest')ang=.9;
+  if(m==='taunt'){ang=-2.3+Math.sin(t*20)*.2;reachR=11}if(m==='wind'){ang=-2.85+Math.sin((st.idle||0)*9)*.05;reachR=12}if(m==='block'&&!sh.kind){ang=w==='spear'?-.75:-1.45;reachR=11}if(m==='win'){ang=-2.6;reachR=12}if(m==='rest')ang=.9;
   let nh=fromSh(P,ang*.42+.95,reachR);if(WEAP[w].anim==='thrust'&&(at||m==='idle'||m==='walk'||m==='hit')){const base=fromSh(P,.9,8);nh=[base[0]+thr*1.6-2,base[1]+1]}
   let fh=sh.kind?[P.sh[0]+5.4,P.sh[1]+6.2]:fromSh(P,1.6-(P.sw||0)*.5,12);
   if(w==='dagger'&&at){const a2=swingAng((t+.3)%1,-2,.5);fh=fromSh(P,a2*.4+1.1,11)}

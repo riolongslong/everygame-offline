@@ -17,7 +17,7 @@ head='''<!doctype html><html lang="en-GB" data-game="sandsteel"><head><meta char
 </style>
 </head><body>
 <div id="app"><header id="top"></header><main id="view"></main></div>
-<section id="fight" hidden><div class="arena"><canvas id="acv" aria-label="The arena"></canvas></div><button id="fquit" aria-label="Yield">✕</button><div id="fhud" class="sr"></div><div id="flog" role="status" aria-live="polite"></div><div id="acts"></div></section>
+<section id="fight" hidden><div class="arena"><canvas id="acv" aria-label="The arena"></canvas></div><button id="fquit" aria-label="Yield">✕</button><button id="fhb" aria-label="Hints" aria-pressed="false">💡</button><div id="fhint" role="status" aria-live="polite"></div><div id="fhud" class="sr"></div><div id="flog" role="status" aria-live="polite"></div><div id="acts"></div></section>
 <section id="world" hidden aria-label="The town of Valtrea"><div id="wscroll"><div id="wwide"><canvas id="wc" aria-hidden="true"></canvas><div id="whot"></div></div></div><div id="wbar"></div></section>
 <section id="place" hidden><canvas id="pc" aria-hidden="true"></canvas><header class="phead"><button id="pback">◀ Town</button><div id="pname"></div><div id="pgold"></div></header><div id="pbub" class="bub" role="status" aria-live="polite"></div><div id="ppan" class="parch"></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>

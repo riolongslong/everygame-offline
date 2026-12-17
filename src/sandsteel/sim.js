@@ -1,5 +1,6 @@
 require('./load.js')();
-function fight(g,foe,hpA,smart,boss){const F=newFight(g,foe,{hpA,smart:DIFF[g.diff].smart,boss});F.turn=R1()<.5?0:1;let n=0;while(!F.over&&n<400){const i=F.turn;const sm=F.smart;F.smart=i===0?smart:sm;const a=think(F,i);F.smart=sm;act(F,i,a);n++}return{win:F.win===0,F,n}}
+const HINTS=process.env.HINTS==='1';
+function fight(g,foe,hpA,smart,boss){const F=newFight(g,foe,{hpA,smart:DIFF[g.diff].smart*(boss?DIFF[g.diff].boss:1),boss});F.turn=0;let n=0;while(!F.over&&n<400){const i=F.turn;const sm=F.smart;F.smart=i===0?smart:sm;let a=i===0&&HINTS&&R1()<.85?hint(F)[0]:think(F,i);F.smart=sm;act(F,i,a);n++}return{win:F.win===0,F,n}}
 function shop(g){const D=DIFF[g.diff];let bought=true;while(bought){bought=false;
   const wt=g.gear.weapon.t+1;if(wt<=5&&g.st.str>=wReq(g.gear.weapon.w,wt)){const p=shopPrice(g,itemPrice('weapon',wt));if(g.gold>=p+30){g.gold-=p;g.gear.weapon.t=wt;bought=true;continue}}
   for(const s of ['chest','helm','legs','arms']){const t=g.gear[s]+1;if(t<=5){const p=shopPrice(g,itemPrice(s,t));if(g.gold>=p+30){g.gold-=p;g.gear[s]=t;bought=true;break}}}

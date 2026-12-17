@@ -161,10 +161,22 @@ body:has(.scroll) #view{max-width:none;padding:0}
 .scroll{justify-content:flex-start!important;padding:0!important}.scroll .menu{position:absolute;left:50%;transform:translateX(-50%);top:57%;width:min(320px,82vw);display:grid;gap:12px;margin:0}
 @media (max-width:760px){.scroll .menu{top:42%}}
 
+/* ---- revamp: guard, hints, two-line log ---- */
+.sty{margin:6px 0 0;font:600 12.5px/1.35 var(--body);color:var(--muted)}.sty b{display:inline!important;font:800 12.5px var(--body)!important;color:var(--ink)}#ov .sh .sty{color:#5a3a1c}#ov .sh .sty b{color:#7a1e10!important}
+#flog div{line-height:1.3}#flog .old{opacity:.55;font-size:.88em}#flog .lme{color:#1e4a10}#flog .lth{color:#6a1a0a}
+#fhb{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top,0px));z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);font-size:17px;opacity:.6;border:2px solid transparent}#fhb[aria-pressed=true]{opacity:1;border-color:#ffd977;background:rgba(90,60,10,.7)}
+#fhint{text-align:center;padding:5px 10px;font:700 13px/1.3 var(--body);color:#ffe6a8;background:#24140a;border-top:1px solid rgba(232,184,74,.25)}#fhint:empty{display:none}
+#acts.arc~#fhint,#fight:has(#acts.arc) #fhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);border-radius:999px;border:1.5px solid rgba(232,184,74,.5);background:rgba(36,20,10,.88);max-width:80vw}
+#acts button.hint i{box-shadow:0 0 0 4px #ffd977,0 0 18px 6px rgba(255,217,119,.75),0 3px 0 #5a1a08!important;animation:hglow 1.1s ease-in-out infinite}
+@keyframes hglow{50%{box-shadow:0 0 0 3px #ffd977,0 0 8px 2px rgba(255,217,119,.4),0 3px 0 #5a1a08}}
+.rw .tip{font-weight:700}
+@media (max-width:760px){#flog{top:calc(var(--hudb,150px) + 6px)!important;max-width:94vw;font-size:13px;padding:4px 12px}#acts:not(.arc){grid-template-columns:repeat(5,1fr)}}
+@media (prefers-reduced-motion:reduce){#acts button.hint i{animation:none}}
+
 </style>
 </head><body>
 <div id="app"><header id="top"></header><main id="view"></main></div>
-<section id="fight" hidden><div class="arena"><canvas id="acv" aria-label="The arena"></canvas></div><button id="fquit" aria-label="Yield">✕</button><div id="fhud" class="sr"></div><div id="flog" role="status" aria-live="polite"></div><div id="acts"></div></section>
+<section id="fight" hidden><div class="arena"><canvas id="acv" aria-label="The arena"></canvas></div><button id="fquit" aria-label="Yield">✕</button><button id="fhb" aria-label="Hints" aria-pressed="false">💡</button><div id="fhint" role="status" aria-live="polite"></div><div id="fhud" class="sr"></div><div id="flog" role="status" aria-live="polite"></div><div id="acts"></div></section>
 <section id="world" hidden aria-label="The town of Valtrea"><div id="wscroll"><div id="wwide"><canvas id="wc" aria-hidden="true"></canvas><div id="whot"></div></div></div><div id="wbar"></div></section>
 <section id="place" hidden><canvas id="pc" aria-hidden="true"></canvas><header class="phead"><button id="pback">◀ Town</button><div id="pname"></div><div id="pgold"></div></header><div id="pbub" class="bub" role="status" aria-live="polite"></div><div id="ppan" class="parch"></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>
@@ -720,7 +732,7 @@ const WEAP={
  sword:{n:'Gladius',d:[6,10],acc:0,reach:1,req:1,anim:'swing',note:'Balanced in every way.'},
  axe:{n:'Axe',d:[8,14],acc:-.06,reach:.95,req:2,anim:'chop',note:'Big, slow, hungry for blood.'},
  spear:{n:'Spear',d:[6,11],acc:.03,reach:1.55,req:1,anim:'thrust',note:'Strikes from further away.'},
- mace:{n:'Mace',d:[7,12],acc:-.03,reach:.9,req:2,anim:'chop',stun:.18,note:'Can stun, costing them a turn.'},
+ mace:{n:'Mace',d:[7,12],acc:-.03,reach:.9,req:2,anim:'chop',stun:.13,note:'Can stun, costing them a turn.'},
  dagger:{n:'Twin daggers',d:[4,7],acc:.1,reach:.75,req:0,anim:'stab',quick:1,note:'Quick strikes cost almost nothing.'}};
 const SHIELDS={none:{n:'No shield',block:0,st:0,price:0,kind:null},buckler:{n:'Buckler',block:.12,st:0,price:40,kind:'round',s:.75},round:{n:'Round shield',block:.2,st:1,price:120,kind:'round',s:1.05},
  scutum:{n:'Scutum',block:.3,st:2,price:320,kind:'tower',s:1.15}};
@@ -733,12 +745,12 @@ const wReq=(w,t)=>t?WEAP[w].req*t*2+t*2:0;
 const aVal=(slot,t)=>Math.round(ARMOUR[slot].a*(t+1)*.9);
 /* the arenas: tournaments of four bouts and a champion */
 const ARENAS=[
- {id:'pit',n:'The Dust Pit',lv:1,fee:0,prize:160,bouts:4,pal:'pit',d:'A ring of rotten fence posts behind the tannery. Everybody starts here.',boss:{n:'Brutus the Ox',lv:3,w:'mace',t:0,s:'none',look:{skin:'#c98e66',helm:'hair',hair:'#2a1a10',beard:'#2a1a10'},bias:{str:3,vit:3}}},
- {id:'harbour',n:'The Harbour Ring',lv:4,fee:60,prize:380,bouts:4,pal:'harbour',d:'Sailors bet their wages on the fights by the docks.',boss:{n:'Nerissa the Tide',lv:7,w:'spear',t:1,s:'buckler',look:{skin:'#8a5a3a',helm:'hair',hair:'#101010'},bias:{agi:3,atk:2}}},
- {id:'bronze',n:'The Bronze Colosseum',lv:8,fee:150,prize:900,bouts:4,pal:'bronze',d:'Proper stands, proper crowds and proper killers.',boss:{n:'Kharos the Burnt',lv:11,w:'axe',t:2,s:'round',look:{skin:'#e0a880',helm:'horned'},bias:{str:3,end:2}}},
- {id:'imperial',n:'The Imperial Games',lv:12,fee:350,prize:1800,bouts:4,pal:'imperial',d:'Purple banners and senators who want blood with their wine.',boss:{n:'Severa the Untouched',lv:15,w:'sword',t:3,s:'scutum',look:{skin:'#eebf98',helm:'great',plume:'#6a2a8a'},bias:{def:3,atk:2}}},
- {id:'crown',n:'The Champion\'s Crown',lv:16,fee:700,prize:3600,bouts:4,pal:'crown',d:'Only the best twenty gladiators alive may enter.',boss:{n:'Lucan Ironhand',lv:19,w:'mace',t:4,s:'round',look:{skin:'#c98e66',helm:'great',plume:'#c0182c'},bias:{str:3,vit:2}}},
- {id:'emperor',n:'The Emperor\'s Arena',lv:20,fee:1200,prize:8000,bouts:4,pal:'emperor',d:'Fight before the Emperor himself. Win, and you are free.',boss:{n:'The Undefeated',lv:24,w:'sword',t:5,s:'scutum',look:{skin:'#8a5a3a',helm:'great',plume:'#e0b850',cape:'#6a1a10'},bias:{atk:2,def:2,str:2}}}];
+ {id:'pit',n:'The Dust Pit',lv:1,fee:0,prize:160,bouts:4,pal:'pit',d:'A ring of rotten fence posts behind the tannery. Everybody starts here.',boss:{n:'Brutus the Ox',style:'brute',sig:'charge',lv:3,w:'mace',t:0,s:'none',look:{skin:'#c98e66',helm:'hair',hair:'#2a1a10',beard:'#2a1a10'},bias:{str:3,vit:3}}},
+ {id:'harbour',n:'The Harbour Ring',lv:4,fee:60,prize:380,bouts:4,pal:'harbour',d:'Sailors bet their wages on the fights by the docks.',boss:{n:'Nerissa the Tide',style:'skirm',sig:'sweep',lv:7,w:'spear',t:1,s:'buckler',look:{skin:'#8a5a3a',helm:'hair',hair:'#101010'},bias:{agi:3,atk:2}}},
+ {id:'bronze',n:'The Bronze Colosseum',lv:8,fee:150,prize:900,bouts:4,pal:'bronze',d:'Proper stands, proper crowds and proper killers.',boss:{n:'Kharos the Burnt',style:'brute',sig:'rage',lv:11,w:'axe',t:2,s:'round',look:{skin:'#e0a880',helm:'horned'},bias:{str:3,end:2}}},
+ {id:'imperial',n:'The Imperial Games',lv:12,fee:350,prize:1800,bouts:4,pal:'imperial',d:'Purple banners and senators who want blood with their wine.',boss:{n:'Severa the Untouched',style:'turtle',sig:'wall',lv:15,w:'sword',t:3,s:'scutum',look:{skin:'#eebf98',helm:'great',plume:'#6a2a8a'},bias:{def:3,atk:2}}},
+ {id:'crown',n:'The Champion\'s Crown',lv:16,fee:700,prize:3600,bouts:4,pal:'crown',d:'Only the best twenty gladiators alive may enter.',boss:{n:'Lucan Ironhand',style:'duellist',sig:'iron',lv:19,w:'mace',t:4,s:'round',look:{skin:'#c98e66',helm:'great',plume:'#c0182c'},bias:{str:3,vit:2}}},
+ {id:'emperor',n:'The Emperor\'s Arena',lv:20,fee:1200,prize:8000,bouts:4,pal:'emperor',d:'Fight before the Emperor himself. Win, and you are free.',boss:{n:'The Undefeated',style:'duellist',sig:'stand',lv:24,w:'sword',t:5,s:'scutum',look:{skin:'#8a5a3a',helm:'great',plume:'#e0b850',cape:'#6a1a10'},bias:{atk:2,def:2,str:2}}}];
 const NAMES=['Marcus','Varro','Decimus','Tullia','Cassia','Brennus','Otho','Livia','Spurius','Hadrix','Corvina','Taurus','Vesta','Atticus','Flamma','Priscus','Zaria','Odran','Mela','Rufus','Sabina','Galen','Kestra','Draco','Iola','Brutha','Magnus','Petra'];
 const EPITHETS=['the Bold','the Butcher','Quickfoot','the Wolf','Ironskin','the Fox','the Bear','the Viper','Two-Blades','the Stone','the Lucky','the Hammer','Redhand','the Unbowed','the Grinning'];
 const SKINS=['#f2cfae','#eebf98','#d9a27a','#b57a52','#8a5a3a','#5e3c26'],HAIRS=['#1a1210','#4a3220','#8a5a2a','#c98a3a','#e0c070','#9a9a9a'],HSTYLES=['hair','mohawk','long','bald'];
@@ -746,77 +758,150 @@ const TAUNTS=['Is that all you have?','My grandmother hits harder!','The crowd i
 
 /* ===================== SAND & STEEL: rules (no DOM) ===================== */
 const R1=()=>Math.random(),RI=(a,b)=>a+Math.floor(R1()*(b-a+1)),PK=a=>a[Math.floor(R1()*a.length)],CL=(v,a,b)=>v<a?a:v>b?b:v;
-const DIFF={easy:{foe:.85,smart:.45,heal:1,gold:1.25},normal:{foe:1,smart:.7,heal:.5,gold:1},hard:{foe:1.12,smart:.95,heal:.3,gold:.85}};
+const DIFF={easy:{foe:.8,bf:.68,smart:.4,boss:1,heal:1,gold:1.3,hint:1},normal:{foe:.94,bf:.8,smart:.7,boss:1.08,heal:.5,gold:1,hint:0},hard:{foe:1.04,bf:.92,smart:.92,boss:1.12,heal:.35,gold:.9,hint:0}};
+/* fighting styles: how the computer likes to fight, and the tell you can read */
+const STYLES={
+ balanced:{n:'All-rounder',d:'Fights by the book. Watch their stamina.',guard:.14,wind:.08,taunt:.06,rand:['quick','strike','strike','power','guard']},
+ brute:{n:'Brute',d:'Raises their weapon high before a crushing blow. Step back out of reach, or hit them first to break the wind-up.',guard:.04,wind:.38,taunt:.04,rand:['strike','power','power','quick']},
+ duellist:{n:'Duellist',d:'Guards and counters. Break the guard with a power blow.',guard:.32,wind:0,taunt:.04,rand:['quick','strike','guard','quick']},
+ skirm:{n:'Skirmisher',d:'Keeps you at the end of a long weapon and jabs as you step in.',guard:.12,wind:.05,taunt:.06,keep:1,rand:['quick','strike','ret','quick']},
+ showman:{n:'Showman',d:'Taunts to drain your stamina. Keep some in reserve.',guard:.1,wind:.06,taunt:.34,rand:['taunt','strike','quick','taunt']},
+ turtle:{n:'Turtle',d:'Hides behind a shield. Power blows break the guard; quick jabs are wasted.',guard:.45,wind:.06,taunt:.03,rand:['guard','strike','quick','guard']}};
+/* champions' signature moves, used once when badly hurt */
+const SIGS={
+ charge:{n:'Ox Charge',d:'Charges across the sand into a heavy blow.'},
+ sweep:{n:'Tide Sweep',d:'A sweeping strike that knocks you out of reach.'},
+ rage:{n:'Burning Rage',d:'Hits a third harder for three turns.'},
+ wall:{n:'Wall of Bronze',d:'Raises the shield and binds a wound.'},
+ iron:{n:'Iron Fist',d:'A blow that always stuns if it lands.'},
+ stand:{n:'Last Stand',d:'Shrugs off the pain and fights on in a fury.'}};
 function newGlad(o){const g={name:o.name||'Spartaca',lv:1,xp:0,pts:0,st:{},look:Object.assign({skin:'#d9a27a',hair:'#4a3220',hstyle:'hair',beard:0},o.look||{}),
   gear:{weapon:{w:o.w||'sword',t:0},shield:'none',helm:-1,chest:-1,arms:-1,legs:-1},pot:{heal:1,stam:0},gold:60,wins:0,losses:0,kos:0,titles:[],arena:{},diff:o.diff||'normal',owned:{}};
   for(const k of SK)g.st[k]=1+(o.st&&o.st[k]||0);return g}
-const xpNeed=lv=>Math.round(60*Math.pow(lv,1.3));
+const xpNeed=lv=>Math.round(48*Math.pow(lv,1.2));
 const maxHP=g=>45+g.st.vit*10+g.lv*4,maxST=g=>50+g.st.end*7;
 const armourOf=g=>AK.reduce((a,s)=>a+(g.gear[s]>=0?aVal(s,g.gear[s]):0),0);
 const discount=g=>Math.min(.15,g.st.cha*.006);
 const reach=f=>14*WEAP[f.g.gear.weapon.w].reach+6;
 /* ---------- a bout ---------- */
-function newFight(a,b,opt={}){const mk=(g,i,hpK)=>({g,i,hp:Math.round(maxHP(g)*(hpK==null?1:hpK)),max:maxHP(g),st:maxST(g),smax:maxST(g),stun:0,used:{}});
-  return{f:[mk(a,0,opt.hpA),mk(b,1)],x:[22,78],turn:0,crowd:opt.crowd||20,over:false,win:-1,round:0,log:[],boss:!!opt.boss,arena:opt.arena||'pit',smart:opt.smart??.7}}
+function newFight(a,b,opt={}){const mk=(g,i,hpK,stK)=>({g,i,hp:Math.round(maxHP(g)*(hpK==null?1:hpK)),max:maxHP(g),st:Math.round(maxST(g)*(stK==null?1:stK)),smax:maxST(g),stun:0,used:{},guard:0,open:0,wind:0,rattled:0,rage:0});
+  return{f:[mk(a,0,opt.hpA,opt.stA),mk(b,1)],x:[22,78],turn:0,crowd:opt.crowd||20,over:false,win:-1,round:0,log:[],boss:!!opt.boss,arena:opt.arena||'pit',smart:opt.smart??.72}}
 const gap=F=>F.x[1]-F.x[0];
 const inReach=(F,i)=>gap(F)<=reach(F.f[i]);
-const COST={adv:3,ret:3,quick:6,strike:11,power:18,taunt:4,rest:0,heal:0,stam:0,fury:0};
-function cost(F,i,a){const f=F.f[i],w=WEAP[f.g.gear.weapon.w];let c=COST[a];if(a==='quick'&&w.quick)c=3;if(['quick','strike','power'].includes(a))c+=SHIELDS[f.g.gear.shield].st*2;return c}
+const ATK=['quick','strike','power'];
+const COST={adv:3,ret:3,quick:6,strike:11,power:18,taunt:4,rest:0,guard:0,heal:0,stam:0,fury:0,wind:0,sig:0};
+function cost(F,i,a){const f=F.f[i],w=WEAP[f.g.gear.weapon.w];let c=COST[a]||0;if(a==='quick'&&w.quick)c=3;if(ATK.includes(a))c+=SHIELDS[f.g.gear.shield].st*2;return c}
 function canDo(F,i,a){const f=F.f[i];if(F.over)return false;
-  if(['quick','strike','power'].includes(a))return inReach(F,i);if(a==='fury')return i===0&&F.crowd>=100&&inReach(F,i);
-  if(a==='adv')return gap(F)>12;if(a==='ret')return i===0?F.x[0]>4:F.x[1]<96;if(a==='heal'||a==='stam')return(f.g.pot[a]||0)>0&&!f.used[a];return true}
-function hitChance(F,i,a){const A=F.f[i].g,T=F.f[1-i].g,w=WEAP[A.gear.weapon.w];let p=.72+(A.st.atk-T.st.def)*.022-T.st.agi*.007+w.acc+(a==='quick'?.12:a==='power'?-.15:0);
-  if(F.f[i].st<cost(F,i,a))p-=.3;if(a==='fury')p=1;return CL(p,.08,.97)}
-function dmgRange(F,i,a){const A=F.f[i].g,T=F.f[1-i].g,d=wDmg(A.gear.weapon.w,A.gear.weapon.t),k=1.35*(1+A.st.str*.06)*(a==='quick'?.6:a==='power'?1.65:a==='fury'?2.2:1),ar=armourOf(T);
-  const f=x=>Math.max(1,Math.round(x*k*(1-ar/(ar+70))-ar*.25));return[f(d[0]),f(d[1])]}
+  if(ATK.includes(a))return inReach(F,i);if(a==='fury')return i===0&&F.crowd>=100&&inReach(F,i);
+  if(a==='adv')return gap(F)>12;if(a==='ret')return i===0?F.x[0]>4:F.x[1]<96;if(a==='heal'||a==='stam')return(f.g.pot[a]||0)>0&&!f.used[a];
+  if(a==='sig')return!!f.g.sig&&!f.used.sig;if(a==='wind')return i===1;return true}
+const tauntChance=(F,i)=>CL(.45+(F.f[i].g.st.cha-F.f[1-i].g.st.cha)*.04,.12,.9);
+function hitChance(F,i,a){const f=F.f[i],o=F.f[1-i],A=f.g,T=o.g,w=WEAP[A.gear.weapon.w];let p=.72+(A.st.atk-T.st.def)*.022-T.st.agi*.007+w.acc+(a==='quick'?.12:a==='power'?-.15:0);
+  if(f.st<cost(F,i,a))p-=.3;if(o.open)p+=.1;if(f.rattled)p-=.1;if(a==='power'&&f.wind)p+=.12;if(a==='fury')p=1;return CL(p,.08,.97)}
+function dmgRange(F,i,a){const f=F.f[i],A=f.g,T=F.f[1-i].g,d=wDmg(A.gear.weapon.w,A.gear.weapon.t),k=1.35*(1+A.st.str*.06)*(a==='quick'?.6:a==='power'?1.65:a==='fury'?2.2:1)*(a==='power'&&f.wind?1.3:1)*(f.rage?1.3:1),ar=armourOf(T);
+  const g=x=>Math.max(1,Math.round(x*k*(1-ar/(ar+70))-ar*.25));return[g(d[0]),g(d[1])]}
+/* the chance that a guard turns a blow aside */
+const guardChance=o=>CL(.5+SHIELDS[o.g.gear.shield].block+o.g.st.def*.01,.5,.88);
+const counterChance=o=>CL(.32+o.g.st.agi*.012+(o.g.gear.weapon.w==='sword'?.1:0),.2,.7);
+const crowd=(F,i,n)=>{if(i===0)F.crowd=CL(F.crowd+n,0,100)};
+/* one blow: resolve, push events. mult scales damage; opts.free means it costs no stamina and adds no crowd mood */
+function blow(F,i,a,ev,opts={}){const f=F.f[i],o=F.f[1-i],w=WEAP[f.g.gear.weapon.w];
+  const p=hitChance(F,i,a);if(!opts.quiet)ev.push({k:'atk',i,a,anim:w.anim});
+  if(R1()>p){ev.push({k:'miss',i:1-i});crowd(F,i,-2);crowd(F,1-i,2);
+    if(o.guard&&!opts.noCounter&&inReach(F,1-i)&&R1()<counterChance(o))counter(F,1-i,ev);return false}
+  let[lo,hi]=dmgRange(F,i,a),d=Math.round(RI(lo,hi)*(opts.mult||1)),crit=false,block=false,broke=false;
+  if(a!=='fury'&&R1()<.05+f.g.st.atk*.004){crit=true;d=Math.round(d*1.6)}
+  if(o.guard&&a!=='fury'){if(a==='power'){broke=true;o.guard=0;d=Math.round(d*1.2);ev.push({k:'gbreak',i:1-i})}
+    else if(R1()<guardChance(o)){block=true;d=Math.max(0,Math.round(d*.15));crit=false}}
+  else{const sh=SHIELDS[o.g.gear.shield];if(sh.block&&a!=='fury'&&R1()<(sh.block+o.g.st.def*.005)*(a==='power'?.5:1)){block=true;d=Math.max(1,Math.round(d*.3));crit=false}}
+  if(a!=='fury')d=Math.min(d,Math.round(o.max*.55));o.hp=Math.max(0,o.hp-d);ev.push({k:'hit',i:1-i,d,crit,block,a,guard:block&&o.guard});
+  if(block&&o.guard)crowd(F,1-i,6);else crowd(F,i,crit?14:a==='power'?8:5);
+  if(!block&&o.wind&&a!=='quick'&&R1()<.6){o.wind=0;ev.push({k:'break',i:1-i})}
+  if(a==='power'&&!block){const nx=CL(F.x[1-i]+(i===0?8:-8),2,98);if(nx!==F.x[1-i]){ev.push({k:'push',i:1-i,from:F.x[1-i],to:nx});F.x[1-i]=nx}}
+  if(!block&&w.stun&&a!=='quick'&&!o.dazed&&R1()<w.stun*(a==='power'?1.6:1)){o.stun=1;ev.push({k:'stun',i:1-i})}
+  if(o.hp<=0){F.over=true;F.win=i;ev.push({k:'ko',i:1-i});return true}
+  if(block&&o.guard&&!opts.noCounter&&inReach(F,1-i)&&R1()<counterChance(o))counter(F,1-i,ev);
+  return!block}
+function counter(F,i,ev){if(F.over)return;ev.push({k:'counter',i});crowd(F,i,12);blow(F,i,'quick',ev,{noCounter:1,mult:1.15})}
+/* stepping into a longer weapon earns you a jab */
+function jab(F,mover,ev){const o=F.f[1-mover],f=F.f[mover];if(F.over||!inReach(F,1-mover)||reach(o)<reach(f)+4||o.st<4||o.stun)return;
+  if(R1()<.45+o.g.st.agi*.01){o.st-=3;ev.push({k:'jab',i:1-mover});blow(F,1-mover,'quick',ev,{noCounter:1,mult:.8})}}
+function move(F,i,dir,ev,dist){const f=F.f[i],d=dist||Math.min(26,10+f.g.st.agi*.8),wasIn=inReach(F,1-i);let nx=CL(F.x[i]+(i===0?1:-1)*dir*d,2,98);
+  if(i===0)nx=Math.min(nx,F.x[1]-10);else nx=Math.max(nx,F.x[0]+10);ev.push({k:'move',i,from:F.x[i],to:nx});F.x[i]=nx;if(dir>0&&!wasIn)jab(F,i,ev)}
 /* do one action: returns events for the screen to play */
-function act(F,i,a){const f=F.f[i],o=F.f[1-i],ev=[];if(F.over)return ev;F.round++;
-  if(f.stun){f.stun=0;ev.push({k:'stunned',i});return end(F,i,ev)}
-  const c=cost(F,i,a);f.st=Math.max(0,f.st-c);
-  if(a==='adv'||a==='ret'){const d=Math.min(26,10+f.g.st.agi*.8),dir=(i===0?1:-1)*(a==='adv'?1:-1);let nx=CL(F.x[i]+dir*d,2,98);
-    if(i===0)nx=Math.min(nx,F.x[1]-10);else nx=Math.max(nx,F.x[0]+10);ev.push({k:'move',i,from:F.x[i],to:nx});F.x[i]=nx}
-  else if(a==='rest'){const g=Math.round(18+f.g.st.end*1.6);f.st=Math.min(f.smax,f.st+g);ev.push({k:'rest',i,gain:g});if(i===0)F.crowd=Math.max(0,F.crowd-3)}
+function act(F,i,a){const f=F.f[i],o=F.f[1-i],ev=[];if(F.over)return ev;F.round++;f.guard=0;f.open=0;
+  if(f.stun){f.stun=0;f.wind=0;f.dazed=2;ev.push({k:'stunned',i});return end(F,i,ev)}if(f.dazed)f.dazed--;
+  const c=cost(F,i,a);f.st=Math.max(0,f.st-c);const wound=f.wind;if(a!=='wind')f.wind=0;else f.wind=1;
+  if(a==='adv'||a==='ret')move(F,i,a==='adv'?1:-1,ev);
+  else if(a==='rest'){const g=Math.round(18+f.g.st.end*1.6);f.st=Math.min(f.smax,f.st+g);f.open=1;ev.push({k:'rest',i,gain:g});crowd(F,i,-3)}
+  else if(a==='guard'){f.guard=1;const g=6+Math.round(f.g.st.end*.5);f.st=Math.min(f.smax,f.st+g);ev.push({k:'guard',i,gain:g})}
+  else if(a==='wind'){f.st=Math.min(f.smax,f.st+4);ev.push({k:'wind',i})}
   else if(a==='heal'){f.g.pot.heal--;f.used.heal=1;const h=Math.round(f.max*.4);f.hp=Math.min(f.max,f.hp+h);ev.push({k:'potion',i,what:'heal',n:h})}
   else if(a==='stam'){f.g.pot.stam--;f.used.stam=1;f.st=Math.min(f.smax,f.st+60);ev.push({k:'potion',i,what:'stam',n:60})}
-  else if(a==='taunt'){const p=CL(.45+(f.g.st.cha-o.g.st.cha)*.04,.12,.9),ok=R1()<p;ev.push({k:'taunt',i,ok,text:PK(TAUNTS)});
-    if(ok){const s=RI(10,20);o.st=Math.max(0,o.st-s);f.st=Math.min(f.smax,f.st+5);if(i===0)F.crowd=Math.min(100,F.crowd+12);ev.push({k:'drain',i:1-i,n:s})}else if(i===0)F.crowd=Math.max(0,F.crowd-2)}
-  else{// an attack
-    const p=hitChance(F,i,a);ev.push({k:'atk',i,a,anim:WEAP[f.g.gear.weapon.w].anim});
-    if(a==='fury')F.crowd=0;
-    if(R1()>p){ev.push({k:'miss',i:1-i});if(i===0)F.crowd=Math.max(0,F.crowd-2)}
-    else{const[lo,hi]=dmgRange(F,i,a);let d=RI(lo,hi),crit=false,block=false;if(a!=='fury'&&R1()<.05+f.g.st.atk*.004){crit=true;d=Math.round(d*1.6)}
-      const sh=SHIELDS[o.g.gear.shield];if(sh.block&&a!=='fury'&&R1()<(sh.block+o.g.st.def*.005)*(a==='power'?.5:1)){block=true;d=Math.max(1,Math.round(d*.3));crit=false}
-      if(a!=='fury')d=Math.min(d,Math.round(o.max*.55));o.hp=Math.max(0,o.hp-d);ev.push({k:'hit',i:1-i,d,crit,block,a});
-      if(i===0)F.crowd=Math.min(100,F.crowd+(crit?10:a==='power'?8:4));
-      if(a==='power'&&!block){const nx=CL(F.x[1-i]+(i===0?8:-8),2,98);if(nx!==F.x[1-i]){ev.push({k:'push',i:1-i,from:F.x[1-i],to:nx});F.x[1-i]=nx}}
-      if(!block&&WEAP[f.g.gear.weapon.w].stun&&a!=='quick'&&R1()<WEAP[f.g.gear.weapon.w].stun*(a==='power'?1.6:1)){o.stun=1;ev.push({k:'stun',i:1-i})}
-      if(o.hp<=0){F.over=true;F.win=i;ev.push({k:'ko',i:1-i})}}}
+  else if(a==='taunt'){const ok=R1()<tauntChance(F,i);ev.push({k:'taunt',i,ok,text:PK(TAUNTS)});
+    if(ok){const s=RI(10,20);o.st=Math.max(0,o.st-s);o.rattled=1;f.st=Math.min(f.smax,f.st+5);crowd(F,i,15);ev.push({k:'drain',i:1-i,n:s})}else crowd(F,i,-2)}
+  else if(a==='sig')sig(F,i,ev);
+  else{f.wind=wound;if(a==='fury')F.crowd=0;blow(F,i,a,ev);f.wind=0}
   return end(F,i,ev)}
-function end(F,i,ev){for(const f of F.f)f.st=Math.min(f.smax,f.st+3);F.turn=1-i;return ev}
-/* ---------- the computer's mind ---------- */
-function think(F,i){const f=F.f[i],o=F.f[1-i],sm=F.smart,can=a=>canDo(F,i,a);
+function sig(F,i,ev){const f=F.f[i],o=F.f[1-i],id=f.g.sig;f.used.sig=1;ev.push({k:'sig',i,n:SIGS[id].n});
+  if(id==='charge'){const to=i===0?F.x[1]-12:F.x[0]+12;if(Math.abs(to-F.x[i])>1){ev.push({k:'move',i,from:F.x[i],to,fast:1});F.x[i]=to}f.wind=1;blow(F,i,'power',ev,{quiet:0});f.wind=0}
+  else if(id==='sweep'){if(blow(F,i,'strike',ev)&&!F.over){const nx=CL(F.x[1-i]+(i===0?22:-22),2,98);ev.push({k:'push',i:1-i,from:F.x[1-i],to:nx});F.x[1-i]=nx}}
+  else if(id==='rage'){f.rage=3;f.st=Math.min(f.smax,f.st+25)}
+  else if(id==='wall'){f.guard=1;const h=Math.round(f.max*.15);f.hp=Math.min(f.max,f.hp+h);ev.push({k:'potion',i,what:'heal',n:h,quiet:1})}
+  else if(id==='iron'){if(inReach(F,i)){const w=f.g.gear.weapon.w;const ok=blow(F,i,'strike',ev);if(ok&&!F.over&&!o.stun&&!o.dazed){o.stun=1;ev.push({k:'stun',i:1-i})}}else move(F,i,1,ev)}
+  else if(id==='stand'){const h=Math.round(f.max*.3);f.hp=Math.min(f.max,f.hp+h);f.rage=2;ev.push({k:'potion',i,what:'heal',n:h,quiet:1})}}
+function end(F,i,ev){for(const f of F.f)f.st=Math.min(f.smax,f.st+3);const f=F.f[i];f.rattled=0;if(f.rage)f.rage--;F.turn=1-i;return ev}
+/* ---------- the computer's mind (also used for the player's hints and the simulator) ---------- */
+function think(F,i){const f=F.f[i],o=F.f[1-i],sm=F.smart,can=a=>canDo(F,i,a),S=STYLES[f.g.style]||STYLES.balanced,r=inReach(F,i),oR=gap(F)<=reach(o),ok=a=>can(a)&&f.st>=cost(F,i,a);
+  if(can('sig')&&f.hp<f.max*.5&&(f.g.sig!=='iron'||r))return'sig';
   if(f.hp<f.max*.35&&can('heal')&&R1()<.4+sm*.6)return'heal';
   if(f.st<14&&can('stam'))return'stam';
-  if(!inReach(F,i)){if(f.st<10&&R1()<.7)return'rest';if(R1()<.12*sm&&f.g.st.cha>=o.g.st.cha)return'taunt';
-    // a long weapon keeps its distance from a short one
+  if(i===0&&can('fury'))return'fury';
+  if(f.wind){if(r&&ok('power'))return'power';return'adv'}
+  if(!r){if(f.st<12&&R1()<.7)return oR?'guard':'rest';
+    if(S.keep&&!oR&&R1()<.6)return o.st<20?'adv':'guard';// a long weapon waits for you to walk in
+    if(can('taunt')&&R1()<S.taunt*1.5&&f.g.st.cha>=o.g.st.cha)return'taunt';
     return'adv'}
   // in reach
-  if(f.st<cost(F,i,'quick'))return R1()<.6?'rest':(can('ret')?'ret':'rest');
-  if(R1()>sm)return PK(['quick','strike','strike','power','taunt','adv'].filter(can));
-  const opts=['quick','strike','power'].filter(a=>can(a)&&f.st>=cost(F,i,a)).map(a=>{const[lo,hi]=dmgRange(F,i,a),p=hitChance(F,i,a);let v=p*(lo+hi)/2;if(p*hi>=o.hp)v*=2.5;return{a,v:v/(1+cost(F,i,a)*.015)}});
-  if(!opts.length)return'rest';opts.sort((x,y)=>y.v-x.v);if(f.st<30&&o.hp>f.hp&&R1()<.3)return'rest';return opts[0].a}
+  if(o.wind&&R1()<sm){if(oR&&can('ret')&&f.st>=3)return'ret';return ok('strike')?'strike':'quick'}
+  if(f.st<cost(F,i,'quick'))return oR?(R1()<.5?'guard':can('ret')?'ret':'rest'):'rest';
+  if(S.keep&&oR&&reach(f)>reach(o)+4&&can('ret')&&R1()<.45*sm)return'ret';
+  if(R1()>sm){const pool=S.rand.filter(a=>a==='guard'||a==='ret'||ok(a));return pool.length?PK(pool):'rest'}
+  if(o.guard){if(ok('power')&&R1()<.4+sm*.6)return'power';if(R1()<.5)return f.st<f.smax*.6?'rest':'taunt'}
+  if(i===1&&S.wind&&ok('power')&&f.st>=cost(F,i,'power')+6&&!o.wind&&R1()<S.wind)return'wind';
+  if(S.taunt&&can('taunt')&&R1()<S.taunt*.6)return'taunt';
+  if(S.guard&&o.st>=cost(F,1-i,'strike')&&R1()<S.guard*(f.hp<o.hp?1.4:1))return'guard';
+  const opts=ATK.filter(ok).map(a=>{const[lo,hi]=dmgRange(F,i,a),p=hitChance(F,i,a);let v=p*(lo+hi)/2;if(p*hi>=o.hp)v*=2.5;return{a,v:v/(1+cost(F,i,a)*.015)}});
+  if(!opts.length)return'rest';opts.sort((x,y)=>y.v-x.v);if(f.st<30&&o.hp>f.hp&&R1()<.3)return oR?'guard':'rest';return opts[0].a}
+/* ---------- hints: the best move for you, and why ---------- */
+function hint(F){const f=F.f[0],o=F.f[1],can=a=>canDo(F,0,a),r=inReach(F,0),oR=gap(F)<=reach(o),ok=a=>can(a)&&f.st>=cost(F,0,a),lethal=a=>{const[lo,hi]=dmgRange(F,0,a);return lo>=o.hp};
+  if(can('fury'))return['fury','The crowd is roaring: unleash the Fury. It cannot miss.'];
+  for(const a of ATK)if(ok(a)&&lethal(a)&&hitChance(F,0,a)>.6)return[a,'One good blow finishes it.'];
+  if(f.hp<f.max*.35&&can('heal'))return['heal','You are badly hurt. Drink the draught.'];
+  if(o.wind){if(oR&&can('ret'))return['ret','They are winding up a huge blow. Step back out of reach.'];if(ok('strike'))return['strike','They are winding up. A solid hit can break it.']}
+  if(!r){if(f.st<20&&!oR)return['rest','Out of their reach: a safe moment to rest.'];if(reach(o)>reach(f)+4&&oR===false&&o.st>=6&&f.st>=20)return['adv','Their weapon is longer. Expect a jab as you step in.'];return['adv','Too far to strike. Advance.']}
+  if(o.guard){if(ok('power'))return['power','They are guarding. A power blow breaks the guard.'];return['rest','They are guarding. Catch your breath instead of swinging.']}
+  if(f.st<cost(F,0,'quick'))return[oR?'guard':'rest','Out of stamina. Guard to recover safely while they swing.'];
+  if(o.st>=cost(F,1,'power')+6&&f.hp<o.hp*.8&&f.st<f.smax*.4)return['guard','They are fresh and you are not. Guard, and you may counter.'];
+  if(can('taunt')&&tauntChance(F,0)>=.65&&o.st>25&&F.crowd<85)return['taunt','Your charisma beats theirs. Taunt to drain them and fill the crowd.'];
+  const opts=ATK.filter(ok).map(a=>{const[lo,hi]=dmgRange(F,0,a),p=hitChance(F,0,a);return{a,v:p*(lo+hi)/2/(1+cost(F,0,a)*.015)}}).sort((x,y)=>y.v-x.v);
+  if(!opts.length)return['rest','Rest to get your strength back.'];const b=opts[0].a;
+  return[b,b==='quick'?'A quick strike is the safest damage here.':b==='power'?'Their defence is weak: a power blow pays off.':'A strike is your best trade here.']}
 /* ---------- opponents ---------- */
+function styleFor(g,bias){const w=g.gear.weapon.w,k=Object.keys(bias);if(k.includes('cha'))return'showman';if(w==='spear')return'skirm';if(g.gear.shield==='scutum'||k[0]==='def')return'turtle';
+  if((w==='axe'||w==='mace')&&k.includes('str'))return'brute';if(w==='sword'||w==='dagger')return R1()<.6?'duellist':'balanced';return PK(['balanced','brute','duellist'])}
 function genFoe(lv,arena,o={}){const bias=o.bias||PK([{str:2,vit:1},{atk:2,agi:1},{def:2,vit:1},{end:2,str:1},{cha:2,agi:1},{str:1,atk:1,def:1}]);
   const g=newGlad({name:o.n||`${PK(NAMES)} ${PK(EPITHETS)}`,w:o.w||PK(Object.keys(WEAP)),look:o.look||{skin:PK(SKINS),hair:PK(HAIRS),hstyle:PK(HSTYLES),beard:R1()<.4?1:0}});
-  g.lv=lv;let pts=10+(lv-1)*4;const keys=Object.keys(bias);while(pts>0){const k=R1()<.55?PK(keys):PK(SK);g.st[k]++;pts--}
-  const t=o.t!=null?o.t:CL(Math.floor((lv-2)/4+R1()*.8-.2),0,5);g.gear.weapon.t=t;g.gear.shield=o.s||(R1()<.55?PK(['buckler','round','scutum'].slice(0,1+Math.min(2,t))):'none');
-  for(const s of AK)g.gear[s]=R1()<.35+t*.12?CL(t-RI(0,1),0,5):-1;if(o.look&&o.look.helm)g.gear.helm=t;
-  g.pot={heal:o.boss?1:lv>6&&R1()<.5?1:0,stam:o.boss?1:0};return g}
+  g.lv=lv;let pts=10+(lv-1)*4;const keys=Object.keys(bias);while(pts>0){const k=R1()<.4?PK(keys):PK(SK);g.st[k]++;pts--}
+  const t=o.t!=null?o.t:CL(Math.floor((lv-3)/4+R1()*.8-.2),0,5);g.gear.weapon.t=t;g.gear.shield=o.s||(lv>1&&R1()<.5?PK(['buckler','round','scutum'].slice(0,1+Math.min(2,t))):'none');
+  for(const s of AK)g.gear[s]=lv>2&&R1()<.25+t*.12?CL(t-RI(0,1),0,5):-1;if(o.look&&o.look.helm)g.gear.helm=t;
+  g.style=o.style||styleFor(g,bias);if(o.sig)g.sig=o.sig;
+  g.pot={heal:o.boss?1:lv>6&&R1()<.5?1:0,stam:o.boss&&lv>=8?1:0};return g}
 function scaleFoe(g,k){for(const s of SK)g.st[s]=Math.max(1,Math.round(g.st[s]*k));return g}
 /* ---------- the career ---------- */
 function gainXP(g,n){g.xp+=n;let ups=0;while(g.xp>=xpNeed(g.lv)){g.xp-=xpNeed(g.lv);g.lv++;g.pts+=4;ups++}return ups}
-function tourney(g,ai){const A=ARENAS[ai],D=DIFF[g.diff],foes=[];for(let b=0;b<A.bouts;b++){const lv=Math.max(1,A.lv-1+Math.floor(b/2)+RI(0,1));foes.push(scaleFoe(genFoe(lv,A.id),D.foe))}
-  const B=A.boss;foes.push(scaleFoe(genFoe(B.lv,A.id,{n:B.n,w:B.w,t:B.t,s:B.s,look:B.look,bias:B.bias,boss:1}),D.foe));return{ai,bout:0,foes,hp:1}}
+function tourney(g,ai){const A=ARENAS[ai],D=DIFF[g.diff],foes=[];for(let b=0;b<A.bouts;b++){const lv=Math.max(1,A.lv-1+Math.floor(b/2)+RI(0,1)-(b===0?1:0));foes.push(scaleFoe(genFoe(lv,A.id),D.foe))}
+  const B=A.boss;foes.push(scaleFoe(genFoe(B.lv,A.id,{n:B.n,w:B.w,t:B.t,s:B.s,look:B.look,bias:B.bias,boss:1,style:B.style,sig:B.sig}),D.bf));return{ai,bout:0,foes,hp:1}}
 const boutPay=(A,b,last)=>last?Math.round(A.prize*.5):Math.round(A.prize*.5/A.bouts)+10;
 function shopPrice(g,base){return Math.round(base*(1-discount(g)))}
 
@@ -875,12 +960,12 @@ function mace(g,h,ang,len,c){g.save();g.translate(h[0],h[1]);g.rotate(ang);seg(g
 /* draw one fighter. st: {mode,t,p} */
 function drawGlad(g,gl,side,st){const L=lookOf(gl,side),G=gl.gear,w=G.weapon.w,met=TIERS[G.weapon.t].m,sh=SHIELDS[G.shield],col=SIDE_COL[side];
   const m=st.mode,t=st.t||0;let P;
-  if(m==='walk')P=pose(st.p||0,true,{stride:4.6});else P=pose(0,false,{lean:m==='hit'?-.18:m==='taunt'?-.12:m==='rest'?.25:m==='win'?-.1:.06+Math.sin((st.idle||0)*2)*.02,hunch:m==='rest'?1.2:0});
+  if(m==='walk')P=pose(st.p||0,true,{stride:4.6});else P=pose(0,false,{lean:m==='hit'?-.18:m==='wind'?-.2:m==='block'?-.06:m==='taunt'?-.12:m==='rest'?.25:m==='win'?-.1:.06+Math.sin((st.idle||0)*2)*.02,hunch:m==='rest'?1.2:0});
   if(m==='walk'&&st.back){P.F.reverse()}
   let ang=-.9+(m==='walk'?P.sw*.12:0),reachR=9,fang=null,thr=0;
   const at=m==='atk';
   if(at){if(WEAP[w].anim==='thrust'||WEAP[w].anim==='stab'){thr=thrust(t);ang=-.08}else if(WEAP[w].anim==='chop'){ang=swingAng(t,-2.9,.55)}else ang=swingAng(t,-2.5,.35);reachR=13}
-  if(m==='taunt'){ang=-2.3+Math.sin(t*20)*.2;reachR=11}if(m==='win'){ang=-2.6;reachR=12}if(m==='rest')ang=.9;
+  if(m==='taunt'){ang=-2.3+Math.sin(t*20)*.2;reachR=11}if(m==='wind'){ang=-2.85+Math.sin((st.idle||0)*9)*.05;reachR=12}if(m==='block'&&!sh.kind){ang=w==='spear'?-.75:-1.45;reachR=11}if(m==='win'){ang=-2.6;reachR=12}if(m==='rest')ang=.9;
   let nh=fromSh(P,ang*.42+.95,reachR);if(WEAP[w].anim==='thrust'&&(at||m==='idle'||m==='walk'||m==='hit')){const base=fromSh(P,.9,8);nh=[base[0]+thr*1.6-2,base[1]+1]}
   let fh=sh.kind?[P.sh[0]+5.4,P.sh[1]+6.2]:fromSh(P,1.6-(P.sw||0)*.5,12);
   if(w==='dagger'&&at){const a2=swingAng((t+.3)%1,-2,.5);fh=fromSh(P,a2*.4+1.1,11)}
@@ -932,10 +1017,12 @@ function titleV(V){const has=SV&&SV.g;V.innerHTML=`<div class="scroll"><canvas i
   if(has)$('#tC').onclick=()=>{sfx('tap');show('town')};$('#tN').onclick=()=>{if(has&&!armed())return;sfx('tap');show('create')};$('#tH').onclick=howTo;if(has)$('#tR').onclick=()=>{sfx('tap');show('records')};
   requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;drawTitleArt(c);brandFonts().then(()=>{if(c.isConnected)drawTitleArt(c)});brArt().then(im=>{if(im&&c.isConnected)drawTitleArt(c)})})}
 let armT=0;function armed(){if(Date.now()-armT<4000)return true;armT=Date.now();toast('Tap again: your current gladiator will be lost');return false}
-function howTo(){modal(`<h2>How to fight</h2><ul class="tips"><li><b>Close the distance.</b> You can only strike when your weapon reaches. Spears reach furthest, daggers least.</li>
- <li><b>Quick strike</b> rarely misses but hits lightly. <b>Strike</b> is the honest middle. <b>Power blow</b> hits hard, knocks them back and halves their chance to block, but misses more.</li>
- <li><b>Stamina</b> pays for everything. Run dry and your blows go wild. <b>Rest</b> to recover.</li><li><b>Taunt</b> to drain their stamina and win the crowd. Charisma decides whether it lands.</li>
- <li><b>The crowd</b> loves hits, criticals and taunts. Fill the meter and unleash the <b>Crowd's Fury</b>: a blow that cannot miss.</li><li><b>Between bouts</b>, spend gold on weapons, armour, shields and potions, and spend level-up points on your attributes.</li></ul><button class="big" data-x>To the sand</button>`);$('#ov [data-x]').onclick=closeModal}
+function howTo(){modal(`<h2>How to fight</h2><ul class="tips"><li><b>Close the distance.</b> You can only strike when your weapon reaches. Spears reach furthest, daggers least. Step into a longer weapon and you may take a jab.</li>
+ <li><b>Quick</b> rarely misses but hits lightly. <b>Strike</b> is the honest middle. <b>Power</b> hits hard, knocks them back and smashes through a guard, but misses more.</li>
+ <li><b>Guard</b> costs nothing and gives back a little stamina. A guard turns most quick blows and strikes aside, and you may <b>counter</b>. It is no use against a power blow.</li>
+ <li><b>Read your opponent.</b> When a fighter raises their weapon high, a crushing blow is coming: step back out of reach, or hit them first to break it. Every opponent's style is on their bout card.</li>
+ <li><b>Stamina</b> pays for everything. Swing while exhausted and your blows go wild. <b>Rest</b> to recover, but resting leaves you open.</li><li><b>Taunt</b> to drain their stamina, put them off their next swing and win the crowd. Charisma decides whether it lands.</li>
+ <li><b>The crowd</b> loves hits, criticals, counters and taunts. Fill the meter to unleash the <b>Fury</b>: a blow that cannot miss or be blocked.</li><li><b>Hints:</b> tap 💡 during a bout and the best move glows. They are on for Easy and your first bout.</li></ul><button class="big" data-x>To the sand</button>`);$('#ov [data-x]').onclick=closeModal}
 /* ---------- create ---------- */
 function createV(V){const c=UI.cr||(UI.cr={name:'',look:{skin:SKINS[2],hair:HAIRS[1],hstyle:'hair',beard:0},w:'sword',diff:'normal',st:{str:2,atk:2,def:2,vit:2,end:1,agi:1,cha:0},left:0});
   const tot=Object.values(c.st).reduce((a,b)=>a+b,0);c.left=10-tot;const g=newGlad({name:c.name,look:c.look,w:c.w,st:c.st});
@@ -970,7 +1057,8 @@ function ludusV(V){const g=SV.g,need=xpNeed(g.lv);PORT=[];
   if(SV.T)$('#lT').onclick=()=>{sfx('tap');boutIntro()};$('#lA').onclick=()=>{sfx('tap');show('arena')};$('#lE').onclick=()=>{sfx('tap');exhibition()};$('#lS').onclick=()=>{sfx('tap');show('shop')};
   $('#lR').onclick=()=>{sfx('tap');show('records')};$('#lM').onclick=()=>{sfx('tap');show('title')}}
 function foeCard(f){return`<div class="foe"><canvas class="fpc"></canvas><div><b>${esc(f.name)}</b><span class="mut small">Level ${f.lv} · ${TIERS[f.gear.weapon.t].n} ${WEAP[f.gear.weapon.w].n.toLowerCase()}${f.gear.shield!=='none'?' · '+SHIELDS[f.gear.shield].n.toLowerCase():''} · armour ${armourOf(f)}</span>
-  <div class="mst">${SK.map(k=>`<span title="${STATS.find(s=>s[0]===k)[1]}">${k.toUpperCase()} <b>${f.st[k]}</b></span>`).join('')}</div></div></div>`}
+  <div class="mst">${SK.map(k=>`<span title="${STATS.find(s=>s[0]===k)[1]}">${k.toUpperCase()} <b>${f.st[k]}</b></span>`).join('')}</div>
+  <p class="sty"><b>${STYLES[f.style||'balanced'].n}.</b> ${STYLES[f.style||'balanced'].d}${f.sig?` <b>Signature: ${SIGS[f.sig].n}.</b> ${SIGS[f.sig].d}`:''}</p></div></div>`}
 function exhibition(){const g=SV.g;let foe=scaleFoe(genFoe(Math.max(1,g.lv+RI(-1,1)),'pit'),DIFF[g.diff].foe);
   const draw=()=>{PORT=PORT.filter(p=>!p.cv.classList.contains('fpc'));const o=modal(`<h2>Exhibition bout</h2>${foeCard(foe)}<p class="mut small">Win: about ${gold(exGold(g,foe))} and ${nf(winXP(foe))} experience, plus whatever the crowd throws.</p><div class="row2"><button class="alt" id="exN">Another opponent</button><button class="big" id="exF">Fight</button></div><button class="alt" data-x style="margin-top:6px">Back</button>`);
     portrait(o.querySelector('.fpc'),foe,1);$('#exN').onclick=()=>{foe=scaleFoe(genFoe(Math.max(1,g.lv+RI(-1,1)),'pit'),DIFF[g.diff].foe);sfx('tap');draw()};$('#exF').onclick=()=>{closeModal();startFight(foe,{kind:'ex'})};$('#ov [data-x]').onclick=closeModal};draw()}
@@ -1010,67 +1098,92 @@ function recordsV(V){const g=SV&&SV.g;V.innerHTML=`<h2 class="sec">Hall of fame<
   $('#rB').onclick=()=>show(SV&&SV.g?'ludus':'title')}
 /* ===================== the fight ===================== */
 let F=null,FS=null,FM=null,ARENA_BG=null,ABK='';
-function startFight(foe,mode){const g=SV.g;F=newFight(g,foe,{hpA:mode.hpA,smart:DIFF[g.diff].smart*(mode.boss?1.15:1),boss:mode.boss,arena:mode.kind==='t'?ARENAS[SV.T.ai].pal:'pit'});F.turn=0;
-  FM=Object.assign({hp0:F.f[0].hp,taunts:0,turns:0},mode);if(SV.bless){F.crowd=45;SV.bless=0;mode.blessed=1}FS=[{mode:'idle',t:0,x:F.x[0]},{mode:'idle',t:0,x:F.x[1]}];FXL.length=0;CAM={c:50,w:100};
+function startFight(foe,mode){const g=SV.g;F=newFight(g,foe,{hpA:mode.hpA,smart:DIFF[g.diff].smart*(mode.boss?DIFF[g.diff].boss:1),boss:mode.boss,arena:mode.kind==='t'?ARENAS[SV.T.ai].pal:'pit'});F.turn=0;
+  FM=Object.assign({hp0:F.f[0].hp,taunts:0,turns:0,guards:0,tired:0,windHits:0,counters:0},mode);LOGL=[];HS=0;SHK=0;if(SV.bless){F.crowd=45;SV.bless=0;mode.blessed=1}FS=[{mode:'idle',t:0,x:F.x[0]},{mode:'idle',t:0,x:F.x[1]}];FXL.length=0;CAM={c:50,w:100};
   $('#app').hidden=true;$('#fight').hidden=false;document.body.classList.add('infight');ABK='';fSize();fHud();fActs();sfx('whistle');
-  fLog(mode.boss?`${foe.name} strides out to a roar from the stands.`:`${foe.name} faces you across the sand.`);if(!fLoopOn){fLoopOn=true;requestAnimationFrame(fLoop)}}
+  fLog(mode.boss?`${foe.name} strides out to a roar from the stands.`:`${foe.name} faces you across the sand.`);if(!fLoopOn){fLoopOn=true;requestAnimationFrame(fLoop)}
+  if(!SV.tutDone)setTimeout(()=>{if(!F)return;const o=modal(`<p class="kick">Your first bout</p><h2>Sand under your feet</h2><ul class="tips"><li><b>Advance</b> until your weapon reaches, then <b>Strike</b>.</li><li>Watch the blue flask. When stamina runs low, <b>Guard</b> or <b>Rest</b>.</li><li>If they raise their weapon high, step <b>Back</b>.</li><li>The <b>glowing button</b> is a good move. Hints stay on for this bout; tap 💡 to switch them on or off later.</li></ul><button class="big" data-x>Fight!</button>`);o.querySelector('[data-x]').onclick=closeModal},450)}
+const hintsOn=()=>SV.hints!=null?!!SV.hints:(!!DIFF[SV.g.diff].hint||!SV.tutDone);
 let fLoopOn=false,fLast=0;
 function fSize(){const c=$('#acv'),r=c.parentElement.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),k=r.width+':'+r.height+':'+F.arena;if(ABK===k)return;ABK=k;c.width=r.width*d;c.height=r.height*d;ARENA_BG=paintArena(r.width,r.height,d,F.arena)}
 let CAM={c:50,w:100};const AX=x=>{const c=$('#acv'),W=c.width/Math.min(2,devicePixelRatio||1),m=W*.07;return m+(x-(CAM.c-CAM.w/2))/CAM.w*(W-2*m)};
-function camStep(W,dt,snap){const a=FS[0].x,b=FS[1].x,dist=Math.abs(b-a),tw=W<700?clamp(dist+40+(FS[0].mode==='ko'||FS[1].mode==='ko'?40:0),52,100):100,tc=clamp((a+b)/2,tw/2,100-tw/2),k=snap?1:Math.min(1,dt*3);CAM.w+=(tw-CAM.w)*k;CAM.c+=(tc-CAM.c)*k}
-function fLoop(now){if($('#fight').hidden||!F){fLoopOn=false;return}requestAnimationFrame(fLoop);const dt=Math.min(.05,(now-(fLast||now))/1000);fLast=now;fSize();
-  const c=$('#acv'),d=Math.min(2,devicePixelRatio||1),W=c.width/d,H=c.height/d,g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.drawImage(ARENA_BG,0,0,W,H);
-  camStep(W,dt,false);const ppu=(W*.86)/CAM.w,s=Math.min(H*.0098,ppu*.62),gy=H*.9;
+function camStep(W,dt,snap){const a=FS[0].x,b=FS[1].x,dist=Math.abs(b-a),tw=W<700?clamp(dist+34+(FS[0].mode==='ko'||FS[1].mode==='ko'?40:0),44,100):100,tc=clamp((a+b)/2,tw/2,100-tw/2),k=snap?1:Math.min(1,dt*3);CAM.w+=(tw-CAM.w)*k;CAM.c+=(tc-CAM.c)*k}
+function fLoop(now){if($('#fight').hidden||!F){fLoopOn=false;return}requestAnimationFrame(fLoop);const rdt=Math.min(.05,(now-(fLast||now))/1000);fLast=now;fSize();const dt=HS>0?(HS-=rdt,rdt*.08):rdt;
+  const c=$('#acv'),d=Math.min(2,devicePixelRatio||1),W=c.width/d,H=c.height/d,g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);if(SHK>0){SHK=Math.max(0,SHK-rdt*40);g.translate((R1()-.5)*SHK,(R1()-.5)*SHK*.6)}g.drawImage(ARENA_BG,-12,-8,W+24,H+16);
+  camStep(W,dt,false);const ppu=(W*.86)/CAM.w,s=Math.min(H*.0098,ppu*.62),gy=H*(W<760?.94:.9);
   for(let i=0;i<2;i++){const st=FS[i];st.t+=dt/(st.dur||1);st.idle=(st.idle||0)+dt;if(st.mode==='walk')st.p=(st.p||0)+dt*1.8;if(st.tw){const k=Math.min(1,(now-st.tw.t0)/st.tw.ms);st.x=st.tw.a+(st.tw.b-st.tw.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);if(k>=1)st.tw=null}}
   for(let i=0;i<2;i++){const st=FS[i],x=AX(st.x);g.fillStyle='rgba(40,20,0,.25)';g.beginPath();g.ellipse(x,gy+2,22*s/4,5*s/4,0,0,TAU);g.fill()}
   for(const i of[1,0]){const st=FS[i],x=AX(st.x);g.save();g.translate(x,gy);if(st.mode==='ko'){const k=Math.min(1,st.t*1.6);g.translate(-k*10*s*(i?-1:1),0);g.rotate((i?1:-1)*k*1.45)}
     if(st.flash>0){st.flash-=dt;g.filter='brightness(1.8) sepia(1) hue-rotate(-40deg) saturate(4)'}g.scale(i?-s:s,s);if(st.mode==='hit')g.translate(-Math.sin(Math.min(1,st.t)*Math.PI)*3,0);
-    drawGlad(g,F.f[i].g,i,{mode:st.mode==='ko'?'hit':st.mode,t:Math.min(.999,st.t),p:st.p,idle:st.idle});g.restore();
+    const fi=F.f[i],md=st.mode==='idle'&&fi.guard?'block':st.mode==='idle'&&fi.wind?'wind':st.mode==='ko'?'hit':st.mode;drawGlad(g,fi.g,i,{mode:md,t:Math.min(.999,st.t),p:st.p,idle:st.idle});g.restore();
+    if(!F.over&&st.mode!=='ko'){const tg=fi.stun?['DAZED','#ffd060']:fi.wind?['WINDING UP!','#ff6a3a']:fi.guard?['GUARD','#9ad0ff']:fi.rage?['RAGE','#ff6a3a']:null;if(tg)tag(g,x,gy-64*s,tg[0],tg[1],s)}
     if(st.say&&st.say.t>0){st.say.t-=dt;bubble(g,x,gy-58*s,st.say.text,s)}}
-  drawFX(g,dt,s/4.5);drawHUD(g,W,H);placeMeds()}
+  drawFX(g,dt,s/4.5);drawHUD(g,W,H);if(HUDB!==LHB){LHB=HUDB;$('#fight').style.setProperty('--hudb',Math.round(HUDB)+'px')}placeMeds()}
+let LHB=-1;
+function tag(g,x,y,t,c,s){const k=Math.max(.85,s/4.5);g.save();g.font=`900 ${Math.round(12*k)}px Karla, sans-serif`;const w=g.measureText(t).width+14*k,h=20*k;g.fillStyle='rgba(30,14,4,.82)';g.beginPath();g.roundRect(x-w/2,y-h,w,h,h/2);g.fill();g.strokeStyle=c;g.lineWidth=2;g.stroke();g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y-h/2+1);g.restore()}
 function bubble(g,x,y,t,s){g.font=`700 ${Math.round(13*Math.max(.8,s/4))}px Karla, sans-serif`;const w=g.measureText(t).width+16,h=26*Math.max(.8,s/4);g.fillStyle='#fffaf0';g.strokeStyle='#3a2616';g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-h,w,h,10);g.fill();g.stroke();g.beginPath();g.moveTo(x-6,y);g.lineTo(x,y+8);g.lineTo(x+6,y);g.fill();g.fillStyle='#3a2616';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y-h/2)}
 function fHud(){const bar=(f,i)=>`<div class="fb ${i?'r':''}"><div class="fn"><b>${esc(f.g.name)}</b><small>Lv ${f.g.lv}</small></div><div class="hb"><i style="width:${f.hp/f.max*100}%"></i><span>${Math.round(f.hp)}/${f.max}</span></div><div class="sb"><i style="width:${f.st/f.smax*100}%"></i><span>${Math.round(f.st)} stamina</span></div></div>`;
   $('#fhud').innerHTML=`${bar(F.f[0],0)}<div class="crowd" title="The crowd"><span>Crowd</span><div class="cm"><i style="height:${F.crowd}%"></i></div>${F.crowd>=100?'<b>FURY!</b>':''}</div>${bar(F.f[1],1)}`}
-const ACTS=[['ret','⬅','Back'],['rest','💤','Rest'],['heal','🧪','Draught'],['stam','⚗️','Tonic'],['taunt','📣','Taunt'],['quick','🗡️','Quick'],['strike','⚔️','Strike'],['power','💥','Power'],['fury','🔥','Fury'],['adv','➡','Advance']];
-function fActs(){const my=F.turn===0&&!UI.busy&&!F.over,f=F.f[0];
-  $('#acts').innerHTML=ACTS.filter(([a])=>!(a==='fury'&&F.crowd<100)&&!((a==='heal'||a==='stam')&&!(f.g.pot[a]>0&&!f.used[a]))).map(([a,ic,n])=>{const ok=my&&canDo(F,0,a),c=cost(F,0,a);let sub='';
-    if(['quick','strike','power','fury'].includes(a)){const[lo,hi]=dmgRange(F,0,a);sub=inReach(F,0)?`${Math.round(hitChance(F,0,a)*100)}% · ${lo}–${hi}`:'out of reach'}else if(a==='taunt')sub=`${Math.round(CL(.45+(f.g.st.cha-F.f[1].g.st.cha)*.04,.12,.9)*100)}%`;else if(a==='rest')sub=`+${Math.round(18+f.g.st.end*1.6)} stamina`;else if(a==='heal')sub=`+${Math.round(f.max*.4)} health`;else if(a==='stam')sub='+60 stamina';
-    const full=`${sub}${c&&!['adv','ret'].includes(a)?` · ${c} stamina`:''}`,short=sub.split(' · ')[0];return`<button data-a="${a}" title="${n}: ${full}" aria-label="${n}. ${full}" class="${a==='fury'?'fury':''} ${c>f.st&&['quick','strike','power'].includes(a)?'tired':''}" ${ok?'':'disabled'}><i>${ic}</i><b>${n}</b><small><span class="p">${short}</span><span class="x">${full.slice(short.length)}</span></small></button>`}).join('');
+const ACTS=[['ret','⬅','Back'],['rest','💤','Rest'],['guard','🛡️','Guard'],['heal','🧪','Draught'],['stam','⚗️','Tonic'],['taunt','📣','Taunt'],['quick','🗡️','Quick'],['strike','⚔️','Strike'],['power','💥','Power'],['fury','🔥','Fury'],['adv','➡','Advance']];
+function fActs(){const my=F.turn===0&&!UI.busy&&!F.over,f=F.f[0],H=my&&hintsOn()?hint(F):null;$('#fhb').setAttribute('aria-pressed',hintsOn());$('#fhint').textContent=H?'💡 '+H[1]:'';
+  $('#acts').innerHTML=ACTS.filter(([a])=>canDo(Object.assign({},F,{over:false}),0,a)).map(([a,ic,n])=>{const ok=my&&canDo(F,0,a),c=cost(F,0,a);let sub='';
+    if(['quick','strike','power','fury'].includes(a)){const[lo,hi]=dmgRange(F,0,a);sub=inReach(F,0)?`${Math.round(hitChance(F,0,a)*100)}% · ${lo}–${hi}`:'out of reach'}else if(a==='taunt')sub=`${Math.round(CL(.45+(f.g.st.cha-F.f[1].g.st.cha)*.04,.12,.9)*100)}%`;else if(a==='rest')sub=`+${Math.round(18+f.g.st.end*1.6)} stamina`;else if(a==='guard')sub=`${Math.round(guardChance(f)*100)}% block`;else if(a==='heal')sub=`+${Math.round(f.max*.4)} health`;else if(a==='stam')sub='+60 stamina';
+    const full=`${sub}${c&&!['adv','ret'].includes(a)?` · ${c} stamina`:''}`,short=sub.split(' · ')[0];return`<button data-a="${a}" title="${n}: ${full}" aria-label="${n}. ${full}" class="${a==='fury'?'fury':''} ${c>f.st&&['quick','strike','power'].includes(a)?'tired':''} ${H&&H[0]===a?'hint':''}" ${ok?'':'disabled'}><i>${ic}</i><b>${n}</b><small><span class="p">${short}</span><span class="x">${full.slice(short.length)}</span></small></button>`}).join('');
   $$('#acts button').forEach(b=>b.onclick=()=>playerAct(b.dataset.a))}
-function fLog(t){$('#flog').textContent=t}
+let LOGL=[],HS=0,SHK=0;
+function fLog(t,i){LOGL.push({t,i});if(LOGL.length>2)LOGL.shift();$('#flog').innerHTML=LOGL.map((l,k)=>`<div class="${l.i===0?'lme':l.i===1?'lth':''} ${k<LOGL.length-1?'old':''}">${esc(l.t)}</div>`).join('')}
+const YOU=i=>i===0?'You':F.f[1].g.name,VB=(i,you,they)=>i===0?you:they,CY=()=>$('#acv').height/Math.min(2,devicePixelRatio||1);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function playerAct(a){if(UI.busy||F.turn!==0||F.over)return;UI.busy=true;fActs();FM.turns++;if(a==='fury')ach('fury');await play(act(F,0,a));
-  if(!F.over){await wait(350);await play(act(F,1,think(F,1)))}UI.busy=false;fHud();fActs();if(F.over)finish()}
-async function play(evs){for(const e of evs){const st=FS[e.i],other=FS[1-e.i],nameA=F.f[e.i].g.name;
-  if(e.k==='move'){st.mode='walk';st.back=(e.to-e.from)*(e.i?-1:1)<0;st.t=0;st.tw={a:e.from,b:e.to,t0:performance.now(),ms:520};fxDust(AX(e.from),0);sfx('tap');await wait(540);st.mode='idle';fLog(`${nameA} ${st.back?'falls back':'advances'}.`)}
-  else if(e.k==='atk'){st.mode='atk';st.t=0;st.dur=.6;sfx(e.a==='power'||e.a==='fury'?'swish':'swish');await wait(260)}
-  else if(e.k==='hit'){const x=AX(FS[e.i].x),y=$('#acv').height/Math.min(2,devicePixelRatio||1)*.6;st.mode=e.block?'block':'hit';st.t=0;st.dur=.35;st.flash=e.block?0:.15;
-    fxSpark(x,y,e.block?6:10,e.block?'#d8ecff':'#ffd060');fxText(x,y-20,e.block?`Blocked ${e.d}`:`−${e.d}`,e.block?'#cfe6ff':e.crit?'#ffd060':'#ff8a6a',e.crit||e.a==='power');if(e.crit)fxText(x,y-56,'CRITICAL!','#ffd060',true);
-    sfx(e.block?'clack':e.crit||e.a==='power'?'boom':'hit');if(!e.block&&e.i===1&&(e.crit||e.a==='power'))sfx('cheer');fHud();fLog(e.block?`${F.f[e.i].g.name} blocks.`:`${F.f[1-e.i].g.name} hits for ${e.d}${e.crit?' (critical!)':''}.`);await wait(380);if(F.f[e.i].hp>0)st.mode='idle';await wait(200);other.mode='idle'}
-  else if(e.k==='miss'){const x=AX(FS[e.i].x);fxText(x,$('#acv').height/Math.min(2,devicePixelRatio||1)*.55,'MISS','#fff');sfx('tick');fLog(`${F.f[1-e.i].g.name} misses.`);await wait(420);other.mode='idle'}
+async function playerAct(a){if(UI.busy||F.turn!==0||F.over)return;UI.busy=true;const f=F.f[0];if(['quick','strike','power'].includes(a)&&f.st<cost(F,0,a))FM.tired++;if(a==='guard')FM.guards++;fActs();FM.turns++;if(a==='fury')ach('fury');await play(act(F,0,a));
+  if(!F.over){await wait(300);const w=F.f[1].wind,hp=f.hp;await play(act(F,1,think(F,1)));if(w&&f.hp<hp-f.max*.12)FM.windHits++}UI.busy=false;fHud();fActs();if(F.over)finish()}
+async function play(evs){for(const e of evs){const st=FS[e.i],other=FS[1-e.i],who=YOU(e.i),H=CY(),X=()=>AX(st.x);
+  if(e.k==='move'){st.mode='walk';st.back=(e.to-e.from)*(e.i?-1:1)<0;st.t=0;const ms=e.fast?300:460;st.tw={a:e.from,b:e.to,t0:performance.now(),ms};fxDust(AX(e.from),H*.9);sfx(e.fast?'kick':'tap');await wait(ms+20);st.mode='idle';fLog(`${who} ${st.back?VB(e.i,'fall back','falls back'):e.fast?VB(e.i,'charge','charges'):VB(e.i,'advance','advances')}.`,e.i)}
+  else if(e.k==='atk'){st.mode='atk';st.t=0;st.dur=e.a==='quick'?.42:e.a==='power'||e.a==='fury'?.72:.58;sfx('swish');await wait(e.a==='quick'?190:e.a==='power'||e.a==='fury'?330:260)}
+  else if(e.k==='hit'){const x=X(),y=H*.6,big=!e.block&&(e.crit||e.a==='power'||e.a==='fury');st.mode=e.block?'block':'hit';st.t=0;st.dur=.35;st.flash=e.block?0:.15;
+    fxSpark(x,y,e.block?8:big?22:12,e.block?'#d8ecff':'#ffd060');fxText(x,y-20,e.block?(e.guard?'GUARDED':'BLOCKED')+(e.d?` −${e.d}`:''):`−${e.d}`,e.block?'#cfe6ff':e.crit?'#ffd060':'#ff8a6a',true);if(e.crit)fxText(x,y-62,'CRITICAL!','#ffd060',true);
+    if(!e.block){HS=big?.17:.08;SHK=big?12:5}else{HS=.05;SHK=2}
+    sfx(e.block?'clack':big?'boom':'hit');if(!e.block&&e.i===1&&big)sfx('cheer');fHud();
+    fLog(e.block?`${who} ${VB(e.i,'turn the blow aside','turns the blow aside')}${e.d?` (−${e.d})`:''}.`:`${YOU(1-e.i)} ${VB(1-e.i,'hit','hits')} for ${e.d}${e.crit?'. Critical!':e.a==='fury'?'. The crowd goes wild!':'.'}`,1-e.i);await wait(big?480:380);if(F.f[e.i].hp>0)st.mode='idle';await wait(160);other.mode='idle'}
+  else if(e.k==='miss'){fxText(X(),H*.55,'MISS','#fff');sfx('miss');fLog(`${YOU(1-e.i)} ${VB(1-e.i,'miss','misses')}.`,1-e.i);await wait(380);other.mode='idle'}
   else if(e.k==='push'){st.tw={a:e.from,b:e.to,t0:performance.now(),ms:260};await wait(270)}
-  else if(e.k==='stun'){fxText(AX(st.x),$('#acv').height/Math.min(2,devicePixelRatio||1)*.42,'STUNNED','#ffd060');await wait(300)}
-  else if(e.k==='stunned'){st.mode='hit';st.t=0;fLog(`${nameA} is still seeing stars.`);fxText(AX(st.x),$('#acv').height/Math.min(2,devicePixelRatio||1)*.45,'💫','#fff');await wait(650);st.mode='idle'}
-  else if(e.k==='taunt'){st.mode='taunt';st.t=0;st.dur=.9;st.say={text:e.text,t:1.4};sfx(e.ok?'cheer':'tick');fLog(e.ok?`${nameA} taunts, and it lands!`:`${nameA} taunts. Nobody cares.`);if(e.ok&&e.i===0)FM.taunts++;await wait(900);st.mode='idle'}
-  else if(e.k==='drain'){fxText(AX(st.x),$('#acv').height/Math.min(2,devicePixelRatio||1)*.5,`−${e.n} stamina`,'#9ad8ff');fHud();await wait(300)}
-  else if(e.k==='rest'){st.mode='rest';st.t=0;fxText(AX(st.x),$('#acv').height/Math.min(2,devicePixelRatio||1)*.5,`+${e.gain}`,'#9ad8ff');fLog(`${nameA} catches their breath.`);fHud();await wait(700);st.mode='idle'}
-  else if(e.k==='potion'){st.mode='drink';st.t=0;fxText(AX(st.x),$('#acv').height/Math.min(2,devicePixelRatio||1)*.5,e.what==='heal'?`+${e.n} health`:`+${e.n} stamina`,e.what==='heal'?'#8aff9a':'#9ad8ff');sfx('reveal');fLog(`${nameA} drinks a ${e.what==='heal'?'healing draught':'stamina tonic'}.`);fHud();await wait(750);st.mode='idle'}
-  else if(e.k==='ko'){st.mode='ko';st.t=0;sfx('boom');other.mode='win';other.t=0;if(e.i===1){fxConfetti($('#acv').width/Math.min(2,devicePixelRatio||1));sfx('cheer')}await wait(1100)}}
+  else if(e.k==='stun'){fxText(X(),H*.42,'STUNNED','#ffd060',true);await wait(300)}
+  else if(e.k==='stunned'){st.mode='hit';st.t=0;fLog(`${who} ${VB(e.i,'are','is')} still seeing stars.`,e.i);fxText(X(),H*.45,'💫','#fff');await wait(650);st.mode='idle'}
+  else if(e.k==='guard'){st.mode='block';st.t=0;fxText(X(),H*.5,`GUARD +${e.gain}`,'#9ad0ff');sfx('clack');fLog(`${who} ${VB(e.i,'raise your guard','raises their guard')}.`,e.i);fHud();await wait(420);st.mode='idle'}
+  else if(e.k==='wind'){st.mode='wind';st.t=0;fxText(X(),H*.4,'!!','#ff5a2a',true);sfx('whistle');fLog(`${who} raises the ${WEAP[F.f[e.i].g.gear.weapon.w].n.toLowerCase().replace(/^twin /,'')} high!`,e.i);await wait(650);st.mode='idle'}
+  else if(e.k==='gbreak'){fxText(X(),H*.44,'GUARD BROKEN','#ffd060',true);sfx('boom');await wait(200)}
+  else if(e.k==='break'){fxText(X(),H*.38,'INTERRUPTED','#ffd060',true);sfx('good');fLog(`${who} ${VB(e.i,'lose your wind-up','loses the wind-up')}.`,e.i);await wait(350)}
+  else if(e.k==='counter'){st.mode='idle';fxText(X(),H*.4,'COUNTER!','#8affc8',true);sfx('clack');if(e.i===0)FM.counters++;fLog(`${who} ${VB(e.i,'counter','counters')}!`,e.i);await wait(260)}
+  else if(e.k==='jab'){fxText(X(),H*.42,'JAB','#ffd8a0');fLog(`${who} ${VB(e.i,'catch them stepping in','catches you stepping in')}.`,e.i);await wait(200)}
+  else if(e.k==='sig'){st.mode='taunt';st.t=0;st.dur=.9;fxText(X(),H*.34,e.n.toUpperCase(),'#ffd060',true);SHK=8;sfx('cheer');fLog(`${who} ${VB(e.i,'use','uses')} ${e.n}!`,e.i);await wait(900);st.mode='idle'}
+  else if(e.k==='taunt'){st.mode='taunt';st.t=0;st.dur=.9;st.say={text:e.text,t:1.4};sfx(e.ok?'cheer':'tick');fLog(e.ok?`${who} ${VB(e.i,'taunt','taunts')}, and it lands!`:`${who} ${VB(e.i,'taunt','taunts')}. Nobody cares.`,e.i);if(e.ok&&e.i===0)FM.taunts++;await wait(900);st.mode='idle'}
+  else if(e.k==='drain'){fxText(X(),H*.5,`−${e.n} stamina`,'#9ad8ff');fHud();await wait(300)}
+  else if(e.k==='rest'){st.mode='rest';st.t=0;fxText(X(),H*.5,`+${e.gain}`,'#9ad8ff');fLog(`${who} ${VB(e.i,'catch your breath','catches their breath')}.`,e.i);fHud();await wait(650);st.mode='idle'}
+  else if(e.k==='potion'){st.mode='drink';st.t=0;fxText(X(),H*.5,e.what==='heal'?`+${e.n} health`:`+${e.n} stamina`,e.what==='heal'?'#8aff9a':'#9ad8ff');sfx('reveal');if(!e.quiet)fLog(`${who} ${VB(e.i,'drink','drinks')} a ${e.what==='heal'?'healing draught':'stamina tonic'}.`,e.i);fHud();await wait(700);st.mode='idle'}
+  else if(e.k==='ko'){st.mode='ko';st.t=0;HS=.3;SHK=14;sfx('boom');other.mode='win';other.t=0;if(e.i===1){fxConfetti($('#acv').width/Math.min(2,devicePixelRatio||1));sfx('cheer')}await wait(1100)}}
   fHud()}
+function lossTip(foe){const g=SV.g,S=STYLES[foe.style||'balanced'];
+  if(FM.windHits)return'When they raise their weapon high, step Back out of reach, or hit them first to break the wind-up.';
+  if(FM.tired>=2)return`You swung while exhausted ${FM.tired} times. Tired blows go wild: Guard or Rest before you run dry.`;
+  if(foe.style==='turtle'||foe.style==='duellist')return`${S.n}s live behind their guard. Power blows smash through it; quick jabs are wasted.`;
+  if(g.pts)return`You have ${g.pts} unspent points. Visit the Training Yard.`;
+  if(!FM.guards&&F.f[1].hp>F.f[1].max*.4)return'Try Guard when they are fresh. It turns most blows aside, gives back stamina and can earn a counter.';
+  if(armourOf(g)===0&&g.gold>=45)return'You are fighting bare. The Armoury sells a helmet for about 45 gold.';
+  if(foe.lv>g.lv)return'They were stronger than you. Win a few exhibition bouts and come back with better gear.';
+  return'Read their style on the bout card before you fight. Every fighter has a weakness.'}
 function finish(){const g=SV.g,win=F.win===0,foe=F.f[1].g,boss=FM.boss,lines=[];SV.fights=(SV.fights||0)+1;SV.tod=((SV.tod||0)+1)%4;
   if(win){g.wins++;ach('first');if(F.f[0].hp>=FM.hp0)ach('flawless');if(FM.taunts>=3)ach('showman');if(FM.turns<=5){g.kos=(g.kos||0)+1}if(g.wins>=50)ach('wins50');
     const cg=Math.round(F.crowd*.08*(g.lv+2));let gp=0;if(FM.kind==='ex')gp=exGold(g,foe);else{const A=ARENAS[SV.T.ai];gp=Math.round(boutPay(A,SV.T.bout,boss)*DIFF[g.diff].gold)}g.gold+=gp+cg;lines.push(`Prize money: ${gold(gp)}`);if(cg)lines.push(`The crowd throws ${gold(cg)}`);
     const up=gainXP(g,winXP(foe,boss));lines.push(`+${nf(winXP(foe,boss))} experience`);if(up)lines.push(`<b>Level up!</b> You are level ${g.lv} with ${g.pts} points to spend.`);if(g.lv>=10)ach('lv10');if(g.lv>=20)ach('lv20');
     if(FM.kind==='t'){const T=SV.T;T.hp=Math.min(1,F.f[0].hp/F.f[0].max+DIFF[g.diff].heal);T.bout++;if(T.bout>=T.foes.length){const A=ARENAS[T.ai];SV.best[A.id]=(SV.best[A.id]||0)+1;ach(A.id);lines.push(`🏆 <b>Champion of ${esc(A.n.replace(/^The /,'the '))}!</b>`);SV.T=null;
       try{if(window.EGS&&EGS.earn){const n=EGS.earn(10+T.ai*6,'Sand & Steel');if(n)lines.push(`+${n} chips`)}}catch(e){}}}}
-  else{g.losses++;const xp=Math.round(winXP(foe)*.2);gainXP(g,xp);lines.push(`+${xp} experience for the lesson`);if(FM.kind==='t'){lines.push(`You are out of ${esc(ARENAS[SV.T.ai].n)}.`);SV.T=null}}
-  save();sfx(win?'fanfare':'lose');
+  else{g.losses++;const xp=Math.round(winXP(foe)*.25);gainXP(g,xp);lines.push(`+${xp} experience for the lesson`);lines.push(`<span class="tip">💡 ${esc(lossTip(foe))}</span>`);if(FM.kind==='t'){lines.push(`You are out of ${esc(ARENAS[SV.T.ai].n.replace(/^The /,'the '))}.`);SV.T=null}}
+  SV.tutDone=1;save();sfx(win?'fanfare':'lose');
   setTimeout(()=>{const o=modal(`<p class="kick">${FM.kind==='t'?esc(ARENAS[(SV.T?SV.T.ai:ARENAS.findIndex(a=>a.pal===F.arena))].n):'Exhibition'}</p><h2>${win?'Victory!':'Defeat'}</h2><p>${win?`${esc(foe.name)} yields. The crowd ${F.crowd>60?'roars your name':'applauds'}.`:`${esc(foe.name)} stands over you. You will be back.`}</p><div class="rw">${lines.map(l=>`<div>${l}</div>`).join('')}</div>
     <div class="row2">${SV.T?`<button class="alt" id="fL">To town</button><button class="big" id="fN">Next bout</button>`:`<button class="big" id="fL" style="grid-column:1/-1">Leave the arena</button>`}</div>`);
     $('#fL').onclick=()=>{closeModal();endFight();enterPlace('arena')};const n=$('#fN');if(n)n.onclick=()=>{closeModal();endFight();enterPlace('arena');boutIntro()}},900)}
 function endFight(){$('#fight').hidden=true;$('#app').hidden=false;document.body.classList.remove('infight');F=null}
 /* ---------- boot ---------- */
-function boot(){load();addEventListener('resize',()=>{if(F)ABK=''});(function tick(t){drawPortraits(t/1000);requestAnimationFrame(tick)})(0);
+function boot(){load();$('#fhb').onclick=()=>{if(!SV||!F)return;SV.hints=hintsOn()?0:1;save();sfx('hint');toast(SV.hints?'Hints on: the best move glows':'Hints off');fActs()};addEventListener('resize',()=>{if(F)ABK=''});(function tick(t){drawPortraits(t/1000);requestAnimationFrame(tick)})(0);
   $('#fquit').onclick=()=>{if(UI.busy||!F)return;modal(`<h2>Yield?</h2><p>Walking away counts as a defeat${FM.kind==='t'?' and ends your tournament':''}.</p><div class="row2"><button class="alt" data-x>Keep fighting</button><button class="big" id="yY">Yield</button></div>`);
     $('#ov [data-x]').onclick=closeModal;$('#yY').onclick=()=>{closeModal();F.over=true;F.win=1;finish()}};
   document.fonts.ready.then(()=>show(SV&&SV.g?'title':'title'))}
@@ -1370,17 +1483,18 @@ function plank(g,x,y,w,h,txt,sub,right){g.save();const pg=g.createLinearGradient
   g.strokeStyle='#4a2c12';g.lineWidth=2;g.stroke();g.strokeStyle='rgba(74,44,18,.45)';g.lineWidth=1;g.beginPath();g.moveTo(x+6,y+h*.55);g.lineTo(x+w-6,y+h*.5);g.stroke();
   g.fillStyle='#2a1608';g.font=`800 ${Math.round(h*.46)}px ${getComputedStyle(document.body).getPropertyValue('--disp')||'serif'}`;g.textAlign=right?'right':'left';g.textBaseline='middle';g.fillText(txt,right?x+w-h*.35:x+h*.35,y+h*.46);
   if(sub){g.font=`700 ${Math.round(h*.3)}px Karla, sans-serif`;g.fillStyle='#4a2c12';g.textAlign=right?'left':'right';g.fillText(sub,right?x+h*.4:x+w-h*.4,y+h*.5)}g.restore()}
-function drawHUD(g,W,H){if(!F)return;const r=Math.max(22,Math.min(46,H*.075,W*.06)),pad=8,ph=Math.max(24,r*.8),pw=Math.min(W*.44,r*6.2),by=H-ph-pad-r*1.25;
-  for(const i of[0,1]){const f=F.f[i],right=i===1,x0=right?W-pad-pw:pad;plank(g,x0,H-ph-pad,pw,ph,f.g.name,`Lv ${f.g.lv}`,right);
-    const bx1=right?W-pad-r*1.2:pad+r*1.2,bx2=right?bx1-r*2.5:bx1+r*2.5;bottle(g,bx1,by,r,f.hp/f.max,'#c0392b',`${Math.max(0,Math.round(f.hp))}`,'HEALTH');bottle(g,bx2,by,r,f.st/f.smax,'#2a6aa8',`${Math.round(f.st)}`,'STAMINA')}
+function drawHUD(g,W,H){if(!F)return;const nar=W<760,r=nar?Math.max(22,Math.min(30,W*.075)):Math.max(22,Math.min(46,H*.075,W*.06)),pad=8,ph=nar?22:Math.max(24,r*.8),pw=nar?Math.min(W*.47,r*4.6):Math.min(W*.44,r*6.2),by=nar?52+r*1.9:H-ph-pad-r*1.25,py=nar?by+r+8:H-ph-pad;HUDB=py+ph;
+  for(const i of[0,1]){const f=F.f[i],right=i===1,x0=right?W-pad-pw:pad;plank(g,x0,py,pw,ph,f.g.name,`Lv ${f.g.lv}`,right);
+    const sp=nar?2.3:2.5,bx1=right?W-pad-r*1.2:pad+r*1.2,bx2=right?bx1-r*sp:bx1+r*sp;bottle(g,bx1,by,r,f.hp/f.max,'#c0392b',`${Math.max(0,Math.round(f.hp))}`,'HEALTH');bottle(g,bx2,by,r,f.st/f.smax,'#2a6aa8',`${Math.round(f.st)}`,'STAMINA')}
   // the crowd's mood
-  const cw=Math.min(W*.34,260),cx=W/2-cw/2,cy=pad+2,ch=Math.max(12,r*.36);g.save();g.fillStyle='rgba(40,20,8,.55)';rr(g,cx-6,cy-4,cw+12,ch+20,8);g.fill();g.fillStyle='rgba(255,255,255,.15)';rr(g,cx,cy+14,cw,ch,ch/2);g.fill();
+  const cw=nar?Math.min(W*.5,220):Math.min(W*.34,260),cx=W/2-cw/2,cy=pad+2,ch=Math.max(12,r*.36);g.save();g.fillStyle='rgba(40,20,8,.55)';rr(g,cx-6,cy-4,cw+12,ch+20,8);g.fill();g.fillStyle='rgba(255,255,255,.15)';rr(g,cx,cy+14,cw,ch,ch/2);g.fill();
   const cg=g.createLinearGradient(cx,0,cx+cw,0);cg.addColorStop(0,'#e0b850');cg.addColorStop(1,'#ff5a2a');g.fillStyle=cg;rr(g,cx,cy+14,Math.max(ch,cw*F.crowd/100),ch,ch/2);g.fill();
   g.font='800 11px Karla, sans-serif';g.textAlign='center';g.fillStyle=F.crowd>=100?'#ffd977':'#f6ead2';g.fillText(F.crowd>=100?'THE CROWD DEMANDS FURY!':'THE CROWD',W/2,cy+9);g.restore()}
 /* medallions: an arc around your fighter on wide screens, a tray on narrow ones */
+let HUDB=0;
 function placeMeds(){const box=$('#acts');if(!box||!F)return;const wide=innerWidth>=760&&innerHeight>=560;box.classList.toggle('arc',wide);if(!wide){$$('#acts button').forEach(b=>{b.style.left='';b.style.top=''});return}
-  const c=$('#acv'),d=Math.min(2,devicePixelRatio||1),W=c.width/d,H=c.height/d,bs=$$('#acts button'),n=bs.length;if(!n)return;const cx=AX(FS[0].x),cy=H*.9-H*.26,R=Math.min(200,Math.max(140,H*.27));
-  bs.forEach((b,i)=>{const a=Math.PI*(1.08+.84*(n===1?.5:i/(n-1)));let x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R*.85;x=Math.max(36,Math.min(W-36,x));y=Math.max(70,y);b.style.left=x+'px';b.style.top=y+'px'})}
+  const c=$('#acv'),d=Math.min(2,devicePixelRatio||1),W=c.width/d,H=c.height/d,bs=$$('#acts button'),n=bs.length;if(!n)return;const cx=AX(FS[0].x),cy=H*.9-H*.24,R=CL(Math.max(H*.25,(n-1)*96/(Math.PI*.92)),150,250),span=Math.min(Math.PI*.92,(n-1)*96/R);
+  bs.forEach((b,i)=>{const a=Math.PI*1.5+(n===1?0:(i/(n-1)-.5)*span);let x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R*.85;x=Math.max(36,Math.min(W-36,x));y=Math.max(70,y);b.style.left=x+'px';b.style.top=y+'px'})}
 
 /* ===================== SAND & STEEL: title art and logo ===================== */
 const BR={ready:false,art:undefined};function brArt(){if(BR.art!==undefined)return Promise.resolve(BR.art);return new Promise(r=>{const im=new Image();im.onload=()=>{BR.art=im;r(im)};im.onerror=()=>{BR.art=null;r(null)};im.src='art/title.png'})}
