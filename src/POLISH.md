@@ -13,7 +13,7 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- 2048 part 2: draw the tiles on canvas as glowing forged ingots (heat shimmer, embers rising off 512+, cooling crust on small tiles) and add a daily seeded board with a shared target, so the forge look matches the effects added on 2026-12-18. Then carry on with the next game in Rotation: basketball.
+- basketball: next game in Rotation.
 
 ## Art requests
 
@@ -21,6 +21,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 ## Ideas
 
+- 2048: a "Share result" button for Daily (emoji-free text: date, target, score, moves) and a seven-day calendar strip showing hit and missed days; the ingot texture could get a stamped maker's mark on 2048 and above.
 - 2048: a Time Attack mode (reach 512 against the clock) and a 3×3 or 6×6 board option; tile-skin unlocks from the shop; the Hard hint budget could refill by one every 256 tile.
 - Chess: a wooden captured-pieces tray beside the board on desktop, a chess clock option (5+0, 10+0) drawn like the cover's clock, and a last-move arrow. The two-player mode could auto-flip the board each turn as an option.
 - Checkers: the menu's mini board still uses flat discs; draw it with the new stacked king and ridged discs. An "International" 10×10 rules option (flying kings) would add depth.
@@ -109,3 +110,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 chess and checkers: Chess now uses the cover's turned-wood set (boxwood and ebony, drawn on canvas; Classic set kept as an option under Pieces), a lamp-lit board, a lifted selected piece and a hopping slide; fixed the player's move slide being cut off when the computer starts thinking. Checkers kings are stacked discs under a drawn gold crown (was a ♛ font glyph that some phones lack) with a crowning pop, multi-jumps hop square by square while each captured disc is knocked off, strip-light sheen on the board, and the wordmark no longer clips at 390px; same cut-off slide bug fixed.
 - 2026-12-18 backgammon: doubling cube and match play. Matches to 3, 5 or 7 (or Free play) with a brass score plaque on the board; an ivory cube on the board that glows when offered, flips when taken and slides to its owner's side; offer, take or drop for both players, with the Crawford game and automatic post-Crawford doubling. The computer judges its winning chances from a model fitted to its own self-play, with looser cube play on Easy; Hint now also says whether to double, take or drop. Match win screen with a trophy. Cube can be turned off.
 - 2026-12-18 2048: Easy (5×5, free undo, fewer 4s), Normal (4×4, 3 undos) and Hard (4×4, no undo, 20% 4s, 3 hints) with separate saves and bests per mode (Normal keeps the old save); hints now draw an arrow and say why (corner, room, big merge); merges throw coloured sparks and rings, 256+ merges jolt the board, new top tiles from 128 get a stamped banner (Glowing, Red hot, White hot, Molten), 512+ tiles shimmer and the board glows hotter as you climb; blocked moves give a small bump; top tile and move count shown; four achievements; fixed moving behind the 2048 screen and a mode switch or New game mid-slide adding a tile to the wrong board.
+- 2026-12-18 2048 part 2: tiles are now forged ingots painted on canvas (lit bevelled sides, metal grain, cooling crust on 2 to 16, glowing cracks from 32, molten core from 512), cached per size; 512+ tiles shimmer, shed rising heat haze and give off embers. New Daily mode: one seeded 4×4 board a day with the same spawns for everyone, a shared target tile (256 to 1024), 3 hints and no undo, saved mid-game, a per-day best, streak counter, green done-dot on the Daily tab, 15 chips and two achievements (Daily smith, Banked fire).

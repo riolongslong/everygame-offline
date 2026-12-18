@@ -108,10 +108,10 @@ h1{filter:drop-shadow(0 4px 14px rgba(255,122,182,.35))}
 <div id="app">
   <header><h1>2048</h1><div class="grow"></div><div class="box"><span>Score</span><b id="score">0</b></div><div class="box"><span>Best</span><b id="best">0</b></div></header>
   <div class="bar"><span class="grow"></span><button class="hint" id="hintBtn">Hint</button><button class="alt" id="undoBtn">Undo</button><button class="btn" id="newBtn">New game</button></div>
-  <div class="modes" role="radiogroup" aria-label="Difficulty"><button role="radio" data-m="easy">Easy<small>5×5 · free undo</small></button><button role="radio" data-m="normal">Normal<small>4×4 · 3 undos</small></button><button role="radio" data-m="hard">Hard<small>4×4 · no undo</small></button></div>
+  <div class="modes" role="radiogroup" aria-label="Difficulty"><button role="radio" data-m="easy">Easy<small>5×5 · free undo</small></button><button role="radio" data-m="normal">Normal<small>4×4 · 3 undos</small></button><button role="radio" data-m="hard">Hard<small>4×4 · no undo</small></button><button role="radio" data-m="daily">Daily<small>today</small></button></div>
   <div class="board" id="board"><div class="cells"></div><div class="tiles" id="tiles"></div><canvas id="fx" aria-hidden="true"></canvas></div>
   <p class="stats" id="stats"></p>
-  <p class="how">Join matching tiles to forge 2048. Swipe or use the arrow keys. Hint (H) suggests the best move and says why; Undo is Z. Hard spawns more 4s.</p>
+  <p class="how">Join matching tiles to forge 2048. Swipe or use the arrow keys. Hint (H) suggests the best move and says why; Undo is Z. Hard spawns more 4s. Daily is the same seeded board for everyone, with one target tile to reach each day.</p>
 </div>
 
 <script>
@@ -496,7 +496,19 @@ undo=function(){if(canUndo())RG.sfx('click');else if(prev)RG.sfx('error');_u()};
 const MODES={
   easy:{n:5,undo:Infinity,hints:Infinity,four:.05,name:'Easy',sub:'5×5 · free undo'},
   normal:{n:4,undo:3,hints:Infinity,four:.1,name:'Normal',sub:'4×4 · 3 undos'},
-  hard:{n:4,undo:0,hints:3,four:.2,name:'Hard',sub:'4×4 · no undo'}};
+  hard:{n:4,undo:0,hints:3,four:.2,name:'Hard',sub:'4×4 · no undo'},
+  daily:{n:4,undo:0,hints:3,four:.1,name:'Daily',sub:'today'}};
+/* ---------- daily forge: one seeded board a day, the same spawns for everyone, and a shared target tile ---------- */
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fnv=str=>{let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return h|0};
+let today=dayKey(),dState=0;
+function drand(){dState=dState+0x6D2B79F5|0;let t=dState;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const R=()=>mode==='daily'?drand():Math.random();
+const dailyTarget=d=>[256,512,512,512,1024,512,256][(fnv('target'+d)>>>0)%7];
+function dlog(){try{return JSON.parse(localStorage.getItem('2048.dailylog')||'{}')||{}}catch(e){return{}}}
+function dsave(f){try{const L=dlog(),e=L[today]||{best:0,hit:false};f(e);L[today]=e;const ks=Object.keys(L).sort();while(ks.length>60)delete L[ks.shift()];localStorage.setItem('2048.dailylog',JSON.stringify(L))}catch(e){}}
+function streak(){const L=dlog();let n=0;const d=new Date();if(!(L[dayKey(d)]||{}).hit)d.setDate(d.getDate()-1);while((L[dayKey(d)]||{}).hit){n++;d.setDate(d.getDate()-1)}return n}
+const dayLabel=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 let mode='normal';try{const m=localStorage.getItem('2048.mode');if(MODES[m])mode=m}catch(e){}
 const M=()=>MODES[mode];
 const sk=k=>mode==='normal'?'2048.'+k:'2048.'+k+'.'+mode; // Normal keeps the original save keys
@@ -507,16 +519,17 @@ function colour(v){return COL[v]||['#fff2b8','#2a1600']}
 let tiles=[],nextId=1,score=0,best=0,won=false,keep=false,prev=null,over=false,undos=0,hints=0,moves=0,topTile=0;
 function load(){
   N=M().n;tiles=[];score=0;won=false;keep=false;prev=null;over=false;moves=0;topTile=0;undos=M().undo;hints=M().hints;
-  try{best=+localStorage.getItem(sk('best'))||0;const s=JSON.parse(localStorage.getItem(sk('game'))||'null');
-    if(s&&s.tiles&&s.tiles.length&&s.tiles.every(t=>t.r<N&&t.c<N)){tiles=s.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false}));score=s.score;won=s.won;keep=s.keep;
+  try{best=mode==='daily'?((dlog()[today]||{}).best||0):+localStorage.getItem(sk('best'))||0;const s=JSON.parse(localStorage.getItem(sk('game'))||'null');
+    if(mode==='daily'&&(!s||s.day!==today))return false;
+    if(s&&s.tiles&&s.tiles.length&&s.tiles.every(t=>t.r<N&&t.c<N)){if(mode==='daily')dState=s.rng|0;tiles=s.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false}));score=s.score;won=s.won;keep=s.keep;
       moves=s.moves|0;if(s.undos!=null)undos=s.undos===-1?Infinity:s.undos;if(s.hints!=null)hints=s.hints===-1?Infinity:s.hints;topTile=Math.max(0,...tiles.map(t=>t.v));return true}}catch(e){}
   return false}
-function persist(){try{localStorage.setItem('2048.mode',mode);localStorage.setItem(sk('best'),best);
-  localStorage.setItem(sk('game'),JSON.stringify({tiles:tiles.map(({r,c,v})=>({r,c,v})),score,won,keep,moves,undos:undos===Infinity?-1:undos,hints:hints===Infinity?-1:hints}))}catch(e){}}
+function persist(){try{localStorage.setItem('2048.mode',mode);if(mode==='daily')dsave(e=>{e.best=Math.max(e.best||0,best)});else localStorage.setItem(sk('best'),best);
+  localStorage.setItem(sk('game'),JSON.stringify({tiles:tiles.map(({r,c,v})=>({r,c,v})),score,won,keep,moves,undos:undos===Infinity?-1:undos,hints:hints===Infinity?-1:hints,day:mode==='daily'?today:undefined,rng:mode==='daily'?dState:undefined}))}catch(e){}}
 function grid(){const g=Array.from({length:N},()=>Array(N).fill(0));tiles.forEach(t=>g[t.r][t.c]=t.v);return g}
 function empties(g){const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!g[r][c])e.push([r,c]);return e}
-function addRandom(){const e=empties(grid());if(!e.length)return;const[r,c]=e[Math.random()*e.length|0];tiles.push({id:nextId++,r,c,v:Math.random()<M().four?4:2,isNew:true})}
-function newGame(){if(anim)return;tiles=[];score=0;won=false;keep=false;over=false;prev=null;moves=0;topTile=0;undos=M().undo;hints=M().hints;$('#tiles').innerHTML='';addRandom();addRandom();topTile=Math.max(...tiles.map(t=>t.v));persist();layout();draw()}
+function addRandom(){const e=empties(grid());if(!e.length)return;const[r,c]=e[R()*e.length|0];tiles.push({id:nextId++,r,c,v:R()<M().four?4:2,isNew:true})}
+function newGame(){if(anim)return;if(mode==='daily'){today=dayKey();dState=fnv('eg2048-'+today);best=(dlog()[today]||{}).best||0}tiles=[];score=0;won=false;keep=false;over=false;prev=null;moves=0;topTile=0;undos=M().undo;hints=M().hints;$('#tiles').innerHTML='';addRandom();addRandom();topTile=Math.max(...tiles.map(t=>t.v));persist();layout();draw()}
 function setMode(m){if(!MODES[m]||m===mode||anim)return;persist();mode=m;$('#tiles').innerHTML='';fx.length=0;if(!load()){newGame();return}persist();layout();over=!canMove(grid());draw()}
 const canUndo=()=>!!prev&&undos>0;
 const VEC=[[-1,0],[0,1],[1,0],[0,-1]]; // up right down left
@@ -549,16 +562,22 @@ function move(dir){
     addRandom();
     const hi=Math.max(...tiles.map(t=>t.v));if(hi>topTile){topTile=hi;if(hi>=128&&!(hi>=2048&&!won))milestone(hi)}
     if(!won&&hi>=2048){won=true;award(mode==='hard'?['win','hardwin']:['win'])}
+    if(mode==='daily'&&hi>=dailyTarget(today)&&!(dlog()[today]||{}).hit)dailyHit();
     if(hi>=512)award(['tile512']);if(score>=10000)award(['score10k']);
-    over=!canMove(grid());persist();draw()},110);
+    over=!canMove(grid());persist();draw();wakeFx()},110);
   return true;
 }
 function canMove(g){if(empties(g).length)return true;for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(c<N-1&&g[r][c]===g[r][c+1])return true;if(r<N-1&&g[r][c]===g[r+1][c])return true}return false}
 
 /* ---------- achievements ---------- */
-const ACH=[['tile512','Hot metal','Make a 512 tile',20],['win','Forged','Make the 2048 tile',60],['hardwin','Master smith','Make the 2048 tile on Hard',150],['score10k','Bellows','Score 10,000 in one game',40]];
+const ACH=[['daily','Daily smith','Hit the daily target tile',30],['streak3','Banked fire','Hit the daily target three days running',60],['tile512','Hot metal','Make a 512 tile',20],['win','Forged','Make the 2048 tile',60],['hardwin','Master smith','Make the 2048 tile on Hard',150],['score10k','Bellows','Score 10,000 in one game',40]];
 let achDef=false;
 function award(ids){try{if(!window.EGA)return;if(!achDef){EGA.define('2048','2048',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}ids.forEach(id=>{if(!EGA.has('2048',id))EGA.unlock('2048',id)})}catch(e){}}
+
+function dailyHit(){dsave(e=>{e.hit=true;e.mv=moves});const db=document.querySelector('.modes [data-m="daily"]');db&&db.classList.add('done');const n=streak();award(n>=3?['daily','streak3']:['daily']);
+  try{window.EGS&&EGS.earn(15,'2048 daily target')}catch(e){}
+  setTimeout(()=>{const old=BOARD.querySelector('.stamp');old&&old.remove();const s=document.createElement('div');s.className='stamp';
+    s.innerHTML=`<b style="background:linear-gradient(#fff3c4,#ffc23d);color:#2a1600">Target hit</b><span>${n>1?n+' day streak':'Daily forge done'}</span>`;BOARD.appendChild(s);setTimeout(()=>s.remove(),1600);RG.sfx('good')},700)}
 
 /* ---------- hint: expectimax on plain grids ---------- */
 function slide(g,dir){
@@ -611,9 +630,58 @@ function why(d){
 const $=s=>document.querySelector(s);
 const BOARD=$('#board');
 function layout(){BOARD.style.setProperty('--n',N);BOARD.dataset.n=N;$('.cells').innerHTML='<i></i>'.repeat(N*N);
+  const db=document.querySelector('.modes [data-m="daily"]');if(db){db.querySelector('small').textContent=dayLabel();db.classList.toggle('done',!!(dlog()[dayKey()]||{}).hit)}
   document.querySelectorAll('.modes button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
 function fontFor(v){const k=N===5?.8:1,d=String(v).length;
   return d<=2?`clamp(${26*k}px,${9*k}vw,${42*k}px)`:d===3?`clamp(${22*k}px,${7.5*k}vw,${36*k}px)`:d===4?`clamp(${17*k}px,${6*k}vw,${28*k}px)`:`clamp(${13*k}px,${4.6*k}vw,${22*k}px)`}
+/* ---------- forged ingots: each value is painted once on canvas (bevelled sides, grain, cooling crust on small tiles,
+   glowing cracks from 32, a molten core from 512) and cached per size as the tile's background ---------- */
+const ING=new Map();
+function tilePx(){const r=BOARD.getBoundingClientRect(),cs=getComputedStyle(BOARD),gap=parseFloat(cs.getPropertyValue('--gap'))||10,pad=parseFloat(cs.paddingLeft)||gap;return Math.max(20,Math.round((r.width-2*pad-(N-1)*gap)/N))}
+function shadeHex(hex,k){const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(k<0?c*(1+k):c+(255-c)*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function ingot(v){
+  const css=tilePx(),dpr=Math.min(2,devicePixelRatio||1),px=Math.round(css*dpr),k=v+'@'+px;
+  if(ING.has(k))return ING.get(k);
+  let u='';
+  try{
+    const cv=document.createElement('canvas');cv.width=cv.height=px;const g=cv.getContext('2d'),[base]=colour(v),bc=base;
+    const lv=Math.log2(v),heat=Math.max(0,Math.min(1,(lv-4)/7)),rad=px*(N===5?.13:.15),b=px*.1;
+    let seed=fnv('ing'+v);const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=seed;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+    const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)};
+    // sloped sides: four bevels lit from above
+    rr(0,0,px,px,rad);g.save();g.clip();
+    g.fillStyle=shadeHex(bc,-.3);g.fillRect(0,0,px,px);
+    const side=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
+    side([[0,0],[px,0],[px-b,b],[b,b]],shadeHex(bc,.38));
+    side([[0,0],[b,b],[b,px-b],[0,px]],shadeHex(bc,.08));
+    side([[px,0],[px,px],[px-b,px-b],[px-b,b]],shadeHex(bc,-.22));
+    side([[0,px],[b,px-b],[px-b,px-b],[px,px]],shadeHex(bc,-.42));
+    // top face
+    const f=b*.9;rr(f,f,px-2*f,px-2*f,rad*.6);g.save();g.clip();
+    const lg=g.createLinearGradient(0,f,0,px-f);lg.addColorStop(0,shadeHex(bc,.18));lg.addColorStop(.55,bc);lg.addColorStop(1,shadeHex(bc,-.14));g.fillStyle=lg;g.fillRect(0,0,px,px);
+    // grain
+    for(let i=0;i<px*1.4;i++){g.globalAlpha=.05+rnd()*.07;g.fillStyle=rnd()<.5?'#000':'#fff';g.fillRect(rnd()*px,rnd()*px,1+rnd()*dpr*1.4,1+rnd()*dpr*1.4)}
+    // cooling crust on small tiles: dark mottled scale
+    const crust=Math.max(0,1-(lv-1)/4.2);
+    if(crust>0){g.globalCompositeOperation='multiply';for(let i=0;i<26;i++){g.globalAlpha=(.06+rnd()*.12)*crust;g.fillStyle=shadeHex(bc,-.55);g.beginPath();
+      const cx=rnd()*px,cy=rnd()*px,rx=px*(.05+rnd()*.13),n=7;for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,q=rx*(.6+rnd()*.5);j?g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q*.7):g.moveTo(cx+q,cy)}g.fill()}
+      g.globalCompositeOperation='source-over'}
+    // glowing cracks from 32 up
+    if(lv>=5){const nc=Math.min(7,lv-3);g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
+      for(let i=0;i<nc;i++){let x=f+rnd()*(px-2*f),y=f+rnd()*(px-2*f),a=rnd()*Math.PI*2;const pts=[[x,y]];for(let j=0;j<5;j++){a+=(rnd()-.5)*1.4;x+=Math.cos(a)*px*.07;y+=Math.sin(a)*px*.07;pts.push([x,y])}
+        for(const[w,al,col] of [[px*.035,.18,'#ff6a1a'],[px*.012,.55*Math.min(1,.4+heat),'#ffd27a']]){g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}}
+      g.globalCompositeOperation='source-over'}
+    // molten core from 512
+    if(lv>=9){const rg=g.createRadialGradient(px/2,px*.55,0,px/2,px*.55,px*.62);rg.addColorStop(0,`rgba(255,255,235,${.35+(lv-9)*.12})`);rg.addColorStop(.45,'rgba(255,210,120,.18)');rg.addColorStop(1,'rgba(255,120,40,0)');
+      g.globalCompositeOperation='lighter';g.globalAlpha=1;g.fillStyle=rg;g.fillRect(0,0,px,px);g.globalCompositeOperation='source-over'}
+    g.restore();
+    // crisp highlight along the top bevel and an inner edge line
+    g.globalAlpha=.55;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=Math.max(1,dpr);g.beginPath();g.moveTo(b+rad*.4,f);g.lineTo(px-b-rad*.4,f);g.stroke();
+    g.globalAlpha=.35;g.strokeStyle=shadeHex(bc,-.5);rr(f,f,px-2*f,px-2*f,rad*.6);g.stroke();
+    g.restore();u=cv.toDataURL('image/png');
+  }catch(e){u=''}
+  const o={k,u};ING.set(k,o);return o}
+let rsT=0;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!anim)draw()},120)});
 function draw(sliding){
   const box=$('#tiles');const seen=new Set();
   for(const t of tiles){
@@ -621,7 +689,7 @@ function draw(sliding){
     let el=box.querySelector(`[data-id="${t.id}"]`);
     if(!el){el=document.createElement('div');el.className='tile';el.dataset.id=t.id;el.innerHTML='<div class="v"></div>';box.appendChild(el);if(t.isNew)el.classList.add('new')}
     el.style.transform=`translate(calc(${t.c} * (100% + var(--gap))),calc(${t.r} * (100% + var(--gap))))`;
-    if(!sliding){const v=el.firstChild,[bg,fg]=colour(t.v);v.style.background=bg;v.style.color=fg;
+    if(!sliding){const v=el.firstChild,[bg,fg]=colour(t.v),src=ingot(t.v);if(v.dataset.ing!==src.k){v.dataset.ing=src.k;v.style.background=src.u?`url(${src.u}) center/100% 100%`:bg}v.style.color=fg;
       v.style.fontSize=fontFor(t.v);
       el.classList.toggle('hot',t.v>=512);el.classList.toggle('warm',t.v>=128&&t.v<512);
       if(v.textContent!==String(t.v)){v.textContent=t.v;if(t.merged&&!sliding){el.classList.remove('merged');void el.offsetWidth;el.classList.add('merged')}}}
@@ -631,14 +699,20 @@ function draw(sliding){
   {const sb=$('#score'),was=+sb.textContent||0;sb.textContent=score;$('#best').textContent=best;
     if(score>was&&was>0||score>was&&tiles.length>2){sb.classList.remove('bump');void sb.offsetWidth;sb.classList.add('bump');setTimeout(()=>sb.classList.remove('bump'),220);
       const fl=document.createElement('i');fl.className='gain';fl.textContent='+'+(score-was);sb.parentNode.appendChild(fl);setTimeout(()=>fl.remove(),800)}}
+  $('#newBtn').textContent=mode==='daily'?'Restart':'New game';
   const ub=$('#undoBtn');ub.disabled=!canUndo();ub.innerHTML=undos===Infinity?'Undo':undos>0?`Undo <small>${undos} left</small>`:'No undo';
   const hb=$('#hintBtn');hb.disabled=hints<=0||over;hb.innerHTML=hints===Infinity?'Hint':hints>0?`Hint <small>${hints} left</small>`:'No hints';
   if(!sliding){const hi=Math.max(0,...tiles.map(t=>t.v));
-    $('#stats').innerHTML=`<span>Top tile <b>${hi}</b></span><span>Moves <b>${moves}</b></span><span>${M().name}</span>`;
+    if(mode==='daily'){const tg=dailyTarget(today),hit=(dlog()[today]||{}).hit,st=streak();
+      $('#stats').innerHTML=`<span>Target <b class="${hit?'hit':''}">${hit?'✓ ':''}${tg}</b></span><span>Top <b>${hi}</b></span><span>Moves <b>${moves}</b></span>${st?`<span>Streak <b>${st}</b></span>`:''}`}
+    else $('#stats').innerHTML=`<span>Top tile <b>${hi}</b></span><span>Moves <b>${moves}</b></span><span>${M().name}</span>`;
     BOARD.style.setProperty('--heat',Math.min(1,Math.max(0,(Math.log2(hi||2)-5)/6)).toFixed(2))}
   const ov=$('#board .over');ov&&ov.remove();
   if(!sliding&&(over||(won&&!keep))){
     const d=document.createElement('div');d.className='over';
+    if(over&&mode==='daily'){const tg=dailyTarget(today),e=dlog()[today]||{},st=streak();
+      d.innerHTML=`<div><h2>Forge cooled</h2><p class="fin">Today's board: <b>${score.toLocaleString('en-GB')}</b>${score>=best&&score>0?' · your best today':' · best today '+best.toLocaleString('en-GB')}<br>${e.hit?`Target ${tg} hit ✓${st>1?' · '+st+' day streak':''}`:`Target ${tg} missed · top tile ${Math.max(...tiles.map(t=>t.v))}`}<br><small>Everyone gets the same board today. A new one arrives at midnight.</small></p><button class="btn" data-a="new">Replay today</button></div>`;
+      BOARD.appendChild(d);return}
     d.innerHTML=over?`<div><h2>No more moves</h2><p class="fin">You scored <b>${score.toLocaleString('en-GB')}</b>${score>=best&&score>0?' · a new best':' · best '+best.toLocaleString('en-GB')}<br>Top tile ${Math.max(...tiles.map(t=>t.v))} in ${moves} moves</p><button class="btn" data-a="new">Try again</button>${canUndo()?' <button class="alt" data-a="undo">Undo</button>':''}</div>`:`<div><h2>2048!</h2><p class="fin">You forged the 2048 tile on ${M().name} with <b>${score.toLocaleString('en-GB')}</b> points in ${moves} moves.</p><button class="btn" data-a="keep">Keep going</button> <button class="alt" data-a="new">New game</button></div>`;
     BOARD.appendChild(d);
   }
@@ -671,13 +745,25 @@ function tick(){
   if(FXC.width!==Math.round(w*d)||FXC.height!==Math.round(h*d)){FXC.width=Math.round(w*d);FXC.height=Math.round(h*d)}
   fctx.setTransform(d,0,0,d,0,0);fctx.clearRect(0,0,w,h);fctx.globalCompositeOperation='lighter';
   for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.life-=p.dec;if(p.life<=0){fx.splice(i,1);continue}
+    if(p.em){p.t+=.05;p.vy-=.012;p.x+=p.vx+Math.sin(p.t+p.ph)*.35;p.y+=p.vy;const a=Math.min(1,p.life*2)*(.6+.4*Math.sin(p.t*3+p.ph));
+      fctx.globalAlpha=a*.35;fctx.fillStyle='#ff7a2a';fctx.beginPath();fctx.arc(p.x,p.y,p.sz*2.6,0,7);fctx.fill();
+      fctx.globalAlpha=a;fctx.fillStyle=p.life>.5?'#fff0b0':'#ffb04a';fctx.beginPath();fctx.arc(p.x,p.y,p.sz,0,7);fctx.fill();continue}
     if(p.ring){p.r+=3.2;fctx.globalAlpha=p.life*.7;fctx.strokeStyle=p.c;fctx.lineWidth=3*p.life;fctx.beginPath();fctx.arc(p.x,p.y,p.r,0,7);fctx.stroke();continue}
     p.vy+=.09;p.vx*=.97;p.x+=p.vx;p.y+=p.vy;
     fctx.globalAlpha=Math.min(1,p.life*1.4);fctx.strokeStyle=p.c;fctx.lineWidth=p.sz;fctx.lineCap='round';
     fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x-p.vx*2.2,p.y-p.vy*2.2);fctx.stroke()}
   fctx.globalAlpha=1;fctx.globalCompositeOperation='source-over';
-  if(fx.length)requestAnimationFrame(tick);else{fxRun=false;fctx.clearRect(0,0,w,h)}
+  const hot=embers(w,h);
+  if(fx.length||hot)requestAnimationFrame(tick);else{fxRun=false;fctx.clearRect(0,0,w,h)}
 }
+/* embers rise off tiles of 512 and up; the hotter the tile, the more of them */
+function embers(){
+  if(RG.reduced()||document.hidden)return false;
+  const hot=tiles.filter(t=>t.v>=512&&!t.ghost);if(!hot.length)return false;
+  if(!anim&&fx.length<90)for(const t of hot){if(Math.random()>.05*(Math.log2(t.v)-8))continue;const{x,y,s}=cellBox(t);
+    fx.push({em:1,x:x+(Math.random()-.5)*s*.75,y:y-s*.25+Math.random()*s*.3,vx:(Math.random()-.5)*.25,vy:-.3-Math.random()*.5,life:1,dec:.007+Math.random()*.008,sz:.8+Math.random()*1.3,t:0,ph:Math.random()*6})}
+  return true}
+function wakeFx(){if(!fxRun){fxRun=true;requestAnimationFrame(tick)}}
 function shake(v){if(RG.reduced())return;BOARD.classList.remove('jolt');void BOARD.offsetWidth;BOARD.style.setProperty('--jolt',Math.min(6,Math.log2(v)-6)+'px');BOARD.classList.add('jolt')}
 function nudge(dir){if(RG.reduced()||over)return;BOARD.dataset.bump=dir;BOARD.classList.remove('bumped');void BOARD.offsetWidth;BOARD.classList.add('bumped')}
 function milestone(v){
@@ -711,6 +797,7 @@ document.addEventListener('click',e=>{
 });
 layout();
 if(load()){layout();over=!canMove(grid());draw()}else newGame();
+wakeFx();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeFx()});
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* 2048 · fit: one-row header that never overflows, board centred in the screen, controls under the thumb */
@@ -734,6 +821,26 @@ h1{font-size:clamp(34px,11vw,54px);flex:none}
 .fin{margin:0 0 16px;color:#cfc8dc;font-size:15px}.fin b{color:#ffe7b0}
 .over button{min-height:46px;margin:3px}
 @media (prefers-reduced-motion:reduce){.gain{display:none}}
+/* 2048 · forged ingots (painted on canvas), heat shimmer and the daily forge */
+.tile .v,.tile.warm .v{box-shadow:0 5px 12px rgba(0,0,0,.45);text-shadow:0 1px 0 rgba(255,255,255,.28),0 -1px 0 rgba(0,0,0,.25)}
+.tile.warm .v{color:#fff!important;text-shadow:0 2px 3px rgba(80,20,0,.55),0 0 10px rgba(255,140,60,.45)}
+.tile.hot .v{box-shadow:0 0 22px rgba(255,170,60,.55),0 0 4px rgba(255,240,180,.7),0 5px 12px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(255,255,255,.6),0 0 12px rgba(255,255,220,.9)}
+.tile.hot .v::before{content:"";position:absolute;left:8%;right:8%;bottom:55%;height:70%;pointer-events:none;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,230,170,.32),transparent);filter:blur(4px);animation:haze 2.4s ease-in infinite;mix-blend-mode:screen}
+.tile.hot{animation:shimmer 1.9s ease-in-out infinite}
+@keyframes haze{0%{transform:translateY(40%) scaleX(.8);opacity:0}35%{opacity:1}100%{transform:translateY(-35%) scaleX(1.15);opacity:0}}
+@keyframes shimmer{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12) saturate(1.1)}}
+.modes{gap:4px}
+.modes button{font-size:13.5px;padding:7px 2px;min-width:0}
+.modes small{font-size:10px;white-space:nowrap}
+.modes button[data-m="daily"]{position:relative}
+.modes button[data-m="daily"]::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 8px #ff8a3d}
+.modes button[data-m="daily"].done::after{background:#7be08a;box-shadow:0 0 8px #7be08a}
+.stats{flex-wrap:wrap;gap:6px 14px}
+.stats b.hit{color:#7be08a}
+.stamp b,.stamp span{white-space:nowrap}
+.fin small{display:block;margin-top:8px;font-size:12.5px;color:#cfc8dc}
+@media (prefers-reduced-motion:reduce){.tile.hot,.tile.hot .v::before{animation:none!important}}
 </style><link rel="stylesheet" href="../shared/eg.css"><script src="../shared/eg.js" defer></script><!--EGBACK--><style>
 .eg-back{position:relative;z-index:9001;box-sizing:border-box;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;flex:none;color:inherit;text-decoration:none;
   background:rgba(127,127,127,.16);border:1.5px solid rgba(127,127,127,.35);-webkit-tap-highlight-color:transparent;transition:transform .12s}
