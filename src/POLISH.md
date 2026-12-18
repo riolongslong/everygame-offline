@@ -14,7 +14,7 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 ## Next up
 
 - hockey, neonhockey, soccer, tennis, volleyball (and noggin): these share the Head Sports engine copied into each page, so each still drops quick key taps and touch taps that start and end between two frames (fixed in basketball with a latch in `readInput`), and paints its canvas boards before the display font loads. Port both fixes when each comes up in Rotation, and consider a fire meter suited to each sport.
-- blobfeast: next game in Rotation.
+- boardroom: next game in Rotation.
 
 ## Art requests
 
@@ -22,6 +22,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 ## Ideas
 
+- Blob Feast: urchins could grow when fed with Eject and shoot a new urchin (a way to attack giants); bots could team up or feed each other on Hard; a timed Rush mode and a daily seeded pool; chips and achievements (first blob eaten, reach the goal on each level, eat a giant with a split). The rocky rim boulders are plain shaded circles and could get barnacles, weed and limpets.
 - Basketball: the players are floating heads with hands; small bodies (kit vest with a number, shorts, trainers with a squash-and-stretch jump) would lift it a lot. A shot clock and a steal on swing against a dribbling opponent would add depth; the portrait jumbotron could show both fire meters.
 - 2048: a "Share result" button for Daily (emoji-free text: date, target, score, moves) and a seven-day calendar strip showing hit and missed days; the ingot texture could get a stamped maker's mark on 2048 and above.
 - 2048: a Time Attack mode (reach 512 against the clock) and a 3×3 or 6×6 board option; tile-skin unlocks from the shop; the Hard hint budget could refill by one every 256 tile.
@@ -41,7 +42,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] backgammon
 - [x] bannerwar
 - [x] basketball
-- [ ] blobfeast
+- [x] blobfeast
 - [ ] boardroom
 - [ ] cambio
 - [ ] casino
@@ -114,3 +115,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 2048: Easy (5×5, free undo, fewer 4s), Normal (4×4, 3 undos) and Hard (4×4, no undo, 20% 4s, 3 hints) with separate saves and bests per mode (Normal keeps the old save); hints now draw an arrow and say why (corner, room, big merge); merges throw coloured sparks and rings, 256+ merges jolt the board, new top tiles from 128 get a stamped banner (Glowing, Red hot, White hot, Molten), 512+ tiles shimmer and the board glows hotter as you climb; blocked moves give a small bump; top tile and move count shown; four achievements; fixed moving behind the 2048 screen and a mode switch or New game mid-slide adding a tile to the wrong board.
 - 2026-12-18 2048 part 2: tiles are now forged ingots painted on canvas (lit bevelled sides, metal grain, cooling crust on 2 to 16, glowing cracks from 32, molten core from 512), cached per size; 512+ tiles shimmer, shed rising heat haze and give off embers. New Daily mode: one seeded 4×4 board a day with the same spawns for everyone, a shared target tile (256 to 1024), 3 hints and no undo, saved mid-game, a per-day best, streak counter, green done-dot on the Daily tab, 15 chips and two achievements (Daily smith, Banked fire).
 - 2026-12-18 basketball: new fire meter for both players (fills from touches, blocks and conceding; CPU fills slower on Easy) that turns the next shot into a flaming fireball that flies true and passes through the defender, with flame trail, sparks, a pulsing FIRE READY bar and a callout over your player; floating +2/+3 at the hoop and the net stretches as the ball drops through. Fixed quick key and touch taps being lost between frames (shots often did nothing), arena boards drawn in a fallback font, header buttons covering the scores on landscape phones, keyboard hints showing on touch screens, and the wordmark cut to "Head ..." at 390px (now a drawn ball badge).
+- 2026-12-18 blobfeast: new original art direction (it looked like a copy of a well-known arena game: white grid, flat circles, green spiky viruses). Now a sunlit rock pool: parallax sandy floor with pebbles and shells, drifting caustic light, floating motes, rocky rim; jelly blobs with gloss, membranes, spots and squash-and-stretch, and faces that blink, look at what worries or tempts them, turn worried, hungry or chomping; purple sea urchins instead of viruses; glowing plankton and bonus blooms worth 4; droplet splashes, +N pop-ups, bubbles, rings and screen bump; red danger rings on blobs that can eat you. Hint button now reads the pool and draws an arrow (flee, hide by an urchin, chase, split now, grab a bloom). Sea-glass menu with an animated mascot that follows the pointer, colour picker, live pool behind the menu, game over names who ate you, death plays out before the end screen. More plankton so the early game grows faster. Fixed urchin bursts counting the player's pieces for bots. New cover.
