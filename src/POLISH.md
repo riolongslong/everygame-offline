@@ -14,7 +14,8 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 ## Next up
 
 - hockey, neonhockey, soccer, tennis, volleyball (and noggin): these share the Head Sports engine copied into each page, so each still drops quick key taps and touch taps that start and end between two frames (fixed in basketball with a latch in `readInput`), and paints its canvas boards before the display font loads. Port both fixes when each comes up in Rotation, and consider a fire meter suited to each sport.
-- boardroom: next game in Rotation.
+- boardroom part 2: the match view is now alive, but the rest of the game is still mostly text cards. Highest-value next steps: a drawn tactics board on the Squad tab (drag players between positions on the same floodlit pitch style), goal replays (tap a goal in the feed to watch the move again from the recorded path), and set pieces (corners and penalties in cup shoot-outs shown on the pitch, one kick at a time).
+- cambio: next game in Rotation.
 
 ## Art requests
 
@@ -22,6 +23,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 ## Ideas
 
+- Boardroom FC: quick results produce some very lopsided scores (an 8–2 in Division Three on Hard); worth a look at the goal rate when one side's lines are far stronger. The match preview could show both line-ups on a small pitch; the hub cover could use the new floodlit match view; injured players currently get up as their substitute (the sprite is reused).
 - Blob Feast: urchins could grow when fed with Eject and shoot a new urchin (a way to attack giants); bots could team up or feed each other on Hard; a timed Rush mode and a daily seeded pool; chips and achievements (first blob eaten, reach the goal on each level, eat a giant with a split). The rocky rim boulders are plain shaded circles and could get barnacles, weed and limpets.
 - Basketball: the players are floating heads with hands; small bodies (kit vest with a number, shorts, trainers with a squash-and-stretch jump) would lift it a lot. A shot clock and a steal on swing against a dribbling opponent would add depth; the portrait jumbotron could show both fire meters.
 - 2048: a "Share result" button for Daily (emoji-free text: date, target, score, moves) and a seven-day calendar strip showing hit and missed days; the ingot texture could get a stamped maker's mark on 2048 and above.
@@ -43,7 +45,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] bannerwar
 - [x] basketball
 - [x] blobfeast
-- [ ] boardroom
+- [x] boardroom
 - [ ] cambio
 - [ ] casino
 - [ ] cheat
@@ -116,3 +118,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 2048 part 2: tiles are now forged ingots painted on canvas (lit bevelled sides, metal grain, cooling crust on 2 to 16, glowing cracks from 32, molten core from 512), cached per size; 512+ tiles shimmer, shed rising heat haze and give off embers. New Daily mode: one seeded 4×4 board a day with the same spawns for everyone, a shared target tile (256 to 1024), 3 hints and no undo, saved mid-game, a per-day best, streak counter, green done-dot on the Daily tab, 15 chips and two achievements (Daily smith, Banked fire).
 - 2026-12-18 basketball: new fire meter for both players (fills from touches, blocks and conceding; CPU fills slower on Easy) that turns the next shot into a flaming fireball that flies true and passes through the defender, with flame trail, sparks, a pulsing FIRE READY bar and a callout over your player; floating +2/+3 at the hoop and the net stretches as the ball drops through. Fixed quick key and touch taps being lost between frames (shots often did nothing), arena boards drawn in a fallback font, header buttons covering the scores on landscape phones, keyboard hints showing on touch screens, and the wordmark cut to "Head ..." at 390px (now a drawn ball badge).
 - 2026-12-18 blobfeast: new original art direction (it looked like a copy of a well-known arena game: white grid, flat circles, green spiky viruses). Now a sunlit rock pool: parallax sandy floor with pebbles and shells, drifting caustic light, floating motes, rocky rim; jelly blobs with gloss, membranes, spots and squash-and-stretch, and faces that blink, look at what worries or tempts them, turn worried, hungry or chomping; purple sea urchins instead of viruses; glowing plankton and bonus blooms worth 4; droplet splashes, +N pop-ups, bubbles, rings and screen bump; red danger rings on blobs that can eat you. Hint button now reads the pool and draws an arrow (flee, hide by an urchin, chase, split now, grab a bloom). Sea-glass menu with an animated mascot that follows the pointer, colour picker, live pool behind the menu, game over names who ate you, death plays out before the end screen. More plankton so the early game grows faster. Fixed urchin bursts counting the player's pieces for bots. New cover.
+- 2026-12-18 boardroom: live matches are now watched on an animated, floodlit TV-angle pitch drawn on canvas (was a single dot on a striped strip). Both XIs stand in their real formation and shift with the ball; passes, tackles, lofted balls and shots follow the match engine minute by minute; goals bulge the net, throw confetti, make that end of the crowd jump and send the scorer to the corner flag with team-mates; saves make the keeper dive, misses fly wide; yellow and red cards pop above the player (reds walk off), injuries go down. Kits avoid clashes and keepers get their own colours; ad boards carry your sponsor. The goal banner now names the scorer and the score and feed wait until the ball actually crosses the line. Setup screen no longer shows an empty sidebar on desktop or empty nav bar on phones.
