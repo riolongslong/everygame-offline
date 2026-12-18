@@ -66,12 +66,52 @@ h1{filter:drop-shadow(0 4px 14px rgba(255,122,182,.35))}
 .how{color:#8f889c}
 </style>
 <!--/SKIN-->
+<style id="forge">
+/* 2048 · difficulty, any board size, and forge effects */
+.cells{grid-template-columns:repeat(var(--n,4),1fr)}
+.tile{width:calc((100% - (var(--n,4) - 1)*var(--gap))/var(--n,4));height:calc((100% - (var(--n,4) - 1)*var(--gap))/var(--n,4))}
+.board[data-n="5"]{--gap:8px}.board[data-n="5"] .cells i,.board[data-n="5"] .tile .v{border-radius:9px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;border-radius:inherit}
+.modes{display:flex;gap:6px;padding:4px;border-radius:14px;background:linear-gradient(#1a191f,#141317);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 0 1px #2f2c37}
+.modes button{flex:1 1 0;display:grid;gap:1px;padding:7px 4px;border-radius:10px;background:transparent;color:#a69fb4;font-size:14px;line-height:1.1;transition:background .2s,color .2s,box-shadow .2s}
+.modes small{font-weight:600;font-size:10.5px;letter-spacing:.02em;opacity:.75}
+.modes button.on{background:linear-gradient(#36323f,#24222a);color:#ffe7b0;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 #0a090c,0 0 0 1px #4b4656,0 0 16px rgba(255,150,70,.18)}
+.modes button:not(.on):hover{color:#e6e0ef}
+.bar button small{display:block;font-size:10.5px;font-weight:600;opacity:.75}
+.bar button:disabled{opacity:.42;cursor:default}
+.stats{order:3;margin:-4px 0 0;display:flex;justify-content:center;gap:16px;font-size:12.5px;color:#8f889c;letter-spacing:.03em}
+.stats b{color:#ffe7b0;font-family:var(--display);font-variant-numeric:tabular-nums}
+.board{--heat:0;transition:box-shadow .6s}
+.board::after{content:"";position:absolute;inset:-2px;border-radius:22px;pointer-events:none;z-index:-1;opacity:var(--heat);transition:opacity .8s;
+  box-shadow:0 0 calc(30px + 50px*var(--heat)) rgba(255,120,50,.55),0 18px 60px rgba(255,90,40,.35)}
+.tile.warm .v{box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 0 rgba(0,0,0,.22),0 6px 14px rgba(0,0,0,.35),0 0 14px rgba(255,120,70,.35)}
+.tile.hot .v{position:relative;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(120,50,0,.3),0 0 24px rgba(255,194,61,.6),0 0 6px rgba(255,240,180,.7)}
+.tile.hot .v::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 62%);background-size:260% 100%;animation:sheen 3.2s ease-in-out infinite;mix-blend-mode:overlay}
+@keyframes sheen{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+.tile.merged .v{animation:pop .22s cubic-bezier(.3,1.6,.5,1) .08s}
+@keyframes pop{0%{transform:scale(.9)}45%{transform:scale(1.18);filter:brightness(1.35)}}
+.board.jolt{animation:jolt .32s ease-out}
+@keyframes jolt{15%{transform:translate(calc(var(--jolt)*-1),var(--jolt))}35%{transform:translate(var(--jolt),calc(var(--jolt)*-.6))}60%{transform:translate(calc(var(--jolt)*-.5),calc(var(--jolt)*.3))}}
+.board.bumped[data-bump="0"] .tiles{animation:bu0 .16s ease-out}.board.bumped[data-bump="1"] .tiles{animation:bu1 .16s ease-out}
+.board.bumped[data-bump="2"] .tiles{animation:bu2 .16s ease-out}.board.bumped[data-bump="3"] .tiles{animation:bu3 .16s ease-out}
+@keyframes bu0{40%{transform:translateY(-4px)}}@keyframes bu1{40%{transform:translateX(4px)}}@keyframes bu2{40%{transform:translateY(4px)}}@keyframes bu3{40%{transform:translateX(-4px)}}
+.arrow{flex-direction:column;gap:6px;background:radial-gradient(circle,rgba(15,14,18,.55),transparent 70%)}
+.arrow svg{width:clamp(76px,24vw,112px);height:auto;fill:#ffc23d;stroke:#fff3c4;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 18px rgba(255,194,61,.75)) drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:nudge .8s ease-in-out 2}
+.arrow em{font-style:normal;font-weight:700;font-size:14px;color:#1b1020;background:#ffc23d;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.5);animation:eg-rise .3s both}
+.stamp{position:absolute;left:50%;top:50%;z-index:7;pointer-events:none;display:grid;justify-items:center;gap:6px;transform:translate(-50%,-50%);animation:stamp 1.5s cubic-bezier(.2,1.4,.4,1) both}
+.stamp b{font:800 34px var(--display);padding:10px 18px;border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 40px rgba(255,170,60,.8)}
+.stamp span{font:800 15px var(--display);letter-spacing:.24em;text-transform:uppercase;color:#ffe7b0;text-shadow:0 2px 10px #000,0 0 18px rgba(255,140,50,.9)}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}75%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(.9) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.tile.hot .v::after,.stamp,.board.jolt,.board.bumped .tiles{animation:none!important}}
+</style>
 
 <div id="app">
   <header><h1>2048</h1><div class="grow"></div><div class="box"><span>Score</span><b id="score">0</b></div><div class="box"><span>Best</span><b id="best">0</b></div></header>
   <div class="bar"><span class="grow"></span><button class="hint" id="hintBtn">Hint</button><button class="alt" id="undoBtn">Undo</button><button class="btn" id="newBtn">New game</button></div>
-  <div class="board" id="board"><div class="cells"></div><div class="tiles" id="tiles"></div></div>
-  <p class="how">Join matching tiles to reach 2048. Swipe or use the arrow keys. Hint suggests the best move by looking a couple of moves ahead.</p>
+  <div class="modes" role="radiogroup" aria-label="Difficulty"><button role="radio" data-m="easy">Easy<small>5×5 · free undo</small></button><button role="radio" data-m="normal">Normal<small>4×4 · 3 undos</small></button><button role="radio" data-m="hard">Hard<small>4×4 · no undo</small></button></div>
+  <div class="board" id="board"><div class="cells"></div><div class="tiles" id="tiles"></div><canvas id="fx" aria-hidden="true"></canvas></div>
+  <p class="stats" id="stats"></p>
+  <p class="how">Join matching tiles to forge 2048. Swipe or use the arrow keys. Hint (H) suggests the best move and says why; Undo is Z. Hard spawns more 4s.</p>
 </div>
 
 <script>
@@ -450,28 +490,44 @@ RG.init({game:'2048',accent:'#f2b179'});
 setTimeout(()=>{const g=document.querySelector('header .grow');g&&g.after(RG.button())});
 {const _m=move,_u=undo,_h=hint,_n=newGame;
 move=function(d){const s=score,w=won,r=_m(d);if(r!==false)setTimeout(()=>{RG.sfx(score>s?'merge':'slide');if(won&&!w)setTimeout(()=>RG.sfx('fanfare'),150);else if(over)setTimeout(()=>RG.sfx('lose'),200)},120);return r};
-undo=function(){if(prev)RG.sfx('click');_u()};hint=function(){RG.sfx('hint');return _h.apply(this,arguments)};newGame=function(){RG.sfx('shuffle');_n()};}
+undo=function(){if(canUndo())RG.sfx('click');else if(prev)RG.sfx('error');_u()};hint=function(){const r=_h.apply(this,arguments);RG.sfx(r===false?'error':'hint');return r};newGame=function(){RG.sfx('shuffle');_n()};}
 
-const N=4;
+/* ---------- difficulty: Easy is a roomier 5×5 forge with free undo; Hard spawns more 4s, has no undo and only three hints ---------- */
+const MODES={
+  easy:{n:5,undo:Infinity,hints:Infinity,four:.05,name:'Easy',sub:'5×5 · free undo'},
+  normal:{n:4,undo:3,hints:Infinity,four:.1,name:'Normal',sub:'4×4 · 3 undos'},
+  hard:{n:4,undo:0,hints:3,four:.2,name:'Hard',sub:'4×4 · no undo'}};
+let mode='normal';try{const m=localStorage.getItem('2048.mode');if(MODES[m])mode=m}catch(e){}
+const M=()=>MODES[mode];
+const sk=k=>mode==='normal'?'2048.'+k:'2048.'+k+'.'+mode; // Normal keeps the original save keys
+let N=M().n;
 const COL={2:['#d9d2ff','#1d1830'],4:['#c3b4ff','#1d1830'],8:['#a98bff','#fff'],16:['#d276ff','#fff'],32:['#ff6fc5','#fff'],64:['#ff5c8f','#fff'],
   128:['#ff7a59','#fff'],256:['#ff9844','#fff'],512:['#ffb13a','#2a1600'],1024:['#ffc23d','#2a1600'],2048:['#ffe066','#2a1600']};
 function colour(v){return COL[v]||['#fff2b8','#2a1600']}
-let tiles=[],nextId=1,score=0,best=0,won=false,keep=false,prev=null,over=false;
-function load(){try{best=+localStorage.getItem('2048.best')||0;const s=JSON.parse(localStorage.getItem('2048.game')||'null');if(s&&s.tiles&&s.tiles.length){tiles=s.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false}));score=s.score;won=s.won;keep=s.keep;return true}}catch(e){}return false}
-function persist(){try{localStorage.setItem('2048.best',best);localStorage.setItem('2048.game',JSON.stringify({tiles:tiles.map(({r,c,v})=>({r,c,v})),score,won,keep}))}catch(e){}}
+let tiles=[],nextId=1,score=0,best=0,won=false,keep=false,prev=null,over=false,undos=0,hints=0,moves=0,topTile=0;
+function load(){
+  N=M().n;tiles=[];score=0;won=false;keep=false;prev=null;over=false;moves=0;topTile=0;undos=M().undo;hints=M().hints;
+  try{best=+localStorage.getItem(sk('best'))||0;const s=JSON.parse(localStorage.getItem(sk('game'))||'null');
+    if(s&&s.tiles&&s.tiles.length&&s.tiles.every(t=>t.r<N&&t.c<N)){tiles=s.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false}));score=s.score;won=s.won;keep=s.keep;
+      moves=s.moves|0;if(s.undos!=null)undos=s.undos===-1?Infinity:s.undos;if(s.hints!=null)hints=s.hints===-1?Infinity:s.hints;topTile=Math.max(0,...tiles.map(t=>t.v));return true}}catch(e){}
+  return false}
+function persist(){try{localStorage.setItem('2048.mode',mode);localStorage.setItem(sk('best'),best);
+  localStorage.setItem(sk('game'),JSON.stringify({tiles:tiles.map(({r,c,v})=>({r,c,v})),score,won,keep,moves,undos:undos===Infinity?-1:undos,hints:hints===Infinity?-1:hints}))}catch(e){}}
 function grid(){const g=Array.from({length:N},()=>Array(N).fill(0));tiles.forEach(t=>g[t.r][t.c]=t.v);return g}
 function empties(g){const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!g[r][c])e.push([r,c]);return e}
-function addRandom(){const e=empties(grid());if(!e.length)return;const[r,c]=e[Math.random()*e.length|0];tiles.push({id:nextId++,r,c,v:Math.random()<.9?2:4,isNew:true})}
-function newGame(){tiles=[];score=0;won=false;keep=false;over=false;prev=null;addRandom();addRandom();persist();draw()}
+function addRandom(){const e=empties(grid());if(!e.length)return;const[r,c]=e[Math.random()*e.length|0];tiles.push({id:nextId++,r,c,v:Math.random()<M().four?4:2,isNew:true})}
+function newGame(){if(anim)return;tiles=[];score=0;won=false;keep=false;over=false;prev=null;moves=0;topTile=0;undos=M().undo;hints=M().hints;$('#tiles').innerHTML='';addRandom();addRandom();topTile=Math.max(...tiles.map(t=>t.v));persist();layout();draw()}
+function setMode(m){if(!MODES[m]||m===mode||anim)return;persist();mode=m;$('#tiles').innerHTML='';fx.length=0;if(!load()){newGame();return}persist();layout();over=!canMove(grid());draw()}
+const canUndo=()=>!!prev&&undos>0;
 const VEC=[[-1,0],[0,1],[1,0],[0,-1]]; // up right down left
 let anim=false;
 function move(dir){
-  if(over||anim)return false;
+  if(over||anim||(won&&!keep))return false;
   const [dr,dc]=VEC[dir];
   const at=new Map();tiles.forEach(t=>{t.isNew=false;t.merged=false;at.set(t.r*N+t.c,t)});
   const rows=[...Array(N).keys()],cols=[...Array(N).keys()];
   if(dr===1)rows.reverse();if(dc===1)cols.reverse();
-  let moved=false,gained=0;const snapshot={tiles:tiles.map(t=>({...t})),score};
+  let moved=false,gained=0;const snapshot={tiles:tiles.map(t=>({...t})),score,moves,won,keep};
   const dead=new Set();
   for(const r of rows)for(const c of cols){
     const t=at.get(r*N+c);if(!t)continue;
@@ -482,15 +538,27 @@ function move(dir){
       break}
     if(!t.ghost&&(nr!==r||nc!==c)){at.delete(r*N+c);t.r=nr;t.c=nc;at.set(nr*N+nc,t);moved=true}
   }
-  if(!moved)return false;
-  prev=snapshot;score+=gained;if(score>best)best=score;
+  if(!moved){nudge(dir);return false}
+  prev=snapshot;score+=gained;moves++;if(score>best)best=score;
+  clearHint();
   draw(true);anim=true;
-  setTimeout(()=>{anim=false;tiles=tiles.filter(t=>!dead.has(t.id));addRandom();
-    if(!won&&tiles.some(t=>t.v>=2048)){won=true}
+  setTimeout(()=>{anim=false;tiles=tiles.filter(t=>!dead.has(t.id));
+    const merged=tiles.filter(t=>t.merged);let big=0;
+    merged.forEach(t=>{burst(t);big=Math.max(big,t.v)});
+    if(big>=256)shake(big);
+    addRandom();
+    const hi=Math.max(...tiles.map(t=>t.v));if(hi>topTile){topTile=hi;if(hi>=128&&!(hi>=2048&&!won))milestone(hi)}
+    if(!won&&hi>=2048){won=true;award(mode==='hard'?['win','hardwin']:['win'])}
+    if(hi>=512)award(['tile512']);if(score>=10000)award(['score10k']);
     over=!canMove(grid());persist();draw()},110);
   return true;
 }
 function canMove(g){if(empties(g).length)return true;for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(c<N-1&&g[r][c]===g[r][c+1])return true;if(r<N-1&&g[r][c]===g[r+1][c])return true}return false}
+
+/* ---------- achievements ---------- */
+const ACH=[['tile512','Hot metal','Make a 512 tile',20],['win','Forged','Make the 2048 tile',60],['hardwin','Master smith','Make the 2048 tile on Hard',150],['score10k','Bellows','Score 10,000 in one game',40]];
+let achDef=false;
+function award(ids){try{if(!window.EGA)return;if(!achDef){EGA.define('2048','2048',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}ids.forEach(id=>{if(!EGA.has('2048',id))EGA.unlock('2048',id)})}catch(e){}}
 
 /* ---------- hint: expectimax on plain grids ---------- */
 function slide(g,dir){
@@ -519,16 +587,33 @@ function heur(g){
 }
 function expect(g,depth){
   const e=empties(g);if(!e.length)return heur(g);
-  const cells=e.length>6?e.filter((_,i)=>i%2===0):e;let tot=0;
+  const step=e.length>10?3:e.length>6?2:1,cells=e.filter((_,i)=>i%step===0);let tot=0;
   for(const[r,c] of cells)for(const[v,p] of [[2,.9],[4,.1]]){g[r][c]=v;tot+=p*maxi(g,depth-1);g[r][c]=0}
   return tot/cells.length;
 }
 function maxi(g,depth){if(depth<=0)return heur(g);let best=-1e9;for(let d=0;d<4;d++){const s=slide(g,d);if(!s.moved)continue;best=Math.max(best,expect(s.g,depth)+Math.log2(s.gain+1)*.3)}return best===-1e9?-1e6:best}
 function bestMove(){const g=grid();let bd=-1,bv=-1e9;for(let d=0;d<4;d++){const s=slide(g,d);if(!s.moved)continue;const v=expect(s.g,2)+Math.log2(s.gain+1)*.3;if(v>bv){bv=v;bd=d}}return bd}
+/* a short plain-English reason for the suggested move */
+function why(d){
+  const g=grid(),s=slide(g,d),L=v=>v?Math.log2(v):0;
+  const max=Math.max(...g.flat()),cn=[[0,0],[0,N-1],[N-1,0],[N-1,N-1]];
+  const inCorner=gg=>cn.some(([r,c])=>gg[r][c]===max);
+  if(Math.max(...s.g.flat())>max&&max>=16)return'Forges a new top tile';
+  if(s.gain>=Math.max(32,max/2))return'Forges a big tile';
+  if(inCorner(g)&&!inCorner(s.g))return'The safest of some awkward choices';
+  if(!inCorner(g)&&inCorner(s.g))return'Tucks your biggest tile into a corner';
+  if(empties(s.g).length>empties(g).length+1)return'Clears the most room';
+  if(s.gain)return'Joins tiles and keeps your corner';
+  return'Keeps your biggest tile anchored';
+}
 
 /* ---------- draw ---------- */
 const $=s=>document.querySelector(s);
-$('.cells').innerHTML='<i></i>'.repeat(16);
+const BOARD=$('#board');
+function layout(){BOARD.style.setProperty('--n',N);BOARD.dataset.n=N;$('.cells').innerHTML='<i></i>'.repeat(N*N);
+  document.querySelectorAll('.modes button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
+function fontFor(v){const k=N===5?.8:1,d=String(v).length;
+  return d<=2?`clamp(${26*k}px,${9*k}vw,${42*k}px)`:d===3?`clamp(${22*k}px,${7.5*k}vw,${36*k}px)`:d===4?`clamp(${17*k}px,${6*k}vw,${28*k}px)`:`clamp(${13*k}px,${4.6*k}vw,${22*k}px)`}
 function draw(sliding){
   const box=$('#tiles');const seen=new Set();
   for(const t of tiles){
@@ -537,8 +622,8 @@ function draw(sliding){
     if(!el){el=document.createElement('div');el.className='tile';el.dataset.id=t.id;el.innerHTML='<div class="v"></div>';box.appendChild(el);if(t.isNew)el.classList.add('new')}
     el.style.transform=`translate(calc(${t.c} * (100% + var(--gap))),calc(${t.r} * (100% + var(--gap))))`;
     if(!sliding){const v=el.firstChild,[bg,fg]=colour(t.v);v.style.background=bg;v.style.color=fg;
-      v.style.fontSize=t.v<100?'clamp(26px,9vw,42px)':t.v<1000?'clamp(22px,7.5vw,36px)':'clamp(17px,6vw,28px)';
-      if(t.v>=1024)v.style.boxShadow='0 0 22px rgba(255,194,61,.55)';else v.style.boxShadow='';
+      v.style.fontSize=fontFor(t.v);
+      el.classList.toggle('hot',t.v>=512);el.classList.toggle('warm',t.v>=128&&t.v<512);
       if(v.textContent!==String(t.v)){v.textContent=t.v;if(t.merged&&!sliding){el.classList.remove('merged');void el.offsetWidth;el.classList.add('merged')}}}
     el.style.zIndex=t.ghost?1:2;
   }
@@ -546,55 +631,101 @@ function draw(sliding){
   {const sb=$('#score'),was=+sb.textContent||0;sb.textContent=score;$('#best').textContent=best;
     if(score>was&&was>0||score>was&&tiles.length>2){sb.classList.remove('bump');void sb.offsetWidth;sb.classList.add('bump');setTimeout(()=>sb.classList.remove('bump'),220);
       const fl=document.createElement('i');fl.className='gain';fl.textContent='+'+(score-was);sb.parentNode.appendChild(fl);setTimeout(()=>fl.remove(),800)}}
-  $('#undoBtn').disabled=!prev;
+  const ub=$('#undoBtn');ub.disabled=!canUndo();ub.innerHTML=undos===Infinity?'Undo':undos>0?`Undo <small>${undos} left</small>`:'No undo';
+  const hb=$('#hintBtn');hb.disabled=hints<=0||over;hb.innerHTML=hints===Infinity?'Hint':hints>0?`Hint <small>${hints} left</small>`:'No hints';
+  if(!sliding){const hi=Math.max(0,...tiles.map(t=>t.v));
+    $('#stats').innerHTML=`<span>Top tile <b>${hi}</b></span><span>Moves <b>${moves}</b></span><span>${M().name}</span>`;
+    BOARD.style.setProperty('--heat',Math.min(1,Math.max(0,(Math.log2(hi||2)-5)/6)).toFixed(2))}
   const ov=$('#board .over');ov&&ov.remove();
   if(!sliding&&(over||(won&&!keep))){
     const d=document.createElement('div');d.className='over';
-    d.innerHTML=over?`<div><h2>No more moves</h2><p class="fin">You scored <b>${score.toLocaleString('en-GB')}</b>${score>=best&&score>0?' · a new best':' · best '+best.toLocaleString('en-GB')}</p><button class="btn" data-a="new">Try again</button>${prev?' <button class="alt" data-a="undo">Undo</button>':''}</div>`:`<div><h2>2048!</h2><p class="fin">You made the 2048 tile with <b>${score.toLocaleString('en-GB')}</b> points.</p><button class="btn" data-a="keep">Keep going</button> <button class="alt" data-a="new">New game</button></div>`;
-    $('#board').appendChild(d);
+    d.innerHTML=over?`<div><h2>No more moves</h2><p class="fin">You scored <b>${score.toLocaleString('en-GB')}</b>${score>=best&&score>0?' · a new best':' · best '+best.toLocaleString('en-GB')}<br>Top tile ${Math.max(...tiles.map(t=>t.v))} in ${moves} moves</p><button class="btn" data-a="new">Try again</button>${canUndo()?' <button class="alt" data-a="undo">Undo</button>':''}</div>`:`<div><h2>2048!</h2><p class="fin">You forged the 2048 tile on ${M().name} with <b>${score.toLocaleString('en-GB')}</b> points in ${moves} moves.</p><button class="btn" data-a="keep">Keep going</button> <button class="alt" data-a="new">New game</button></div>`;
+    BOARD.appendChild(d);
   }
 }
-function undo(){if(!prev)return;tiles=prev.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false,ghost:false}));score=prev.score;prev=null;over=false;$('#tiles').innerHTML='';persist();draw()}
+function undo(){if(!canUndo())return;tiles=prev.tiles.map(t=>({...t,id:nextId++,isNew:false,merged:false,ghost:false}));score=prev.score;moves=prev.moves;won=prev.won;keep=prev.keep;prev=null;over=false;
+  if(undos!==Infinity)undos--;topTile=Math.max(...tiles.map(t=>t.v));clearHint();$('#tiles').innerHTML='';persist();draw()}
+function clearHint(){BOARD.querySelectorAll('.arrow').forEach(a=>a.remove())}
 function hint(){
-  const d=bestMove();if(d<0)return;
-  const old=$('#board .arrow');old&&old.remove();
-  const a=document.createElement('div');a.className='arrow';a.innerHTML=`<span>${'↑→↓←'[d]}</span>`;$('#board').appendChild(a);setTimeout(()=>a.remove(),1700);
+  if(over||hints<=0||(won&&!keep))return false;
+  const d=bestMove();if(d<0)return false;
+  if(hints!==Infinity){hints--;persist();draw()}
+  clearHint();
+  const a=document.createElement('div');a.className='arrow d'+d;a.innerHTML=`<svg viewBox="0 0 100 100" role="img" aria-label="${['Up','Right','Down','Left'][d]}"><path transform="rotate(${d*90} 50 50)" d="M50 8 L88 50 H64 V92 H36 V50 H12 Z"/></svg><em>${why(d)}</em>`;BOARD.appendChild(a);setTimeout(()=>a.remove(),2600);
 }
+
+/* ---------- forge effects: sparks from merges, a jolt for big ones, a stamped banner for new top tiles ---------- */
+const FXC=$('#fx'),fctx=FXC.getContext('2d'),fx=[];let fxRun=false;
+function cellBox(t){const r=BOARD.getBoundingClientRect(),cs=getComputedStyle(BOARD),gap=parseFloat(cs.getPropertyValue('--gap'))||10,pad=parseFloat(cs.paddingLeft)||gap;
+  const inner=r.width-2*pad,s=(inner-(N-1)*gap)/N;return{x:pad+t.c*(s+gap)+s/2,y:pad+t.r*(s+gap)+s/2,s}}
+function burst(t){
+  if(RG.reduced())return;
+  const {x,y,s}=cellBox(t),lv=Math.log2(t.v),n=Math.min(46,6+lv*3),[bg]=colour(t.v);
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=(1.2+Math.random()*2.4)*(.7+lv*.09);
+    fx.push({x:x+Math.cos(a)*s*.3,y:y+Math.sin(a)*s*.3,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.2,life:1,dec:.018+Math.random()*.025,sz:1+Math.random()*2.2,c:i%3?bg:'#fff4c8'})}
+  if(t.v>=64)fx.push({ring:1,x,y,r:s*.4,life:1,dec:.045,c:bg});
+  if(!fxRun){fxRun=true;requestAnimationFrame(tick)}
+}
+function tick(){
+  const d=Math.min(2,devicePixelRatio||1),w=BOARD.clientWidth,h=BOARD.clientHeight;
+  if(FXC.width!==Math.round(w*d)||FXC.height!==Math.round(h*d)){FXC.width=Math.round(w*d);FXC.height=Math.round(h*d)}
+  fctx.setTransform(d,0,0,d,0,0);fctx.clearRect(0,0,w,h);fctx.globalCompositeOperation='lighter';
+  for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.life-=p.dec;if(p.life<=0){fx.splice(i,1);continue}
+    if(p.ring){p.r+=3.2;fctx.globalAlpha=p.life*.7;fctx.strokeStyle=p.c;fctx.lineWidth=3*p.life;fctx.beginPath();fctx.arc(p.x,p.y,p.r,0,7);fctx.stroke();continue}
+    p.vy+=.09;p.vx*=.97;p.x+=p.vx;p.y+=p.vy;
+    fctx.globalAlpha=Math.min(1,p.life*1.4);fctx.strokeStyle=p.c;fctx.lineWidth=p.sz;fctx.lineCap='round';
+    fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x-p.vx*2.2,p.y-p.vy*2.2);fctx.stroke()}
+  fctx.globalAlpha=1;fctx.globalCompositeOperation='source-over';
+  if(fx.length)requestAnimationFrame(tick);else{fxRun=false;fctx.clearRect(0,0,w,h)}
+}
+function shake(v){if(RG.reduced())return;BOARD.classList.remove('jolt');void BOARD.offsetWidth;BOARD.style.setProperty('--jolt',Math.min(6,Math.log2(v)-6)+'px');BOARD.classList.add('jolt')}
+function nudge(dir){if(RG.reduced()||over)return;BOARD.dataset.bump=dir;BOARD.classList.remove('bumped');void BOARD.offsetWidth;BOARD.classList.add('bumped')}
+function milestone(v){
+  const old=BOARD.querySelector('.stamp');old&&old.remove();
+  const names={128:'Glowing',256:'Red hot',512:'White hot',1024:'Molten',2048:'Forged!',4096:'Legendary',8192:'Mythic'};
+  const s=document.createElement('div');s.className='stamp';const[bg,fg]=colour(v);
+  s.innerHTML=`<b style="background:${bg};color:${fg}">${v}</b><span>${names[v]||'Unreal'}</span>`;BOARD.appendChild(s);setTimeout(()=>s.remove(),1500);
+  if(v>=256)RG.sfx('good');
+}
+
 document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('#rg-ov'))return;
   const m={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3}[e.key];
   if(m!==undefined){e.preventDefault();move(m)}
   else if(e.key==='h'||e.key==='H')hint();
-  else if((e.key==='z'||e.key==='u')&&!e.metaKey)undo();
+  else if((e.key==='z'||e.key==='u')&&!e.metaKey&&!e.ctrlKey)undo();
 });
 let sx=0,sy=0,tracking=false;
-const B=$('#board');
-B.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;tracking=true});
-B.addEventListener('pointerup',e=>{if(!tracking)return;tracking=false;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+BOARD.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;tracking=true});
+BOARD.addEventListener('pointerup',e=>{if(!tracking)return;tracking=false;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
   move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))});
-B.addEventListener('pointercancel',()=>tracking=false);
+BOARD.addEventListener('pointercancel',()=>tracking=false);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){setMode(b.dataset.m);RG.sfx('tab');return}
   const a=b.id||b.dataset.a;
   if(a==='newBtn'||a==='new')newGame();
   else if(a==='undoBtn'||a==='undo')undo();
   else if(a==='hintBtn')hint();
   else if(a==='keep'){keep=true;persist();draw()}
 });
-if(load()){over=!canMove(grid());draw()}else newGame();
+layout();
+if(load()){layout();over=!canMove(grid());draw()}else newGame();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* 2048 · fit: one-row header that never overflows, board centred in the screen, controls under the thumb */
-#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;min-height:100dvh;box-sizing:border-box;align-content:stretch}
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto auto;min-height:100dvh;box-sizing:border-box;align-content:stretch}
 header{align-items:center;gap:8px}
 h1{font-size:clamp(34px,11vw,54px);flex:none}
 .box{min-width:0;padding:6px 10px;flex:0 1 84px}
 .box b{display:block;font-size:clamp(16px,5vw,20px);transition:transform .2s var(--eg-spring)}
 .box b.bump{transform:scale(1.22)}
-.board{order:2;align-self:center;width:100%;max-width:min(440px,calc(100dvh - 250px));justify-self:center;box-sizing:border-box}
-.bar{order:3;justify-content:center}
+.modes{order:1}
+.board{order:2;align-self:center;width:100%;max-width:min(440px,calc(100dvh - 300px));justify-self:center;box-sizing:border-box}
+.bar{order:4;justify-content:center}
 .bar .grow{display:none}
 .bar button{flex:1 1 0;min-height:48px;padding-inline:8px}
-.how{order:4;text-align:center;text-wrap:balance}
+.how{order:5;text-align:center;text-wrap:balance}
 .over{animation:eg-scrim .3s ease both}
 .over>*{animation:eg-rise .45s var(--eg-ease) both}
 .box{position:relative}
