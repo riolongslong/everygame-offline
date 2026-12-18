@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../shared/eg.css">
 <style>
-/* Chess: a members' club. Board themes are swappable; pieces are the classic Cburnett set. */
+/* Chess: a members' club. Board themes are swappable; pieces are a turned-wood set drawn on canvas, with the classic Cburnett set as an option. */
 :root{--bg:#16110d;--panel:#211913;--card:#2a2018;--line:rgba(255,236,210,.14);--text:#f6ecdf;--muted:#b9a690;--acc:#e8b04a;--good:#7fd48a;--bad:#ff7a6a;
   --light:#f0d9b5;--dark:#b58863;--sel:rgba(255,214,90,.55);--last:rgba(255,214,90,.32);--frame:linear-gradient(145deg,#5a3a22,#3a2414);
   --disp:'Fraunces',Georgia,serif;--ui:'Inter',system-ui,-apple-system,sans-serif;color-scheme:dark}
@@ -24,10 +24,10 @@ header{display:flex;align-items:center;gap:8px}
 .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);min-height:40px;transition:border-color .2s,box-shadow .2s}
 .bar.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .av{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
-.av svg{width:30px;height:30px}
+.av svg,.av img{width:30px;height:30px}
 .bar .nm{font:700 15px var(--ui)}
 .bar .sub{font:600 12px var(--ui);color:var(--muted);display:flex;align-items:center;gap:1px;flex-wrap:wrap;min-height:16px}
-.bar .sub svg{width:16px;height:16px;margin-right:-4px}
+.bar .sub svg,.bar .sub img{width:16px;height:16px;margin-right:-4px}.bar .sub img{width:15px;margin-right:-2px}
 .bar .adv{margin-left:6px;color:var(--muted)}
 .bar .think{margin-left:auto;font:700 12px var(--ui);color:var(--acc)}
 /* board */
@@ -47,6 +47,13 @@ header{display:flex;align-items:center;gap:8px}
 .sq .co{color:var(--dark)}.sq.d .co{color:var(--light)}
 .pc{position:relative;width:100%;height:100%;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.35));will-change:transform}
 .pc.lift{z-index:5;filter:drop-shadow(0 8px 6px rgba(0,0,0,.45))}
+.pc[data-wd]{filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));transition:transform .16s cubic-bezier(.2,.8,.2,1);-webkit-user-drag:none}
+.sq.sel .pc[data-wd]{transform:translateY(-7%) scale(1.06);filter:drop-shadow(0 7px 5px rgba(0,0,0,.4))}
+.pc[data-wd].lift{filter:drop-shadow(0 9px 7px rgba(0,0,0,.42))}
+/* lamp light over the board, below the pieces */
+.board::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(80% 65% at 68% 18%,rgba(255,236,190,.22),transparent 62%),radial-gradient(140% 120% at 60% 30%,transparent 55%,rgba(20,8,0,.28))}
+body.t-green .board::after,body.t-ice .board::after{background:radial-gradient(80% 65% at 68% 18%,rgba(255,255,240,.16),transparent 62%),radial-gradient(140% 120% at 60% 30%,transparent 60%,rgba(0,0,0,.2))}
+.sq .co,.sq .dot,.sq .ring,.sq.hint::after{z-index:3}
 .status{min-height:22px;text-align:center;font:600 14.5px/1.4 var(--ui);color:var(--muted)}
 .status b{color:var(--text)}.status .good{color:var(--good)}.status .bad{color:var(--bad)}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -128,7 +135,7 @@ body:not(.t-green):not(.t-ice) .sq:not(.d){background-image:radial-gradient(120%
 <div id="app" data-game="chess">
   <header><div class="wm">Ch<span>e</span>ss</div><div class="grow"></div><span id="snd"></span><button class="hb" id="rulesBtn">Help</button><button class="hb" id="menuBtn">Menu</button></header>
   <div id="view"></div>
-  <p class="foot">Pieces: Cburnett (Wikimedia Commons), CC BY-SA 3.0. Puzzles: the Lichess puzzle database (CC0).</p>
+  <p class="foot">Classic pieces: Cburnett (Wikimedia Commons), CC BY-SA 3.0. Puzzles: the Lichess puzzle database (CC0).</p>
 </div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
@@ -3988,9 +3995,58 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const sfx=n=>{try{RG.sfx(n)}catch(e){}},buzz=n=>{try{RG.buzz(n)}catch(e){}};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('chess.'+k));return v==null?d:v}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem('chess.'+k,JSON.stringify(v))}catch(e){}};
-const pieceSvg=(c,t)=>`<svg class="pc" viewBox="0 0 40 40"><use href="#pc-${c}${t.toLowerCase()}"/></svg>`;
+/* ---------- turned wooden pieces ----------
+   The same lathe-profile set as the hub cover, drawn once per piece on a canvas and used as images. */
+const WOOD=(()=>{const TAU=Math.PI*2;
+const LATHE={
+  p:[[0,12],[-3,12],[-4,10],[-6,9.4],[-7.5,7.4],[-15,5],[-20,4],[-21.5,6.6],[-23,6.6],[-24.5,3.8]],
+  r:[[0,13],[-3,13],[-4,11],[-6,10.2],[-8,8.4],[-27,7.6],[-29,10],[-39,10]],
+  b:[[0,12.5],[-3,12.5],[-4,10.6],[-6,9.8],[-8,7.6],[-27,4.6],[-28.5,7.6],[-30,7.6],[-31.5,4.2]],
+  n:[[0,13],[-3,13],[-4,11],[-6,10.2],[-9,9.2],[-11,10]],
+  q:[[0,13.6],[-3,13.6],[-4,11.6],[-6,10.8],[-8.5,8.4],[-33,5],[-35,8.6],[-36.5,8.6],[-38,5.6],[-45,9.2]],
+  k:[[0,13.6],[-3,13.6],[-4,11.6],[-6,10.8],[-8.5,8.4],[-35,5.2],[-37,8.8],[-38.5,8.8],[-40,5.8],[-47,8.6]]};
+const TILT=.3;
+function woodGrad(g,R,white,hi){const L=g.createLinearGradient(-R,0,R,0);
+  (white?[[0,'#6e4f2c'],[.16,'#b8955f'],[.42,'#ead3a4'],[.64,'#fff4dc'],[.8,'#d9b984'],[1,'#7b5a33']]
+        :[[0,'#030303'],[.2,'#1c1917'],[.5,'#2b2622'],[.66,'#7a7068'],[.78,'#36302b'],[1,'#050505']]).forEach(([o,c])=>L.addColorStop(o,c));return L}
+function chessPiece(g,type,x,y,s,white,o={}){
+  const prof=LATHE[type],R=Math.max(...prof.map(q=>q[1]));g.save();g.translate(x,y);g.scale(s,s);
+  if(!o.noShadow){g.save();g.rotate(-.18);const sh=g.createRadialGradient(-10,2,2,-10,2,R*2.4);sh.addColorStop(0,'rgba(10,6,2,.55)');sh.addColorStop(1,'rgba(10,6,2,0)');g.fillStyle=sh;g.beginPath();g.ellipse(-12,2,R*2.4,R*.62,0,0,TAU);g.fill();g.restore()}
+  const fill=woodGrad(g,R,white),line=white?'rgba(70,42,14,.85)':'rgba(0,0,0,.8)';
+  // body silhouette: right side up, left side down, rounded base
+  g.beginPath();g.moveTo(prof[0][1],prof[0][0]);for(const [h,r] of prof)g.lineTo(r,h);const top=prof[prof.length-1];
+  g.ellipse(0,top[0],top[1],top[1]*TILT,0,0,Math.PI,true);for(let i=prof.length-1;i>=0;i--)g.lineTo(-prof[i][1],prof[i][0]);
+  g.ellipse(0,0,prof[0][1],prof[0][1]*TILT,0,Math.PI,0,true);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=line;g.lineWidth=.8;g.stroke();
+  // collars: rings where the profile steps out
+  for(let i=1;i<prof.length-1;i++){const [h,r]=prof[i];if(r>prof[i+1][1]+1.2){g.beginPath();g.ellipse(0,h,r,r*TILT,0,0,Math.PI);g.strokeStyle=white?'rgba(90,60,25,.45)':'rgba(0,0,0,.7)';g.lineWidth=.9;g.stroke();
+    g.beginPath();g.ellipse(0,h-.6,r*.96,r*TILT*.9,0,Math.PI*1.05,Math.PI*1.95);g.strokeStyle=white?'rgba(255,250,235,.55)':'rgba(255,255,255,.18)';g.stroke()}}
+  g.beginPath();g.ellipse(0,-3,prof[1][1],prof[1][1]*TILT,0,0,Math.PI);g.strokeStyle=white?'rgba(60,35,10,.35)':'rgba(255,255,255,.12)';g.lineWidth=.8;g.stroke();
+  const ball=(cx,cy,r)=>{const gr=g.createRadialGradient(cx+r*.35,cy-r*.4,r*.1,cx,cy,r*1.05);(white?[[0,'#fffaf0'],[.45,'#e8cf9e'],[1,'#86633a']]:[[0,'#8d8379'],[.35,'#2d2824'],[1,'#030303']]).forEach(([o,c])=>gr.addColorStop(o,c));g.beginPath();g.arc(cx,cy,r,0,TAU);g.fillStyle=gr;g.fill();g.strokeStyle=line;g.lineWidth=.7;g.stroke()};
+  const t0=top[0];
+  if(type==='p')ball(0,t0-6.2,7.2);
+  if(type==='r'){g.beginPath();g.ellipse(0,t0,top[1]*.78,top[1]*TILT*.7,0,0,TAU);g.fillStyle=white?'#5c4022':'#000';g.fill();
+    g.fillStyle=white?'rgba(70,44,18,.85)':'rgba(0,0,0,.95)';[-5.4,0,5.4].forEach(cx=>{g.fillRect(cx-1.3,t0-.5,2.6,5.2)})}
+  if(type==='b'){const cx=0,cy=t0-9.5;const gr=g.createLinearGradient(-7,0,7,0);(white?[[0,'#7b5a33'],[.6,'#fff2d6'],[1,'#8a6a3e']]:[[0,'#030303'],[.62,'#6f665e'],[1,'#050505']]).forEach(([o,c])=>gr.addColorStop(o,c));
+    g.beginPath();g.moveTo(-6.4,t0-1);g.bezierCurveTo(-8.6,cy-1,-3,cy-9,0,cy-11.5);g.bezierCurveTo(3,cy-9,8.6,cy-1,6.4,t0-1);g.closePath();g.fillStyle=gr;g.fill();g.strokeStyle=line;g.lineWidth=.8;g.stroke();
+    g.beginPath();g.moveTo(3.6,cy-6);g.lineTo(-1.2,cy+1.5);g.strokeStyle=white?'rgba(70,40,15,.8)':'rgba(0,0,0,.95)';g.lineWidth=1.5;g.stroke();ball(0,cy-12.8,2.6)}
+  if(type==='q'){for(let i=0;i<7;i++){const a=Math.PI*(i/6);ball(Math.cos(a)*-8.2,t0-1.2+Math.sin(a)*2.2,1.9)}
+    g.beginPath();g.ellipse(0,t0-.4,7.8,2.4,0,0,TAU);g.fillStyle=white?'#caa66d':'#1a1715';g.fill();ball(0,t0-5.2,3.4)}
+  if(type==='k'){g.beginPath();g.moveTo(-8.6,t0);g.quadraticCurveTo(0,t0-9,8.6,t0);g.closePath();g.fillStyle=woodGrad(g,9,white);g.fill();g.strokeStyle=line;g.lineWidth=.8;g.stroke();
+    g.fillStyle=woodGrad(g,6,white);g.fillRect(-1.7,t0-17,3.4,12);g.fillRect(-5.2,t0-13.6,10.4,3.3);g.strokeStyle=line;g.lineWidth=.6;g.strokeRect(-1.7,t0-17,3.4,12);g.strokeRect(-5.2,t0-13.6,10.4,3.3)}
+  if(type==='n'){const P=[[9,-10],[11,-21],[10,-31],[7,-40],[4.2,-47.5],[1.6,-43.6],[-3,-43],[-8.5,-38.5],[-13.5,-32.5],[-15,-28.4],[-12.4,-25.6],[-6.6,-26.6],[-4,-22.4],[-8.2,-15],[-9.4,-10]];
+    const gr=g.createLinearGradient(-15,0,11,0);(white?[[0,'#7b5a33'],[.3,'#d8b884'],[.62,'#fff4dc'],[.85,'#c9a46c'],[1,'#6e4f2c']]:[[0,'#030303'],[.45,'#2b2622'],[.68,'#7a7068'],[.85,'#2a2521'],[1,'#030303']]).forEach(([o,c])=>gr.addColorStop(o,c));
+    g.beginPath();g.moveTo(...P[0]);for(let i=1;i<P.length;i++){const [px,py]=P[i-1],[qx,qy]=P[i];g.quadraticCurveTo(px,py,(px+qx)/2,(py+qy)/2)}g.lineTo(...P[P.length-1]);g.closePath();g.fillStyle=gr;g.fill();g.strokeStyle=line;g.lineWidth=.9;g.stroke();
+    g.strokeStyle=white?'rgba(110,72,30,.55)':'rgba(255,255,255,.16)';g.lineWidth=1;for(let i=0;i<5;i++){g.beginPath();g.moveTo(8.6-i*.4,-38+i*5.2);g.quadraticCurveTo(5-i*.3,-35+i*5.2,6.2-i*.5,-31+i*5.2);g.stroke()}
+    g.fillStyle=white?'#3a2410':'#cfc6bc';g.beginPath();g.ellipse(-4.4,-36.2,1.4,1,-.4,0,TAU);g.fill();g.beginPath();g.ellipse(-12.6,-29.4,.9,.7,0,0,TAU);g.fill()}
+  g.restore()}
+const cache={};
+return (c,t)=>{const k=c+t;if(cache[k])return cache[k];const N=168,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
+  const S={p:1.5,n:1.38,b:1.22,r:1.36,q:1.36,k:1.24}[t];g.translate(N/2,N*.88);g.scale(N/100*1.2,N/100);
+  const sh=g.createRadialGradient(0,2,1,0,2,22);sh.addColorStop(0,'rgba(0,0,0,.42)');sh.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sh;g.beginPath();g.ellipse(0,2,22,6.5,0,0,TAU);g.fill();chessPiece(g,t,0,0,S,c==='w',{noShadow:true});
+  try{return cache[k]=cv.toDataURL()}catch(e){return cache[k]=''}}})();
+const pieceSvg=(c,t)=>{const u=cfg.pieces!=='classic'&&WOOD(c,t.toLowerCase());return u?`<img class="pc" src="${u}" alt="" draggable="false" data-wd>`:`<svg class="pc" viewBox="0 0 40 40"><use href="#pc-${c}${t.toLowerCase()}"/></svg>`};
 const FILES='abcdefgh';
-let cfg=Object.assign({mode:'cpu',lvl:'normal',color:'w',theme:'wood',pzDiff:'normal',pzTheme:'mix'},ld('cfg',{}));
+let cfg=Object.assign({mode:'cpu',lvl:'normal',color:'w',theme:'wood',pieces:'wood',pzDiff:'normal',pzTheme:'mix'},ld('cfg',{}));
 let stats=ld('stats',{}),pzRating=ld('pzRating',1200),pzStreak=0,pzBest=ld('pzBest',0),pzSeen=new Set(ld('pzSeen',[]));
 let G=null,PZ=null,worker=null,wid=0;
 const LEVELS={easy:{ms:200,depth:1,noise:260,name:'Easy'},normal:{ms:450,depth:3,noise:45,name:'Normal'},hard:{ms:1600,depth:64,noise:0,name:'Hard'}};
@@ -4011,8 +4067,10 @@ function drawBoard(anim){const el=$('#board');if(!el)return;
     h+=`<div class="${cls.join(' ')}" data-sq="${sq}">${f===0?`<span class="co r">${8-rr}</span>`:''}${r===7?`<span class="co f">${FILES[ff]}</span>`:''}${p?pieceSvg(p.color,p.type.toUpperCase()).replace('class="pc"',`class="pc" data-sq="${sq}"`):''}${tg?(p?'<span class="ring"></span>':'<span class="dot"></span>'):''}</div>`}
   el.innerHTML=h;
   if(anim&&anim.from){const p=el.querySelector(`.pc[data-sq="${anim.to}"]`),r0=prev[anim.from];
-    if(p&&r0){const r1=p.getBoundingClientRect();p.style.transform=`translate(${r0.left-r1.left}px,${r0.top-r1.top}px)`;p.classList.add('lift');
-      requestAnimationFrame(()=>{p.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';p.style.transform='';setTimeout(()=>p.classList.remove('lift'),240)})}}}
+    if(p&&r0){const r1=p.getBoundingClientRect(),dx=r0.left-r1.left,dy=r0.top-r1.top,lift=Math.min(14,Math.hypot(dx,dy)*.12);p.classList.add('lift');
+      // slide with a small lift in the middle, as if the piece is picked up and set down
+      if(p.animate&&!(RG.reduced&&RG.reduced()))p.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-lift}px) scale(1.06)`,offset:.5},{transform:'none'}],{duration:260,easing:'cubic-bezier(.25,.7,.3,1)'});
+      setTimeout(()=>p.classList.remove('lift'),280)}}}
 function boardHtml(){return`<div class="frame"><div class="board" id="board" role="grid" aria-label="Chess board"></div></div>`}
 function bindBoard(){const el=$('#board');
   el.addEventListener('click',e=>{const s=e.target.closest('.sq');if(s)tapSq(s.dataset.sq)})}
@@ -4057,7 +4115,8 @@ function paint(){const ch=B.chess,turn=ch.turn();
   $('#status').innerHTML=st}
 function humanMove(from,to,pr){if(G.over)return;let mv;try{mv=B.chess.move({from,to,promotion:pr||'q'})}catch(e){sfx('error');drawBoard();return}
   B.last=[from,to];B.hint=[];G.anim={from,to};playSound(mv);
-  if(!checkEnd()&&G.side)cpuTurn();paint()}
+  // cpuTurn paints straight away (with the slide); a second paint here would cut the slide short
+  if(!checkEnd()&&G.side)cpuTurn();else paint()}
 function checkEnd(){const ch=B.chess;let r=null;
   if(ch.isCheckmate()){const winner=ch.turn()==='w'?'b':'w';r=G.side?(winner===G.side?'Checkmate — you win!':'Checkmate — the computer wins'):`Checkmate — ${winner==='w'?'White':'Black'} wins!`;G.winner=winner}
   else if(ch.isStalemate())r='Stalemate — a draw';else if(ch.isThreefoldRepetition())r='Draw by repetition';else if(ch.isInsufficientMaterial())r='Draw — not enough pieces to mate';else if(ch.isDraw())r='Draw by the 50-move rule';
@@ -4143,6 +4202,7 @@ function menu(){B.locked=true;const v=$('#view'),st=stats[cfg.lvl]||{w:0,d:0,l:0
   if(cfg.mode==='pz')h+=`<div class="lab">Puzzle type</div><div class="chips">${Object.keys(THEME_NAMES).map(k=>opt('pzt',k,THEME_NAMES[k],cfg.pzTheme===k)).join('')}</div>
     <div class="lab">Difficulty</div><div class="chips">${['easy','normal','hard'].map(l=>opt('pzd',l,l[0].toUpperCase()+l.slice(1),cfg.pzDiff===l)).join('')}</div><p class="stat">Puzzle rating ${Math.round(pzRating)} · best streak ${pzBest}. Puzzles are picked around your rating.</p>`;
   h+=`<div class="lab">Board</div><div class="chips">${[['wood','Walnut','#b58863'],['green','Tournament','#769656'],['ice','Slate','#8ca2ad']].map(([k,n,c])=>opt('th',k,`<span class="sw" style="background:${c}"></span>${n}`,cfg.theme===k)).join('')}</div>
+  <div class="lab">Pieces</div><div class="chips">${opt('pcs','wood','Turned wood',cfg.pieces!=='classic')}${opt('pcs','classic','Classic',cfg.pieces==='classic')}</div>
   <button class="btn go" id="play">${cfg.mode==='pz'?'Start puzzles':'Start game'}</button></div>`;
   v.innerHTML=h;
   const set=(k,val)=>{cfg[k]=val;sv('cfg',cfg);sfx('tab');applyTheme();menu()};
@@ -4152,6 +4212,7 @@ function menu(){B.locked=true;const v=$('#view'),st=stats[cfg.lvl]||{w:0,d:0,l:0
   v.querySelectorAll('[data-pzt]').forEach(b=>b.onclick=()=>set('pzTheme',b.dataset.pzt));
   v.querySelectorAll('[data-pzd]').forEach(b=>b.onclick=()=>set('pzDiff',b.dataset.pzd));
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>set('theme',b.dataset.th));
+  v.querySelectorAll('[data-pcs]').forEach(b=>b.onclick=()=>set('pieces',b.dataset.pcs));
   $('#how').onclick=e=>{e.preventDefault();help()};
   $('#play').onclick=()=>{sfx('click');cfg.mode==='pz'?newPuzzle():newGame()}}
 function help(){openSheet(`<h2>How it works</h2>
@@ -4159,7 +4220,7 @@ function help(){openSheet(`<h2>How it works</h2>
   <h3>Vs computer</h3><ul><li><b>Easy</b> looks one move ahead and makes mistakes.</li><li><b>Normal</b> looks a few moves ahead.</li><li><b>Hard</b> thinks for longer and plays solid chess.</li></ul><p>Undo takes back your last move. You get three hints a game; a hint shows a strong move in blue.</p>
   <h3>Puzzles</h3><p>The board is set up after your opponent's move, shown highlighted. Find the best reply. Some puzzles need several moves in a row. Hint shows which piece to move, then the move itself.</p>
   <p>Your puzzle rating goes up when you solve one first time and down when you need help, and new puzzles are chosen to match it.</p>
-  <h3>Credits</h3><p>Pieces by Cburnett (Wikimedia Commons, CC BY-SA 3.0). Puzzles from the Lichess puzzle database (CC0). Rules by chess.js (BSD).</p>
+  <h3>Credits</h3><p>Wooden pieces drawn for EveryGame. Classic pieces by Cburnett (Wikimedia Commons, CC BY-SA 3.0). Puzzles from the Lichess puzzle database (CC0). Rules by chess.js (BSD).</p>
   <div class="row"><button class="btn" onclick="closeSheet()">Got it</button></div>`)}
 $('#rulesBtn').onclick=()=>{sfx('open');help()};
 $('#menuBtn').onclick=()=>{sfx('tap');G=null;PZ=null;menu()};
