@@ -13,7 +13,8 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- basketball: next game in Rotation.
+- hockey, neonhockey, soccer, tennis, volleyball (and noggin): these share the Head Sports engine copied into each page, so each still drops quick key taps and touch taps that start and end between two frames (fixed in basketball with a latch in `readInput`), and paints its canvas boards before the display font loads. Port both fixes when each comes up in Rotation, and consider a fire meter suited to each sport.
+- blobfeast: next game in Rotation.
 
 ## Art requests
 
@@ -21,6 +22,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 ## Ideas
 
+- Basketball: the players are floating heads with hands; small bodies (kit vest with a number, shorts, trainers with a squash-and-stretch jump) would lift it a lot. A shot clock and a steal on swing against a dribbling opponent would add depth; the portrait jumbotron could show both fire meters.
 - 2048: a "Share result" button for Daily (emoji-free text: date, target, score, moves) and a seven-day calendar strip showing hit and missed days; the ingot texture could get a stamped maker's mark on 2048 and above.
 - 2048: a Time Attack mode (reach 512 against the clock) and a 3×3 or 6×6 board option; tile-skin unlocks from the shop; the Hard hint budget could refill by one every 256 tile.
 - Chess: a wooden captured-pieces tray beside the board on desktop, a chess clock option (5+0, 10+0) drawn like the cover's clock, and a last-move arrow. The two-player mode could auto-flip the board each turn as an option.
@@ -38,7 +40,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] 2048
 - [x] backgammon
 - [x] bannerwar
-- [ ] basketball
+- [x] basketball
 - [ ] blobfeast
 - [ ] boardroom
 - [ ] cambio
@@ -111,3 +113,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 backgammon: doubling cube and match play. Matches to 3, 5 or 7 (or Free play) with a brass score plaque on the board; an ivory cube on the board that glows when offered, flips when taken and slides to its owner's side; offer, take or drop for both players, with the Crawford game and automatic post-Crawford doubling. The computer judges its winning chances from a model fitted to its own self-play, with looser cube play on Easy; Hint now also says whether to double, take or drop. Match win screen with a trophy. Cube can be turned off.
 - 2026-12-18 2048: Easy (5×5, free undo, fewer 4s), Normal (4×4, 3 undos) and Hard (4×4, no undo, 20% 4s, 3 hints) with separate saves and bests per mode (Normal keeps the old save); hints now draw an arrow and say why (corner, room, big merge); merges throw coloured sparks and rings, 256+ merges jolt the board, new top tiles from 128 get a stamped banner (Glowing, Red hot, White hot, Molten), 512+ tiles shimmer and the board glows hotter as you climb; blocked moves give a small bump; top tile and move count shown; four achievements; fixed moving behind the 2048 screen and a mode switch or New game mid-slide adding a tile to the wrong board.
 - 2026-12-18 2048 part 2: tiles are now forged ingots painted on canvas (lit bevelled sides, metal grain, cooling crust on 2 to 16, glowing cracks from 32, molten core from 512), cached per size; 512+ tiles shimmer, shed rising heat haze and give off embers. New Daily mode: one seeded 4×4 board a day with the same spawns for everyone, a shared target tile (256 to 1024), 3 hints and no undo, saved mid-game, a per-day best, streak counter, green done-dot on the Daily tab, 15 chips and two achievements (Daily smith, Banked fire).
+- 2026-12-18 basketball: new fire meter for both players (fills from touches, blocks and conceding; CPU fills slower on Easy) that turns the next shot into a flaming fireball that flies true and passes through the defender, with flame trail, sparks, a pulsing FIRE READY bar and a callout over your player; floating +2/+3 at the hoop and the net stretches as the ball drops through. Fixed quick key and touch taps being lost between frames (shots often did nothing), arena boards drawn in a fallback font, header buttons covering the scores on landscape phones, keyboard hints showing on touch screens, and the wordmark cut to "Head ..." at 390px (now a drawn ball badge).
