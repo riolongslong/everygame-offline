@@ -122,7 +122,8 @@ table.lg td.pts{font-weight:800;color:var(--gold)}
 .rung.done{opacity:.55}.rung.next{background:rgba(255,216,77,.12);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .rot{display:none}
 .title .heads{margin-top:10px}
-@media (max-width:520px){#hintBtn .t{display:none}.hb{padding:6px 10px}header .wm{font-size:20px!important;overflow:hidden;text-overflow:ellipsis;min-width:0}header{gap:6px}}
+.wm{display:flex;align-items:center;gap:8px}.wm .wb{width:1.15em;height:1.15em;flex:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+@media (max-width:520px){#hintBtn .t{display:none}.hb{padding:6px 10px}header .wm{font-size:22px!important;min-width:0}header .wm span{display:none}header{gap:6px}}
 @media (orientation:portrait) and (pointer:coarse){.rot{display:flex;align-items:center;gap:8px;justify-content:center;font:700 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06)}
   .rot span{display:inline-block;animation:rot 2.4s ease-in-out infinite}.stage{justify-content:flex-start;gap:14px}.pads{margin-top:auto;padding-bottom:6px}.pad button{width:74px;height:74px}.pad button.k{width:96px;height:96px}.keys{display:none}}
 @keyframes rot{0%,30%{transform:rotate(0)}50%,80%{transform:rotate(90deg)}100%{transform:rotate(0)}}
@@ -161,7 +162,7 @@ body{background:radial-gradient(90% 60% at 50% 0%,#18402a,#0a1a10 70%)}
 </style>
 
 <div id="app">
-  <header><div class="wm">Head <b>Tennis</b></div><div class="grow"></div><span id="snd"></span><button class="hb" id="hintBtn" aria-label="Hint">💡<span class="t"> Hint</span></button><button class="hb" id="pauseBtn">Pause</button><button class="hb" id="menuBtn">Menu</button></header>
+  <header><div class="wm"><svg class="wb" viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="wbg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f4ff9a"/><stop offset=".6" stop-color="#d7f36a"/><stop offset="1" stop-color="#8fae22"/></radialGradient></defs><circle cx="20" cy="20" r="17" fill="url(#wbg)" stroke="#2c3a0c" stroke-width="2"/><path d="M6 9c8 4 8 18 0 22M34 9c-8 4-8 18 0 22" fill="none" stroke="#fffdf0" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="14" cy="12" rx="5" ry="3" fill="#fff" opacity=".3" transform="rotate(-30 14 12)"/></svg><span>Head <b>Tennis</b></span></div><div class="grow"></div><span id="snd"></span><button class="hb" id="hintBtn" aria-label="Hint">💡<span class="t"> Hint</span></button><button class="hb" id="pauseBtn">Pause</button><button class="hb" id="menuBtn">Menu</button></header>
   <div class="stage">
     <div class="cv" id="cvw"><canvas id="cv" aria-label="Head Tennis court"></canvas></div>
     <div class="mbox" id="mbox" aria-hidden="true"><div class="mt a"><img alt=""><b></b><small><i></i><span></span></small></div><div class="msc"><span class="s0">0</span><em>–</em><span class="s1">0</span><div class="clk"></div></div><div class="mt b"><img alt=""><b></b><small><i></i><span></span></small></div><div class="msg"></div><div class="tip">📱 Turn sideways for a bigger view</div></div>
@@ -744,6 +745,8 @@ function vignette(g,col='0,0,0',a=.38){const v=g.createRadialGradient(W/2,H*.62,
 const cv=$('#cv'),ctx=cv.getContext('2d');let DPR=1,BG=null;
 function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.max(2,Math.round(r.width*DPR));cv.height=Math.max(2,Math.round(r.height*DPR))}
 addEventListener('resize',()=>{size();draw()});
+/* the arena boards use the display font: repaint the cached background once it has loaded */
+try{document.fonts.load('17px "Lilita One"').then(()=>{BG=null;draw()}).catch(()=>{})}catch(e){}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 /* ---------- match ---------- */
 let M=null;
@@ -838,7 +841,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,Math.max(0,(n
   if(M.state!=='paused'&&M.state!=='over'){
     if(M.msgT>0)M.msgT-=dt;if(M.flash>0)M.flash-=dt*2;if(M.shake>0)M.shake-=dt;if(M.hintT>0)M.hintT-=dt;
     for(const q of M.parts){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt*1.2}M.parts=M.parts.filter(q=>q.life>0);
-    for(const p of M.p)if(p.ctrl==='cpu')S.think(M,p,dt);else readInput(p);
+    for(const p of M.p)if(p.ctrl==='cpu')S.think(M,p,dt);else readInput(p);latch.clear();touchL[0]={};touchL[1]={};
     const sp=Math.hypot(M.ball.vx,M.ball.vy);if(sp>650){M.trail.push({x:M.ball.x,y:M.ball.y});if(M.trail.length>8)M.trail.shift()}else if(M.trail.length)M.trail.shift();
     if(M.state==='ready'){M.t-=dt;stepPlayers(dt);if(M.t<=0){M.state=S.timed&&M.time<=0?'golden':(S.afterReady?S.afterReady(M):'play')}}
     else if(M.state==='point'){M.t-=dt;const n=4;for(let i=0;i<n;i++){S.settle?S.settle(M,dt/n):null}stepPlayers(dt);if(M.t<=0){if(M.endNow)return finish();S.reset(M,M.nextServe)}}
@@ -850,12 +853,14 @@ function finish(){if(M.state==='over')return;M.state='over';M.msg=S.overMsg||'FU
 /* ---------- input ---------- */
 const KEYS={0:{l:['ArrowLeft'],r:['ArrowRight'],j:['ArrowUp'],k:[' ','Space']},1:{l:['a','A'],r:['d','D'],j:['w','W'],k:['s','S','f','F']}};
 const held=new Set(),touchI=[{l:0,r:0,j:0,k:0},{l:0,r:0,j:0,k:0}];
-addEventListener('keydown',e=>{if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key);if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();if((e.key==='h'||e.key==='H')&&!ov)useHint()});
+/* quick taps (down and up between two frames) are latched so they still count */
+const latch=new Set();let touchL=[{},{}];
+addEventListener('keydown',e=>{if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key);if(!e.repeat)latch.add(e.key);if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();if((e.key==='h'||e.key==='H')&&!ov)useHint()});
 addEventListener('keyup',e=>held.delete(e.key));addEventListener('blur',()=>held.clear());
-const keyFor=(slot,c)=>KEYS[slot][c].some(k=>held.has(k));
-function readInput(p){const two=M.mode==='two',slots=two?(p.side===0?[1]:[0]):[0,1],t=touchI[two?p.side:0];for(const c of ['l','r','j','k'])p.inp[c]=(slots.some(s=>keyFor(s,c))||t[c])?1:0}
+const keyFor=(slot,c)=>KEYS[slot][c].some(k=>held.has(k)||latch.has(k));
+function readInput(p){const two=M.mode==='two',slots=two?(p.side===0?[1]:[0]):[0,1],t=touchI[two?p.side:0];for(const c of ['l','r','j','k'])p.inp[c]=(slots.some(s=>keyFor(s,c))||t[c]||touchL[two?p.side:0][c])?1:0}
 document.querySelectorAll('.pad button').forEach(btn=>{const p=+btn.dataset.p,c=btn.dataset.c;
-  const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touchI[p][c]=1;btn.classList.add('on')},off=()=>{touchI[p][c]=0;btn.classList.remove('on')};
+  const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touchI[p][c]=1;touchL[p][c]=1;btn.classList.add('on')},off=()=>{touchI[p][c]=0;btn.classList.remove('on')};
   btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>btn.addEventListener(t,off));btn.addEventListener('contextmenu',e=>e.preventDefault())});
 function useHint(){if(!M||M.hints<=0||M.hintT>0||!(M.state==='play'||M.state==='golden'||M.state==='serve'))return;M.hints--;M.hintT=6;M.hintFor=M.mode==='two'?(M.last>=0?1-M.last:0):0;sfx('hint')}
 function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.state=M.resume;sfx('click')}else if(!ov){M.resume=M.state;M.state='paused';sfx('click')}}

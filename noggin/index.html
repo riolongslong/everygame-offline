@@ -778,6 +778,8 @@ function think(p,dt){
 
 /* ---------- drawing ---------- */
 let BG=null;
+/* the stadium boards use the display font: repaint the cached background once it has loaded */
+try{document.fonts.load('17px "Lilita One"').then(()=>{BG=null;draw()}).catch(()=>{})}catch(e){}
 function paintStadium(){const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);const r=rng(77);
   let s=g.createLinearGradient(0,0,0,170);s.addColorStop(0,'#5fb0e6');s.addColorStop(1,'#d9eef9');g.fillStyle=s;g.fillRect(0,0,W,180);
   for(let i=0;i<5;i++){g.fillStyle='rgba(255,255,255,.75)';const cx=80+i*210+r()*60,cy=40+r()*50;for(let k=0;k<5;k++){g.beginPath();g.arc(cx+k*18,cy+(k%2?-6:4),16+r()*8,0,7);g.fill()}}
@@ -890,7 +892,7 @@ function loop(now){raf=requestAnimationFrame(loop);let dt=Math.min(.05,(now-last
     if(M.state==='ready'){M.t-=dt;M.p.forEach(p=>{p.vx=0});if(M.t<=0)M.state=M.time<=0?'golden':'play'}
     else if(M.state==='goal'){M.t-=dt;const n=6;for(let i=0;i<n;i++)stepBallOnly(dt/n);if(M.t<=0){if(M.time<=0){return finish()}kickoff(M.conceder,false)}}
     else if(M.state==='play'||M.state==='golden'){
-      for(const p of M.p)if(p.ctrl==='cpu')think(p,dt);else readInput(p);
+      for(const p of M.p)if(p.ctrl==='cpu')think(p,dt);else readInput(p);latch.clear();touchL[0]={};touchL[1]={};
       const n=6;for(let i=0;i<n;i++){step(dt/n);if(M.state==='goal')break}
       if(M.state==='play'){const before=Math.ceil(M.time);M.time-=dt;if(Math.ceil(M.time)!==before&&M.time<=5&&M.time>0)RG.sfx('tick');
         if(M.time<=0){M.time=0;if(M.score[0]===M.score[1]&&(M.mode==='league'||M.mode==='cup')){M.state='golden';M.wentGolden=true;M.msg='GOLDEN GOAL';M.msgT=1.4;RG.sfx('buzzer')}else{RG.sfx('buzzer');return finish()}}}
@@ -902,17 +904,19 @@ function finish(){if(M.state==='over')return;M.state='over';M.msg='FULL TIME';M.
 
 /* ---------- input ---------- */
 const KEYS={0:{l:['ArrowLeft'],r:['ArrowRight'],j:['ArrowUp'],k:[' ','Space']},1:{l:['a','A'],r:['d','D'],j:['w','W'],k:['s','S','f','F']}};
+/* quick taps (down and up between two frames) are latched so they still count */
+const latch=new Set();let touchL=[{},{}];
 const held=new Set(),touch=[{l:0,r:0,j:0,k:0},{l:0,r:0,j:0,k:0}];
-addEventListener('keydown',e=>{if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key);if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause()});
+addEventListener('keydown',e=>{if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key);if(!e.repeat)latch.add(e.key);if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause()});
 addEventListener('keyup',e=>held.delete(e.key));
 addEventListener('blur',()=>held.clear());
-function keyFor(slot,c){return KEYS[slot][c].some(k=>held.has(k))}
+function keyFor(slot,c){return KEYS[slot][c].some(k=>held.has(k)||latch.has(k))}
 function readInput(p){
   // one player: arrows or WASD both drive you. Two players: left uses WASD, right uses the arrows.
   const two=M.mode==='two',slots=two?(p.side===0?[1]:[0]):[0,1],t=touch[two?p.side:0];
-  for(const c of ['l','r','j','k'])p.inp[c]=(slots.some(s=>keyFor(s,c))||t[c])?1:0}
+  for(const c of ['l','r','j','k'])p.inp[c]=(slots.some(s=>keyFor(s,c))||t[c]||touchL[two?p.side:0][c])?1:0}
 document.querySelectorAll('.pad button').forEach(btn=>{const p=+btn.dataset.p,c=btn.dataset.c;
-  const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touch[p][c]=1;btn.classList.add('on')},off=()=>{touch[p][c]=0;btn.classList.remove('on')};
+  const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touch[p][c]=1;touchL[p][c]=1;btn.classList.add('on')},off=()=>{touch[p][c]=0;btn.classList.remove('on')};
   btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>btn.addEventListener(t,off));btn.addEventListener('contextmenu',e=>e.preventDefault())});
 function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.state=M.resume;RG.sfx('click')}else if(!ov){M.resume=M.state;M.state='paused';RG.sfx('click')}}
 $('#pauseBtn').onclick=togglePause;
