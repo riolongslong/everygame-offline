@@ -172,19 +172,51 @@ small.muted{font-size:13px}
 .lvl button{all:unset;cursor:pointer;padding:7px 12px;font:600 13px var(--body);color:var(--muted)}
 .lvl button[aria-pressed="true"]{background:var(--brass);color:#1c1406}
 
-/* roulette */
+/* roulette: painted wheel above a green baize layout */
+.rut{background:radial-gradient(120% 90% at 50% 15%,#5a1a26 0%,#2a0b12 85%)}
 .wheelbox{display:grid;place-items:center}
-#wheel{width:min(300px,78vw);height:auto;aspect-ratio:1;max-width:100%}
-.board{overflow-x:auto;padding-bottom:4px}
-.grid{display:grid;grid-template-columns:42px repeat(12,minmax(34px,1fr)) 44px;grid-template-rows:repeat(3,40px) 40px 40px;gap:3px;min-width:560px}
-.spot{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;place-items:center;border-radius:5px;font:600 14px var(--body);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
-.spot.r{background:var(--red)}.spot.k{background:var(--black)}.spot.z{background:#11804f}
-.spot.o{background:rgba(0,0,0,.22);font-size:13px}
-.spot:hover{box-shadow:inset 0 0 0 2px var(--brass-hi)}
-.spot.hit{box-shadow:inset 0 0 0 3px #fff,0 0 14px #fff}
-.spot .stack{position:absolute;right:-4px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--c);display:grid;place-items:center;font:500 9px var(--mono);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 2px 4px rgba(0,0,0,.5);z-index:2;pointer-events:none;text-shadow:0 1px 1px #000}
+.wheelwrap{position:relative;width:min(380px,86vw);aspect-ratio:1}
+#wheel{display:block;width:100%;height:100%}
+.rures{position:absolute;left:50%;top:50%;z-index:2;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:grid;place-items:center;font:700 26px var(--body);color:#fff;text-shadow:0 1px 2px #000;box-shadow:0 0 0 3px var(--brass-hi),0 8px 20px rgba(0,0,0,.6);pointer-events:none;animation:rupop .5s cubic-bezier(.3,1.6,.5,1) .15s both}
+.rures.r,.history i.r{background:var(--red)}.rures.k,.history i.k{background:#0d0e12}.rures.z,.history i.z{background:#0f7a4a}
+@keyframes rupop{from{transform:scale(.2);opacity:0}}
 .history{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-.history i{font:500 12px var(--mono);font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.history i{font:500 12px var(--mono);font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.history i.new{box-shadow:0 0 0 2px var(--brass-hi);animation:rupop .4s cubic-bezier(.3,1.6,.5,1) both}
+.board{overflow-x:auto;padding:10px;border-radius:14px;background:radial-gradient(120% 140% at 50% 0%,#1d7d4e 0%,#10553a 65%,#0b3f29 100%);box-shadow:inset 0 0 0 2px rgba(243,216,154,.4),inset 0 0 34px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:44px repeat(12,minmax(36px,1fr)) 44px;grid-template-rows:repeat(6,21px) 40px 40px;min-width:580px;padding-top:6px}
+.spot{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;place-items:center;grid-column:var(--hc);grid-row:var(--hr);font:600 14px var(--body);color:#fbf3df;box-shadow:inset 0 0 0 .75px rgba(251,243,223,.75);transition:background .15s}
+.spot .lb{display:grid;place-items:center;pointer-events:none}
+.spot.r .lb,.spot.k .lb{width:28px;height:28px;border-radius:50%;box-shadow:0 1px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+.spot.r .lb{background:var(--red)}.spot.k .lb{background:#0d0e12}
+.spot.z{background:rgba(15,122,74,.55);font-size:17px}
+.spot.o{font-size:13px}
+.lz{display:inline-block;width:38px;height:22px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:var(--red)}.lz.black{background:#0d0e12}
+.spot:hover{background:rgba(255,255,255,.08)}
+.spot.hit{background:rgba(243,216,154,.3);box-shadow:inset 0 0 0 2px #fff,0 0 14px rgba(255,255,255,.6);z-index:1}
+.rstk{position:absolute;right:-4px;top:-3px;width:24px;height:24px;pointer-events:none;z-index:3}
+.rstk i{position:absolute;left:0;top:calc(var(--k)*-3px);width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 0 4px var(--c),inset 0 0 0 5px rgba(0,0,0,.2),0 2px 0 rgba(0,0,0,.5)}
+.rstk b{position:absolute;left:0;top:calc((var(--n) - 1)*-3px);width:24px;height:24px;display:grid;place-items:center;font:500 9px var(--mono);color:#fff;text-shadow:0 1px 1px #000}
+.rstk.drop i:last-of-type,.rstk.drop b{animation:rdrop .25s ease-out both}
+@keyframes rdrop{from{transform:translateY(-22px);opacity:0}}
+.rstk.swept{animation:rsweep .55s ease-in .35s both}
+@keyframes rsweep{to{transform:translate(-30px,-70px) scale(.5);opacity:0}}
+.rstk.won{filter:drop-shadow(0 0 5px var(--brass-hi))}
+.rstk.paid{right:16px;top:-6px;animation:rpay .5s cubic-bezier(.2,.8,.3,1) .55s both}
+@keyframes rpay{from{transform:translateY(-60px);opacity:0}}
+.dolly{position:absolute;left:-2px;top:-8px;width:14px;height:22px;z-index:4;pointer-events:none;animation:rdolly .45s cubic-bezier(.3,1.5,.5,1) both;filter:drop-shadow(0 3px 2px rgba(0,0,0,.55))}
+.dolly::before{content:"";position:absolute;left:0;bottom:0;width:14px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9dde3 55%,#8f959e)}
+.dolly::after{content:"";position:absolute;left:3px;top:0;width:8px;height:18px;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#b9bec6,#fff 45%,#9aa0a8)}
+@keyframes rdolly{from{transform:translateY(-40px);opacity:0}}
+@media (max-width:600px){
+  .board{overflow:visible;padding:8px}
+  .grid{min-width:0;grid-template-columns:38px 38px repeat(6,1fr);grid-template-rows:36px repeat(12,31px) 32px;padding-top:0}
+  .spot{grid-column:var(--vc);grid-row:var(--vr)}
+  .spot.side .lb{writing-mode:vertical-rl;transform:rotate(180deg)}
+  .spot.r .lb,.spot.k .lb{width:25px;height:25px}
+  .lz{width:20px;height:36px}
+}
+@media (prefers-reduced-motion:reduce){.rures,.history i.new,.rstk,.rstk *,.dolly{animation:none!important}}
 
 /* poker */
 .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -854,7 +886,7 @@ function lobby(){
   <section class="cashier" aria-label="Cashier">${cashierHTML()}</section>
   <div class="lobby">
     <button class="tile t-bj" data-game="bj"><div class="art"><div class="cards-mini">${cardHTML({r:12,s:0}).replace('class="card','style="--r:-10deg;--y:4px" class="card')}${cardHTML({r:11,s:1}).replace('class="card','style="--r:8deg" class="card')}</div></div><h2>Blackjack</h2><p>Beat the dealer to 21. Hit, stand, double or split.</p><span class="tag">PAYS 3:2 · HINTS FROM BASIC STRATEGY</span></button>
-    <button class="tile t-ru" data-game="ru"><div class="art">${miniWheel()}</div><h2>Roulette</h2><p>European wheel, single zero. Numbers, colours, dozens and columns.</p><span class="tag">STRAIGHT UP PAYS 35:1</span></button>
+    <button class="tile t-ru" data-game="ru"><div class="art">${miniWheel()}</div><h2>Roulette</h2><p>Single-zero or double-zero wheel. Numbers, colours, dozens and columns.</p><span class="tag">STRAIGHT UP PAYS 35:1</span></button>
     <button class="tile t-pk" data-game="pk"><div class="art"><div class="cards-mini">${[{r:12,s:3},{r:12,s:2},{r:8,s:1}].map((c,i)=>cardHTML(c).replace('class="card',`style="--r:${(i-1)*9}deg;--y:${i===1?-4:4}px" class="card`)).join("")}</div></div><h2>Texas Hold'em</h2><p>No-limit poker against three computer players.</p><span class="tag">EASY · NORMAL · HARD</span></button>
     <button class="tile t-hr" data-game="hr"><div class="art">${miniTrack()}</div><h2>Horse Racing</h2><p>Eight runners, real fractional odds. Back to win or each way.</p><span class="tag">WIN · EACH WAY · FORM GUIDE</span></button>
     <button class="tile t-st" data-game="st"><div class="art">${miniCandles()}</div><h2>The Daily Stock</h2><p>Trade NQ, S&amp;P, Apple, Tesla and Bitcoin. Watch the session, then go long or short.</p><span class="tag">NQ · ES · AAPL · TSLA · BTC</span></button>
@@ -1072,93 +1104,189 @@ GAMES.bj=(()=>{
   return{title:"Blackjack",mount,leave,rules};
 })();
 
-/* ===== Roulette: European single-zero wheel ===== */
+/* ===== Roulette: European single-zero wheel (Easy adds la partage), American double-zero wheel on Hard ===== */
 const WHEEL=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const WHEEL_US=[0,28,9,26,30,11,7,20,32,17,5,22,34,15,3,24,36,13,1,37,27,10,25,29,12,8,19,31,18,6,21,33,16,4,23,35,14,2]; /* 37 is the double zero */
 const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 GAMES.ru=(()=>{
-  let el,chip=25,bets={},undo=[],last={},hist=[],spinning=false,hintOn=false,msg="",msgK="",result=null;
-  let cv,cx,wAng=0,bAng=0,bRad=0,anim=null;
+  const LV=["Easy","Normal","Hard"],EVENS=["red","black","odd","even","low","high"];
+  let level=Math.min(2,Math.max(0,+(localStorage.getItem("eg.ru.lv")??1)||0));
+  let el,chip=25,bets={},undo=[],last={},hist=[],spinning=false,hintOn=false,msg="",msgK="",result=null,settle=null,dropK=null;
+  let cvEl=null,cx=null,rotor=[],bowl=null,wAng=0,wVel=0,ballRel=null,bAng=0,bRad=0,anim=null,coast=null;
   const PAY={n:35,d:2,c:2,red:1,black:1,odd:1,even:1,low:1,high:1};
   const LABEL={red:"Red",black:"Black",odd:"Odd",even:"Even",low:"1 to 18",high:"19 to 36",d1:"1st 12",d2:"2nd 12",d3:"3rd 12",c1:"Column 1",c2:"Column 2",c3:"Column 3"};
+  const wheel=()=>level===2?WHEEL_US:WHEEL,NP=()=>wheel().length;
+  const lbl=n=>n===37?"00":String(n);
   const kind=k=>k[0]==="n"?"n":k[0]==="d"&&k.length===2?"d":k[0]==="c"&&k.length===2?"c":k;
   const covers=k=>{const t=kind(k);if(t==="n")return[+k.slice(1)];const a=[];for(let n=1;n<=36;n++){if(t==="d"&&Math.ceil(n/12)===+k[1])a.push(n);if(t==="c"&&((n-1)%3)+1===+k[1])a.push(n);
     if(k==="red"&&REDS.has(n)||k==="black"&&!REDS.has(n)||k==="odd"&&n%2||k==="even"&&!(n%2)||k==="low"&&n<=18||k==="high"&&n>18)a.push(n)}return a};
   const total=()=>Object.values(bets).reduce((a,b)=>a+b,0);
-  const colOf=n=>n===0?"z":REDS.has(n)?"r":"k";
-  function mount(root){el=root;render();}
-  function leave(){if(spinning){toast("Wait for the ball to land");return false}cancelAnimationFrame(anim);return true}
-  function spot(k,label,cls,style){const a=bets[k];return `<button class="spot ${cls}" data-k="${k}" style="${style}" aria-label="${esc(LABEL[k]||("Number "+k.slice(1)))}${a?`, ${a} chips on it`:""}">${label}${a?`<span class="stack" style="--c:${chipCol(a)}">${a>=1000?Math.round(a/100)/10+"K":a}</span>`:""}</button>`}
-  function boardHTML(){let h=spot("n0","0","z","grid-column:1;grid-row:1/4");
-    for(let c=0;c<12;c++)for(let r=0;r<3;r++){const n=c*3+(3-r);h+=spot("n"+n,n,colOf(n),`grid-column:${c+2};grid-row:${r+1}`)}
-    for(let r=0;r<3;r++)h+=spot("c"+(3-r),"2:1","o",`grid-column:14;grid-row:${r+1}`);
-    for(let d=0;d<3;d++)h+=spot("d"+(d+1),LABEL["d"+(d+1)],"o",`grid-column:${d*4+2}/span 4;grid-row:4`);
-    ["low","even","red","black","odd","high"].forEach((k,i)=>h+=spot(k,k==="red"?"◆ Red":k==="black"?"◆ Black":LABEL[k],k==="red"?"r":k==="black"?"k":"o",`grid-column:${i*2+2}/span 2;grid-row:5`));
-    return `<div class="board"><div class="grid" role="group" aria-label="Betting layout">${h}</div></div>`}
-  function hintHTML(){const t=total();if(!t)return `<div class="hint">Every bet on this wheel has the same house edge: <b>2.7%</b>. A straight-up number lands 1 time in 37 and pays 35 to 1; red, black, odd, even, high and low land 18 times in 37 and pay evens. Place a bet and tap Hint again for your odds.</div>`;
-    let any=0;for(let n=0;n<=36;n++)if(Object.keys(bets).some(k=>covers(k).includes(n)))any++;
-    const ev=Object.entries(bets).reduce((s,[k,a])=>s+a*(PAY[kind(k)]+1)*covers(k).length/37,0);
-    return `<div class="hint">Your chips cover <b>${any} of 37</b> pockets, so something wins about <b>${Math.round(any/37*100)}%</b> of the time. Over many spins you'd expect back <b>${fmt(ev)}</b> of every ${fmt(t)} staked. Past numbers don't change the next spin.</div>`}
+  const colOf=n=>n===0||n===37?"z":REDS.has(n)?"r":"k";
+  const pocketCol=n=>n===0||n===37?"#0f7a4a":REDS.has(n)?"#b8202e":"#141519";
+  /* what a bet of a on key k returns if n comes up (stake included); la partage on Easy gives half back on even-money bets when 0 lands */
+  const ret=(k,a,n)=>covers(k).includes(n)?a*(PAY[kind(k)]+1):level===0&&n===0&&EVENS.includes(k)?Math.floor(a/2):0;
+  function mount(root){el=root;render()}
+  function leave(){if(spinning||settle){toast("Wait for the ball to land");return false}cancelAnimationFrame(anim);cancelAnimationFrame(coast);return true}
+
+  /* ---- chip stacks on the layout, broken into real denominations ---- */
+  function discs(a){const out=[];for(const [v,c] of [...CHIPS].reverse())while(a>=v&&out.length<7){out.push(c);a-=v}return out}
+  function stackHTML(a,cls){const d=discs(a);return `<span class="rstk ${cls||""}" style="--n:${d.length}">${d.map((c,i)=>`<i style="--c:${c};--k:${i}"></i>`).join("")}<b>${a>=1000?Math.round(a/100)/10+"K":a}</b></span>`}
+  function spot(k,label,cls,h,v){const a=bets[k];let extra="";
+    if(a){if(settle&&settle.show){const r=ret(k,a,settle.res);extra=r>a?stackHTML(a,"won")+stackHTML(r-a,"paid"):r>0?stackHTML(r,"won half"):stackHTML(a,"swept")}else extra=stackHTML(a,dropK===k?"drop":"")}
+    if(result!=null&&k==="n"+result)extra+=`<span class="dolly" aria-hidden="true"></span>`;
+    return `<button class="spot ${cls}" data-k="${k}" style="--hc:${h[0]};--hr:${h[1]};--vc:${v[0]};--vr:${v[1]}" aria-label="${esc(LABEL[k]||("Number "+lbl(+k.slice(1))))}${a?`, ${a} chips on it`:""}"><span class="lb">${label}</span>${extra}</button>`}
+  function boardHTML(){const us=level===2;let h="";
+    h+=us?spot("n0","0","z",["1","1/4"],["3/6","1"])+spot("n37","00","z",["1","4/7"],["6/9","1"]):spot("n0","0","z",["1","1/7"],["3/9","1"]);
+    for(let n=1;n<=36;n++){const c=Math.ceil(n/3)-1,r=2-((n-1)%3);h+=spot("n"+n,n,colOf(n),[c+2+"",`${r*2+1}/span 2`],[`${3+((n-1)%3)*2}/span 2`,Math.ceil(n/3)+1+""])}
+    for(let k=1;k<=3;k++)h+=spot("c"+k,"2:1","o",["14",`${(3-k)*2+1}/span 2`],[`${3+(k-1)*2}/span 2`,"14"]);
+    for(let d=1;d<=3;d++)h+=spot("d"+d,LABEL["d"+d],"o side",[`${(d-1)*4+2}/span 4`,"7"],["2",`${(d-1)*4+2}/span 4`]);
+    ["low","even","red","black","odd","high"].forEach((k,i)=>
+      h+=spot(k,k==="red"||k==="black"?`<i class="lz ${k}"></i>`:LABEL[k],"o side",[`${i*2+2}/span 2`,"8"],["1",`${i*2+2}/span 2`]));
+    return `<div class="board"><div class="grid ${us?"us":""}" role="group" aria-label="Betting layout">${h}</div></div>`}
+  function edgeTxt(){return level===2?"5.26%":level===0?"2.7% (1.35% on even-money bets)":"2.7%"}
+  function hintHTML(){const t=total(),np=NP();
+    if(!t)return `<div class="hint">${level===2?`This double-zero wheel has 38 pockets but still pays 35 to 1, so the house edge is <b>5.26%</b>, nearly twice the single-zero wheel. `:level===0?`On this table, if 0 lands you get <b>half back</b> on red, black, odd, even, 1 to 18 and 19 to 36, so those bets carry only a <b>1.35%</b> edge. `:`Every bet on this wheel has the same house edge: <b>2.7%</b>. `}A straight-up number lands 1 time in ${np} and pays 35 to 1; red, black, odd, even, high and low land 18 times in ${np} and pay evens. Place a bet and tap Hint again for your odds.</div>`;
+    const any=wheel().filter(n=>Object.keys(bets).some(k=>covers(k).includes(n))).length;
+    const ev=wheel().reduce((s,n)=>s+Object.entries(bets).reduce((q,[k,a])=>q+ret(k,a,n),0),0)/np;
+    const tip=level===2?" The same bets on the Normal table would lose half as much.":level===0&&!Object.keys(bets).some(k=>EVENS.includes(k))?" Even-money bets are the best value on this table.":"";
+    return `<div class="hint">Your chips cover <b>${any} of ${np}</b> pockets, so something wins about <b>${Math.round(any/np*100)}%</b> of the time. Over many spins you'd expect back <b>${ev<100?ev.toFixed(2):fmt(ev)}</b> of every ${fmt(t)} staked.${tip} Past numbers don't change the next spin.</div>`}
   function render(){
-    el.innerHTML=`<section class="table" style="background:radial-gradient(120% 90% at 50% 15%,#5a1a26 0%,#2a0b12 85%)" aria-label="Roulette table">
-      <div class="wheelbox"><div class="croupier ${spinning?"spin":""}">${avHTML(myAvatar(),54,"Your avatar")}<span class="bubble">${spinning?"No more bets!":result!=null?esc("It's "+result+"!"):total()?"Ready when you are":"Place your bets"}</span></div><canvas id="wheel" width="600" height="600" aria-label="${result!=null?"The ball landed on "+result:"Roulette wheel"}" role="img"></canvas></div>
-      <div class="history" aria-label="Last numbers">${hist.map(n=>`<i style="background:${n===0?"#11804f":REDS.has(n)?"var(--red)":"#000"}">${n}</i>`).join("")||`<span class="felt-text">No spins yet</span>`}</div>
+    const res=result;
+    el.innerHTML=`<section class="table rut" aria-label="Roulette table">
+      <div class="controls" style="align-items:center"><span class="muted" style="font-size:14px">Table</span><div class="lvl" role="group" aria-label="Table difficulty">${LV.map((l,i)=>`<button data-lv="${i}" aria-pressed="${i===level}" ${spinning||settle?"disabled":""}>${l}</button>`).join("")}</div></div>
+      <p class="felt-text">${["Easy: single zero, half back on even-money bets when 0 lands","Normal: European single-zero wheel","Hard: American wheel with 0 and 00"][level]}</p>
+      <div class="wheelbox"><div class="croupier ${spinning?"spin":""}">${avHTML(myAvatar(),54,"Your avatar")}<span class="bubble">${spinning?"No more bets!":res!=null?esc("It's "+lbl(res)+"!"):total()?"Ready when you are":"Place your bets"}</span></div>
+        <div class="wheelwrap" id="wslot">${res!=null&&!spinning?`<span class="rures ${colOf(res)}" aria-hidden="true">${lbl(res)}</span>`:""}</div></div>
+      <div class="history" aria-label="Last numbers">${hist.map((n,i)=>`<i class="${colOf(n)}${i===0?" new":""}">${lbl(n)}</i>`).join("")||`<span class="felt-text">No spins yet</span>`}</div>
       <div class="msg ${msgK}" aria-live="polite">${msg}</div>
       ${boardHTML()}
       ${chipRow(chip,Infinity)}
       <div class="betline"><span class="muted">On the table</span><span class="betamt">${fmt(total())}</span></div>
-      <div class="controls"><button class="btn ghost sm" id="undo" ${undo.length&&!spinning?"":"disabled"}>Undo</button><button class="btn ghost sm" id="clr" ${total()&&!spinning?"":"disabled"}>Clear</button>${Object.keys(last).length&&!total()?`<button class="btn ghost sm" id="re">Rebet</button>`:""}<button class="btn" id="spin" ${total()&&!spinning?"":"disabled"}>Spin</button></div>
+      <div class="controls"><button class="btn ghost sm" id="undo" ${undo.length&&!spinning&&!settle?"":"disabled"}>Undo</button><button class="btn ghost sm" id="clr" ${total()&&!spinning&&!settle?"":"disabled"}>Clear</button>${Object.keys(last).length&&!total()?`<button class="btn ghost sm" id="re">Rebet</button>`:""}<button class="btn" id="spin" ${total()&&!spinning&&!settle?"":"disabled"}>Spin</button></div>
       ${hintOn?hintHTML():`<div class="controls"><button class="link" id="hint">Hint: what are my odds?</button></div>`}
       <p class="felt-text">Tap a chip, then tap the layout to place it</p></section>`;
-    cv=$("#wheel",el);cx=cv.getContext("2d");drawWheel();
-    if(result!=null){const s=$(`[data-k="n${result}"]`,el);if(s)s.classList.add("hit")}
+    if(!cvEl){cvEl=document.createElement("canvas");cvEl.id="wheel";cvEl.width=cvEl.height=600;cvEl.setAttribute("role","img");cx=cvEl.getContext("2d")}
+    cvEl.setAttribute("aria-label",res!=null?"The ball landed on "+lbl(res):"Roulette wheel");
+    $("#wslot",el).prepend(cvEl);drawWheel();dropK=null;
+    if(res!=null){const s=$(`[data-k="n${res}"]`,el);if(s)s.classList.add("hit")}
     $$("[data-chip]",el).forEach(b=>b.onclick=()=>{chip=+b.dataset.chip;RG.sfx("click");render()});
-    $$("[data-k]",el).forEach(b=>b.onclick=()=>{if(spinning)return;if(total()+chip>W.bal){toast("Not enough chips for that");return}
-      bets[b.dataset.k]=(bets[b.dataset.k]||0)+chip;undo.push([b.dataset.k,chip]);result=null;RG.sfx("place");render()});
+    $$("[data-k]",el).forEach(b=>b.onclick=()=>{if(spinning||settle)return;if(total()+chip>W.bal){toast("Not enough chips for that");return}
+      bets[b.dataset.k]=(bets[b.dataset.k]||0)+chip;undo.push([b.dataset.k,chip]);dropK=b.dataset.k;result=null;RG.sfx("place");render()});
+    $$("[data-lv]",el).forEach(b=>b.onclick=()=>{const v=+b.dataset.lv;if(v===level||spinning||settle)return;level=v;try{localStorage.setItem("eg.ru.lv",v)}catch(e){}
+      bets={};undo=[];last={};hist=[];result=null;ballRel=null;bRad=0;hintOn=false;RG.sfx("shuffle");
+      msg=[`Easy table: half your stake back on even-money bets when 0 lands.`,`Normal table: European single-zero wheel.`,`Hard table: the double-zero wheel. The house edge is nearly doubled.`][v];msgK="";render()});
     const on=(id,f)=>{const b=$("#"+id,el);if(b)b.onclick=f};
     on("undo",()=>{const u=undo.pop();if(!u)return;bets[u[0]]-=u[1];if(bets[u[0]]<=0)delete bets[u[0]];render()});
     on("clr",()=>{bets={};undo=[];render()});
-    on("re",()=>{const t=Object.values(last).reduce((a,b)=>a+b,0);if(t>W.bal){toast("Not enough chips to rebet");return}bets={...last};undo=Object.entries(bets);result=null;render()});
+    on("re",()=>{const t=Object.values(last).reduce((a,b)=>a+b,0);if(t>W.bal){toast("Not enough chips to rebet");return}bets={...last};undo=Object.entries(bets);result=null;RG.sfx("place");render()});
     on("spin",spin);on("hint",()=>{hintOn=true;RG.sfx("hint");render()});
   }
-  function drawWheel(){
-    const W2=600,c=W2/2,R=280;cx.clearRect(0,0,W2,W2);
-    cx.save();cx.translate(c,c);
-    cx.fillStyle="#3b2412";cx.beginPath();cx.arc(0,0,R+14,0,Math.PI*2);cx.fill();
-    cx.fillStyle="#6b4423";cx.beginPath();cx.arc(0,0,R,0,Math.PI*2);cx.fill();
-    cx.rotate(wAng);const n=WHEEL.length,step=Math.PI*2/n;
-    for(let i=0;i<n;i++){const a0=-Math.PI/2+i*step;cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,R-22,a0,a0+step);cx.closePath();
-      cx.fillStyle=WHEEL[i]===0?"#11804f":REDS.has(WHEEL[i])?"#c8323f":"#16181f";cx.fill();cx.strokeStyle="#d8b26a";cx.lineWidth=2;cx.stroke();
-      cx.save();cx.rotate(a0+step/2+Math.PI/2);cx.fillStyle="#fff";cx.font="600 22px 'Instrument Sans',sans-serif";cx.textAlign="center";cx.fillText(WHEEL[i],0,-(R-46));cx.restore()}
-    cx.fillStyle="#2a1a0d";cx.beginPath();cx.arc(0,0,R-84,0,Math.PI*2);cx.fill();
-    const g=cx.createRadialGradient(-20,-20,4,0,0,R-90);g.addColorStop(0,"#8a5a2e");g.addColorStop(1,"#3b2412");cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R-96,0,Math.PI*2);cx.fill();
-    cx.strokeStyle="#d8b26a";cx.lineWidth=10;for(let k=0;k<4;k++){cx.rotate(Math.PI/2);cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,-(R-110));cx.stroke()}
-    cx.fillStyle="#f3d89a";cx.beginPath();cx.arc(0,0,22,0,Math.PI*2);cx.fill();
-    cx.restore();
-    if(bRad){cx.save();cx.translate(c,c);const x=Math.cos(bAng)*bRad,y=Math.sin(bAng)*bRad;const bg=cx.createRadialGradient(x-4,y-4,1,x,y,11);bg.addColorStop(0,"#fff");bg.addColorStop(1,"#bbb");cx.fillStyle=bg;cx.beginPath();cx.arc(x,y,11,0,Math.PI*2);cx.fill();cx.restore()}
-  }
+
+  /* ---- the wheel: a fixed bowl (rim, ball track, deflectors) and a turning rotor, both painted once ---- */
+  const C=300,RT=250,RR=200,RN=198,RP=162,RF=128,BALL=9;
+  function grain(g,r0,r1,seed,base,dark){g.save();g.fillStyle=base;g.beginPath();g.arc(C,C,r1,0,Math.PI*2);g.arc(C,C,r0,0,Math.PI*2,true);g.fill();
+    let s=seed;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+    g.lineCap="round";for(let i=0;i<140;i++){const r=r0+R()*(r1-r0),a=R()*Math.PI*2,l=.2+R()*.9;g.strokeStyle=dark+(R()*.22+.05).toFixed(2)+")";g.lineWidth=.6+R()*1.6;g.beginPath();g.arc(C,C,r,a,a+l);g.stroke()}g.restore()}
+  function paintBowl(){const c=document.createElement("canvas");c.width=c.height=600;const g=c.getContext("2d");
+    /* outer wooden rim */
+    grain(g,262,298,7,"#5a3316","rgba(30,14,4,");
+    let gr=g.createRadialGradient(C,C,262,C,C,298);gr.addColorStop(0,"rgba(0,0,0,.45)");gr.addColorStop(.25,"rgba(255,220,170,.10)");gr.addColorStop(.7,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.5)");
+    g.fillStyle=gr;g.beginPath();g.arc(C,C,298,0,Math.PI*2);g.arc(C,C,262,0,Math.PI*2,true);g.fill();
+    g.strokeStyle="#d8b26a";g.lineWidth=2.5;g.beginPath();g.arc(C,C,296,0,Math.PI*2);g.stroke();
+    g.strokeStyle="rgba(243,216,154,.55)";g.lineWidth=1;g.beginPath();g.arc(C,C,264,0,Math.PI*2);g.stroke();
+    /* polished ball track sloping down to the rotor */
+    gr=g.createRadialGradient(C,C,RR,C,C,262);gr.addColorStop(0,"#160b04");gr.addColorStop(.55,"#3a210e");gr.addColorStop(.86,"#6d4220");gr.addColorStop(1,"#26140a");
+    g.fillStyle=gr;g.beginPath();g.arc(C,C,262,0,Math.PI*2);g.arc(C,C,RR,0,Math.PI*2,true);g.fill();
+    g.strokeStyle="rgba(255,230,190,.18)";g.lineWidth=3;g.beginPath();g.arc(C,C,256,0,Math.PI*2);g.stroke();
+    /* eight brass deflectors, alternately upright and flat */
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;g.save();g.translate(C+Math.cos(a)*222,C+Math.sin(a)*222);g.rotate(a+(i%2?Math.PI/2:0));
+      const L=i%2?13:9,Wd=i%2?5:8;g.fillStyle="rgba(0,0,0,.4)";g.beginPath();g.moveTo(-L+2,2);g.lineTo(2,-Wd+2);g.lineTo(L+2,2);g.lineTo(2,Wd+2);g.closePath();g.fill();
+      const dg=g.createLinearGradient(-L,-Wd,L,Wd);dg.addColorStop(0,"#fff4d0");dg.addColorStop(.45,"#d8b26a");dg.addColorStop(1,"#6b4a18");g.fillStyle=dg;
+      g.beginPath();g.moveTo(-L,0);g.lineTo(0,-Wd);g.lineTo(L,0);g.lineTo(0,Wd);g.closePath();g.fill();g.restore()}
+    return c}
+  function paintRotor(lv){const wh=lv===2?WHEEL_US:WHEEL,n=wh.length,step=Math.PI*2/n,c=document.createElement("canvas");c.width=c.height=600;const g=c.getContext("2d");
+    g.save();g.translate(C,C);
+    /* number ring */
+    for(let i=0;i<n;i++){const a0=-Math.PI/2+i*step;g.beginPath();g.arc(0,0,RN,a0,a0+step);g.arc(0,0,RP,a0+step,a0,true);g.closePath();g.fillStyle=pocketCol(wh[i]);g.fill();
+      g.save();g.rotate(a0+step/2+Math.PI/2);g.fillStyle="#fbf3df";g.font=`700 ${wh[i]===37?19:21}px 'Instrument Sans',system-ui,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(lbl(wh[i]),0,-(RN+RP)/2);g.restore()}
+    g.strokeStyle="#d8b26a";g.lineWidth=3;g.beginPath();g.arc(0,0,RN,0,Math.PI*2);g.stroke();g.lineWidth=2;g.beginPath();g.arc(0,0,RP,0,Math.PI*2);g.stroke();
+    /* pockets: coloured cups shaded deep at the back, with chrome frets between */
+    for(let i=0;i<n;i++){const a0=-Math.PI/2+i*step;g.beginPath();g.arc(0,0,RP,a0,a0+step);g.arc(0,0,RF,a0+step,a0,true);g.closePath();
+      const pg=g.createRadialGradient(0,0,RF,0,0,RP);pg.addColorStop(0,"rgba(0,0,0,.15)");pg.addColorStop(.6,pocketCol(wh[i]));pg.addColorStop(1,"rgba(0,0,0,.55)");g.fillStyle=pocketCol(wh[i]);g.fill();g.fillStyle=pg;g.fill()}
+    for(let i=0;i<n;i++){const a=-Math.PI/2+i*step,cs=Math.cos(a),sn=Math.sin(a);
+      g.strokeStyle="rgba(0,0,0,.5)";g.lineWidth=5;g.beginPath();g.moveTo(cs*RF+1,sn*RF+2);g.lineTo(cs*RP+1,sn*RP+2);g.stroke();
+      const fg=g.createLinearGradient(cs*RF,sn*RF,cs*RP,sn*RP);fg.addColorStop(0,"#8d929c");fg.addColorStop(.5,"#f4f6fa");fg.addColorStop(1,"#a8adb6");g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.moveTo(cs*RF,sn*RF);g.lineTo(cs*RP,sn*RP);g.stroke()}
+    g.strokeStyle="#c7ccd4";g.lineWidth=3;g.beginPath();g.arc(0,0,RF,0,Math.PI*2);g.stroke();
+    g.restore();
+    /* the cone: turned wood with a brass ring */
+    grain(g,40,RF-2,31,"#7a4a22","rgba(40,18,4,");
+    let cg=g.createRadialGradient(C-30,C-30,10,C,C,RF);cg.addColorStop(0,"rgba(255,220,160,.35)");cg.addColorStop(.6,"rgba(0,0,0,0)");cg.addColorStop(1,"rgba(0,0,0,.55)");g.fillStyle=cg;g.beginPath();g.arc(C,C,RF-2,0,Math.PI*2);g.fill();
+    g.strokeStyle="#d8b26a";g.lineWidth=4;g.beginPath();g.arc(C,C,RF-10,0,Math.PI*2);g.stroke();
+    /* chrome turret: four arms with ball ends */
+    g.save();g.translate(C,C);
+    for(let k=0;k<4;k++){g.save();g.rotate(k*Math.PI/2);g.fillStyle="rgba(0,0,0,.35)";g.fillRect(-3,-RF+28+4,10,RF-28);
+      const ag=g.createLinearGradient(-6,0,6,0);ag.addColorStop(0,"#7d838d");ag.addColorStop(.45,"#ffffff");ag.addColorStop(1,"#8b919b");g.fillStyle=ag;
+      g.beginPath();g.moveTo(-6,0);g.lineTo(-3,-(RF-30));g.lineTo(3,-(RF-30));g.lineTo(6,0);g.fill();
+      const bg=g.createRadialGradient(-3,-(RF-30)-3,1,0,-(RF-30),9);bg.addColorStop(0,"#fff");bg.addColorStop(1,"#7d838d");g.fillStyle=bg;g.beginPath();g.arc(0,-(RF-30),8,0,Math.PI*2);g.fill();g.restore()}
+    const tg=g.createRadialGradient(-8,-10,2,0,0,30);tg.addColorStop(0,"#ffffff");tg.addColorStop(.5,"#c9ced6");tg.addColorStop(1,"#5d636c");g.fillStyle=tg;g.beginPath();g.arc(0,0,26,0,Math.PI*2);g.fill();
+    g.fillStyle="#f3d89a";g.beginPath();g.arc(0,0,9,0,Math.PI*2);g.fill();g.restore();
+    return c}
+  function ensureArt(){if(!bowl)bowl=paintBowl();if(!rotor[level])rotor[level]=paintRotor(level)}
+  if(document.fonts&&document.fonts.load)document.fonts.load("700 21px 'Instrument Sans'").then(()=>{rotor=[];if(cvEl&&el&&el.isConnected)drawWheel()}).catch(()=>{});
+  function drawWheel(){if(!cx)return;ensureArt();const g=cx;g.clearRect(0,0,600,600);
+    g.save();g.shadowColor="rgba(0,0,0,.55)";g.shadowBlur=24;g.shadowOffsetY=10;g.fillStyle="#2a160a";g.beginPath();g.arc(C,C,297,0,Math.PI*2);g.fill();g.restore();
+    g.drawImage(bowl,0,0);
+    g.save();g.translate(C,C);g.rotate(wAng);g.drawImage(rotor[level],-C,-C);g.restore();
+    /* ball (with its shadow) */
+    if(bRad){const a=ballRel!=null?wAng+ballRel:bAng,x=C+Math.cos(a)*bRad,y=C+Math.sin(a)*bRad;
+      g.fillStyle="rgba(0,0,0,.45)";g.beginPath();g.ellipse(x+4,y+5,BALL,BALL*.8,0,0,Math.PI*2);g.fill();
+      const bg=g.createRadialGradient(x-3,y-4,1,x,y,BALL+1);bg.addColorStop(0,"#ffffff");bg.addColorStop(.6,"#e8e6e0");bg.addColorStop(1,"#9a978f");g.fillStyle=bg;g.beginPath();g.arc(x,y,BALL,0,Math.PI*2);g.fill()}
+    /* fixed lamp light over everything: a soft sheen top-left, shade bottom-right */
+    const lg=g.createRadialGradient(C-110,C-130,10,C-60,C-70,330);lg.addColorStop(0,"rgba(255,244,214,.20)");lg.addColorStop(.45,"rgba(255,244,214,.04)");lg.addColorStop(1,"rgba(0,0,0,.28)");
+    g.fillStyle=lg;g.beginPath();g.arc(C,C,298,0,Math.PI*2);g.fill()}
+  /* after a spin the rotor keeps turning and slowly winds down, carrying the ball */
+  function coastOn(){cancelAnimationFrame(coast);if(REDUCE){wVel=0;return}let t0=performance.now();
+    const fr=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;wVel*=Math.pow(.55,dt);wAng=(wAng+wVel*dt)%(Math.PI*2);
+      if(cvEl&&cvEl.isConnected)drawWheel();if(wVel>.02&&cvEl&&cvEl.isConnected)coast=requestAnimationFrame(fr)};coast=requestAnimationFrame(fr)}
   async function spin(){
-    const t=total();if(spinning||!t)return;if(!stake(t)){toast("Not enough chips");return}
-    spinning=true;hintOn=false;msg="No more bets.";msgK="";last={...bets};render();RG.sfx("shuffle");
-    const res=WHEEL[ri(37)],idx=WHEEL.indexOf(res),step=Math.PI*2/37;
-    const dur=REDUCE?300:5600,w0=wAng,wTot=Math.PI*2*(2+rnd()),wEnd=w0+wTot;
-    const target=wEnd-Math.PI/2+(idx+.5)*step; // ball's final world angle
-    const b0=bAng||-Math.PI/2,turns=Math.PI*2*5;let bEnd=target;while(bEnd>b0-turns)bEnd-=Math.PI*2;
-    const t0=performance.now();let lastK=null,lastT=0;
-    await new Promise(done=>{const fr=now=>{const f=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-f,3);
-      wAng=w0+wTot*e;bAng=b0+(bEnd-b0)*(1-Math.pow(1-f,2.2));
-      bRad=f<.62?268:f<.85?268-(268-196)*((f-.62)/.23)+Math.sin(f*90)*6*(1-f):196;
-      if(f>.55){const k=Math.floor((bAng-wAng)/step);if(k!==lastK&&now-lastT>45){RG.sfx("tick");lastK=k;lastT=now}}
+    const t=total();if(spinning||settle||!t)return;if(!stake(t)){toast("Not enough chips");return}
+    cancelAnimationFrame(coast);spinning=true;hintOn=false;result=null;msg="No more bets.";msgK="";last={...bets};render();RG.sfx("shuffle");
+    if(cvEl){const r=cvEl.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)cvEl.scrollIntoView({behavior:REDUCE?"auto":"smooth",block:"center"})}
+    const wh=wheel(),n=wh.length,step=Math.PI*2/n,res=wh[ri(n)],idx=wh.indexOf(res),tRel=-Math.PI/2+(idx+.5)*step;
+    const D=REDUCE?400:7600,T2=.62,w0=wAng,wTot=Math.PI*2*(1.6+rnd()*.6);
+    const W_=f=>w0+wTot*(.85*(1-Math.pow(1-f,2.2))+.15*f);
+    /* the ball runs the other way round the track, drops, strikes a deflector, then hops across frets into its pocket */
+    const b0=bRad?(ballRel!=null?wAng+ballRel:bAng):-Math.PI/2;let bA=W_(T2)+tRel+5*step;while(bA>b0-Math.PI*2*7)bA-=Math.PI*2;
+    const HOPS=[[5,2,30,.30],[2,3.3,16,.26],[3.3,.45,9,.26],[.45,0,3,.18]];
+    ballRel=null;let lastHop=-1,clack=false;const t0=performance.now();
+    await new Promise(done=>{const fr=now=>{const f=Math.min(1,(now-t0)/D);wAng=W_(f);
+      if(f<T2){const u=f/T2;bAng=b0+(bA-b0)*(.78*(1-Math.pow(1-u,2))+.22*u);
+        bRad=u<.72?RT+Math.sin(u*40)*1.2:RT-(RT-182)*Math.pow((u-.72)/.28,1.4);
+        if(u>.8&&u<.92){bRad+=10*Math.sin(Math.PI*(u-.8)/.12);if(!clack){clack=true;RG.sfx("tick")}}}
+      else{const u=(f-T2)/(1-T2);let acc=0,i=0;while(i<HOPS.length-1&&u>acc+HOPS[i][3]){acc+=HOPS[i][3];i++}
+        const [k0,k1,h,len]=HOPS[i],s=Math.min(1,(u-acc)/len),e=s*s*(3-2*s);
+        ballRel=tRel+step*(k0+(k1-k0)*e);bRad=(i===0?182+(145-182)*s:145)+h*Math.sin(Math.PI*s);
+        if(i!==lastHop){if(lastHop>=0)RG.sfx(i<3?"dice":"tick");lastHop=i}}
       drawWheel();if(f<1)anim=requestAnimationFrame(fr);else done()};anim=requestAnimationFrame(fr)});
-    wAng%=Math.PI*2;bAng=wAng-Math.PI/2+(idx+.5)*step;
-    result=res;hist.unshift(res);hist=hist.slice(0,14);
-    let ret=0;for(const [k,a] of Object.entries(bets))if(covers(k).includes(res))ret+=a*(PAY[kind(k)]+1);
-    const net=ret-t;if(ret)payout(ret,net,"ru");else settleLoss(t,"ru");
-    const nm=`${res}${res===0?" green":REDS.has(res)?" red":" black"}`;
-    msg=ret?`${nm}. You win ${fmt(ret)} back (${net>=0?"+":""}${fmt(net)}).`:`${nm}. No winning bets.`;msgK=net>0?"win":ret?"":"lose";
-    RG.sfx(net>0?(ret>=t*10?"fanfare":"win"):"bad");
-    bets={};undo=[];spinning=false;render();
+    RG.sfx("tick");ballRel=tRel;bRad=145;wVel=REDUCE?0:wTot*.15/D*1000;wAng%=Math.PI*2;drawWheel();
+    hist.unshift(res);hist=hist.slice(0,14);
+    let back=0;for(const [k,a] of Object.entries(bets))back+=ret(k,a,res);
+    const net=back-t;if(back)payout(back,net,"ru");else settleLoss(t,"ru");
+    const nm=`${lbl(res)}${colOf(res)==="z"?" green":colOf(res)==="r"?" red":" black"}`;
+    const partage=level===0&&res===0&&Object.keys(bets).some(k=>EVENS.includes(k));
+    msg=back?`${nm}. You get ${fmt(back)} back (${net>=0?"+":""}${fmt(net)}).${partage?" Half back on even-money bets.":""}`:`${nm}. No winning bets.`;msgK=net>0?"win":back?"":"lose";
+    RG.sfx(net>0?(back>=t*10?"fanfare":"win"):partage?"good":"bad");
+    spinning=false;result=res;settle={res,show:false};render();coastOn();
+    const wait=ms=>new Promise(r=>setTimeout(r,REDUCE?Math.min(ms,150):ms));
+    /* on a phone the layout is below the wheel: bring the winning number into view before the croupier settles up */
+    const hs=$(`[data-k="n${res}"]`,el);let moved=false;
+    if(hs){const r=hs.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight){await wait(900);hs.scrollIntoView({behavior:REDUCE?"auto":"smooth",block:"center"});moved=true}}
+    await wait(moved?650:250);
+    settle.show=true;if(el.isConnected)render();setTimeout(()=>RG.sfx("slide"),REDUCE?0:350);
+    await wait(1500);
+    settle=null;bets={};undo=[];if(el.isConnected)render();
   }
-  const rules=()=>`<ul><li>European roulette: 37 pockets, numbers 1 to 36 and a single green zero.</li><li><b>Straight up</b> on one number pays 35 to 1.</li><li><b>Dozens</b> (1st, 2nd, 3rd 12) and <b>columns</b> (2:1) pay 2 to 1.</li><li><b>Red, black, odd, even, 1 to 18, 19 to 36</b> pay evens. Zero loses all of these.</li><li>Your stake comes back with every winning bet.</li><li>Every result is random and independent of the last. The house edge is 1 in 37 (2.7%) on every bet.</li><li><b>Hint</b> shows how much of the wheel your chips cover and what you'd expect back over many spins.</li></ul>`;
+  const rules=()=>`<ul><li><b>Easy</b> and <b>Normal</b>: European wheel, 37 pockets, numbers 1 to 36 and a single green zero. <b>Hard</b>: American wheel, 38 pockets with 0 and 00.</li><li><b>Straight up</b> on one number (including 0 or 00) pays 35 to 1.</li><li><b>Dozens</b> (1st, 2nd, 3rd 12) and <b>columns</b> (2:1) pay 2 to 1.</li><li><b>Red, black, odd, even, 1 to 18, 19 to 36</b> pay evens. Zero (and 00) loses all of these, except on <b>Easy</b>, where 0 gives you half your even-money stakes back (la partage).</li><li>Your stake comes back with every winning bet. After the spin the dolly marks the winning number; losing chips are swept and winners are paid beside their stake.</li><li>Every result is random and independent of the last. The house edge is 2.7% on Normal, 1.35% on Easy's even-money bets and 5.26% on Hard.</li><li><b>Hint</b> shows how much of the wheel your chips cover and what you'd expect back over many spins.</li></ul>`;
   return{title:"Roulette",mount,leave,rules};
 })();
 /* ===== Texas Hold'em: no-limit, you against three computer players ===== */
