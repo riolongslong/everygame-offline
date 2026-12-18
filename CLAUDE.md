@@ -32,7 +32,7 @@ The big games are built from sources in `src/`:
 
 All other games (chess, checkers, GeoGrid, Three-Peat, Crossbar and the rest) are edited directly in their `index.html`.
 
-Rarebit's daily schedule (which seven prompts fall on which day) lives in `rarebit/bank/index.json` as `sched`. Rebuild it with `python3 src/rarebit/schedule.py`: it rations templated families (cities, films starring X, NBA teams and so on) so they don't crowd every day. Rarebit's answer banks are cached offline in their own cache, `rarebit-bank-v1`, which survives updates; bump the name if bank answers change.
+Rarebit's daily schedule (which seven prompts fall on which day) lives in `rarebit/bank/index.json` as `sched`. New prompts are written in `src/rarebit/prompts/*.txt` (format at the top of each file) and the word prompts in `src/rarebit/build_new.py`; run `python3 src/rarebit/build_new.py` to write their `bank/q/*.json` files and index entries. Rebuild the schedule with `python3 src/rarebit/schedule.py`: it rations templated families (cities, films starring X, NBA teams and so on) so they don't crowd every day. Rarebit's answer banks are cached offline in their own cache, `rarebit-bank-v1`, which survives updates; bump the name if bank answers change.
 
 ## Shared site files
 
