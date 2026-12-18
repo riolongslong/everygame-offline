@@ -13,8 +13,8 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- casino: next game in Rotation.
 - Cambio part 2: taking the top discard instead of drawing (a standard Cambio option), a short deal animation with cards sliding to each seat, and the hub cover redrawn to match the new table, card back and faces.
+- Casino part 2: Roulette and Texas Hold'em still look plain next to the new Blackjack table. Roulette: a spinning wheel with a ball that rattles and drops into the pocket, chip stacks on the layout and a win marker (dolly). Hold'em: an oval felt table with seats round the rail, dealt cards sliding from the dealer, chips pushed to the pot. Blackjack could add insurance and surrender as Hard-table options and a chip-to-rack payout animation that counts up.
 - Head Sports (hockey, tennis, volleyball, noggin): input and font fixes are done (2026-12-18); when each comes up in Rotation, the big gain is a fire meter suited to the sport (basketball has one), small bodies instead of floating heads, and per-sport juice (ice spray, chalk dust, sand puffs).
 
 ## Art requests
@@ -52,7 +52,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] blobfeast
 - [x] boardroom
 - [x] cambio
-- [ ] casino
+- [x] casino
 - [ ] cheat
 - [x] checkers
 - [x] chess
@@ -130,3 +130,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 boardroom part 4: Squad tab is now a floodlit tactics board (mown stripes, chalk markings, netted goals, corner flags, floodlight pools and pylons) with round kit-coloured player tokens (role chip, role rating, fitness bar; keeper in his own colours) and a dugout strip under the pitch. Drag a player onto another position or a substitute to swap them, or drag from "Not in the squad" onto a position, a substitute or the dugout (mouse; on touch the bench and list need a short hold so they still scroll). While dragging, every position shows his rating there and the best fit pulses with a star; substitutes show their rating in the vacated role. Tokens slide to new places after a swap, a formation change or "Pick my best team". Fixed the keeper overlapping the centre-backs on phones. Tap still opens the full chooser.
 - 2026-12-18 boardroom part 5: goals that were never animated (Skip to the end, Quick result) now get replays. The pitch rebuilds each one off screen on a virtual clock (line-ups as they stood at that minute from the sub log and red cards, a build-up minute, then the goal or corner-and-header minute) and records it like a live goal, so the full-time screen always offers Watch the goals and commentary rows get Replay buttons. New gold All goals button plays every goal back to back. Clip cap raised from 12 to 20.
 - 2026-12-18 cambio: rules now Easy, Normal and Hard (was Sharp; old saves move over) and a new Hint button that uses only the cards you have seen yourself (call or draw, which card to swap a drawn card into, which card to look at, what to blind-swap, whether to take the King's card), with the suggested card or button pulsing gold; Easy unlimited, Normal 3 a round, Hard 1 a round. You now have a memory like the computer players, which follows swaps. New look: a wooden-railed felt table with a lamp pool and stitched edge, an original card back (lattice with a swap-arrows medallion, no more plain "C"), drawn faces for each opponent that blink, think with a speech bubble, grin, smirk on calling or wince at a wrong match, a fanned discard pile, and a big Cambio! banner when anyone calls. Menu no longer sits under the shop bag on phones or opens with a focus ring on the first option.
+- 2026-12-18 casino: Blackjack table rebuilt. Printed felt with curved "Blackjack pays 3 to 2" and dealer rule, a dealer chip rack, a card shoe whose stack shrinks as it is dealt and a discard tray that fills; a betting circle you tap to stack chips (drawn as real stacks by denomination); cards fly in from the shoe and overlap, the hole card flips over, result stamps pop over each hand, winnings slide in beside your stack and lost stacks are swept to the rack. New Easy (coach: best move glows and a post-hand note on any move that wasn't basic strategy), Normal (as before) and Hard (eight decks, dealer hits soft 17, 3 hints per shoe) tables; basic strategy now adjusts for soft 17 (soft 18 against a 2, soft 19 against a 6 and 11 against an ace) and no longer tells you to double soft 19 against a 6 when the dealer stands on 17. Fixed every card on every casino table re-playing its deal animation on each redraw (cards now animate once), and the wrong "tap +" instruction.
