@@ -155,19 +155,44 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:rgba(0,0,0,
 .news{font-size:13px;color:var(--ink2);padding:6px 0;border-bottom:1px dashed var(--rule)}
 .news:last-child{border-bottom:0}
 
-/* ---------- squad: the pitch ---------- */
-.pitch{position:relative;aspect-ratio:68/94;max-height:min(80vh,780px);margin:0 auto;border-radius:8px;overflow:hidden;
-  background:repeating-linear-gradient(0deg,#2f7d43 0 9.09%,#2a7140 9.09% 18.18%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)}
+/* ---------- squad: the tactics board, a floodlit pitch seen from above ---------- */
+.board{position:relative;border-radius:12px;padding:12px 10px;background:radial-gradient(120% 60% at 50% 0%,#1d2a24,#0a110d 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.25)}
+.board::before,.board::after{content:"";position:absolute;top:2px;width:22px;height:9px;border-radius:2px;background:repeating-linear-gradient(90deg,#fffbe8 0 4px,#c9c2a6 4px 5px);box-shadow:0 0 14px 6px rgba(255,248,214,.35),0 0 50px 18px rgba(255,248,214,.12)}
+.board::before{left:8px}.board::after{right:8px}
+.board .fl2{position:absolute;bottom:2px;width:22px;height:9px;border-radius:2px;background:repeating-linear-gradient(90deg,#fffbe8 0 4px,#c9c2a6 4px 5px);box-shadow:0 0 14px 6px rgba(255,248,214,.35),0 0 50px 18px rgba(255,248,214,.12)}
+.pitch{position:relative;aspect-ratio:68/100;max-height:min(84vh,800px);margin:0 auto;touch-action:pan-y}
+.pitch .grass{position:absolute;inset:0;border-radius:6px;overflow:hidden;background:#2f7d43}
 .pitch svg.lines{position:absolute;inset:0;width:100%;height:100%}
-.slot{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;width:76px;text-align:center;color:#fff}
-.slot .fc{width:36px;height:38px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-.slot b{font:800 12.5px/1.05 var(--cond);text-transform:uppercase;letter-spacing:.02em;background:rgba(10,20,14,.82);padding:2px 5px;border-radius:4px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot .meta{display:flex;gap:3px;align-items:center}
-.slot .rt{height:20px;min-width:26px;font-size:14px}
-.slot .ft{width:30px;height:4px;border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden}.slot .ft i{display:block;height:100%}
-.slot.empty .fc{background:rgba(255,255,255,.2);border-style:dashed}
-.slot.warn .fc{border-color:#ffb347}.slot.bad .fc{border-color:#ff5a47}
-.slot.sel .fc{outline:3px solid var(--gold);outline-offset:2px}
+.slot{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:78px;text-align:center;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;-webkit-touch-callout:none}
+.slot .tk{position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 60%),var(--k1,#6b7280);border:3px solid var(--k2,#e5e7eb);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 5px 0 -1px rgba(0,0,0,.25),0 9px 12px rgba(0,0,0,.35);transition:transform .15s}
+.slot .tk .fc{position:absolute;inset:0;width:auto;height:auto;border-radius:50%;overflow:hidden;background:none;border:0;box-shadow:none}
+.slot .tk .fc svg{width:116%;height:116%;margin:-2px 0 0 -8%}
+.slot .tk .pos{position:absolute;left:-12px;top:-5px;font-size:9.5px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.slot .tk .rt{position:absolute;right:-14px;bottom:-5px;height:19px;min-width:24px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.slot b{font:800 12px/1.05 var(--cond);text-transform:uppercase;letter-spacing:.02em;background:rgba(8,14,10,.85);padding:2px 5px 1px;border-radius:4px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.slot .ft{width:30px;height:3px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}.slot .ft i{display:block;height:100%}
+.slot.empty .tk{background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.8)}
+.slot.empty b{background:rgba(8,14,10,.5)}
+.slot.warn .tk{border-color:#ffb347}.slot.bad .tk{border-color:#ff5a47;box-shadow:0 0 0 2px #ff5a47,0 0 14px rgba(255,90,71,.6)}
+.slot.sel .tk{outline:3px solid var(--gold);outline-offset:2px}
+.slot:hover .tk{transform:translateY(-2px)}
+.slot .dr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:800 12px var(--cond);padding:1px 6px;border-radius:9px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);white-space:nowrap;pointer-events:none;z-index:2}
+.slot .dr.best{outline:2px solid #fff;animation:drB .9s ease-in-out infinite alternate}
+@keyframes drB{to{transform:translateX(-50%) scale(1.12)}}
+.pitch.drag .slot{cursor:grabbing}
+.pitch.drag .slot:not(.src) .tk{box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 0 0 6px rgba(255,255,255,.12),0 9px 12px rgba(0,0,0,.35)}
+.slot.src{opacity:.35}
+.slot.hot .tk,.bench button.hot .fc{transform:scale(1.15);box-shadow:0 0 0 3px var(--gold),0 0 22px rgba(255,209,102,.8)}
+.dghost{position:fixed;z-index:95;pointer-events:none;width:52px;height:52px;margin:-34px 0 0 -26px;border-radius:50%;overflow:hidden;background:var(--k1,#6b7280);border:3px solid var(--k2,#fff);box-shadow:0 14px 22px rgba(0,0,0,.5);transform:scale(1.12) rotate(-4deg)}
+.dghost svg{width:116%;height:116%;margin:-2px 0 0 -8%}
+.dug{margin-top:10px;border-radius:10px;padding:8px 8px 6px;background:linear-gradient(#24302a,#141c17);box-shadow:inset 0 2px 0 rgba(255,255,255,.06)}
+.dug h4{margin:0 2px 4px;display:flex;justify-content:space-between;font:800 11px var(--ui);text-transform:uppercase;letter-spacing:.1em;color:#a9b8ae}
+.dug .bench button{color:#e7eee9;touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.dug .bench button.src{opacity:.35}
+.dug .bench .fc{border-radius:50%;background:var(--k1,#6b7280);border:2px solid var(--k2,#fff);overflow:hidden;width:40px;height:40px;transition:transform .15s}
+.dug .bench .fc svg{width:116%;height:116%;margin:-2px 0 0 -8%}
+.dug .bench .dr{font:800 11px var(--cond);padding:0 5px;border-radius:8px;color:#fff}
+@media (max-width:520px){.slot{width:66px}.slot b{font-size:11px;max-width:66px;padding:2px 4px 1px}.slot .tk{width:38px;height:38px}.slot .tk .rt{font-size:12px;height:17px;min-width:22px;right:-13px}.slot .tk .pos{font-size:9px;left:-11px}.board{padding:10px 6px}}
 .bench{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
 .bench button{flex:none;display:grid;justify-items:center;gap:3px;width:64px;font:700 11px var(--ui);color:var(--ink2)}
 .bench .fc{width:42px;height:44px}
@@ -1583,23 +1608,47 @@ const PRESSD={Low:'Sit off and save legs. The other side keeps the ball.',Medium
 const PASSD={Short:'Patient passing. Better chances, fewer of them. Strong against a deep, low-pressing side.',Mixed:'A bit of both.',Direct:'Long balls forward. More chances, poorer quality. Beats a high press.'};
 function teamPreview(){const st=St(),t=st.tac,slots=BR.FORM[t.form];const T={cid:st.my,form:t.form,ment:t.ment,press:t.press,pass:t.pass,talk:0,day:1,on:t.xi.map((id,i)=>{const p=id!=null&&BR.pById(id);return{id:p&&BR.available(p)?id:null,role:slots[i][0],x:slots[i][1],y:slots[i][2],mfit:p?p.fit:0,off:!p,rc:0}})};
   BR.calcTeam(T);return T}
-function pitchSVG(){return`<svg class="lines" viewBox="0 0 68 80" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".4"><path d="M0 40H68"/><circle cx="34" cy="40" r="7"/><rect x="14" y="0" width="40" height="13"/><rect x="25" y="0" width="18" height="5"/><rect x="14" y="67" width="40" height="13"/><rect x="25" y="75" width="18" height="5"/><path d="M27 13a7 7 0 0 0 14 0M27 67a7 7 0 0 1 14 0"/></g></svg>`}
+function pitchSVG(){const bands=Array.from({length:12},(_,k)=>`<rect x="0" y="${k*100/12}" width="68" height="${100/12+.05}" fill="${k%2?'#2a7340':'#348a4b'}"/>`).join('');
+  const L=(x,y)=>`M${x} ${y}`,spot=(x,y,r=.45)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,255,255,.85)"/>`;
+  const net=y=>`<rect x="30.6" y="${y}" width="6.8" height="2.2" fill="url(#bnet)" stroke="#f4f4f0" stroke-width=".35"/>`;
+  const flag=(x,y,d)=>`<path d="M${x} ${y}v${-1.9}l${1.3*d} .55l${-1.3*d} .55" fill="#ffd23f" stroke="#e9efe9" stroke-width=".18"/>`;
+  return`<div class="grass"><svg class="lines" viewBox="0 0 68 100" preserveAspectRatio="none" aria-hidden="true"><defs>
+    <pattern id="bnet" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 0L1 1M1 0L0 1" stroke="rgba(255,255,255,.45)" stroke-width=".12"/></pattern>
+    <pattern id="bchk" width="10.3" height="100" patternUnits="userSpaceOnUse"><rect width="5.15" height="100" fill="rgba(255,255,255,.035)"/></pattern>
+    <radialGradient id="bfl" cx="0" cy="0" r="1"><stop offset="0" stop-color="#fffbe1" stop-opacity=".2"/><stop offset="1" stop-color="#fffbe1" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bvg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+    ${bands}<rect width="68" height="100" fill="url(#bchk)"/>
+    <g fill="none" stroke="rgba(255,255,255,.82)" stroke-width=".38" stroke-linejoin="round">
+      <rect x="3" y="4" width="62" height="92"/><path d="M3 50H65"/><circle cx="34" cy="50" r="8.2"/>
+      <rect x="15.65" y="4" width="36.7" height="14.5"/><rect x="25.65" y="4" width="16.7" height="4.8"/>
+      <rect x="15.65" y="81.5" width="36.7" height="14.5"/><rect x="25.65" y="91.2" width="16.7" height="4.8"/>
+      <path d="M27.43 18.5A8.2 8.2 0 0 0 40.57 18.5M27.43 81.5A8.2 8.2 0 0 1 40.57 81.5"/>
+      <path d="M3 5A1 1 0 0 0 4 4M64 4A1 1 0 0 0 65 5M3 95A1 1 0 0 1 4 96M64 96A1 1 0 0 1 65 95"/></g>
+    ${spot(34,50)}${spot(34,13.6)}${spot(34,86.4)}${net(1.8)}${net(96)}
+    ${flag(3,4,1)}${flag(65,4,-1)}${flag(3,96,1)}${flag(65,96,-1)}
+    <ellipse cx="0" cy="0" rx="58" ry="52" fill="url(#bfl)"/><ellipse cx="68" cy="0" rx="58" ry="52" fill="url(#bfl)"/><ellipse cx="0" cy="100" rx="58" ry="52" fill="url(#bfl)"/><ellipse cx="68" cy="100" rx="58" ry="52" fill="url(#bfl)"/>
+    <rect width="68" height="100" fill="url(#bvg)"/></svg></div>`}
+/* where a formation slot sits on the board, in % of the pitch box */
+const boardXY=(role,x,y)=>[4.41+x*.912,96.5-(role==='GK'?3:y)*.95];
+const kitOfP=(p,role)=>{const c=BR.clubById(St().my);return role==='GK'?['#1f2933','#8ee3b0']:[c.col[0],c.col[1]]};
 let pickSlot=null;
 VIEWS.squad=()=>{const st=St(),sub=curSub('sheet');let h=`<div class="ph"><div><h1>Squad</h1><p>${BR.mySquad().length} players · wage bill ${money(BR.wageBill())}/wk</p></div></div>`+subTabs([['sheet','Team sheet'],['list','All players'],['dev','Development']]);
   if(sub==='list')return h+playersTable();
   if(sub==='dev')return h+devView();
   const t=st.tac,slots=BR.FORM[t.form],T=teamPreview(),iss=BR.selIssues();
-  const slotH=t.xi.map((id,i)=>{const p=id!=null?BR.pById(id):null,[role,x,y]=slots[i];const bad=!p||!BR.available(p)||p.club!==st.my,warn=p&&p.fit<70;
-    return`<button class="slot${bad?' bad':warn?' warn':''}${pickSlot===i?' sel':''}${!p?' empty':''}" style="left:${8+x*.84}%;top:${5+(100-y)*.88}%" data-slot="${i}" aria-label="${role}: ${p?esc(p.fn+' '+p.ln):'empty'}">
-      <div class="fc">${p?faceSVG(p):''}</div><b>${p?esc(p.ln):role}</b><span class="meta"><span class="pos ${role}">${role}</span>${p?rtHTML(p,role):''}</span>${p?`<span class="ft"><i style="width:${p.fit}%;background:${p.fit>=85?'#4ade80':p.fit>=70?'#facc15':'#f87171'}"></i></span>`:''}</button>`}).join('');
-  const bench=t.bench.map(id=>{const p=BR.pById(id);return p?`<button data-p="${p.id}"><div class="fc">${faceSVG(p)}</div><span>${posTag(p)}</span>${esc(p.ln)}</button>`:''}).join('');
+  const slotH=t.xi.map((id,i)=>{const p=id!=null?BR.pById(id):null,[role,x,y]=slots[i];const bad=!p||!BR.available(p)||p.club!==st.my,warn=p&&p.fit<70,[l,tp]=boardXY(role,x,y),[k1,k2]=kitOfP(p,role);
+    return`<button class="slot${bad?' bad':warn?' warn':''}${pickSlot===i?' sel':''}${!p?' empty':''}" style="left:${l.toFixed(2)}%;top:${tp.toFixed(2)}%;--k1:${k1};--k2:${k2}" data-slot="${i}"${p?` data-pid="${p.id}"`:''} aria-label="${role}: ${p?esc(p.fn+' '+p.ln):'empty'}">
+      <span class="tk"><span class="fc">${p?faceSVG(p,k1,k2):''}</span><span class="pos ${role}">${role}</span>${p?rtHTML(p,role):''}</span><b>${p?esc(p.ln):'Empty'}</b>${p?`<span class="ft"><i style="width:${p.fit}%;background:${p.fit>=85?'#4ade80':p.fit>=70?'#facc15':'#f87171'}"></i></span>`:''}</button>`}).join('');
+  const [bk1,bk2]=kitOfP(null,'');
+  const bench=t.bench.map(id=>{const p=BR.pById(id);return p?`<button data-bp="${p.id}" style="--k1:${bk1};--k2:${bk2}" aria-label="${esc(p.fn+' '+p.ln)}, substitute"><div class="fc">${faceSVG(p,bk1,bk2)}</div><span>${posTag(p)}</span>${esc(p.ln)}</button>`:''}).join('');
   const out=BR.mySquad().filter(p=>!t.xi.includes(p.id)&&!t.bench.includes(p.id));
   const L=T.lines.map(v=>Math.round(v)),mi=BR.MENT.indexOf(t.ment)-1;
   h+=`<div class="grid g21"><div class="sh"><h3>Starting eleven<small>${esc(t.form)}</small></h3><div class="bd">
       ${seg('form',Object.keys(BR.FORM).map(f=>[f,f]),t.form)}<p class="muted" style="font-size:13px;margin:6px 0 10px">${esc(BR.FORMD[t.form])}</p>
-      <div class="pitch">${pitchSVG()}${slotH}</div>
+      <div class="board"><i class="fl2" style="left:8px"></i><i class="fl2" style="right:8px"></i><div class="pitch" id="tboard">${pitchSVG()}${slotH}</div></div>
+      <div class="dug" id="dug"><h4><span>Dugout</span><span>${t.bench.length} of 7</span></h4><div class="bench">${bench||'<p class="empty" style="color:#a9b8ae">No one available.</p>'}</div></div>
       ${iss.length?`<div style="margin-top:10px">${iss.map(x=>`<div class="rule"><span class="${x.soft?'warn':'bad'}">${x.soft?'⚠':'✕'} ${esc(x.t)}</span></div>`).join('')}</div>`:''}
-      <p class="muted" style="font-size:13px;margin:10px 0 6px">Tap a position to choose who plays there. Numbers show how good each player is <b>in that role</b>.</p>
+      <p class="muted" style="font-size:13px;margin:10px 0 6px">Drag a player onto another position or a substitute to swap them, or tap a position to choose from the whole squad. While you drag, each position shows how good that player would be there; the pulsing one is his best fit.</p>
       <div class="row"><button class="btn p f" id="autoB">Pick my best team</button><label class="row" style="gap:6px;font-size:13px;font-weight:700"><input type="checkbox" id="autoC" ${t.auto?'checked':''}> Assistant picks each week</label></div></div></div>
     <div class="grid" style="align-content:start"><div class="sh"><h3>Tactics</h3><div class="bd">
       <div class="lines3"><div><small>Defence</small><b>${L[0]}</b></div><div><small>Midfield</small><b>${L[1]}</b></div><div><small>Attack</small><b>${L[2]}</b></div></div>
@@ -1607,15 +1656,72 @@ VIEWS.squad=()=>{const st=St(),sub=curSub('sheet');let h=`<div class="ph"><div><
       <div class="opt"><h4>Mentality</h4>${seg('ment',BR.MENT.map(m=>[m,m.replace('All-out attack','All out')]),t.ment)}<p>${MENTD[t.ment]}</p></div>
       <div class="opt"><h4>Pressing</h4>${seg('press',BR.PRESS.map(m=>[m,m]),t.press)}<p>${PRESSD[t.press]}</p></div>
       <div class="opt"><h4>Passing</h4>${seg('pass',BR.PASS.map(m=>[m,m]),t.pass)}<p>${PASSD[t.pass]}</p></div></div></div>
-    <div class="sh"><h3>Substitutes<small>${t.bench.length} of 7</small></h3><div class="bd"><div class="bench">${bench||'<p class="empty">No one available.</p>'}</div></div></div>
-    <div class="sh"><h3>Not in the squad<small>${out.length}</small></h3><div class="bd">${out.map(p=>`<button class="pl" data-p="${p.id}"><div class="fc">${faceSVG(p)}</div><div><b>${esc(p.fn[0])}. ${esc(p.ln)}</b><small>${posTag(p)} ${p.fit}% fit${statusTags(p)}</small></div>${rtHTML(p)}</button>`).join('')||'<p class="empty">Everyone is in the matchday squad.</p>'}</div></div></div></div>`;
+    <div class="sh"><h3>Not in the squad<small>${out.length}</small></h3><div class="bd">${out.map(p=>`<button class="pl dsrc" data-p="${p.id}" data-op="${p.id}"><div class="fc">${faceSVG(p)}</div><div><b>${esc(p.fn[0])}. ${esc(p.ln)}</b><small>${posTag(p)} ${p.fit}% fit${statusTags(p)}</small></div>${rtHTML(p)}</button>`).join('')||'<p class="empty">Everyone is in the matchday squad.</p>'}</div></div></div></div>`;
   return h};
 VIEWS.squad_wire=()=>{const st=St(),t=st.tac;
-  $$('[data-seg]').forEach(b=>b.onclick=()=>{const k=b.dataset.seg,v=b.dataset.v;sfx('tap');if(k==='form'){t.form=v;if(t.auto)BR.autoPick();else{const keep=t.xi.slice();t.xi=BR.pickXI(BR.mySquad(),v,keep).xi}}else t[k]=v;render()});
+  $$('[data-seg]').forEach(b=>b.onclick=()=>{const k=b.dataset.seg,v=b.dataset.v;sfx('tap');const before=k==='form'?boardRects():null;if(k==='form'){t.form=v;if(t.auto)BR.autoPick();else{const keep=t.xi.slice();t.xi=BR.pickXI(BR.mySquad(),v,keep).xi}}else t[k]=v;before?boardFlip(before):render()});
   $$('[data-slot]').forEach(b=>b.onclick=()=>choosePlayer(+b.dataset.slot));
-  const a=$('#autoB');if(a)a.onclick=()=>{BR.autoPick();sfx('good');toast('Your strongest fit eleven is in.');render()};
+  $$('[data-bp]').forEach(b=>b.onclick=e=>{e.stopPropagation();playerCard(+b.dataset.bp)});
+  boardDrag();
+  const a=$('#autoB');if(a)a.onclick=()=>{const before=boardRects();BR.autoPick();sfx('good');toast('Your strongest fit eleven is in.');boardFlip(before)};
   const c=$('#autoC');if(c)c.onchange=()=>{t.auto=c.checked;if(t.auto)BR.autoPick();render()};
   $$('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;UI.sort=UI.sort===k?'-'+k:k;render()})};
+/* ---------- tactics board: drag players between positions, the dugout and the rest of the squad ---------- */
+let bdNoClick=0;
+addEventListener('click',e=>{if(performance.now()-bdNoClick<350){e.stopPropagation();e.preventDefault()}},true);
+function boardRects(){const m={};$$('#main [data-pid],#main [data-bp]').forEach(el=>{m[el.dataset.pid||el.dataset.bp]=el.getBoundingClientRect()});return m}
+/* re-render, then slide every token from where it was to where it is now */
+function boardFlip(before){render();if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  $$('#main [data-pid],#main [data-bp]').forEach(el=>{const r0=before[el.dataset.pid||el.dataset.bp];if(!r0)return;const r1=el.getBoundingClientRect();
+    const dx=r0.left+r0.width/2-(r1.left+r1.width/2),dy=r0.top+r0.height/2-(r1.top+r1.height/2);if(Math.abs(dx)+Math.abs(dy)<2)return;
+    try{el.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:Math.min(520,260+Math.hypot(dx,dy)*.6),easing:'cubic-bezier(.2,.8,.25,1.08)'})}catch(e){}})}
+function boardMove(src,tgt){const st=St(),t=st.tac,p=BR.pById(src.id);
+  if(src.kind==='slot'&&tgt.kind==='slot'){if(src.i===tgt.i)return false;[t.xi[src.i],t.xi[tgt.i]]=[t.xi[tgt.i],t.xi[src.i]];return true}
+  if(src.kind==='slot'&&tgt.kind==='bench'){const k=t.bench.indexOf(tgt.id);t.bench[k]=src.id;t.xi[src.i]=tgt.id;return true}
+  if(src.kind==='bench'&&tgt.kind==='slot'){const k=t.bench.indexOf(src.id),cur=t.xi[tgt.i];if(cur!=null)t.bench[k]=cur;else t.bench.splice(k,1);t.xi[tgt.i]=src.id;return true}
+  if(src.kind==='out'){if(!BR.available(p)){toast(`${p.ln} is ${p.inj?'injured':'suspended'} and can't be picked.`);sfx('error');return false}
+    if(tgt.kind==='slot'){t.xi[tgt.i]=src.id;return true}
+    if(tgt.kind==='bench'){t.bench[t.bench.indexOf(tgt.id)]=src.id;return true}
+    if(tgt.kind==='dug'){if(t.bench.length>=7){toast('The bench is full (7). Drop him onto a substitute to swap them.');return false}t.bench.push(src.id);return true}}
+  return false}
+function boardDrag(){const pitch=$('#tboard');if(!pitch)return;const st=St(),t=st.tac,slots=BR.FORM[t.form];
+  let D=null;
+  const srcOf=el=>el.dataset.slot!=null?{kind:'slot',i:+el.dataset.slot,id:t.xi[+el.dataset.slot]}:el.dataset.bp!=null?{kind:'bench',id:+el.dataset.bp}:{kind:'out',id:+el.dataset.op};
+  const tgtAt=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e)return null;const s=e.closest('#tboard .slot');if(s)return{kind:'slot',i:+s.dataset.slot,el:s};
+    const b=e.closest('#dug [data-bp]');if(b)return{kind:'bench',id:+b.dataset.bp,el:b};const d=e.closest('#dug');if(d)return{kind:'dug',el:d};return null};
+  const okTarget=tg=>tg&&(tg.kind==='slot'||(tg.kind==='bench'&&D.src.kind!=='bench')||(tg.kind==='dug'&&D.src.kind==='out'));
+  function begin(){const p=BR.pById(D.src.id);if(!p){D=null;return}D.on=true;sfx('pickup');try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+    D.el.classList.add('src');pitch.classList.add('drag');
+    const [k1,k2]=kitOfP(p,D.src.kind==='slot'?slots[D.src.i][0]:'');const g=document.createElement('div');g.className='dghost';g.style.cssText=`--k1:${k1};--k2:${k2};left:${D.x}px;top:${D.y}px`;g.innerHTML=faceSVG(p,k1,k2);document.body.appendChild(g);D.g=g;
+    // how good he would be in each position: the hint layer
+    let best=-1,bi=-1;const vals=slots.map(([role],i)=>{const v=Math.round(BR.slotRating(p,role));if(v>best){best=v;bi=i}return v});
+    $$('#tboard .slot').forEach(s=>{const i=+s.dataset.slot;if(D.src.kind==='slot'&&i===D.src.i)return;const d=document.createElement('span');d.className='dr'+(i===bi?' best':'');d.style.background=rtCol(vals[i]);d.textContent=(i===bi?'★ ':'')+vals[i];s.appendChild(d)});
+    if(D.src.kind==='slot'){const role=slots[D.src.i][0];$$('#dug [data-bp]').forEach(b=>{const q=BR.pById(+b.dataset.bp);if(!q)return;const v=Math.round(BR.slotRating(q,role)),d=document.createElement('span');d.className='dr';d.style.background=rtCol(v);d.textContent=role+' '+v;b.appendChild(d)})}
+    tick()}
+  function tick(){if(!D||!D.on)return;const m=70;if(D.y<m)scrollBy(0,-Math.ceil((m-D.y)/6));else if(D.y>innerHeight-m)scrollBy(0,Math.ceil((D.y-innerHeight+m)/6));D.raf=requestAnimationFrame(tick)}
+  function hover(){const tg=tgtAt(D.x,D.y),ok=okTarget(tg)&&tg.el!==D.el;if(D.hot&&(!ok||tg.el!==D.hot)){D.hot.classList.toggle('hot',false);D.hot=null}
+    if(ok&&tg.kind!=='dug'&&D.hot!==tg.el){tg.el.classList.add('hot');D.hot=tg.el;sfx('tick')}}
+  function stop(){removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',cc)}
+  function end(drop){if(!D)return;const d=D;D=null;cancelAnimationFrame(d.raf);clearTimeout(d.hold);stop();
+    if(!d.on)return;bdNoClick=performance.now();if(d.g&&d.g.parentNode)d.g.parentNode.removeChild(d.g);
+    const tg=drop?tgtAt(d.x,d.y):null,before=boardRects();D=null;
+    if(tg&&okTarget2(d,tg)&&boardMove(d.src,tg)){t.auto=false;sfx('place');boardFlip(before)}
+    else{sfx('slide');render()}}
+  const okTarget2=(d,tg)=>tg.kind==='slot'||(tg.kind==='bench'&&d.src.kind!=='bench')||(tg.kind==='dug'&&d.src.kind==='out');
+  const mv=e=>{if(!D||e.pointerId!==D.pid)return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;D.x=e.clientX;D.y=e.clientY;
+    if(!D.on){if(Math.hypot(dx,dy)<7)return;if(D.touchHold){clearTimeout(D.hold);D=null;stop();return}begin();if(!D)return}
+    D.g.style.left=D.x+'px';D.g.style.top=D.y+'px';hover()};
+  const up=e=>{if(D&&e.pointerId===D.pid)end(true)};
+  const cc=e=>{if(D&&e.pointerId===D.pid)end(false)};
+  const down=(el,e)=>{if(D||e.button>0)return;const src=srcOf(el);if(src.id==null)return;
+    // the bench and squad list scroll on touch, so there a short hold picks a player up
+    const hold=e.pointerType!=='mouse'&&el.dataset.slot==null;
+    D={src,el,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touchHold:hold};
+    if(hold)D.hold=setTimeout(()=>{if(D&&!D.on){D.touchHold=false;begin()}},260);
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cc)};
+  $$('#tboard .slot,#dug [data-bp],#main [data-op]').forEach(el=>{el.addEventListener('pointerdown',e=>down(el,e));el.addEventListener('contextmenu',e=>{if(D)e.preventDefault()})});
+  // once a held touch has picked a player up, stop the page scrolling under the finger
+  if(!window.__bdTM){window.__bdTM=1;addEventListener('touchmove',e=>{if(document.querySelector('.dghost'))e.preventDefault()},{passive:false})}}
 function choosePlayer(i){const st=St(),t=st.tac,role=BR.FORM[t.form][i][0],cur=t.xi[i];
   const list=BR.mySquad().slice().sort((a,b)=>(BR.available(b)-BR.available(a))||BR.slotRating(b,role)*(.7+.3*b.fit/100)-BR.slotRating(a,role)*(.7+.3*a.fit/100));
   const d=ov(`Choose a ${BR.POSN[role].toLowerCase()}`,`<div>${list.map(p=>{const where=t.xi.indexOf(p.id)>=0?'In the XI':t.bench.includes(p.id)?'On the bench':'';return`<button class="pl" data-ch="${p.id}" ${BR.available(p)?'':'disabled style="opacity:.45"'}><div class="fc">${faceSVG(p)}</div><div><b>${esc(p.fn[0])}. ${esc(p.ln)}${p.id===cur?' ✓':''}</b><small>${posTag(p)}${p.alt.map(a=>` <span class="pos ${a}" style="opacity:.6">${a}</span>`).join('')} ${p.fit}% fit · morale ${Math.round(p.mor)}${where?' · '+where:''}${statusTags(p)}</small></div>${rtHTML(p,role)}</button>`}).join('')}</div>`);
