@@ -144,6 +144,7 @@ tr.win td{color:var(--mint)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 </style>
 
+<div id="felt" aria-hidden="true"><i class="lamp"></i></div>
 <div id="app">
   <header class="top">
     <span id="hub"></span>
@@ -573,8 +574,21 @@ const SKEY='cambio-v1';
 let STORE={opt:{opps:2,skill:'normal',rounds:3,full:true,snap:true,pen:false},stats:{played:0,won:0,rounds:0,best:null}};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){STORE.opt={...STORE.opt,...s.opt};STORE.stats={...STORE.stats,...s.stats}}}catch(e){}
 const OPT=STORE.opt;const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(STORE))}catch(e){}};
-const SKILL={easy:{forget:.22,snap:.3,snapMs:[1300,2000],call:8},normal:{forget:.07,snap:.6,snapMs:[900,1700],call:6},sharp:{forget:0,snap:.9,snapMs:[600,1200],call:5}};
-const BOTS=[['Priya','#ffd166'],['Gaz','#7cc6ff'],['Sian','#ff9ecf'],['Kofi','#b7f171'],['Lena','#c9a7ff'],['Mo','#ffb07a']];
+const SKILL={easy:{forget:.22,snap:.3,snapMs:[1300,2000],call:8},normal:{forget:.07,snap:.6,snapMs:[900,1700],call:6},hard:{forget:0,snap:.9,snapMs:[600,1200],call:5}};
+if(!SKILL[OPT.skill])OPT.skill=OPT.skill==='sharp'?'hard':'normal';
+const HINTS={easy:99,normal:3,hard:1};
+const BOTS=[['Priya','#ffd166',{skin:'#a8693f',hair:'#1c1210',style:'long'}],['Gaz','#7cc6ff',{skin:'#f1c6a4',hair:'#c3561f',style:'short',stub:1}],['Sian','#ff9ecf',{skin:'#f6d3b8',hair:'#e9c46a',style:'bob',specs:1}],['Kofi','#b7f171',{skin:'#5a3522',hair:'#120c0a',style:'curly'}],['Lena','#c9a7ff',{skin:'#efc9ad',hair:'#6b3b22',style:'bun'}],['Mo','#ffb07a',{skin:'#c58a5c',hair:'#2a1d16',style:'bald',beard:1,specs:1}]];
+function faceSVG(p){const L=p.look||{},sk=L.skin||'#e8b98f',hr=L.hair||'#333',st=L.style;
+  const back={long:`<path d="M9 20q0-13 11-13t11 13v12h-22z" fill="${hr}"/>`,bun:`<circle cx="20" cy="6" r="4.6" fill="${hr}"/>`,bob:`<path d="M9.5 21q0-12 10.5-12t10.5 12v6h-21z" fill="${hr}"/>`}[st]||'';
+  const top={long:`<path d="M11 18q2-9 9-9t9 9q-5-5-9-4.5T11 18z" fill="${hr}"/>`,short:`<path d="M11.5 17q0-8.5 8.5-8.5t8.5 8q-3-3.5-8.5-3.3-5 .2-8.5 3.8z" fill="${hr}"/>`,
+    bob:`<path d="M11 18q1-9 9-9t9 9q-6-1-10-5-3 4-8 5z" fill="${hr}"/>`,curly:`<g fill="${hr}">${[[13,13],[16,10.5],[20,9.5],[24,10.5],[27,13],[11.8,16.5],[28.2,16.5]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g>`,
+    bun:`<path d="M11.5 17.5q.5-8 8.5-8t8.5 8q-4-4-8.5-4t-8.5 4z" fill="${hr}"/>`,bald:`<path d="M12 16q1-6 8-6t8 6q-3-2.6-8-2.6T12 16z" fill="${sk}" opacity=".6"/>`}[st]||'';
+  const beard=L.beard?`<path d="M12.5 21q1 9.5 7.5 9.5t7.5-9.5q-2 4-4 4.2-1.6-1.4-3.5-1.4t-3.5 1.4q-2-.2-4-4.2z" fill="${hr}"/>`:L.stub?`<path d="M13.5 23q1.5 6 6.5 6t6.5-6q-1 3.5-6.5 3.8-5.5-.3-6.5-3.8z" fill="${hr}" opacity=".35"/>`:'';
+  const specs=L.specs?`<g fill="none" stroke="#1d1b2b" stroke-width="1"><circle cx="16.3" cy="19.4" r="2.8"/><circle cx="23.7" cy="19.4" r="2.8"/><path d="M19.1 19.2h1.8"/></g>`:'';
+  return `<svg class="face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${p.col}" opacity=".28"/>${back}<path d="M5 40q1-9 15-9t15 9z" fill="${p.col}"/><path d="M16.5 28h7v4.5q-3.5 2-7 0z" fill="${sk}" filter="brightness(.88)"/><ellipse cx="20" cy="19.5" rx="8.6" ry="9.8" fill="${sk}"/>${top}
+<g class="eyes"><ellipse cx="16.4" cy="19.6" rx="1.15" ry="1.35" fill="#1d1b2b"/><ellipse cx="23.6" cy="19.6" rx="1.15" ry="1.35" fill="#1d1b2b"/></g><path class="brow" d="M14.6 16.4q1.8-1 3.6 0M21.8 16.4q1.8-1 3.6 0" stroke="${hr}" stroke-width="1" fill="none" stroke-linecap="round"/>
+<circle cx="14" cy="23.4" r="1.6" fill="#ff7b7b" opacity=".25"/><circle cx="26" cy="23.4" r="1.6" fill="#ff7b7b" opacity=".25"/>${beard}<g class="mouth"><path class="m0" d="M17.6 24.6q2.4 1.6 4.8 0" stroke="#5a2418" stroke-width="1.1" fill="none" stroke-linecap="round"/><path class="m1" d="M16.8 24q3.2 4 6.4 0z" fill="#5a2418"/><ellipse class="m2" cx="20" cy="25.2" rx="1.4" ry="1.7" fill="#5a2418"/></g>${specs}</svg>`}
+function mood(i,m,ms){const p=G&&G.players[i];if(!p||!p.bot)return;p.mood=m;clearTimeout(p.moodT);render();p.moodT=setTimeout(()=>{if(p.mood===m){p.mood='';render()}},ms||1800)}
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,reduce()?Math.min(ms,250):ms));
 
@@ -583,7 +597,7 @@ let G=null;
 const key=(o,s)=>o+':'+s;
 function newMatch(){
   const names=shuffle(BOTS.slice()).slice(0,OPT.opps);
-  G={round:0,dealer:-1,players:[{name:'You',bot:false,total:0,col:'#5be3b0'},...names.map(([n,c])=>({name:n,bot:true,total:0,col:c}))],token:{}};
+  G={round:0,dealer:-1,players:[{name:'You',bot:false,total:0,col:'#5be3b0'},...names.map(([n,c,look])=>({name:n,bot:true,total:0,col:c,look,mood:''}))],token:{}};
   G.players.forEach((p,i)=>p.i=i);
   STORE.stats.played++;save();
   runMatch(G.token);
@@ -592,22 +606,23 @@ function deal(){
   G.round++;G.deck=makeDeck();G.pile=[];G.drawn=null;G.caller=-1;G.turns=0;G.shown=new Set();G.sel=null;G.snap=null;
   for(const p of G.players){p.hand=[];p.mem=new Map();p.called=false}
   for(let k=0;k<4;k++)for(const p of G.players)p.hand.push(G.deck.pop());
-  for(const p of G.players)if(p.bot)for(const s of [2,3])p.mem.set(key(p.i,s),p.hand[s]); // bottom row = the two closest cards
+  for(const p of G.players)for(const s of [2,3])p.mem.set(key(p.i,s),p.hand[s]);G.hints=HINTS[OPT.skill];G.hint=null; // bottom row = the two closest cards
   G.dealer=(G.dealer+1)%G.players.length;G.turn=(G.dealer+1)%G.players.length;
 }
 function draw(){if(!G.deck.length){const top=G.pile.pop();G.deck=shuffle(G.pile);G.pile=top?[top]:[];toast('Deck reshuffled from the discard pile')}return G.deck.pop()}
 /* every visible move updates what each computer player remembers */
-function setCard(o,s,c,knownBy){G.players[o].hand[s]=c;for(const b of G.players)if(b.bot){if(b===knownBy)b.mem.set(key(o,s),c);else b.mem.delete(key(o,s))}}
+function setCard(o,s,c,knownBy){G.players[o].hand[s]=c;for(const b of G.players){if(b===knownBy)b.mem.set(key(o,s),c);else b.mem.delete(key(o,s))}}
 function swapCards(o1,s1,o2,s2){const a=G.players[o1].hand[s1],b=G.players[o2].hand[s2];G.players[o1].hand[s1]=b;G.players[o2].hand[s2]=a;
-  for(const p of G.players)if(p.bot){const k1=key(o1,s1),k2=key(o2,s2),m1=p.mem.get(k1),m2=p.mem.get(k2);p.mem.delete(k1);p.mem.delete(k2);if(m1)p.mem.set(k2,m1);if(m2)p.mem.set(k1,m2)}}
-function seeAll(o,s){const c=G.players[o].hand[s];for(const b of G.players)if(b.bot)b.mem.set(key(o,s),c)}
+  for(const p of G.players){const k1=key(o1,s1),k2=key(o2,s2),m1=p.mem.get(k1),m2=p.mem.get(k2);p.mem.delete(k1);p.mem.delete(k2);if(m1)p.mem.set(k2,m1);if(m2)p.mem.set(k1,m2)}}
+function seeAll(o,s){const c=G.players[o].hand[s];for(const b of G.players)b.mem.set(key(o,s),c)}
+const youSee=(o,s)=>{const c=G.players[o].hand[s];if(c)G.players[0].mem.set(key(o,s),c)};
 const knows=(b,o,s)=>{const c=G.players[o].hand[s];return c&&b.mem.get(key(o,s))===c?c:null};
 const locked=o=>G.caller===o; // a caller's cards can't be swapped
 
 /* ---------- turn flow ---------- */
 let asker=null;
-function ask(phase,data){return new Promise(r=>{G.phase=phase;G.data=data||{};asker=r;render()})}
-function answer(x){const r=asker;asker=null;if(r)r(x)}
+function ask(phase,data){return new Promise(r=>{G.phase=phase;G.data=data||{};G.hint=null;asker=r;render()})}
+function answer(x){const r=asker;asker=null;if(G)G.hint=null;if(r)r(x)}
 async function runMatch(tok){
   while(G&&G.token===tok){
     deal();RG.sfx('shuffle');render();
@@ -628,7 +643,7 @@ async function runMatch(tok){
   }
 }
 function discard(c){G.pile.push(c);G.snapRank=c.r}
-function callCambio(i){G.caller=i;G.players[i].called=true;RG.sfx('hint');RG.buzz(30);say(`${i?G.players[i].name+' calls':'You call'} Cambio!`,'Everyone else gets one more turn.')}
+function callCambio(i){G.caller=i;G.players[i].called=true;RG.sfx('hint');RG.buzz(30);banner(i);mood(i,'smug',2600);say(`${i?G.players[i].name+' calls':'You call'} Cambio!`,'Everyone else gets one more turn.')}
 
 async function humanTurn(p,tok){
   const canCall=G.caller<0&&G.turns>=G.players.length;
@@ -640,15 +655,15 @@ async function humanTurn(p,tok){
   say(`You drew ${cname(c)} (${val(c)} pts)`,`Tap one of your cards to swap it in, or discard it${pw?' to use its power':''}.`);
   const b=await ask('drawn',{pw});if(G.token!==tok)return;
   if(b==='discard'){G.drawn=null;discard(c);render();RG.sfx('place');if(pw)await humanPower(pw,tok)}
-  else{const old=p.hand[b];G.drawn=null;setCard(0,b,c,null);discard(old);render();RG.sfx('place');flash(`[data-o="0"][data-s="${b}"]`);say(`You swapped in the ${short(c)}`,`${cname(old)} went on the discard pile.`)}
+  else{const old=p.hand[b];G.drawn=null;setCard(0,b,c,p);discard(old);render();RG.sfx('place');flash(`[data-o="0"][data-s="${b}"]`);say(`You swapped in the ${short(c)}`,`${cname(old)} went on the discard pile.`)}
 }
 async function humanPower(pw,tok){
   G.data={};
-  if(pw==='own'){say('Look at one of your cards',PTXT.own);const s=await ask('own');if(s==null||G.token!==tok)return;await peek([[0,s]],2200)}
-  if(pw==='other'){if(!oppTargets().length)return;say("Look at an opponent's card",PTXT.other);const t=await ask('other');if(t==null||G.token!==tok)return;await peek([t],2200)}
+  if(pw==='own'){say('Look at one of your cards',PTXT.own);const s=await ask('own');if(s==null||G.token!==tok)return;youSee(0,s);await peek([[0,s]],2200)}
+  if(pw==='other'){if(!oppTargets().length)return;say("Look at an opponent's card",PTXT.other);const t=await ask('other');if(t==null||G.token!==tok)return;youSee(...t);await peek([t],2200)}
   if(pw==='swap'){if(!oppTargets(true).length)return;say('Blind swap','Pick one of your cards and one of theirs. Nobody gets to look.');G.sel={};const t=await ask('swap');G.sel=null;if(t==null||G.token!==tok)return;
     await doSwap(0,t.mine,t.o,t.s);say('Swapped',`Your card ${t.mine+1} went to ${G.players[t.o].name}.`)}
-  if(pw==='king'){if(!oppTargets().length)return;say('Black King','Look at an opponent card first.');const t=await ask('other');if(t==null||G.token!==tok)return;
+  if(pw==='king'){if(!oppTargets().length)return;say('Black King','Look at an opponent card first.');const t=await ask('other');if(t==null||G.token!==tok)return;youSee(...t);
     G.shown.add(key(t[0],t[1]));render();RG.sfx('flip');
     if(locked(t[0])){await wait(1800);G.shown.clear();render();return}
     say(`That's ${cname(G.players[t[0]].hand[t[1]])}`,'Tap one of your cards to swap it for this one, or keep things as they are.');
@@ -659,6 +674,40 @@ async function peek(list,ms){for(const [o,s] of list)G.shown.add(key(o,s));RG.sf
 async function doSwap(o1,s1,o2,s2){
   await Promise.all([fly(`[data-o="${o1}"][data-s="${s1}"]`,null,null,false,`[data-o="${o2}"][data-s="${s2}"]`),fly(`[data-o="${o2}"][data-s="${s2}"]`,null,null,false,`[data-o="${o1}"][data-s="${s1}"]`)]);
   swapCards(o1,s1,o2,s2);RG.sfx('slide');render();flash(`[data-o="${o1}"][data-s="${s1}"]`);flash(`[data-o="${o2}"][data-s="${s2}"]`)}
+
+
+/* ---------- hints: only use what you have seen yourself ---------- */
+const nm=(o,s)=>o?`${G.players[o].name}'s card ${s+1}`:`your card ${s+1}`;
+function hintFor(){
+  const me=G.players[0],v=botView(me),ph=G.phase,d=G.data||{};
+  const lowOpp=swap=>oppTargets(swap).map(([o,s])=>({o,s,c:knows(me,o,s)})).filter(x=>x.c).sort((a,b)=>val(a.c)-val(b.c))[0];
+  const unseenOpp=()=>{const t=oppTargets().filter(([o,s])=>!knows(me,o,s));if(!t.length)return null;
+    const by=o=>G.players[o].hand.filter(Boolean).length+(G.players[o].called?-9:0);t.sort((a,b)=>by(a[0])-by(b[0]));return t[0]};
+  const known=v.known.map(x=>`card ${x.s+1} is ${short(x.c)}`).join(', ');
+  const mem=known?`You've seen: ${known}.`:'You have not seen any of your cards yet.';
+  if(ph==='peek')return{t:'Keep the low ones',b:`Aces, 2s, Jokers and red Kings are gold. Anything 7 or more wants swapping out later.`,cards:[]};
+  if(ph==='start'){const est=Math.round(v.est);
+    if(d.canCall&&(v.unknown.length<=1&&est<=7||est<=4||G.turns>G.players.length*8&&est<=10))return{t:'Call Cambio',b:`${mem} Your hand is worth about ${est}. That is hard to beat.`,cards:[],act:'call'};
+    return{t:'Draw a card',b:`${mem} Your hand is worth about ${est}${d.canCall?', too high to call yet':''}.`,cards:[],act:'draw'}}
+  if(ph==='drawn'){const c=G.drawn,x=val(c),w=v.worst;
+    if(w&&x<val(w.c)&&!(d.pw&&x>=7&&val(w.c)-x<3))return{t:`Swap it for card ${w.s+1}`,b:`${mem} The ${short(c)} (${x}) beats the ${short(w.c)} (${val(w.c)}).`,cards:[[0,w.s]]};
+    if(x<=4&&v.unknown.length){const u=v.unknown[0];return{t:`Swap it for card ${u.s+1}`,b:`${mem} A ${x} is low. Put it on a card you haven't seen.`,cards:[[0,u.s]]}}
+    return{t:d.pw?'Discard it and use the power':'Discard it',b:`${mem} ${x} points is too many to keep${d.pw?', but its power helps':''}.`,cards:[],act:'discard'}}
+  if(ph==='own'){const u=v.unknown[0];return u?{t:`Look at card ${u.s+1}`,b:'You have not seen it yet.',cards:[[0,u.s]]}:{t:'Any card',b:'You already know them all, so this look is spare.',cards:[]}}
+  if(ph==='other'){const t=unseenOpp();return t?{t:`Look at ${nm(...t)}`,b:'Learn the hand of whoever is closest to calling.',cards:[t]}:{t:'Any card',b:'You have seen them all.',cards:[]}}
+  if(ph==='swap'){const w=v.worst,lo=lowOpp(true);
+    if(w&&lo&&val(lo.c)<val(w.c))return{t:`Your card ${w.s+1} for ${nm(lo.o,lo.s)}`,b:`Trade your ${short(w.c)} for their ${short(lo.c)}.`,cards:[[0,w.s],[lo.o,lo.s]]};
+    if(w&&val(w.c)>=7){const t=oppTargets(true)[0];return{t:`Give away card ${w.s+1}`,b:`Your ${short(w.c)} is high. Any blind card is likely better.`,cards:t?[[0,w.s],t]:[[0,w.s]]}}
+    return{t:'Skip the power',b:`${mem} Nothing worth trading.`,cards:[],act:'skip'}}
+  if(ph==='kswap'){const [o,s]=d.t,c=G.players[o].hand[s],w=v.worst;
+    if(w&&val(c)<val(w.c))return{t:`Swap your card ${w.s+1}`,b:`Their ${short(c)} beats your ${short(w.c)}.`,cards:[[0,w.s]]};
+    if(val(c)<=2&&v.unknown.length)return{t:`Swap your card ${v.unknown[0].s+1}`,b:`A ${val(c)} is worth taking.`,cards:[[0,v.unknown[0].s]]};
+    return{t:'Keep, no swap',b:'Their card is no better than yours.',cards:[],act:'skip'}}
+  return null}
+function useHint(){
+  if(!G||!asker)return;if(G.hints<=0){toast('No hints left this round',true);return}
+  const h=hintFor();if(!h)return;G.hints--;G.hint=h;RG.sfx('hint');render();
+  const m=$('#msg');m.innerHTML=`<span class="power hintt">Hint</span><b>${h.t}</b><span>${h.b}</span>`}
 
 /* ---------- computer players ---------- */
 function botView(b){const own=b.hand.map((c,s)=>c?{s,c:knows(b,b.i,s)}:null).filter(Boolean);
@@ -674,7 +723,7 @@ async function botTurn(b,tok){
   if(v.worst&&x<val(v.worst.c)&&!(pw&&x>=7))slot=v.worst.s;
   else if(x<=3&&v.unknown.length)slot=v.unknown[Math.floor(Math.random()*v.unknown.length)].s;
   else if(x<=4&&v.unknown.length&&OPT.skill!=='easy')slot=v.unknown[0].s;
-  if(slot!=null){const old=b.hand[slot];setCard(b.i,slot,c,b);await fly(`[data-o="${b.i}"][data-s="${slot}"]`,old,null,true,'#pilecard');if(G.token!==tok)return;discard(old);RG.sfx('place');render();flash(`[data-o="${b.i}"][data-s="${slot}"]`);
+  if(slot!=null){const old=b.hand[slot];setCard(b.i,slot,c,b);await fly(`[data-o="${b.i}"][data-s="${slot}"]`,old,null,true,'#pilecard');if(G.token!==tok)return;discard(old);RG.sfx('place');render();flash(`[data-o="${b.i}"][data-s="${slot}"]`);if(x<=2)mood(b.i,'happy');
     say(`${b.name} swapped a card`,`${cname(old)} went on the pile.`);await wait(700);return}
   await fly(`.opp[data-p="${b.i}"] .grid`,c,null,true,'#pilecard');if(G.token!==tok)return;discard(c);RG.sfx('place');render();
   say(`${b.name} discarded ${cname(c)}`,pw?PTXT[pw]+'.':'No power.');await wait(650);if(G.token!==tok)return;
@@ -704,10 +753,10 @@ async function trySnap(o,s){
   const sn=G.snap;if(!sn||sn.done)return;const p=G.players[o],c=p.hand[s];if(!c)return;
   if(c.r===sn.rank){sn.done=true;
     await fly(`[data-o="${o}"][data-s="${s}"]`,c,null,true,'#pilecard');setCard(o,s,null,null);G.pile.push(c);RG.sfx('good');RG.buzz(20);
-    if(o===0)toast(`Matched the ${short(c)}! One card fewer.`);else say(`${p.name} matched the ${short(c)}`,'One card fewer for them.');
+    if(o===0)toast(`Matched the ${short(c)}! One card fewer.`);else mood(o,'happy'),say(`${p.name} matched the ${short(c)}`,'One card fewer for them.');
     render();await wait(900);sn.end&&sn.end()}
   else{seeAll(o,s);G.shown.add(key(o,s));render();const el=document.querySelector(`[data-o="${o}"][data-s="${s}"]`);el&&el.classList.add('wrong');RG.sfx('bad');RG.buzz(60);
-    if(o===0)toast(`That's ${cname(c)}, not a match. Penalty card.`,true);else say(`${p.name} matched wrongly`,'They take a penalty card.');
+    if(o===0)toast(`That's ${cname(c)}, not a match. Penalty card.`,true);else mood(o,'oops',2200),say(`${p.name} matched wrongly`,'They take a penalty card.');
     await wait(1100);G.shown.delete(key(o,s));const pc=draw();p.hand.push(pc);setCard(o,p.hand.length-1,pc,null);render();flash(`[data-o="${o}"][data-s="${p.hand.length-1}"]`)}
 }
 
@@ -718,7 +767,7 @@ async function endRound(){
   const sc=G.players.map(score),min=Math.min(...sc);
   const pen=OPT.pen&&G.caller>=0&&(sc[G.caller]>min||sc.filter(x=>x===min).length>1)?10:0;
   G.players.forEach((p,i)=>{p.last=sc[i]+(i===G.caller?pen:0);p.total+=p.last});
-  const youWon=sc[0]===min;STORE.stats.rounds++;
+  const youWon=sc[0]===min;STORE.stats.rounds++;G.players.forEach((p,i)=>{if(p.bot)p.mood=sc[i]===min?'happy':'oops'});render();
   const last=G.round>=OPT.rounds;
   let champ=null;if(last){const mt=Math.min(...G.players.map(p=>p.total));champ=G.players.filter(p=>p.total===mt);if(champ.includes(G.players[0]))STORE.stats.won++;
     STORE.stats.best=STORE.stats.best==null?G.players[0].total:Math.min(STORE.stats.best,G.players[0].total)}
@@ -767,8 +816,8 @@ function render(){
   const n=G.players.length,nowUp=new Set();
   $('#meta').textContent=`Round ${G.round} of ${OPT.rounds}`;
   const up=(o,s)=>{const k=key(o,s);const u=G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3);if(u)nowUp.add(k);return u};
-  const cls=(o,s)=>{let c='';if(pickable(o,s))c+=' pick';if(G.sel&&((o===0&&G.sel.mine===s)||(G.sel.o===o&&G.sel.s===s)))c+=' sel';if(locked(o))c+=' lock';const k=key(o,s);if(G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3)){if(!prevUp.has(k))c+=' flipin'}return c};
-  $('#opps').innerHTML=G.players.slice(1).map(p=>`<div class="opp ${G.turn===p.i&&G.phase!=='reveal'?'turn':''}" data-p="${p.i}"><div class="who"><span class="av" style="background:${p.col}">${p.name[0]}</span>${p.name}${p.called?'<span class="badge">Cambio</span>':`<small>${p.total}</small>`}</div><div class="grid ${p.hand.length>4?'wide':''}">${p.hand.map((c,s)=>cardHTML(c,{up:up(p.i,s),o:p.i,s,cls:cls(p.i,s)})).join('')}</div></div>`).join('');
+  const cls=(o,s)=>{let c='';if(pickable(o,s))c+=' pick';if(G.sel&&((o===0&&G.sel.mine===s)||(G.sel.o===o&&G.sel.s===s)))c+=' sel';if(locked(o))c+=' lock';if(G.hint&&G.hint.cards.some(([a,b])=>a===o&&b===s))c+=' hinted';const k=key(o,s);if(G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3)){if(!prevUp.has(k))c+=' flipin'}return c};
+  $('#opps').innerHTML=G.players.slice(1).map(p=>`<div class="opp ${G.turn===p.i&&G.phase!=='reveal'?'turn':''} ${p.mood?'mood-'+p.mood:''}" data-p="${p.i}"><div class="seat"><span class="pic">${faceSVG(p)}${G.turn===p.i&&!asker&&G.phase!=='reveal'&&!p.called?'<i class="think"><b></b><b></b><b></b></i>':''}</span><span class="who">${p.name}${p.called?'<span class="badge">Cambio</span>':`<small title="Points so far">${p.total} pts</small>`}</span></div><div class="grid ${p.hand.length>4?'wide':''}">${p.hand.map((c,s)=>cardHTML(c,{up:up(p.i,s),o:p.i,s,cls:cls(p.i,s)})).join('')}</div></div>`).join('');
   const me=G.players[0];
   $('#me').classList.toggle('turn',G.turn===0&&G.phase!=='reveal');
   $('#mewho').innerHTML=`<span class="av" style="background:var(--mint)">Y</span>You${me.called?' <span class="badge">Cambio</span>':` <small>· ${me.total} pts so far</small>`}`;
@@ -777,7 +826,7 @@ function render(){
   const top=G.pile[G.pile.length-1];
   $('#deckcard').innerHTML=G.deck.length?cardHTML(G.deck[0],{cls:G.phase==='start'&&asker?'pick':''}):'<div class="slot"></div>';
   $('#deckn').textContent=G.deck.length;
-  $('#pilecard').innerHTML=top?cardHTML(top,{up:true,cls:G.phase==='drawn'&&asker?'pick':''}):'<div class="slot"></div>';
+  $('#pilecard').innerHTML=top?G.pile.slice(-3,-1).map((c,i,a)=>cardHTML(c,{up:true,cls:'under u'+(a.length-i)})).join('')+cardHTML(top,{up:true,cls:'tp '+(G.phase==='drawn'&&asker?'pick':'')}):'<div class="slot"></div>';
   $('#drawnwrap').innerHTML=G.drawn&&G.turn===0?cardHTML(G.drawn,{up:true})+'<span>Drawn</span>':'';
   $('#snapui').innerHTML=G.snap&&!G.snap.done?`<div class="snap" style="--t:${reduce()?2900:2300}ms">Got a ${G.snap.rank==='JK'?'Joker':G.snap.rank}? Tap it to match<i></i></div>`:'';
   const a=$('#acts'),ph=G.phase;let h='';
@@ -788,10 +837,13 @@ function render(){
     else if(['own','other','swap'].includes(ph))h=`<button class="btn alt" data-a="skip">Skip power</button>`;
     else if(ph==='kswap')h=`<button class="btn alt" data-a="skip">Keep, no swap</button>`;
   }
+  if(asker&&ph!=='reveal')h+=`<button class="btn alt hb" data-a="hint" ${G.hints>0?'':'disabled'}>Hint${OPT.skill==='easy'?'':` <small>${G.hints}</small>`}</button>`;
   a.innerHTML=h;
+  if(G.hint&&G.hint.act){const e=a.querySelector(`[data-a="${G.hint.act}"]`);e&&e.classList.add('hinted')}
   if(ph==='peek'&&asker)say('Memorise your two closest cards','These are the bottom two. After this you can only look again with a 7 or 8.');
   prevUp=nowUp;
 }
+function banner(i){if(reduce())return;const d=document.createElement('div');d.className='callban';d.innerHTML=`<b>Cambio!</b><span>${i?G.players[i].name+' calls it':'You call it'}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
 function say(b,s){const m=$('#msg');if(!m)return;const pw=G&&G.phase&&G.data&&G.data.pw&&G.phase==='drawn'?`<span class="power">${PTXT[G.data.pw]}</span>`:'';m.innerHTML=`${pw}<b>${b}</b><span>${s||''}</span>`}
 function flash(sel){requestAnimationFrame(()=>{const e=document.querySelector(sel);if(e){e.classList.remove('flipin');void e.offsetWidth;e.classList.add('flipin')}})}
 function toast(t,bad){const o=document.querySelector('.toast');o&&o.remove();const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
@@ -808,9 +860,10 @@ async function fly(fromSel,faceCard,_,up,toSel){
 /* ---------- input ---------- */
 document.addEventListener('click',e=>{
   const ab=e.target.closest('[data-a]');if(ab&&asker){RG.sfx('click');const a=ab.dataset.a;
+    if(a==='hint'){useHint();return}
     if(a==='ready'||a==='draw'||a==='call'||a==='discard')answer(a==='ready'?true:a);else if(a==='skip')answer(null);return}
   const d=e.target.closest('#deckcard .card');if(d&&G&&G.phase==='start'&&asker){answer('draw');return}
-  const pl=e.target.closest('#pilecard .card');if(pl&&G&&G.phase==='drawn'&&asker){answer('discard');return}
+  const pl=e.target.closest('#pilecard .card.tp');if(pl&&G&&G.phase==='drawn'&&asker){answer('discard');return}
   const c=e.target.closest('.card[data-o]');if(!c||!G)return;const o=+c.dataset.o,s=+c.dataset.s;
   if(G.snap&&!G.snap.done&&o===0&&!(asker&&['drawn','own','kswap','swap'].includes(G.phase))){trySnap(0,s);return}
   if(!asker||!pickable(o,s))return;RG.sfx('tap');
@@ -823,7 +876,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on')&&$('#ov').dataset.dismiss)closeSheet()});
 
 /* ---------- sheets ---------- */
-function openSheet(html,dismiss){const o=$('#ov');o.innerHTML=`<div class="sheet">${html}</div>`;o.classList.add('on');o.dataset.dismiss=dismiss?'1':'';const f=o.querySelector('button');f&&f.focus({preventScroll:true})}
+function openSheet(html,dismiss){const o=$('#ov');o.innerHTML=`<div class="sheet">${html}</div>`;o.classList.add('on');o.dataset.dismiss=dismiss?'1':'';const f=o.querySelector('.btn')||o.querySelector('button');f&&f.focus({preventScroll:true,focusVisible:false})}
 function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML=''}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&$('#ov').dataset.dismiss)closeSheet()});
 function setup(){
@@ -832,7 +885,7 @@ function setup(){
   const tg=(k,b,sm)=>`<div class="opt"><span><b>${b}</b><small>${sm}</small></span><button type="button" class="tg" role="switch" data-t="${k}" aria-checked="${!!OPT[k]}" aria-label="${b}"></button></div>`;
   openSheet(`<h1 class="logo">Cambio<i></i></h1><p>Get the lowest total in your four face-down cards, then call Cambio. You only see two of them at the start, so remember well.</p>
     <h3>Opponents</h3>${seg('opps',[[1,'1'],[2,'2'],[3,'3']])}
-    <h3>Computer players</h3>${seg('skill',[['easy','Easy'],['normal','Normal'],['sharp','Sharp']])}
+    <h3>Computer players</h3>${seg('skill',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}
     <h3>Rounds</h3>${seg('rounds',[[1,'1'],[3,'3'],[5,'5']])}
     <h3>House rules</h3>${tg('full','Full powers','9–10 look at theirs, J–Q blind swap, black K look and swap. Off: only 7 and 8 are special.')}${tg('snap','Matching','Tap a card that matches the top of the pile to get rid of it. Wrong guess: penalty card.')}${tg('pen','Caller penalty','+10 if you call Cambio and aren\'t strictly lowest.')}
     <div class="row"><button class="btn" id="start">Deal</button><button class="btn alt" id="howto">How to play</button></div>
@@ -851,6 +904,7 @@ function rules(back){
   <div class="rules"><h3>Card values</h3><div class="vals"><span>2–10</span><b>Face value</b><span>Jack, Queen, black King</span><b>10</b><span>Ace</span><b>1</b><span>Joker</span><b>0</b><span>Red King</span><b>−1</b></div></div>
   <div class="rules"><h3>Powers</h3><ul><li><b>7 or 8:</b> look at one of your own cards.</li><li><b>9 or 10:</b> look at one opponent's card.${OPT.full?'':' (Off in your house rules.)'}</li><li><b>Jack or Queen:</b> blind swap one of yours with one of theirs.${OPT.full?'':' (Off.)'}</li><li><b>Black King:</b> look at an opponent's card, then swap with one of yours if you want.${OPT.full?'':' (Off.)'}</li><li>A player who called Cambio can't have their cards swapped.</li></ul></div>
   <div class="rules"><h3>Matching</h3><p>${OPT.snap?'After any discard there is a moment to match it: tap one of your cards of the same rank and it goes on the pile. Get it wrong and you take a penalty card face down.':'Matching is switched off in your house rules.'}</p></div>
+  <div class="rules"><h3>Hints</h3><p>Hint suggests a move using only the cards you have seen yourself. Easy: as many as you like. Normal: 3 a round. Hard: 1 a round.</p></div>
   <div class="rules"><h3>Table rule</h3><p>In person, Cambio is played one-handed: using two hands on your cards is a penalty. On screen that's taken care of.</p></div>
   <div class="row"><button class="btn" id="rclose">${back?'Back':'Got it'}</button></div>`,!back);
   $('#rclose').onclick=()=>{RG.sfx('click');if(back)setup();else closeSheet()};
@@ -879,6 +933,68 @@ setup();
 /* Tighter table in the middle */
 .table{gap:12px}
 .stack{gap:2px}
+
+/* ---- 2026-12 table, seats and hint styling ---- */
+body{background:radial-gradient(90% 60% at 50% 0%,#2a2347 0%,#120f1d 70%)}
+#felt{position:fixed;z-index:0;left:50%;top:calc(54px + env(safe-area-inset-top,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));width:min(calc(100vw - 10px),760px);transform:translateX(-50%);border-radius:min(26vw,190px);pointer-events:none;
+  background:radial-gradient(60% 46% at 50% 46%,rgba(255,214,150,.16),transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+  radial-gradient(110% 80% at 50% 45%,#2e3172 0%,#23255a 55%,#181a40 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,214,150,.18),inset 0 0 40px 6px rgba(0,0,0,.45),0 0 0 9px #4a2c1d,0 0 0 10px #6e4129,0 0 0 13px #2c1910,0 14px 40px 12px rgba(0,0,0,.6)}
+#felt::before{content:"";position:absolute;inset:7px;border-radius:inherit;border:1.5px dashed rgba(255,214,150,.16)}
+#felt .lamp{position:absolute;left:50%;top:38%;width:70%;height:50%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,220,160,.12),transparent);animation:lamp 7s ease-in-out infinite alternate}
+@keyframes lamp{to{opacity:.6;transform:translate(-50%,-50%) scale(1.06)}}
+#app{position:relative;z-index:1}
+.top{position:relative;z-index:2}
+/* seats */
+.opp{background:none!important;border:0!important;padding:4px 2px!important;gap:5px!important}
+.seat{display:flex;align-items:center;gap:6px;max-width:100%}
+.pic{position:relative;width:38px;height:38px;flex:none;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.4);transition:box-shadow var(--dur)}
+.pic .face{width:100%;height:100%;border-radius:50%;display:block;background:#1b1a36}
+.opp.turn .pic{box-shadow:0 0 0 2.5px var(--gold),0 0 16px rgba(255,209,102,.55)}
+.seat .who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.15}
+.seat .who small{font-size:.72rem}
+.face .eyes{transform-origin:20px 19.6px;animation:blink 5.2s infinite}
+.opp:nth-child(2) .face .eyes{animation-delay:-1.7s}.opp:nth-child(3) .face .eyes{animation-delay:-3.1s}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.face .m1,.face .m2{display:none}
+.mood-happy .face .m0,.mood-smug .face .m0,.mood-oops .face .m0{display:none}
+.mood-happy .face .m1{display:block}
+.mood-smug .face .m0{display:block;transform:translate(1px,-.4px) rotate(-8deg);transform-origin:20px 25px}
+.mood-oops .face .m2{display:block}
+.mood-oops .face .brow{transform:translateY(-1.4px)}
+.mood-happy .pic,.mood-smug .pic{animation:bob .5s var(--pop) 2}
+.mood-oops .pic{animation:wrong .42s steps(6)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.think{position:absolute;right:-12px;top:-8px;display:flex;gap:2px;background:var(--card);border-radius:9px;padding:4px 5px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.think b{width:4px;height:4px;border-radius:50%;background:var(--ink);animation:dot 1s infinite}
+.think b:nth-child(2){animation-delay:.15s}.think b:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@media (max-width:420px){.pic{width:30px;height:30px}.seat{gap:4px}.seat .who{font-size:.74rem}.think{right:-10px;top:-9px;padding:3px 4px}}
+/* card back: our own lattice and swap-arrows medallion */
+.bk{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70'><defs><pattern id='p' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='6' height='6' fill='%23d9482f'/><path d='M0 0h6M0 0v6' stroke='%23ff8a66' stroke-width='.9'/><circle cx='3' cy='3' r='.7' fill='%23ffd8c4'/></pattern><radialGradient id='g' cx='.35' cy='.25' r='.9'><stop offset='0' stop-color='%23fff' stop-opacity='.22'/><stop offset='1' stop-color='%23000' stop-opacity='.12'/></radialGradient></defs><rect width='50' height='70' rx='5' fill='%23fbf6ec'/><rect x='3' y='3' width='44' height='64' rx='3' fill='url(%23p)'/><rect x='5' y='5' width='40' height='60' rx='2' fill='none' stroke='%23fbf6ec' stroke-width='.8'/><g transform='translate(25 35)'><path d='M0-15L11 0 0 15-11 0z' fill='%23241f4a' stroke='%23fbf6ec' stroke-width='1.3'/><path d='M-5-3.2a6 6 0 0 1 10-1.6l1.4-1.6.4 5.2-5.1-.6 1.5-1.4a3.8 3.8 0 0 0-6.2 1zM5 3.2a6 6 0 0 1-10 1.6l-1.4 1.6-.4-5.2 5.1.6-1.5 1.4a3.8 3.8 0 0 0 6.2-1z' fill='%235be3b0'/></g><rect x='3' y='3' width='44' height='64' rx='3' fill='url(%23g)'/></svg>") center/100% 100% no-repeat!important;box-shadow:0 2px 0 rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.25)!important}
+.bk::after{content:none!important}
+.fr{box-shadow:inset 0 0 0 1px var(--card-edge),0 2px 0 rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.25)!important}
+/* discard pile shows the two cards underneath */
+#pilecard{position:relative;display:block}
+#pilecard .under{position:absolute;left:0;top:0;pointer-events:none}
+#pilecard .under.u2{transform:rotate(-9deg) translate(-3px,1px);filter:brightness(.78)}
+#pilecard .under.u1{transform:rotate(6deg) translate(2px,0);filter:brightness(.88)}
+#pilecard .tp{transform:rotate(-1.5deg)}
+#pilecard .tp.pick:hover{transform:rotate(-1.5deg) translateY(-3px)}
+/* hints */
+.card.hinted{box-shadow:0 0 0 3px var(--gold),0 0 22px rgba(255,209,102,.7)!important;animation:hintp 1s ease-in-out infinite alternate}
+@keyframes hintp{to{transform:translateY(-4px)}}
+.btn.hinted{outline:3px solid var(--gold);outline-offset:2px;animation:hintp .8s ease-in-out infinite alternate}
+.btn.hb small{display:inline-grid;place-items:center;min-width:1.4em;height:1.4em;margin-left:4px;border-radius:999px;background:var(--gold);color:var(--ink);font-size:.72rem}
+.power.hintt{background:var(--mint)}
+/* Cambio! call banner */
+.callban{position:fixed;left:50%;top:42%;z-index:65;pointer-events:none;text-align:center;transform:translate(-50%,-50%);animation:callb 1.7s var(--ease) forwards}
+.callban b{display:block;font:800 clamp(3rem,15vw,5.5rem)/1 var(--head);letter-spacing:-.04em;color:var(--gold);text-shadow:0 4px 0 #b9771c,0 8px 24px rgba(0,0,0,.55);transform:rotate(-6deg)}
+.callban span{display:inline-block;margin-top:8px;font:800 .9rem var(--head);background:var(--coral);color:var(--ink);padding:4px 10px;border-radius:8px}
+@keyframes callb{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}18%{opacity:1;transform:translate(-50%,-50%) scale(.95)}26%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+/* menu sheet clears the floating shop bag on phones */
+@media (max-width:560px){#ov{padding-top:calc(54px + env(safe-area-inset-top,0px))}}
 </style><link rel="stylesheet" href="../shared/eg.css"><script src="../shared/eg.js" defer></script><!--EGBACK--><style>
 .eg-back{position:relative;z-index:9001;box-sizing:border-box;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;flex:none;color:inherit;text-decoration:none;
   background:rgba(127,127,127,.16);border:1.5px solid rgba(127,127,127,.35);-webkit-tap-highlight-color:transparent;transition:transform .12s}

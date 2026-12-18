@@ -13,7 +13,8 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- cambio: next game in Rotation.
+- casino: next game in Rotation.
+- Cambio part 2: taking the top discard instead of drawing (a standard Cambio option), a short deal animation with cards sliding to each seat, and the hub cover redrawn to match the new table, card back and faces.
 - Head Sports (hockey, tennis, volleyball, noggin): input and font fixes are done (2026-12-18); when each comes up in Rotation, the big gain is a fire meter suited to the sport (basketball has one), small bodies instead of floating heads, and per-sport juice (ice spray, chalk dust, sand puffs).
 
 ## Art requests
@@ -39,6 +40,8 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - Boardroom FC: with the assistant off, changing formation keeps players in poor-fit roles (pickXI with keep); it could offer "Re-sort for this shape" or warn when a kept player rates far below a bench option.
 - Hub covers: the remaining flat covers in other bands (Quiz, Twisty, Higher or Lower, Boardroom and the sport heads) could get the same treatment.
 
+- Cambio: a seen-card memory aid on Easy (small corner tags on cards you have looked at), Hard bots that track your swaps and target your known low cards, and chips and achievements (first Cambio call won, a round on 0 or less, three matches in a round).
+
 ## Rotation
 
 - [x] hub (index.html)
@@ -48,7 +51,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] basketball
 - [x] blobfeast
 - [x] boardroom
-- [ ] cambio
+- [x] cambio
 - [ ] casino
 - [ ] cheat
 - [x] checkers
@@ -126,3 +129,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-18 boardroom part 3: set pieces on the match pitch. Corners won from saves and misses are now played out: the ball goes to the flag, the taker walks over, both sides crowd the box (attackers by heading role, defenders marking), a lofted cross, a leaping header that is cleared or goes over. Set-piece goals are animated as a corner and a header into the net, so their replays show it too (and the commentary no longer calls a corner a free kick). Cup ties level after 90 minutes now go to a penalty shoot-out shown one kick at a time: both sides line up at the centre circle, each taker walks to the spot, the keeper dives, the net ripples or the ball is saved or missed, with a shoot-out scoreboard on the pitch, a commentary line per kick, PENS on the match clock, pause and Skip support, and the winners celebrate. The engine now records each kick and ends a shoot-out as soon as one side can't be caught (before, it only checked after both had kicked).
 - 2026-12-18 boardroom part 4: Squad tab is now a floodlit tactics board (mown stripes, chalk markings, netted goals, corner flags, floodlight pools and pylons) with round kit-coloured player tokens (role chip, role rating, fitness bar; keeper in his own colours) and a dugout strip under the pitch. Drag a player onto another position or a substitute to swap them, or drag from "Not in the squad" onto a position, a substitute or the dugout (mouse; on touch the bench and list need a short hold so they still scroll). While dragging, every position shows his rating there and the best fit pulses with a star; substitutes show their rating in the vacated role. Tokens slide to new places after a swap, a formation change or "Pick my best team". Fixed the keeper overlapping the centre-backs on phones. Tap still opens the full chooser.
 - 2026-12-18 boardroom part 5: goals that were never animated (Skip to the end, Quick result) now get replays. The pitch rebuilds each one off screen on a virtual clock (line-ups as they stood at that minute from the sub log and red cards, a build-up minute, then the goal or corner-and-header minute) and records it like a live goal, so the full-time screen always offers Watch the goals and commentary rows get Replay buttons. New gold All goals button plays every goal back to back. Clip cap raised from 12 to 20.
+- 2026-12-18 cambio: rules now Easy, Normal and Hard (was Sharp; old saves move over) and a new Hint button that uses only the cards you have seen yourself (call or draw, which card to swap a drawn card into, which card to look at, what to blind-swap, whether to take the King's card), with the suggested card or button pulsing gold; Easy unlimited, Normal 3 a round, Hard 1 a round. You now have a memory like the computer players, which follows swaps. New look: a wooden-railed felt table with a lamp pool and stitched edge, an original card back (lattice with a swap-arrows medallion, no more plain "C"), drawn faces for each opponent that blink, think with a speech bubble, grin, smirk on calling or wince at a wrong match, a fanned discard pile, and a big Cambio! banner when anyone calls. Menu no longer sits under the shop bag on phones or opens with a focus ring on the first option.
