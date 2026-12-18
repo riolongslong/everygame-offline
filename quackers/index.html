@@ -522,7 +522,7 @@ const GAME={get title(){return '<canvas class="qlogo" id="qlogo" width="120" hei
     s.vy+=s.k.g*dt;s.vy=Math.min(s.vy,700);s.y+=s.vy*dt;
     if(s.dead){s.deadT+=dt;if(s.y>water-14){s.y=water-14;if(s.deadT>.9&&!s.fin){s.fin=1;finish()}}return}
     const sp=s.k.speed+Math.min(60,s.score*1.2);s.x+=sp*dt;
-    if(s.x>=s.next){const gap=Math.max(s.k.gap-s.score*.6,s.k.gap*.8),cy=110+gap/2+Math.random()*(water-140-gap);s.pipes.push({x:W+40,cy,gap,passed:false,guide:s.guide>0});if(s.guide>0)s.guide--;s.next=s.x+s.k.space}
+    if(s.x>=s.next){const gap=Math.max(s.k.gap-s.score*.6,s.k.gap*.8),lo=110+gap/2,hi=water-30-gap/2;let cy=lo+Math.random()*(hi-lo);if(s.lastCy!=null){const T=s.k.space/sp;cy=Math.min(hi,Math.max(lo,s.lastCy+.42*s.k.flap*T,Math.min(s.lastCy+300*T,cy)))}s.lastCy=cy;s.pipes.push({x:W+40,cy,gap,passed:false,guide:s.guide>0});if(s.guide>0)s.guide--;s.next=s.x+s.k.space}
     for(const p of s.pipes){p.x-=sp*dt;
       if(!p.passed&&p.x+30<dx){p.passed=true;s.score++;sfx('pop');if([10,25,50].includes(s.score)){ARC.toast(['','BRONZE!','SILVER!','GOLD!'][[0,10,25,50].indexOf(s.score)]);sfx('fanfare')}}
       if(dx+14>p.x-30&&dx-14<p.x+30&&(s.y-11<p.cy-p.gap/2||s.y+11>p.cy+p.gap/2))die()}
