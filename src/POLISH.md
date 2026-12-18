@@ -13,7 +13,7 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- Backgammon: the doubling cube and match play (see Ideas). It is the biggest thing still missing from a game that otherwise plays like the real one.
+- Next game in Rotation: 2048.
 
 ## Art requests
 
@@ -23,7 +23,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 - Chess: a wooden captured-pieces tray beside the board on desktop, a chess clock option (5+0, 10+0) drawn like the cover's clock, and a last-move arrow. The two-player mode could auto-flip the board each turn as an option.
 - Checkers: the menu's mini board still uses flat discs; draw it with the new stacked king and ridged discs. An "International" 10×10 rules option (flying kings) would add depth.
-- Backgammon: add the doubling cube (offer, take or drop, Crawford rule in matches) and a match-length choice (to 3, 5 or 7), so matches play like the real thing; also a leather dice cup that shakes on Roll.
+- Backgammon: a leather dice cup that shakes on Roll; the computer's cube decisions ignore gammon chances and match-score equity beyond the basics (too good, post-Crawford, a drop that loses the match), so a proper match-equity table would make Hard stronger. Two players could get the Jacoby rule as an option in Free play.
 - Hub: the Trophies count only knows achievements from games already opened on this device, so new players see none. Consider a static list of every game's achievements so the hub can show "0 of N".
 - Hub: the Today carousel cuts the last card mid-word at 1280px; a fade on the right edge would look more deliberate.
 
@@ -106,3 +106,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-17 hub covers (part 2): Number Match, Maths Quiz, Memory, 2048, Dots and Boxes, 4 in a Row and Backgammon redrawn as detailed scenes in each game's own look, each playing real rules: 2048 slides and merges by the real rules with trails, sparks and a live score; Dots and Boxes plays a whole game in biro with extra turns for closed boxes; 4 in a Row drops discs into a standing frame, wins on a diagonal and lets them fall out; Number Match rings and crosses out valid pairs and clears a row; Memory flips drawn picture cards with a mismatch shake and match sparkles; Maths Quiz writes chalk sums under a ticking school clock; Backgammon has a walnut case in perspective, tumbling dice and checkers that move by the roll. 2048 cover now uses the game's own palette instead of the classic one.
 - 2026-12-18 backgammon: menu logo now fits at every width (was clipped at 390 and 900px); board restyled to match the cover (grained walnut case with brass inlay and lamp sheen, leather field, shaded points, ridged stacked discs with real thickness and correct overlap, cream dice with a tumbling roll); checkers now slide from point to point and hit blots fly to the bar; clearer target glow and hint markers.
 - 2026-12-18 chess and checkers: Chess now uses the cover's turned-wood set (boxwood and ebony, drawn on canvas; Classic set kept as an option under Pieces), a lamp-lit board, a lifted selected piece and a hopping slide; fixed the player's move slide being cut off when the computer starts thinking. Checkers kings are stacked discs under a drawn gold crown (was a ♛ font glyph that some phones lack) with a crowning pop, multi-jumps hop square by square while each captured disc is knocked off, strip-light sheen on the board, and the wordmark no longer clips at 390px; same cut-off slide bug fixed.
+- 2026-12-18 backgammon: doubling cube and match play. Matches to 3, 5 or 7 (or Free play) with a brass score plaque on the board; an ivory cube on the board that glows when offered, flips when taken and slides to its owner's side; offer, take or drop for both players, with the Crawford game and automatic post-Crawford doubling. The computer judges its winning chances from a model fitted to its own self-play, with looser cube play on Easy; Hint now also says whether to double, take or drop. Match win screen with a trophy. Cube can be turned off.

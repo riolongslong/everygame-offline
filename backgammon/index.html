@@ -152,6 +152,37 @@ header button,.hublink{border-color:rgba(233,214,189,.22)}
 .die.roll:nth-child(2){animation-delay:.05s}
 @keyframes roll{0%{transform:translate(120px,-30px) rotate(-320deg) scale(.7);opacity:0}60%{transform:translate(-4px,2px) rotate(12deg)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.pt.dst::after{animation:none}}
+/* ===== Doubling cube, match plaque and match win (2026-12-18) ===== */
+.cube{--s:clamp(26px,5.6vw,40px);position:absolute;left:clamp(8px,2.2vw,18px);top:50%;width:var(--s);height:var(--s);z-index:8;display:grid;place-items:center;border-radius:20%;
+  background:linear-gradient(145deg,#fffaf0,#efe4cc 55%,#d9caa8);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(120,90,40,.3),3px 4px 0 #a8916a,4px 6px 10px rgba(0,0,0,.55);
+  transform:translateY(-50%) rotate(-6deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.cube::before{content:"";position:absolute;inset:3px;border-radius:16%;border:1px solid rgba(140,100,40,.35)}
+.cube b{font-family:var(--display);font-weight:800;font-size:calc(var(--s)*.46);line-height:1;color:#3a1d0c;letter-spacing:-.04em;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.cube.o0{transform:translateY(-14%) rotate(4deg)}
+.cube.o1{transform:translateY(-86%) rotate(-10deg)}
+.cube.dead{filter:grayscale(.8) brightness(.7)}
+.cube.offer{box-shadow:inset 0 1px 0 #fff,3px 4px 0 #a8916a,0 0 0 3px #ffd36b,0 0 22px 6px rgba(255,211,107,.55);animation:cubeoffer 1s ease-in-out infinite}
+.cube.offer b{color:#8a2a10}
+@keyframes cubeoffer{50%{scale:1.12}}
+.cube.flip{animation:cubeflip .7s cubic-bezier(.3,1.3,.5,1)}
+@keyframes cubeflip{0%{rotate:-200deg;scale:1.6}70%{rotate:12deg;scale:.95}100%{rotate:0deg;scale:1}}
+.cube.big{position:relative;left:auto;top:auto;--s:64px;transform:rotate(-8deg);margin:4px auto 2px}
+.plaque{position:absolute;right:clamp(6px,1.6vw,14px);top:50%;transform:translateY(-50%);z-index:7;display:grid;justify-items:center;line-height:1.05;padding:3px 8px 4px;border-radius:6px;
+  background:linear-gradient(#f3d48a,#c99a3e 55%,#a5762a);color:#2a170c;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.5)}
+.plaque small{font-size:clamp(8px,1.6vw,10px);font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.plaque b{font-family:var(--display);font-size:clamp(13px,2.8vw,18px);font-variant-numeric:tabular-nums}
+.plaque .cr{color:#7a1a08;opacity:1}
+.status .dbl{border-color:#ffd36b;color:#ffe39a}
+.dsheet{text-align:center;justify-items:center}.dsheet .row{justify-content:center}
+.sheet .tip{color:#ffe39a;font-weight:700}
+.mwin{position:relative;text-align:center;justify-items:center;background:radial-gradient(90% 60% at 50% 0%,rgba(255,211,107,.22),transparent 70%),#15201f}
+.mwin .row{justify-content:center}
+.trophy{width:64px;height:70px;position:relative;animation:troph 1.2s cubic-bezier(.3,1.4,.5,1)}
+.trophy::before{content:"";position:absolute;left:10px;right:10px;top:0;height:40px;border-radius:4px 4px 50% 50%/4px 4px 100% 100%;background:linear-gradient(90deg,#a5762a,#ffe39a 40%,#c99a3e);box-shadow:-9px 6px 0 -4px #c99a3e,9px 6px 0 -4px #c99a3e}
+.trophy::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:24px;background:linear-gradient(90deg,#6b4423,#a5762a 45%,#6b4423);clip-path:polygon(38% 0,62% 0,62% 40%,100% 60%,100% 100%,0 100%,0 60%,38% 40%)}
+@keyframes troph{0%{transform:translateY(-30px) scale(.4) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+@media (max-width:420px){.plaque{padding:2px 5px 3px}}
+@media (prefers-reduced-motion:reduce){.cube{transition:none}}
 </style>
 <!--/SKIN-->
 
@@ -707,24 +738,36 @@ function bestTurn(S,p,dice,noise=0){
 const $=s=>document.querySelector(s);
 const NAMES={0:'White',1:'Black'};
 let cfg=(()=>{try{return JSON.parse(localStorage.getItem('bg.cfg'))||{mode:'cpu',level:'normal'}}catch(e){return{mode:'cpu',level:'normal'}}})();
+cfg=Object.assign({mode:'cpu',level:'normal',len:'5',cube:'on'},cfg);
 let match=(()=>{try{return JSON.parse(localStorage.getItem('bg.match'))||[0,0]}catch(e){return[0,0]}})();
+let crUsed=(()=>{try{return localStorage.getItem('bg.crd')==='1'}catch(e){return false}})();
+let cube={v:1,o:null},crawford=false,offer=null,cubeFx=false,cubeTip='';
 let gen=0,screen='home',S=null,turn=0,dice=[],left=[],phase='roll',made=[],startS=null,all=[],selFrom=null,hintSeq=null,msg='',ov=null,rolledFresh=false,result=null;
 const human=p=>cfg.mode==='two'||p===0;
 const nameOf=p=>cfg.mode==='cpu'?(p===0?'You':'Computer'):NAMES[p];
-function saveCfg(){try{localStorage.setItem('bg.cfg',JSON.stringify(cfg));localStorage.setItem('bg.match',JSON.stringify(match))}catch(e){}}
+function saveCfg(){try{localStorage.setItem('bg.cfg',JSON.stringify(cfg));localStorage.setItem('bg.match',JSON.stringify(match));localStorage.setItem('bg.crd',crUsed?'1':'0')}catch(e){}}
+const target=()=>+cfg.len||0;
+const matchDone=()=>{const T=target();return !!T&&(match[0]>=T||match[1]>=T)};
+const resetMatch=()=>{match=[0,0];crUsed=false;saveCfg()};
+const vb=(p,v)=>`${nameOf(p)} ${cfg.mode==='cpu'&&p===0?v:v+'s'}`;
+const pl=n=>`${n} point${n===1?'':'s'}`;
+const ownerText=()=>cube.o===null?'in the middle':cfg.mode==='cpu'?(cube.o===0?'yours':'the computer’s'):NAMES[cube.o]+'’s';
 const r6=()=>1+Math.random()*6|0;
 
 function savedGame(){try{return JSON.parse(localStorage.getItem('bg.game')||'null')}catch(e){return null}}
-function saveGame(){try{localStorage.setItem('bg.game',JSON.stringify({S,turn,cfg}))}catch(e){}}
+function saveGame(){try{localStorage.setItem('bg.game',JSON.stringify({S,turn,cfg,cube,crawford}))}catch(e){}}
 function clearGame(){try{localStorage.removeItem('bg.game')}catch(e){}}
 function newGame(){
   gen++;S=startState();result=null;hintSeq=null;selFrom=null;made=[];screen='table';
+  if(matchDone())resetMatch();
+  cube={v:1,o:null};offer=null;cubeTip='';crawford=false;const T=target();
+  if(T&&cfg.cube==='on'&&!crUsed&&(match[0]===T-1||match[1]===T-1)){crawford=true;crUsed=true;saveCfg()}
   let a,b;do{a=r6();b=r6()}while(a===b);
   turn=a>b?0:1;dice=[a,b];
-  msg=`Opening roll: ${nameOf(0)} ${a}, ${nameOf(1)} ${b}. ${nameOf(turn)} ${turn===0&&cfg.mode==='cpu'?'go':'goes'} first with ${Math.max(a,b)}–${Math.min(a,b)}.`;
+  msg=`Opening roll: ${nameOf(0)} ${a}, ${nameOf(1)} ${b}. ${nameOf(turn)} ${turn===0&&cfg.mode==='cpu'?'go':'goes'} first with ${Math.max(a,b)}–${Math.min(a,b)}.${crawford?' Crawford game: no doubling this game.':''}`;
   beginMove();
 }
-function roll(){dice=[r6(),r6()];rolledFresh=true;msg=`${nameOf(turn)} rolled ${dice[0]}–${dice[1]}${dice[0]===dice[1]?' (doubles: four moves)':''}.`;beginMove()}
+function roll(){cubeTip='';dice=[r6(),r6()];rolledFresh=true;msg=`${nameOf(turn)} rolled ${dice[0]}–${dice[1]}${dice[0]===dice[1]?' (doubles: four moves)':''}.`;beginMove()}
 function beginMove(){
   left=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:dice.slice();
   startS=S;made=[];selFrom=null;hintSeq=null;
@@ -747,7 +790,56 @@ function doMove(m){
   render();
 }
 function undo(){if(!made.length)return;const keep=made.slice(0,-1);S=startS;made=[];left=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:dice.slice();phase='move';for(const m of keep){S=apply(S,turn,{...m});made.push(m);left.splice(left.indexOf(m.die),1)}selFrom=null;hintSeq=null;render()}
-function endTurn(){if(!S||result)return;turn=1-turn;phase='roll';made=[];selFrom=null;hintSeq=null;msg=`${nameOf(turn)} to roll.`;saveGame();render();if(!human(turn)){const g=gen;setTimeout(()=>{if(g===gen)roll()},700)}}
+function endTurn(){if(!S||result)return;turn=1-turn;phase='roll';made=[];selFrom=null;hintSeq=null;msg=`${nameOf(turn)} to roll.`;saveGame();render();if(!human(turn)){const g=gen;setTimeout(()=>{if(g===gen)cpuOnRoll()},700)}}
+/* ---------- doubling cube ---------- */
+const sig=x=>1/(1+Math.exp(-x));
+// chance that p (on roll) wins; fitted to the computer's own self-play games
+function winChance(S,p){
+  let w;if(isRace(S)){const a=pips(S,p),b=pips(S,1-p);w=sig((b-a)/Math.sqrt(a+b)*1.35+.8)}
+  else w=sig((evalS(S,p)-evalS(S,1-p))/37+.2);
+  return Math.min(.99,Math.max(.01,w));
+}
+function canDouble(p){const T=target();return cfg.cube==='on'&&!crawford&&phase==='roll'&&turn===p&&!result&&(cube.o===null||cube.o===p)&&cube.v<64&&!(T&&match[p]+cube.v>=T)}
+const tooGood=(p,w)=>w>.9&&!isRace(S)&&S.off[1-p]===0;
+const freeDouble=p=>{const T=target();return T&&!crawford&&match[1-p]===T-1&&match[p]<T-1};
+const CUBE={easy:{d:.62,t:.15,n:.08},normal:{d:.68,t:.23,n:.03},hard:{d:.7,t:.25,n:0}};
+function cpuDoubles(p){
+  const L=CUBE[cfg.level]||CUBE.normal;if(freeDouble(p))return true;
+  const w=winChance(S,p)+(Math.random()-.5)*2*L.n;
+  if(w<L.d+(cube.o===p?.02:0))return false;
+  return !(cfg.level!=='easy'&&tooGood(p,w));
+}
+function cpuTakes(p){
+  const L=CUBE[cfg.level]||CUBE.normal,T=target();
+  if(T&&match[1-p]+cube.v>=T)return true; // dropping would lose the match
+  return 1-winChance(S,1-p)+(Math.random()-.5)*2*L.n>=L.t;
+}
+function cpuOnRoll(){if(canDouble(turn)&&cpuDoubles(turn))offerDouble(turn);else roll()}
+function offerDouble(p){
+  if(!canDouble(p))return;
+  offer={by:p};phase='offer';hintSeq=null;cubeTip='';RG.sfx('coin');
+  msg=`${vb(p,'double')} to ${cube.v*2}.`;
+  if(!human(1-p)){msg+=' The computer is thinking…';render();const g=gen;setTimeout(()=>{if(g===gen&&offer)answer(cpuTakes(1-p))},1300)}
+  else{msg+=` ${nameOf(1-p)}: take or drop?`;ov='double';render()}
+}
+function answer(take){
+  if(!offer)return;const p=offer.by;offer=null;ov=null;cubeTip='';
+  if(take){
+    cube={v:cube.v*2,o:1-p};cubeFx=true;phase='roll';RG.sfx('clack');
+    msg=`${vb(1-p,'take')}. The cube is on ${cube.v} and ${ownerText()}. ${nameOf(p)} to roll.`;
+    saveGame();render();if(!human(p)){const g=gen;setTimeout(()=>{if(g===gen)roll()},900)}
+  }else{
+    msg=`${vb(1-p,'drop')}.`;RG.sfx(cfg.mode==='cpu'&&p!==0?'lose':'fanfare');award(p,1,true);
+  }
+}
+function takeHint(){const p=offer.by,T=target(),c=Math.round((1-winChance(S,p))*100);
+  if(T&&match[p]+cube.v>=T)return 'Hint: take. Dropping would lose the match.';
+  return c>=25?`Hint: take. You win about ${c}% from here, and a take is right from about 25%.`:`Hint: drop. You win only about ${c}% from here; a take needs about 25%.`}
+function cubeHint(){const p=turn,w=winChance(S,p),c=Math.round(w*100);
+  if(freeDouble(p))return 'Hint: double now. Your opponent is one point from the match, so doubling costs you nothing.';
+  if(tooGood(p,w))return `Hint: too good to double. You win about ${c}%: play on for a gammon.`;
+  if(w>=.68)return `Hint: double. You win about ${c}% from here.`;
+  return `Hint: just roll. You win about ${c}%; doubling is usually right from about 70%.`}
 function cpuTurn(){
   const t=bestTurn(S,turn,dice,cfg.level==='easy'?14:cfg.level==='normal'?1.5:0);
   const g=gen;
@@ -758,9 +850,10 @@ function cpuTurn(){
     const m=t.seq[i++];doMove(m);if(result)return;setTimeout(step,520)};
   setTimeout(step,700);
 }
-function finish(){
-  clearGame();const w=winner(S),k=winType(S,w);match[w]+=k;saveCfg();
-  result={w,k};phase='over';render();setTimeout(()=>{ov='end';overlay()},500);
+function finish(){const w=winner(S);award(w,winType(S,w),false)}
+function award(w,k,drop){
+  clearGame();const pts=k*cube.v,T=target();match[w]+=pts;saveCfg();
+  result={w,k,pts,drop,mw:!!T&&match[w]>=T};phase='over';render();const g=gen;setTimeout(()=>{if(g===gen){ov='end';overlay()}},drop?250:500);
 }
 function hint(){
   if(phase!=='move'||!human(turn))return;
@@ -794,7 +887,7 @@ function checkers(n,p,max,rev){
   return h;
 }
 function render(){
-  const head=`<header><div class="wm">Back<span>gammon</span></div><div class="grow">${screen==='table'?(cfg.mode==='cpu'?`Vs computer · Match ${match[0]}–${match[1]}`:`Two players · Match ${match[0]}–${match[1]}`):''}</div>
+  const head=`<header><div class="wm">Back<span>gammon</span></div><div class="grow">${screen==='table'?`${cfg.mode==='cpu'?'Vs computer':'Two players'} · ${target()?'Match to '+target():'Free play'} · ${match[0]}–${match[1]}`:''}</div>
     <button data-a="rules">Rules</button><a class="hublink" href="../index.html">All games</a>${screen==='table'?'<button data-a="home">Leave</button>':''}</header>`;
   if(screen==='home'){$('#app').innerHTML=head+homeHTML();overlay();return}
   const nm=phase==='move'&&human(turn)?nextMoves():[];
@@ -818,29 +911,40 @@ function render(){
   cells+=`<div class="tray top${offDst&&turn===1?' dst':''}" data-s="off">${'<i class="b"></i>'.repeat(S.off[1])}</div><div class="tray bot${offDst&&turn===0?' dst':''}" data-s="off">${'<i class="w"></i>'.repeat(S.off[0])}</div>`;
   const used=dice.length?(dice[0]===dice[1]?4-left.length:null):0;
   let diceH='';
-  if(phase!=='roll'&&dice.length){
+  if(phase!=='roll'&&phase!=='offer'&&dice.length){
     if(dice[0]===dice[1])diceH=[0,1,2,3].map(k=>dieHTML(dice[0],turn,k<used,rolledFresh)).join('');
     else{const l=left.slice();diceH=dice.map(d=>{const u=!l.includes(d);if(!u)l.splice(l.indexOf(d),1);return dieHTML(d,turn,u,rolledFresh)}).join('')}
   }
   rolledFresh=false;
   const myMove=human(turn)&&phase!=='over';
   let actions='';
-  if(phase==='roll'&&myMove)actions=`<button class="btn" data-a="roll">Roll${cfg.mode==='two'?` (${NAMES[turn]})`:''}</button>`;
+  if(phase==='roll'&&myMove)actions=(canDouble(turn)?`<button class="hintb" data-a="chint">Hint</button><button class="alt dbl" data-a="double">Double to ${cube.v*2}</button>`:'')+`<button class="btn" data-a="roll">Roll${cfg.mode==='two'?` (${NAMES[turn]})`:''}</button>`;
+  if(phase==='offer'&&offer&&human(1-offer.by))actions=`<button class="alt" data-a="drop">Drop</button><button class="btn" data-a="take">Take</button>`;
   if((phase==='move'||phase==='done')&&myMove)actions=`<button class="hintb" data-a="hint" ${phase!=='move'?'disabled':''}>Hint</button><button class="alt" data-a="undo" ${made.length?'':'disabled'}>Undo</button><button class="btn" data-a="done" ${phase==='done'?'':'disabled'}>Done</button>`;
   if(phase==='nomove'&&myMove)actions=`<button class="btn" data-a="pass">Pass</button>`;
   const hintText=hintSeq&&hintSeq.length?` Hint: ${hintSeq.map(m=>`${m.from===-1?'bar':m.from+1}/${m.to==='off'?'off':m.to+1}${m.hit?'*':''}`).join(', ')}.`:'';
   const prompt=phase==='move'&&myMove?(selFrom!==null?' Now pick where it goes.':' Pick a checker to move.'):phase==='done'&&myMove?' All dice used. Press Done, or Undo.':'';
-  $('#app').innerHTML=head+`<div class="board">${cells}<div class="mid"><div class="dice">${diceH}</div></div></div>
-    <div class="status"><div class="msg">${msg}${prompt}${hintText}</div>${actions}</div>
+  $('#app').innerHTML=head+`<div class="board">${cells}<div class="mid">${cubeHTML()}<div class="dice">${diceH}</div>${plaqueHTML()}</div></div>
+    <div class="status"><div class="msg">${msg}${prompt}${hintText}${cubeTip?' '+cubeTip:''}</div>${actions}</div>
     <div class="pips"><span>${nameOf(0)} (white) pips <b>${pips(S,0)}</b></span><span>${nameOf(1)} (black) pips <b>${pips(S,1)}</b></span></div>`;
   overlay();
 }
+function cubeHTML(){
+  if(cfg.cube!=='on')return '';
+  const off=!!offer,v=off?cube.v*2:cube.v,pos=off?'o'+offer.by:cube.o===null?'on':'o'+cube.o;
+  const t=off?`Offered: ${v}`:cube.o===null?'Doubling cube: in the middle, either player may double':`Doubling cube on ${v}, ${ownerText()}`;
+  const h=`<div class="cube ${pos}${off?' offer':''}${cubeFx?' flip':''}${crawford?' dead':''}" title="${t}" aria-label="${t}"><b>${cube.o===null&&!off?64:v}</b></div>`;cubeFx=false;return h;
+}
+function plaqueHTML(){const T=target();
+  return `<div class="plaque" aria-label="Match score"><small>${T?'Match to '+T:'Free play'}</small><b>${match[0]}–${match[1]}</b>${crawford?'<small class="cr">Crawford</small>':''}</div>`}
 function homeHTML(){
   const seg=(k,list)=>`<div class="seg">${list.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]===v}">${l}</button>`).join('')}</div>`;
   return `<div class="hero"><h1>Backgammon</h1><p>Race your fifteen checkers home and bear them off before your opponent does. Hit their blots on the way.</p></div>
   <div class="panel"><div class="label">Play</div>${seg('mode',[['cpu','Vs computer'],['two','Two players, one device']])}
   ${cfg.mode==='cpu'?`<div class="label">Computer</div>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}`:''}
-  <div class="row">${savedGame()?'<button class="btn" data-a="resume">Resume your game</button>':''}<button class="${savedGame()?'alt':'btn'}" data-a="start">${savedGame()?'New game':'Start game'}</button>${match[0]||match[1]?`<button class="alt" data-a="reset">Reset match (${match[0]}–${match[1]})</button>`:''}</div></div>`;
+  <div class="label">Match</div>${seg('len',[['3','To 3'],['5','To 5'],['7','To 7'],['0','Free play']])}
+  <div class="label">Doubling cube</div>${seg('cube',[['on','On'],['off','Off']])}
+  <div class="row">${savedGame()?'<button class="btn" data-a="resume">Resume your game</button>':''}<button class="${savedGame()?'alt':'btn'}" data-a="start">${savedGame()?'New game':'Start game'}</button>${(match[0]||match[1])&&!matchDone()?`<button class="alt" data-a="reset">Reset match (${match[0]}–${match[1]})</button>`:''}</div></div>`;
 }
 function overlay(){
   let h='';
@@ -850,25 +954,41 @@ function overlay(){
     <li>You can't land on a point with two or more of your opponent's checkers. Land on a single one (a blot) and it goes to the bar.</li>
     <li>Checkers on the bar must come back in, on your opponent's home board, before you move anything else.</li>
     <li>Once all fifteen are in your home board, bear them off. First to bear off all fifteen wins.</li>
-    <li>Win before your opponent bears any off for a gammon (2 points). If they still have a checker on the bar or in your home board, it's a backgammon (3 points).</li></ul>
-    <p class="label">Tap a checker, then where it should go. Hint shows the computer's best move for your roll.</p>
+    <li>Win before your opponent bears any off for a gammon (2 points). If they still have a checker on the bar or in your home board, it's a backgammon (3 points).</li>
+    <li>Before you roll, you may offer to double the stakes with the doubling cube. Your opponent either takes, and then owns the cube (only they can double next), or drops and loses the game at the current value.</li>
+    <li>Points won are multiplied by the cube. First to the match length wins the match. When a player first gets within one point of winning, the next game is the Crawford game: no doubling in it.</li></ul>
+    <p class="label">Tap a checker, then where it should go. Hint shows the computer's best move for your roll, and whether to double, take or drop.</p>
     <button class="btn" data-a="close">Got it</button></div></div>`;
-  else if(ov==='end'&&result){const{w,k}=result;
-    h=`<div class="overlay"><div class="sheet"><h2>${cfg.mode==='cpu'?(w===0?'You win':'Computer wins'):`${NAMES[w]} wins`}</h2>
-      <p>${k===3?'Backgammon: 3 points.':k===2?'Gammon: 2 points.':'Single game: 1 point.'}</p><p class="label">Match ${nameOf(0)} ${match[0]} – ${match[1]} ${nameOf(1)}</p>
-      <div class="row"><button class="btn" data-a="again">Next game</button><button class="alt" data-a="home">Leave</button></div></div></div>`}
+  else if(ov==='end'&&result){const{w,k,pts,drop,mw}=result,T=target();
+    const who=cfg.mode==='cpu'?(w===0?'You win':'Computer wins'):`${NAMES[w]} wins`;
+    const how=drop?`${vb(1-w,'drop')} the cube: ${pl(pts)}.`:(k===3?'Backgammon':k===2?'Gammon':'Single game')+`: ${pl(pts)}${cube.v>1?` (${k} × cube ${cube.v})`:''}.`;
+    const nextCr=T&&!mw&&!crUsed&&cfg.cube==='on'&&(match[0]===T-1||match[1]===T-1);
+    h=`<div class="overlay"><div class="sheet${mw?' mwin':''}">${mw?'<div class="trophy" aria-hidden="true"></div>':''}<h2>${who}${mw?' the match':''}</h2>
+      <p>${how}</p><p class="label">${mw?'Final score':T?'Match to '+T:'Free play'}: ${nameOf(0)} ${match[0]} – ${match[1]} ${nameOf(1)}</p>${nextCr?'<p>Next is the Crawford game: no doubling in it.</p>':''}
+      <div class="row"><button class="btn" data-a="again">${mw?'New match':'Next game'}</button><button class="alt" data-a="home">Leave</button></div></div></div>`}
+  else if(ov==='double'&&offer){const p=offer.by,q=1-p,T=target();
+    const you=cfg.mode==='cpu'?'you':NAMES[q];
+    h=`<div class="overlay"><div class="sheet dsheet"><div class="cube big offer"><b>${cube.v*2}</b></div><h2>${cfg.mode==='cpu'?'The computer doubles':`${NAMES[p]} doubles`}</h2>
+      <p>${cfg.mode==='cpu'?'Take':`${NAMES[q]}: take`} and play on for ${cube.v*2} points per game, owning the cube. Drop and ${you} ${cfg.mode==='cpu'?'lose':'loses'} ${pl(cube.v)} now.${T?` Match to ${T}: ${nameOf(0)} ${match[0]}&nbsp;–&nbsp;${match[1]} ${nameOf(1)}.`:''}</p>
+      ${cubeTip?`<p class="tip">${cubeTip}</p>`:''}
+      <div class="row"><button class="btn" data-a="take">Take</button><button class="alt" data-a="drop">Drop</button><button class="hintb" data-a="thint">Hint</button></div></div></div>`}
   $('#ov').innerHTML=h;
 }
 document.addEventListener('click',e=>{
   const sp=e.target.closest('[data-s]');
   if(sp&&screen==='table'){const v=sp.dataset.s;clickSpot(v==='off'?'off':+v);return}
-  const k=e.target.closest('[data-k]');if(k){cfg[k.dataset.k]=k.dataset.v;saveCfg();render();return}
+  const k=e.target.closest('[data-k]');if(k){const was=cfg[k.dataset.k];cfg[k.dataset.k]=k.dataset.v;if(k.dataset.k==='len'&&was!==k.dataset.v)resetMatch();saveCfg();render();return}
   const b=e.target.closest('[data-a]');if(!b)return;
   if(e.target.closest('[data-stop]')&&b.tagName!=='BUTTON')return;
   const a=b.dataset.a;
   if(a==='start'||a==='again'){ov=null;newGame()}
-  else if(a==='resume'){const g=savedGame();if(g){gen++;cfg=g.cfg;S=g.S;turn=g.turn;result=null;screen='table';phase='roll';dice=[];left=[];made=[];selFrom=null;hintSeq=null;msg=`Game resumed. ${nameOf(turn)} to roll.`;render();if(!human(turn)){const gg=gen;setTimeout(()=>{if(gg===gen)roll()},700)}}}
-  else if(a==='reset'){match=[0,0];saveCfg();render()}
+  else if(a==='resume'){const g=savedGame();if(g){gen++;cfg=Object.assign({len:'5',cube:'on'},g.cfg);S=g.S;turn=g.turn;cube=g.cube||{v:1,o:null};crawford=!!g.crawford;offer=null;cubeTip='';result=null;screen='table';phase='roll';dice=[];left=[];made=[];selFrom=null;hintSeq=null;msg=`Game resumed. ${nameOf(turn)} to roll.`;render();if(!human(turn)){const gg=gen;setTimeout(()=>{if(gg===gen)cpuOnRoll()},700)}}}
+  else if(a==='reset'){resetMatch();render()}
+  else if(a==='double'&&phase==='roll'&&human(turn))offerDouble(turn);
+  else if(a==='take'&&phase==='offer'&&offer&&human(1-offer.by))answer(true);
+  else if(a==='drop'&&phase==='offer'&&offer&&human(1-offer.by))answer(false);
+  else if(a==='thint'&&offer){RG.sfx('hint');cubeTip=takeHint();overlay()}
+  else if(a==='chint'&&phase==='roll'){RG.sfx('hint');cubeTip=cubeHint();render()}
   else if(a==='home'){gen++;ov=null;screen='home';S=null;render()}
   else if(a==='rules'){ov='rules';overlay()}
   else if(a==='close'){ov=null;overlay()}
@@ -878,7 +998,7 @@ document.addEventListener('click',e=>{
   else if(a==='undo')undo();
   else if(a==='hint')hint();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov){ov=null;overlay()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov&&ov!=='double'){ov=null;overlay()}});
 render();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
