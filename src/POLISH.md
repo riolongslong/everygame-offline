@@ -13,7 +13,6 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
-- Backgammon: the big "Backgammon" logo on its menu is clipped ("Backgamm n") at about 900px wide; fit it to the panel, then give the game the same walnut-case, stacked-disc look as its new cover.
 - The games behind the new covers: Chess and Checkers boards in-game could use the same turned-wood pieces and lit boards as their covers.
 
 ## Art requests
@@ -22,6 +21,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 ## Ideas
 
+- Backgammon: add the doubling cube (offer, take or drop, Crawford rule in matches) and a match-length choice (to 3, 5 or 7), so matches play like the real thing; also a leather dice cup that shakes on Roll.
 - Hub: the Trophies count only knows achievements from games already opened on this device, so new players see none. Consider a static list of every game's achievements so the hub can show "0 of N".
 - Hub: the Today carousel cuts the last card mid-word at 1280px; a fade on the right edge would look more deliberate.
 
@@ -32,7 +32,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 
 - [x] hub (index.html)
 - [ ] 2048
-- [ ] backgammon
+- [x] backgammon
 - [x] bannerwar
 - [ ] basketball
 - [ ] blobfeast
@@ -102,3 +102,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-17 hub: top bar no longer overlaps or overflows at 320 to 840px (chips over Trophies on phones, settings and Party off-screen on tablets), carousel arrow no longer causes sideways scroll, stray notch removed from Fan favourites cards, Trophies says "None unlocked yet" instead of "0 of 0".
 - 2026-12-17 hub covers (part 1): Chess, Checkers, Minesweeper and Sudoku covers redrawn as illustrated, animated scenes (turned wooden chess pieces under lamplight with a chess clock; diner table with ridged draughts and a crowned triple jump; steel minefield with real flood fill, waving flags and LED counter; newspaper sudoku filled in by pencil beside a coffee). Chess no longer relies on font chess symbols, which some phones lack. Title corners kept clear; Minesweeper title shrunk to fit.
 - 2026-12-17 hub covers (part 2): Number Match, Maths Quiz, Memory, 2048, Dots and Boxes, 4 in a Row and Backgammon redrawn as detailed scenes in each game's own look, each playing real rules: 2048 slides and merges by the real rules with trails, sparks and a live score; Dots and Boxes plays a whole game in biro with extra turns for closed boxes; 4 in a Row drops discs into a standing frame, wins on a diagonal and lets them fall out; Number Match rings and crosses out valid pairs and clears a row; Memory flips drawn picture cards with a mismatch shake and match sparkles; Maths Quiz writes chalk sums under a ticking school clock; Backgammon has a walnut case in perspective, tumbling dice and checkers that move by the roll. 2048 cover now uses the game's own palette instead of the classic one.
+- 2026-12-18 backgammon: menu logo now fits at every width (was clipped at 390 and 900px); board restyled to match the cover (grained walnut case with brass inlay and lamp sheen, leather field, shaded points, ridged stacked discs with real thickness and correct overlap, cream dice with a tumbling roll); checkers now slide from point to point and hit blots fly to the bar; clearer target glow and hint markers.
