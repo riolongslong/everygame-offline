@@ -32,6 +32,8 @@ The big games are built from sources in `src/`:
 
 All other games (chess, checkers, GeoGrid, Three-Peat, Crossbar and the rest) are edited directly in their `index.html`.
 
+Rarebit's daily schedule (which seven prompts fall on which day) lives in `rarebit/bank/index.json` as `sched`. Rebuild it with `python3 src/rarebit/schedule.py`: it rations templated families (cities, films starring X, NBA teams and so on) so they don't crowd every day. Rarebit's answer banks are cached offline in their own cache, `rarebit-bank-v1`, which survives updates; bump the name if bank answers change.
+
 ## Shared site files
 
 - `shared/store.js`, `shared/eg.js`, `shared/eg.css`: chips (`EGS.earn(n, why)`), achievements (`EGA.define/unlock/has`), progress and the back button.

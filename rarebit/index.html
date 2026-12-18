@@ -738,7 +738,25 @@ const EPOCH="2026-10-01",PER_DAY=7,SECS=25,TRIES=2;
 const PACKS={geography:"Geography",nature:"Nature",food:"Food & drink",science:"Science",history:"History & myth",arts:"Books, art & music",screen:"Film & TV",sport:"Sport",everyday:"Everyday things",words:"Wordplay",lateral:"Lateral thinking",tech:"Tech & gaming",brands:"Brands & shops",culture:"Culture",uk:"Best of British"};
 
 let IDX=null;const QM=new Map(),LOADING=new Map(),BANK=new Map();
-async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);return r.json()}
+/* offline: answer banks are kept in their own cache, which survives app updates */
+const RBC="rarebit-bank-v1";let CACHED=new Set();
+async function bankFetch(url){let c=null;try{c=await caches.open(RBC);const m=await c.match(url);if(m)return m}catch(e){}
+  const r=await fetch(url);if(r.ok&&c&&url.indexOf("/q/")>=0){try{await c.put(url,r.clone());CACHED.add(url.split("/q/")[1].replace(".json",""))}catch(e){}}return r}
+async function refreshCached(){try{const c=await caches.open(RBC);const ks=await c.keys();CACHED=new Set(ks.map(r=>(r.url.match(/\/q\/([^/?]+)\.json/)||[])[1]).filter(Boolean))}catch(e){}}
+let warming=false;
+async function warmBank(){if(warming||!navigator.onLine)return;warming=true;
+  try{await loadIndex();await refreshCached();const n=dayNum(TODAY),want=[];
+    for(let d=n;d<=n+14;d++)promptsFor(dayKey(d)).forEach(id=>want.push(id));
+    for(let d=n-1;d>=Math.max(0,n-29);d--)promptsFor(dayKey(d)).forEach(id=>want.push(id));
+    const extra=shuffle(IDX.questions.map(q=>q.id).filter(id=>!want.includes(id)),rnd).slice(0,80);
+    const todo=[...new Set(want.concat(extra))].filter(id=>!CACHED.has(id));
+    for(let i=0;i<todo.length;i+=4){if(!navigator.onLine)break;await Promise.all(todo.slice(i,i+4).map(id=>bankFetch(BANK_BASE+"q/"+id+".json").catch(()=>{})))}
+  }catch(e){}warming=false}
+function checkDay(){const t=ymd(new Date());if(t!==TODAY){TODAY=t;if(screen==="title"||!game)render();warmBank()}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDay()});addEventListener("pageshow",checkDay);addEventListener("focus",checkDay);setInterval(checkDay,60000);
+addEventListener("online",()=>warmBank());
+setTimeout(()=>{refreshCached();warmBank()},1500);
+async function getJSON(url){const r=await bankFetch(url);if(!r.ok)throw new Error(url+" "+r.status);return r.json()}
 async function loadIndex(){if(IDX)return IDX;const ix=await getJSON(BANK_BASE+"index.json");ix.questions.forEach((m,k)=>{m.k=k;QM.set(m.id,m)});IDX=ix;return IDX}
 function loadQ(id){
   if(BANK.has(id))return Promise.resolve(BANK.get(id));
@@ -812,7 +830,7 @@ function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 function dayNum(key){const [y,m,d]=key.split("-").map(Number),[ey,em,ed]=EPOCH.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(ey,em-1,ed))/864e5)}
 function dayKey(n){const [ey,em,ed]=EPOCH.split("-").map(Number);return ymd(new Date(ey,em-1,ed+n))}
 function nice(key){const [y,m,d]=key.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
-const TODAY=ymd(new Date());
+let TODAY=ymd(new Date());
 
 /* ---------- the daily schedule ----------
    Every day gets seven questions from different subject areas, easiest first, with one harder
@@ -1449,7 +1467,7 @@ function curId(){if(game.mode==="daily")return game.list[game.rec.picks.length-(
 function goTitle(){openRound=-1;screen="title";game=null;note=null;digDepth=0;shown=0;camTarget=-18;render()}
 async function withBank(fn){
   loading=true;loadErr="";render();
-  try{await loadIndex();await fn()}catch(e){console.error(e);loadErr="Couldn't load the answer bank. Check your connection and try again."}
+  try{await loadIndex();await fn()}catch(e){console.error(e);loadErr=navigator.onLine?"Couldn't load the answer bank. Check your connection and try again.":"That round isn't saved on this device yet. Open Rarebit once while online and the next fortnight, the last 30 days and a set of practice prompts are saved for offline play."}
   loading=false;render()}
 function startDaily(key){return withBank(async()=>{
   const list=promptsFor(key);await ensure(list);
@@ -1460,8 +1478,10 @@ function startDaily(key){return withBank(async()=>{
 function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}}
 function inPack(m,pack){return pack==="all"||(m.packs||[m.cat]).includes(pack)||m.cat===pack}
 function unlBag(pack){const today=new Set(promptsFor(TODAY));
-  let pool=IDX.questions.filter(m=>inPack(m,pack)&&!today.has(m.id)&&!S.seen.includes(m.id)).map(m=>m.id);
-  if(pool.length<5){S.seen=S.seen.filter(id=>!inPack(QM.get(id)||{},pack));pool=IDX.questions.filter(m=>inPack(m,pack)&&!today.has(m.id)).map(m=>m.id)}
+  const off=!navigator.onLine&&CACHED.size>0,ok=id=>!off||CACHED.has(id);
+  let pool=IDX.questions.filter(m=>inPack(m,pack)&&!today.has(m.id)&&!S.seen.includes(m.id)&&ok(m.id)).map(m=>m.id);
+  if(pool.length<5){S.seen=S.seen.filter(id=>!inPack(QM.get(id)||{},pack));pool=IDX.questions.filter(m=>inPack(m,pack)&&!today.has(m.id)&&ok(m.id)).map(m=>m.id)}
+  if(!pool.length&&off)pool=[...CACHED].filter(id=>QM.has(id)&&!today.has(id));
   /* mix subjects: never two from the same family in a row */
   const r=shuffle(pool,rnd),out=[];while(r.length){const k=r.findIndex(id=>!out.length||QM.get(id).family!==QM.get(out[out.length-1]).family);out.push(r.splice(k<0?0:k,1)[0])}
   return out}
@@ -1651,10 +1671,10 @@ function unlOverView(){const pk=game.picks,u=deepest(pk);
   <div class="row"><button class="btn" id="again">Dig again</button><button class="btn ghost" data-go="packs">Change pack</button><button class="btn ghost" data-go="title">Surface</button></div></section>
   ${pk.length?catchHTML(pk):""}<section class="card"><div class="eyebrow"><span>The journey down</span></div>${journeyHTML(u)}</section></div></div>`}
 function archView(){const n=dayNum(TODAY);let items="";
-  for(let k=n;k>=0;k--){const key=dayKey(k),r=S.days[key];
+  for(let k=n;k>=0;k--){const key=dayKey(k),r=S.days[key];if(k<n-29&&!(r&&r.picks&&r.picks.length))continue;
     const st=r&&r.done?`${scoreOf(r.picks)} pts · deepest ${fmtD(realDepth(deepest(r.picks)))}`:(r&&r.picks.length?`${r.picks.length}/${PER_DAY} dug`:"Not played");
     items+=`<button data-day="${key}"><span>#${k+1} · ${k===n?"Today":nice(key)}</span><span class="sc">${st}</span></button>`}
-  return `<div class="sheet"><div class="sheet-in"><section class="card"><div class="eyebrow"><span>Archive</span><span>Every round, free</span></div><div class="arch">${items}</div></section><div class="row"><button class="btn ghost" data-go="title">Surface</button></div></div></div>`}
+  return `<div class="sheet"><div class="sheet-in"><section class="card"><div class="eyebrow"><span>Archive</span><span>The last 30 days, free</span></div><div class="arch">${items}</div></section><div class="row"><button class="btn ghost" data-go="title">Surface</button></div></div></div>`}
 function packsView(){
   const counts={all:IDX?IDX.questions.length:0};if(IDX)for(const k in PACKS)counts[k]=IDX.questions.filter(m=>inPack(m,k)).length;
   const btn=(k,label)=>`<button class="packbtn ${packPick===k?"on":""}" data-pack="${k}"><b>${esc(label)}</b><span>${counts[k]||0} questions</span></button>`;
