@@ -276,15 +276,82 @@ COV.cheat={title:'Cheat',poster:3.5,draw(g,W,H,t,S){
     if(st<1){g.globalAlpha=.22*(1-st);K.fill(g,W,H,'#e03131');g.globalAlpha=1}}
   K.scrim(g,W,H,'bottom',.5)}};
 
-COV.cambio={poster:1.6,draw(g,W,H,t,S){
-  K.felt(g,W,H,'#3b2d6b','#2a1f52','#170f33');
-  const cyc=6,p=t%cyc,cw=60,pos=[[W-180,H/2-44],[W-100,H/2-44],[W-180,H/2+46],[W-100,H/2+46]];
-  const sw=K.ease(K.seg(p,3.4,4.4)),peek=K.seg(p,.6,1.1),unpeek=K.seg(p,2.2,2.7);
-  pos.forEach(([x,y],i)=>{let px=x,py=y;if(i===1||i===2){const a=i===1?pos[2]:pos[1];px=K.lerp(x,a[0],sw);py=K.lerp(y,a[1],sw)-Math.sin(sw*Math.PI)*30*(i===1?1:-1)}
-    let sx=1,face=false;if(i===0){const f=peek<1?peek:1-unpeek;sx=Math.abs(Math.cos(f*Math.PI));face=f>.5}
-    if(face){K.glow(g,'#ffd43b',24);K.drawCard(g,px,py,cw,0,'K',1,undefined,Math.max(.04,sx));K.noGlow(g)}else K.drawCard(g,px,py,cw,0,'','','#d6336c',Math.max(.04,sx))});
-  if(peek>.5&&unpeek<.5){const x=pos[0][0]-54,y=pos[0][1]-30;g.fillStyle='#fff';g.beginPath();g.ellipse(x,y,14,9,0,0,K.TAU);g.fill();K.circle(g,x,y,5,'#1b1b2e')}
-  K.scrim(g,W,H,'bottom',.5)}};
+/* Cambio: the game's own table (wooden rail, indigo felt, lamp pool), lattice card back and seat faces.
+   Loop: the deal slides cards to each seat, you peek at two, take the discard, then Gaz calls Cambio. */
+const CAMBIO_BACK=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70'><defs><pattern id='p' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='6' height='6' fill='#d9482f'/><path d='M0 0h6M0 0v6' stroke='#ff8a66' stroke-width='.9'/><circle cx='3' cy='3' r='.7' fill='#ffd8c4'/></pattern><radialGradient id='g' cx='.35' cy='.25' r='.9'><stop offset='0' stop-color='#fff' stop-opacity='.22'/><stop offset='1' stop-color='#000' stop-opacity='.12'/></radialGradient></defs><rect width='50' height='70' rx='5' fill='#fbf6ec'/><rect x='3' y='3' width='44' height='64' rx='3' fill='url(#p)'/><rect x='5' y='5' width='40' height='60' rx='2' fill='none' stroke='#fbf6ec' stroke-width='.8'/><g transform='translate(25 35)'><path d='M0-15L11 0 0 15-11 0z' fill='#241f4a' stroke='#fbf6ec' stroke-width='1.3'/><path d='M-5-3.2a6 6 0 0 1 10-1.6l1.4-1.6.4 5.2-5.1-.6 1.5-1.4a3.8 3.8 0 0 0-6.2 1zM5 3.2a6 6 0 0 1-10 1.6l-1.4 1.6-.4-5.2 5.1.6-1.5 1.4a3.8 3.8 0 0 0 6.2-1z' fill='#5be3b0'/></g><rect x='3' y='3' width='44' height='64' rx='3' fill='url(#g)'/></svg>`;
+function cambioFace(col,L,mouth,blink){const sk=L.skin,hr=L.hair,st=L.style;
+  const back={long:`<path d="M9 20q0-13 11-13t11 13v12h-22z" fill="${hr}"/>`,bob:`<path d="M9.5 21q0-12 10.5-12t10.5 12v6h-21z" fill="${hr}"/>`}[st]||'';
+  const top={long:`<path d="M11 18q2-9 9-9t9 9q-5-5-9-4.5T11 18z" fill="${hr}"/>`,short:`<path d="M11.5 17q0-8.5 8.5-8.5t8.5 8q-3-3.5-8.5-3.3-5 .2-8.5 3.8z" fill="${hr}"/>`,bob:`<path d="M11 18q1-9 9-9t9 9q-6-1-10-5-3 4-8 5z" fill="${hr}"/>`}[st]||'';
+  const m=mouth==='grin'?`<path d="M16.8 24q3.2 4 6.4 0z" fill="#5a2418"/>`:mouth==='smug'?`<path d="M18 24.4q2.6 1.4 5.2-.8" stroke="#5a2418" stroke-width="1.1" fill="none" stroke-linecap="round"/>`:`<path d="M17.6 24.6q2.4 1.6 4.8 0" stroke="#5a2418" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  const ey=blink?`<path d="M15.2 19.8h2.4M22.4 19.8h2.4" stroke="#1d1b2b" stroke-width="1" stroke-linecap="round"/>`:`<ellipse cx="16.4" cy="19.6" rx="1.15" ry="1.35" fill="#1d1b2b"/><ellipse cx="23.6" cy="19.6" rx="1.15" ry="1.35" fill="#1d1b2b"/>`;
+  const specs=L.specs?`<g fill="none" stroke="#1d1b2b" stroke-width="1"><circle cx="16.3" cy="19.4" r="2.8"/><circle cx="23.7" cy="19.4" r="2.8"/><path d="M19.1 19.2h1.8"/></g>`:'';
+  const stub=L.stub?`<path d="M13.5 23q1.5 6 6.5 6t6.5-6q-1 3.5-6.5 3.8-5.5-.3-6.5-3.8z" fill="${hr}" opacity=".35"/>`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#c)"><rect width="40" height="40" fill="#1b1a36"/><circle cx="20" cy="20" r="20" fill="${col}" opacity=".28"/>${back}<path d="M5 40q1-9 15-9t15 9z" fill="${col}"/><path d="M16.5 28h7v4.5q-3.5 2-7 0z" fill="${sk}"/><ellipse cx="20" cy="19.5" rx="8.6" ry="9.8" fill="${sk}"/>${top}${ey}<path d="M14.6 16.4q1.8-1 3.6 0M21.8 16.4q1.8-1 3.6 0" stroke="${hr}" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="14" cy="23.4" r="1.6" fill="#ff7b7b" opacity=".25"/><circle cx="26" cy="23.4" r="1.6" fill="#ff7b7b" opacity=".25"/>${stub}${m}${specs}</g></svg>`}
+/* a Cambio card: cream face with rank, suit, centre pip and the points badge, or the lattice back */
+function cambioCard(g,x,y,w,rot,sx,c){const h=w*1.4;g.save();g.translate(x,y);g.rotate(rot||0);g.scale(Math.max(.04,Math.abs(sx)),1);
+  g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=w*.16;g.shadowOffsetY=w*.07;
+  if(!c||sx<0){const im=svgImg('cambio-back',CAMBIO_BACK);K.rr(g,-w/2,-h/2,w,h,w*.1);g.fillStyle='#d9482f';g.fill();K.noGlow(g);g.shadowOffsetY=0;if(im.complete&&im.naturalWidth)g.drawImage(im,-w/2,-h/2,w,h);g.restore();return}
+  K.rr(g,-w/2,-h/2,w,h,w*.1);g.fillStyle=K.lin(g,-w/2,-h/2,w/2,h/2,['#fffdf7','#f3ecdc']);g.fill();K.noGlow(g);g.shadowOffsetY=0;g.strokeStyle='#d9cfbd';g.lineWidth=.8;g.stroke();
+  const red=c.s==='♥'||c.s==='♦',ink=red?'#d23a3a':'#1d1b2b';g.fillStyle=ink;g.textAlign='center';g.textBaseline='alphabetic';
+  g.font=`800 ${w*.27}px "Bricolage Grotesque",Georgia,sans-serif`;g.fillText(c.r,-w*.3,-h/2+w*.3);g.font=`${w*.2}px serif`;g.fillText(c.s,-w*.3,-h/2+w*.5);
+  g.font=`${w*.5}px serif`;g.fillText(c.s,w*.04,h*.14);
+  const pv=c.v,lo=pv<=1;g.font=`700 ${w*.17}px "DM Sans",sans-serif`;const tw=Math.max(w*.2,g.measureText(String(pv)).width+w*.1);K.rr(g,w/2-tw-w*.06,h/2-w*.27,tw,w*.21,w*.05);g.fillStyle=lo?'#157a55':'#1d1b2b';g.fill();
+  g.fillStyle='#fbf6ec';g.fillText(String(pv),w/2-tw/2-w*.06,h/2-w*.11);g.restore()}
+COV.cambio={poster:3.2,draw(g,W,H,t,S){
+  // room and table: dark on the left for the title, the railed felt table on the right
+  K.fill(g,W,H,K.rad(g,W*.7,0,10,W*.9,['#2a2347','#1a1530','#120f1d']));
+  const tx=W-200,ty=10,tw=260,th=290,tr=64,cx=W-100;
+  g.save();g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=30;g.shadowOffsetY=10;K.rr(g,tx-13,ty-13,tw+26,th+26,tr+13);g.fillStyle='#2c1910';g.fill();g.restore();
+  K.rr(g,tx-12,ty-12,tw+24,th+24,tr+12);g.fillStyle=K.lin(g,tx,ty-12,tx,ty+60,['#8a5534','#5a3520']);g.fill();
+  K.rr(g,tx-12,ty-12,tw+24,th+24,tr+12);g.strokeStyle='rgba(255,220,170,.25)';g.lineWidth=1;g.stroke();
+  // wood grain on the rail
+  g.save();K.rr(g,tx-12,ty-12,tw+24,th+24,tr+12);K.rr(g,tx-2,ty-2,tw+4,th+4,tr+2);g.clip('evenodd');g.strokeStyle='rgba(40,20,8,.35)';g.lineWidth=.8;for(let i=0;i<9;i++){g.beginPath();K.rr(g,tx-11+i*1.1,ty-11+i*1.1,tw+22-i*2.2,th+22-i*2.2,tr+11-i);g.stroke()}g.restore();
+  K.rr(g,tx-2,ty-2,tw+4,th+4,tr+2);g.fillStyle='#3a2014';g.fill();
+  K.rr(g,tx,ty,tw,th,tr);g.fillStyle=K.rad(g,tx+tw*.42,ty+th*.35,10,tw*.8,['#3a3d86','#2e3172','#1c1e48']);g.fill();
+  g.save();K.rr(g,tx,ty,tw,th,tr);g.clip();
+  if(K._noise){g.globalAlpha=.6;g.fillStyle=g.createPattern(K._noise,'repeat');g.fillRect(tx,ty,tw,th);g.globalAlpha=1}
+  const lamp=.85+.15*Math.sin(t*.9);g.fillStyle=K.rad(g,cx,112,4,110,[`rgba(255,220,160,${.2*lamp})`,'rgba(255,220,160,0)']);g.fillRect(tx,ty,tw,th);
+  g.setLineDash([3,3]);g.strokeStyle='rgba(255,214,150,.22)';g.lineWidth=1.1;K.rr(g,tx+6,ty+6,tw-12,th-12,tr-6);g.stroke();g.setLineDash([]);
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(tx,ty,tw,3);g.restore();
+  // timeline (8 s loop)
+  const cyc=8,p=t%cyc;
+  const deck=[cx-17,120],pile=[cx+17,120],seats=[],CW=26,OW=14,MW=27;
+  const oA=[[cx-66,58],[cx-50,58],[cx-66,79],[cx-50,79]],oB=[[cx+50,58],[cx+66,58],[cx+50,79],[cx+66,79]],me=[0,1,2,3].map(i=>[cx+(i-1.5)*32,186]);
+  for(let k=0;k<4;k++){seats.push(['A',k,oA[k],OW]);seats.push(['B',k,oB[k],OW]);seats.push(['M',k,me[k],MW])}
+  const fade=1-K.seg(p,7.3,7.9);
+  // deck stack
+  const dealt=seats.filter((s,i)=>p>.3+i*.15+.32).length;
+  for(let i=3;i>=0;i--)cambioCard(g,deck[0]+i*1,deck[1]+i*1,CW,0,1,null);
+  // discard: a 7 underneath, the 2 turned from the deck once the deal ends
+  const P2={r:'2',s:'♣',v:2},P9={r:'9',s:'♠',v:9},P7={r:'7',s:'♦',v:7};
+  g.globalAlpha=fade;cambioCard(g,pile[0]-2,pile[1]+1,CW,-.12,1,P7);g.globalAlpha=1;
+  const turn=K.ease(K.seg(p,2.3,2.7)),take=K.ease(K.seg(p,4.2,4.9));
+  // faces
+  const faceA=cambioFace('#ffd166',{skin:'#a8693f',hair:'#1c1210',style:'long'},p>4.9&&p<5.4?'smug':'',Math.sin(t*1.3)>.985),
+        callB=p>5.1&&p<7.4,faceB=cambioFace('#7cc6ff',{skin:'#f1c6a4',hair:'#c3561f',style:'short',stub:1},callB?'grin':'',Math.sin(t*1.1+2)>.985);
+  const mA=p>4.9&&p<5.4?'smug':'',bA=Math.sin(t*1.3)>.985,bB=Math.sin(t*1.1+2)>.985,fA=svgImg('cmb-a'+mA+bA,faceA),fB=svgImg('cmb-b'+callB+bB,faceB);
+  const seat=(im,x,y,glow,bob)=>{g.save();g.translate(x,y-bob);if(glow){K.glow(g,'rgba(255,209,102,.8)',12)}K.circle(g,0,0,13.5,glow?'#ffd166':'rgba(255,255,255,.18)');K.noGlow(g);if(im.complete&&im.naturalWidth)g.drawImage(im,-12,-12,24,24);g.restore()};
+  seat(fA,cx-58,30,p>2.8&&p<5.1,0);seat(fB,cx+58,30,callB,callB?Math.abs(Math.sin((p-5.1)*9))*3*(1-K.seg(p,5.1,5.9)):0);
+  // dealt cards
+  seats.forEach(([who,k,[x,y],w],i)=>{const t0=.3+i*.15,f=K.seg(p,t0,t0+.32);if(f<=0)return;const e=K.out(f);
+    let px=K.lerp(deck[0],x,e),py=K.lerp(deck[1],y,e)-Math.sin(e*Math.PI)*10,ww=K.lerp(CW,w,e),rot=(1-e)*(who==='A'?-.5:who==='B'?.5:.3),sx=1,face=null;
+    if(who==='M'&&(k===2||k===3)){const up=K.seg(p,2.9,3.15),dn=K.seg(p,3.95,4.2),fl=up-dn;sx=Math.cos(fl*Math.PI);face=fl<=0?null:k===2?{r:'A',s:'♥',v:1}:{r:'K',s:'♥',v:-1}}
+    if(who==='M'&&k===0&&take>0){px=K.lerp(x,pile[0],take);py=K.lerp(y,pile[1],take)-Math.sin(take*Math.PI)*26;ww=K.lerp(MW,CW,take);rot=-take*.05;sx=Math.cos(Math.min(1,take*1.3)*Math.PI);face=P9;sx=-sx}
+    g.globalAlpha=fade;if(face&&sx>0&&who==='M'&&k>1){K.glow(g,'rgba(255,209,102,.7)',14)}cambioCard(g,px,py,ww,rot,face?sx:1,face);K.noGlow(g);g.globalAlpha=1});
+  // the 2 of clubs: turned from the deck, then taken into your hand
+  if(p>2.3){let x=K.lerp(deck[0],pile[0],turn),y=pile[1]-Math.sin(turn*Math.PI)*12,w=CW,sx=Math.cos((1-turn)*Math.PI);
+    if(take>0){x=K.lerp(pile[0],me[0][0],take);y=K.lerp(pile[1],me[0][1],take)-Math.sin(take*Math.PI)*30;w=K.lerp(CW,MW,take);sx=1;
+      if(take<1){K.glow(g,'rgba(91,227,176,.8)',16)}}
+    g.globalAlpha=fade;cambioCard(g,x,y,w,take>0?0:.04,sx,P2);K.noGlow(g);g.globalAlpha=1;
+    if(p>4.9&&p<5.5){g.save();g.globalAlpha=1-K.seg(p,5.1,5.5);g.strokeStyle='#5be3b0';g.lineWidth=2;K.rr(g,me[0][0]-16,me[0][1]-21,32,42,4);g.stroke();g.restore()}}
+  // hint glow on the discard before it is taken
+  if(p>3.4&&p<4.2){g.save();g.globalAlpha=.5+.5*Math.sin(t*8);g.strokeStyle='#ffd166';g.lineWidth=2;K.rr(g,pile[0]-16,pile[1]-21,32,42,4);g.stroke();g.restore()}
+  // Gaz calls it: a speech bubble from his seat
+  if(p>5.1&&p<7.2){const a=K.seg(p,5.1,5.35),o=1-K.seg(p,6.8,7.2),sc=a<1?K.lerp(.3,1,K.back(a)):1;g.save();g.globalAlpha=Math.min(a*3,o);g.translate(cx+2,30);g.scale(sc,sc);g.rotate(-.04);
+    g.font='800 17px "Bricolage Grotesque","Lilita One",sans-serif';g.textAlign='center';g.textBaseline='middle';const bw=g.measureText('Cambio!').width+16;
+    g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;g.shadowOffsetY=3;K.rr(g,-bw/2,-13,bw,26,9);g.fillStyle='#ffd166';g.fill();K.noGlow(g);g.shadowOffsetY=0;
+    g.beginPath();g.moveTo(bw/2-2,-5);g.lineTo(bw/2+11,-1);g.lineTo(bw/2-2,5);g.fill();g.fillStyle='#151327';g.fillText('Cambio!',0,1);g.restore()}
+  K.scrim(g,W,H,'bottom',.45)}};
 
 COV.rummy={draw(g,W,H,t,S){
   K.felt(g,W,H,'#2a5ca3','#183a6b','#0e2346');

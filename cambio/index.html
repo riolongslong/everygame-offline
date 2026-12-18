@@ -603,7 +603,7 @@ function newMatch(){
   runMatch(G.token);
 }
 function deal(){
-  G.round++;G.deck=makeDeck();G.pile=[];G.drawn=null;G.caller=-1;G.turns=0;G.shown=new Set();G.sel=null;G.snap=null;
+  G.round++;G.deck=makeDeck();G.pile=[];G.drawn=null;G.took=false;G.caller=-1;G.turns=0;G.shown=new Set();G.sel=null;G.snap=null;
   for(const p of G.players){p.hand=[];p.mem=new Map();p.called=false}
   for(let k=0;k<4;k++)for(const p of G.players)p.hand.push(G.deck.pop());
   for(const p of G.players)for(const s of [2,3])p.mem.set(key(p.i,s),p.hand[s]);G.hints=HINTS[OPT.skill];G.hint=null; // bottom row = the two closest cards
@@ -625,7 +625,7 @@ function ask(phase,data){return new Promise(r=>{G.phase=phase;G.data=data||{};G.
 function answer(x){const r=asker;asker=null;if(G)G.hint=null;if(r)r(x)}
 async function runMatch(tok){
   while(G&&G.token===tok){
-    deal();RG.sfx('shuffle');render();
+    deal();RG.sfx('shuffle');await dealAnim(tok);if(G.token!==tok)return;
     await ask('peek');if(G.token!==tok)return;G.phase='play';
     RG.sfx('flip');
     while(G.token===tok){
@@ -647,15 +647,26 @@ function callCambio(i){G.caller=i;G.players[i].called=true;RG.sfx('hint');RG.buz
 
 async function humanTurn(p,tok){
   const canCall=G.caller<0&&G.turns>=G.players.length;
-  say('Your turn',canCall?'Draw from the deck, or call Cambio if you think you have the lowest hand.':'Tap the deck to draw a card.');
-  const a=await ask('start',{canCall});if(G.token!==tok)return;
+  for(;;){
+  const top=G.pile[G.pile.length-1];
+  say('Your turn',(top?'Draw from the deck, or take the '+short(top)+' from the discard pile to swap it in':'Tap the deck to draw a card')+(canCall?'. Or call Cambio if you think you have the lowest hand.':'.'));
+  const a=await ask('start',{canCall,canTake:!!top});if(G.token!==tok)return;
   if(a==='call'){callCambio(0);render();await wait(900);G.snapRank=null;return}
+  if(a==='take'){
+    await fly('#pilecard .tp',top,null,true,'#drawnwrap');if(G.token!==tok)return;
+    G.pile.pop();G.drawn=top;G.took=true;RG.sfx('flip');render();
+    say(`You took the ${cname(top)} (${val(top)} pts)`,'Tap one of your cards to swap it in. Everyone saw it, and a taken card has no power.');
+    const b=await ask('taken');if(G.token!==tok)return;
+    if(b==='back'){G.pile.push(top);G.drawn=null;G.took=false;RG.sfx('place');render();continue}
+    const old=p.hand[b];G.drawn=null;G.took=false;setCard(0,b,top,null);seeAll(0,b);discard(old);render();RG.sfx('place');flash(`[data-o="0"][data-s="${b}"]`);
+    say(`You swapped in the ${short(top)}`,`${cname(old)} went on the discard pile.`);return}
   const c=draw();await fly('#deckcard .card,#deckcard',null,c,false,'#drawnwrap');if(G.token!==tok)return;G.drawn=c;RG.sfx('flip');
   const pw=power(c);
   say(`You drew ${cname(c)} (${val(c)} pts)`,`Tap one of your cards to swap it in, or discard it${pw?' to use its power':''}.`);
   const b=await ask('drawn',{pw});if(G.token!==tok)return;
   if(b==='discard'){G.drawn=null;discard(c);render();RG.sfx('place');if(pw)await humanPower(pw,tok)}
   else{const old=p.hand[b];G.drawn=null;setCard(0,b,c,p);discard(old);render();RG.sfx('place');flash(`[data-o="0"][data-s="${b}"]`);say(`You swapped in the ${short(c)}`,`${cname(old)} went on the discard pile.`)}
+  return}
 }
 async function humanPower(pw,tok){
   G.data={};
@@ -676,6 +687,29 @@ async function doSwap(o1,s1,o2,s2){
   swapCards(o1,s1,o2,s2);RG.sfx('slide');render();flash(`[data-o="${o1}"][data-s="${s1}"]`);flash(`[data-o="${o2}"][data-s="${s2}"]`)}
 
 
+/* ---------- the deal: cards slide from the deck to each seat in turn ---------- */
+async function dealAnim(tok){
+  G.phase='deal';G.dealt=new Set();const dn=G.dealer?G.players[G.dealer].name+' deals':'You deal';
+  say(dn,'Four cards each, face down.');render();
+  if(reduce()){G.dealt=null;render();return}
+  await wait(300);if(G.token!==tok)return;
+  const n=G.players.length,order=[];for(let k=0;k<4;k++)for(let j=1;j<=n;j++)order.push([(G.dealer+j)%n,k]);
+  const src=(document.querySelector('#deckcard .card')||document.querySelector('#deck')).getBoundingClientRect();
+  const gap=Math.max(70,Math.min(120,1500/order.length));
+  await Promise.all(order.map(([o,s],i)=>new Promise(res=>setTimeout(()=>{
+    if(!G||G.token!==tok)return res();
+    const t=document.querySelector(`[data-o="${o}"][data-s="${s}"]`);if(!t){G.dealt.add(key(o,s));return res()}
+    const b=t.getBoundingClientRect(),g=document.createElement('div');g.className='ghost';g.innerHTML=cardHTML({r:'2',s:'♠'},{});
+    g.firstChild.style.setProperty('--w',b.width+'px');g.style.left=b.left+'px';g.style.top=b.top+'px';document.body.appendChild(g);
+    const dx=src.left+src.width/2-(b.left+b.width/2),dy=src.top+src.height/2-(b.top+b.height/2),sc=src.width/b.width,r0=(o%2?14:-14)+(s-1.5)*4;
+    RG.sfx('deal');
+    g.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc}) rotate(${r0}deg)`},
+      {transform:`translate(${dx*.45}px,${dy*.45-14}px) scale(${(sc+1)/2*1.06}) rotate(${r0*.4}deg)`,offset:.55},
+      {transform:'translate(0,0) scale(1) rotate(0deg)'}],{duration:360,easing:'cubic-bezier(.25,.7,.3,1)'}).finished.catch(()=>{}).then(()=>{
+      g.remove();if(G&&G.token===tok&&G.dealt){G.dealt.add(key(o,s));render()}res()})},i*gap))));
+  if(!G||G.token!==tok)return;G.dealt=null;render();await wait(200);
+}
+
 /* ---------- hints: only use what you have seen yourself ---------- */
 const nm=(o,s)=>o?`${G.players[o].name}'s card ${s+1}`:`your card ${s+1}`;
 function hintFor(){
@@ -686,13 +720,16 @@ function hintFor(){
   const known=v.known.map(x=>`card ${x.s+1} is ${short(x.c)}`).join(', ');
   const mem=known?`You've seen: ${known}.`:'You have not seen any of your cards yet.';
   if(ph==='peek')return{t:'Keep the low ones',b:`Aces, 2s, Jokers and red Kings are gold. Anything 7 or more wants swapping out later.`,cards:[]};
-  if(ph==='start'){const est=Math.round(v.est);
+  if(ph==='start'){const est=Math.round(v.est),tk=takeSlot(v,G.pile[G.pile.length-1],2,2);
     if(d.canCall&&(v.unknown.length<=1&&est<=7||est<=4||G.turns>G.players.length*8&&est<=10))return{t:'Call Cambio',b:`${mem} Your hand is worth about ${est}. That is hard to beat.`,cards:[],act:'call'};
+    if(tk!=null){const c=G.pile[G.pile.length-1],w=v.known.find(x=>x.s===tk);return{t:`Take the ${short(c)}`,b:`${mem} ${w?`It beats your ${short(w.c)}, so put it on card ${tk+1}.`:`A ${val(c)} is a sure low card. Put it on card ${tk+1}, which you haven't seen.`}`,cards:[],act:'take'}}
     return{t:'Draw a card',b:`${mem} Your hand is worth about ${est}${d.canCall?', too high to call yet':''}.`,cards:[],act:'draw'}}
   if(ph==='drawn'){const c=G.drawn,x=val(c),w=v.worst;
     if(w&&x<val(w.c)&&!(d.pw&&x>=7&&val(w.c)-x<3))return{t:`Swap it for card ${w.s+1}`,b:`${mem} The ${short(c)} (${x}) beats the ${short(w.c)} (${val(w.c)}).`,cards:[[0,w.s]]};
     if(x<=4&&v.unknown.length){const u=v.unknown[0];return{t:`Swap it for card ${u.s+1}`,b:`${mem} A ${x} is low. Put it on a card you haven't seen.`,cards:[[0,u.s]]}}
     return{t:d.pw?'Discard it and use the power':'Discard it',b:`${mem} ${x} points is too many to keep${d.pw?', but its power helps':''}.`,cards:[],act:'discard'}}
+  if(ph==='taken'){const c=G.drawn,s=takeSlot(v,c,1,3);if(s!=null)return{t:`Swap it for card ${s+1}`,b:`${mem} The ${short(c)} (${val(c)}) is the better card there.`,cards:[[0,s]]};
+    return{t:'Put it back',b:`${mem} The ${short(c)} isn't lower than anything you know you hold.`,cards:[],act:'back'}}
   if(ph==='own'){const u=v.unknown[0];return u?{t:`Look at card ${u.s+1}`,b:'You have not seen it yet.',cards:[[0,u.s]]}:{t:'Any card',b:'You already know them all, so this look is spare.',cards:[]}}
   if(ph==='other'){const t=unseenOpp();return t?{t:`Look at ${nm(...t)}`,b:'Learn the hand of whoever is closest to calling.',cards:[t]}:{t:'Any card',b:'You have seen them all.',cards:[]}}
   if(ph==='swap'){const w=v.worst,lo=lowOpp(true);
@@ -710,6 +747,10 @@ function useHint(){
   const m=$('#msg');m.innerHTML=`<span class="power hintt">Hint</span><b>${h.t}</b><span>${h.b}</span>`}
 
 /* ---------- computer players ---------- */
+/* which of your cards a known face-up card should replace, or null: a known card it beats by at least `by`, or an unseen card if it is worth `lo` or less */
+function takeSlot(v,c,by,lo){if(!c)return null;const x=val(c);
+  if(v.worst&&x<=val(v.worst.c)-by)return v.worst.s;
+  if(x<=lo&&v.unknown.length)return v.unknown[0].s;return null}
 function botView(b){const own=b.hand.map((c,s)=>c?{s,c:knows(b,b.i,s)}:null).filter(Boolean);
   const known=own.filter(x=>x.c),unknown=own.filter(x=>!x.c);
   const est=known.reduce((t,x)=>t+val(x.c),0)+unknown.length*AVG;
@@ -718,6 +759,11 @@ async function botTurn(b,tok){
   const K=SKILL[OPT.skill];say(`${b.name}'s turn`,'Thinking…');await wait(700);if(G.token!==tok)return;
   let v=botView(b);
   if(G.caller<0&&G.turns>=G.players.length&&(v.unknown.length<=1&&v.est<=K.call||v.est<=K.call-3||G.turns>G.players.length*9&&v.est<=12)){callCambio(b.i);render();await wait(1100);G.snapRank=null;return}
+  const top=G.pile[G.pile.length-1],ts=takeSlot(v,top,OPT.skill==='easy'?4:2,OPT.skill==='easy'?0:OPT.skill==='hard'?2:1);
+  if(ts!=null){await fly('#pilecard .tp',top,null,true,`[data-o="${b.i}"][data-s="${ts}"]`);if(G.token!==tok)return;G.pile.pop();
+    const old=b.hand[ts];setCard(b.i,ts,top,b);seeAll(b.i,ts);render();RG.sfx('deal');
+    await fly(`[data-o="${b.i}"][data-s="${ts}"]`,old,null,true,'#pilecard');if(G.token!==tok)return;discard(old);RG.sfx('place');render();flash(`[data-o="${b.i}"][data-s="${ts}"]`);if(val(top)<=1)mood(b.i,'happy');
+    say(`${b.name} took the ${short(top)}`,`It replaced their ${cname(old)}, which went on the pile.`);await wait(800);return}
   const c=draw();await fly('#deckcard .card,#deckcard',null,null,false,`.opp[data-p="${b.i}"] .grid`);if(G.token!==tok)return;RG.sfx('deal');
   const x=val(c),pw=power(c);let slot=null;
   if(v.worst&&x<val(v.worst.c)&&!(pw&&x>=7))slot=v.worst.s;
@@ -805,9 +851,9 @@ function cardHTML(c,{up,o,s,cls=''}={}){
 let prevUp=new Set();
 function pickable(o,s){
   const ph=G.phase,p=G.players[o];if(!p.hand[s])return false;
-  if(G.snap&&!G.snap.done&&o===0&&!(asker&&['drawn','own','kswap','swap'].includes(ph)))return true;
+  if(G.snap&&!G.snap.done&&o===0&&!(asker&&['drawn','own','kswap','swap','taken'].includes(ph)))return true;
   if(!asker)return false;
-  if(ph==='drawn'||ph==='own'||ph==='kswap')return o===0;
+  if(ph==='drawn'||ph==='own'||ph==='kswap'||ph==='taken')return o===0;
   if(ph==='other')return o!==0;
   if(ph==='swap')return o===0?G.sel.mine==null||G.sel.mine===s:!locked(o);
   return false}
@@ -816,30 +862,32 @@ function render(){
   const n=G.players.length,nowUp=new Set();
   $('#meta').textContent=`Round ${G.round} of ${OPT.rounds}`;
   const up=(o,s)=>{const k=key(o,s);const u=G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3);if(u)nowUp.add(k);return u};
-  const cls=(o,s)=>{let c='';if(pickable(o,s))c+=' pick';if(G.sel&&((o===0&&G.sel.mine===s)||(G.sel.o===o&&G.sel.s===s)))c+=' sel';if(locked(o))c+=' lock';if(G.hint&&G.hint.cards.some(([a,b])=>a===o&&b===s))c+=' hinted';const k=key(o,s);if(G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3)){if(!prevUp.has(k))c+=' flipin'}return c};
-  $('#opps').innerHTML=G.players.slice(1).map(p=>`<div class="opp ${G.turn===p.i&&G.phase!=='reveal'?'turn':''} ${p.mood?'mood-'+p.mood:''}" data-p="${p.i}"><div class="seat"><span class="pic">${faceSVG(p)}${G.turn===p.i&&!asker&&G.phase!=='reveal'&&!p.called?'<i class="think"><b></b><b></b><b></b></i>':''}</span><span class="who">${p.name}${p.called?'<span class="badge">Cambio</span>':`<small title="Points so far">${p.total} pts</small>`}</span></div><div class="grid ${p.hand.length>4?'wide':''}">${p.hand.map((c,s)=>cardHTML(c,{up:up(p.i,s),o:p.i,s,cls:cls(p.i,s)})).join('')}</div></div>`).join('');
+  const cls=(o,s)=>{let c='';if(pickable(o,s))c+=' pick';if(G.sel&&((o===0&&G.sel.mine===s)||(G.sel.o===o&&G.sel.s===s)))c+=' sel';if(locked(o))c+=' lock';if(G.hint&&G.hint.cards.some(([a,b])=>a===o&&b===s))c+=' hinted';const k=key(o,s);if(G.dealt&&!G.dealt.has(k))c+=' undealt';if(G.shown.has(k)||(o===0&&G.phase==='peek'&&s>=2&&s<=3)){if(!prevUp.has(k))c+=' flipin'}return c};
+  $('#opps').innerHTML=G.players.slice(1).map(p=>`<div class="opp ${G.turn===p.i&&G.phase!=='reveal'&&G.phase!=='deal'&&G.phase!=='peek'?'turn':''} ${p.mood?'mood-'+p.mood:''}" data-p="${p.i}"><div class="seat"><span class="pic">${faceSVG(p)}${G.turn===p.i&&!asker&&G.phase!=='reveal'&&G.phase!=='deal'&&G.phase!=='peek'&&!p.called?'<i class="think"><b></b><b></b><b></b></i>':''}</span><span class="who">${p.name}${p.called?'<span class="badge">Cambio</span>':`<small title="Points so far">${p.total} pts</small>`}</span></div><div class="grid ${p.hand.length>4?'wide':''}">${p.hand.map((c,s)=>cardHTML(c,{up:up(p.i,s),o:p.i,s,cls:cls(p.i,s)})).join('')}</div></div>`).join('');
   const me=G.players[0];
-  $('#me').classList.toggle('turn',G.turn===0&&G.phase!=='reveal');
+  $('#me').classList.toggle('turn',G.turn===0&&G.phase!=='reveal'&&G.phase!=='deal'&&G.phase!=='peek');
   $('#mewho').innerHTML=`<span class="av" style="background:var(--mint)">Y</span>You${me.called?' <span class="badge">Cambio</span>':` <small>· ${me.total} pts so far</small>`}`;
   $('#mine').className='grid'+(me.hand.length>4?' wide':'');
   $('#mine').innerHTML=me.hand.map((c,s)=>cardHTML(c,{up:up(0,s),o:0,s,cls:cls(0,s)})).join('');
   const top=G.pile[G.pile.length-1];
   $('#deckcard').innerHTML=G.deck.length?cardHTML(G.deck[0],{cls:G.phase==='start'&&asker?'pick':''}):'<div class="slot"></div>';
-  $('#deckn').textContent=G.deck.length;
-  $('#pilecard').innerHTML=top?G.pile.slice(-3,-1).map((c,i,a)=>cardHTML(c,{up:true,cls:'under u'+(a.length-i)})).join('')+cardHTML(top,{up:true,cls:'tp '+(G.phase==='drawn'&&asker?'pick':'')}):'<div class="slot"></div>';
-  $('#drawnwrap').innerHTML=G.drawn&&G.turn===0?cardHTML(G.drawn,{up:true})+'<span>Drawn</span>':'';
+  $('#deckn').textContent=G.deck.length+(G.dealt?G.players.reduce((t,p)=>t+p.hand.filter((c,s)=>c&&!G.dealt.has(key(p.i,s))).length,0):0);
+  $('#pilecard').innerHTML=top?G.pile.slice(-3,-1).map((c,i,a)=>cardHTML(c,{up:true,cls:'under u'+(a.length-i)})).join('')+cardHTML(top,{up:true,cls:'tp '+(asker&&(G.phase==='drawn'||G.phase==='start')?'pick':'')}):'<div class="slot"></div>';
+  $('#drawnwrap').innerHTML=G.drawn&&G.turn===0?cardHTML(G.drawn,{up:true})+`<span>${G.took?'Taken':'Drawn'}</span>`:'';
   $('#snapui').innerHTML=G.snap&&!G.snap.done?`<div class="snap" style="--t:${reduce()?2900:2300}ms">Got a ${G.snap.rank==='JK'?'Joker':G.snap.rank}? Tap it to match<i></i></div>`:'';
   const a=$('#acts'),ph=G.phase;let h='';
   if(asker){
     if(ph==='peek')h=`<button class="btn" data-a="ready">I've memorised them</button>`;
-    else if(ph==='start')h=`<button class="btn" data-a="draw">Draw</button>${G.data.canCall?`<button class="btn call" data-a="call">Call Cambio</button>`:''}`;
+    else if(ph==='start')h=`<button class="btn" data-a="draw">Draw</button>${G.data.canTake?`<button class="btn alt" data-a="take">Take ${short(G.pile[G.pile.length-1])}</button>`:''}${G.data.canCall?`<button class="btn call" data-a="call">Call Cambio</button>`:''}`;
     else if(ph==='drawn')h=`<button class="btn alt" data-a="discard">Discard${G.data.pw?' and use power':''}</button>`;
     else if(['own','other','swap'].includes(ph))h=`<button class="btn alt" data-a="skip">Skip power</button>`;
     else if(ph==='kswap')h=`<button class="btn alt" data-a="skip">Keep, no swap</button>`;
+    else if(ph==='taken')h=`<button class="btn alt" data-a="back">Put it back</button>`;
   }
   if(asker&&ph!=='reveal')h+=`<button class="btn alt hb" data-a="hint" ${G.hints>0?'':'disabled'}>Hint${OPT.skill==='easy'?'':` <small>${G.hints}</small>`}</button>`;
   a.innerHTML=h;
   if(G.hint&&G.hint.act){const e=a.querySelector(`[data-a="${G.hint.act}"]`);e&&e.classList.add('hinted')}
+  if(G.hint&&G.hint.act==='take'){const e=$('#pilecard .tp');e&&e.classList.add('hinted')}
   if(ph==='peek'&&asker)say('Memorise your two closest cards','These are the bottom two. After this you can only look again with a 7 or 8.');
   prevUp=nowUp;
 }
@@ -861,14 +909,14 @@ async function fly(fromSel,faceCard,_,up,toSel){
 document.addEventListener('click',e=>{
   const ab=e.target.closest('[data-a]');if(ab&&asker){RG.sfx('click');const a=ab.dataset.a;
     if(a==='hint'){useHint();return}
-    if(a==='ready'||a==='draw'||a==='call'||a==='discard')answer(a==='ready'?true:a);else if(a==='skip')answer(null);return}
+    if(a==='ready'||a==='draw'||a==='call'||a==='discard'||a==='take'||a==='back')answer(a==='ready'?true:a);else if(a==='skip')answer(null);return}
   const d=e.target.closest('#deckcard .card');if(d&&G&&G.phase==='start'&&asker){answer('draw');return}
-  const pl=e.target.closest('#pilecard .card.tp');if(pl&&G&&G.phase==='drawn'&&asker){answer('discard');return}
+  const pl=e.target.closest('#pilecard .card.tp');if(pl&&G&&asker&&(G.phase==='drawn'||G.phase==='start'&&G.data.canTake)){RG.sfx('click');answer(G.phase==='drawn'?'discard':'take');return}
   const c=e.target.closest('.card[data-o]');if(!c||!G)return;const o=+c.dataset.o,s=+c.dataset.s;
-  if(G.snap&&!G.snap.done&&o===0&&!(asker&&['drawn','own','kswap','swap'].includes(G.phase))){trySnap(0,s);return}
+  if(G.snap&&!G.snap.done&&o===0&&!(asker&&['drawn','own','kswap','swap','taken'].includes(G.phase))){trySnap(0,s);return}
   if(!asker||!pickable(o,s))return;RG.sfx('tap');
   const ph=G.phase;
-  if(ph==='drawn'||ph==='own'||ph==='kswap')answer(s);
+  if(ph==='drawn'||ph==='own'||ph==='kswap'||ph==='taken')answer(s);
   else if(ph==='other')answer([o,s]);
   else if(ph==='swap'){if(o===0)G.sel.mine=G.sel.mine===s?null:s;else{G.sel.o=o;G.sel.s=s}
     if(G.sel.mine!=null&&G.sel.o!=null)answer({mine:G.sel.mine,o:G.sel.o,s:G.sel.s});else render()}
@@ -900,7 +948,7 @@ function rules(back){
   openSheet(`<h2>How to play Cambio</h2>
   <div class="rules"><h3>Aim</h3><p>Finish the round with the lowest total in your hand. When someone calls “Cambio”, everyone else gets one last turn, then all cards are turned over and the lowest score wins.</p></div>
   <div class="rules"><h3>Set-up</h3><ul><li>A 52-card deck plus two jokers. Everyone gets 4 cards face down in a 2×2 grid.</li><li>Before play you may look at your 2 closest cards (the bottom row) once. Memorise them.</li><li>After that you can't look again unless a card's power lets you.</li></ul></div>
-  <div class="rules"><h3>Your turn</h3><ul><li>Draw the top card of the deck.</li><li>Swap it with one of your face-down cards (the old one goes face up on the discard pile), or discard it.</li><li>A power only works when you discard the card you just drew. A card you swap out of your hand has no power.</li><li>Instead of drawing you can call Cambio (from the second lap of turns).</li></ul></div>
+  <div class="rules"><h3>Your turn</h3><ul><li>Draw the top card of the deck, or take the top card of the discard pile.</li><li>Swap it with one of your face-down cards (the old one goes face up on the discard pile), or discard it.</li><li>A card taken from the discard pile must be swapped into your hand (or put back), and everyone sees where it went.</li><li>A power only works when you discard the card you just drew from the deck. A card you swap out of your hand has no power.</li><li>Instead of drawing you can call Cambio (from the second lap of turns).</li></ul></div>
   <div class="rules"><h3>Card values</h3><div class="vals"><span>2–10</span><b>Face value</b><span>Jack, Queen, black King</span><b>10</b><span>Ace</span><b>1</b><span>Joker</span><b>0</b><span>Red King</span><b>−1</b></div></div>
   <div class="rules"><h3>Powers</h3><ul><li><b>7 or 8:</b> look at one of your own cards.</li><li><b>9 or 10:</b> look at one opponent's card.${OPT.full?'':' (Off in your house rules.)'}</li><li><b>Jack or Queen:</b> blind swap one of yours with one of theirs.${OPT.full?'':' (Off.)'}</li><li><b>Black King:</b> look at an opponent's card, then swap with one of yours if you want.${OPT.full?'':' (Off.)'}</li><li>A player who called Cambio can't have their cards swapped.</li></ul></div>
   <div class="rules"><h3>Matching</h3><p>${OPT.snap?'After any discard there is a moment to match it: tap one of your cards of the same rank and it goes on the pile. Get it wrong and you take a penalty card face down.':'Matching is switched off in your house rules.'}</p></div>
@@ -982,6 +1030,8 @@ body{background:radial-gradient(90% 60% at 50% 0%,#2a2347 0%,#120f1d 70%)}
 #pilecard .under.u1{transform:rotate(6deg) translate(2px,0);filter:brightness(.88)}
 #pilecard .tp{transform:rotate(-1.5deg)}
 #pilecard .tp.pick:hover{transform:rotate(-1.5deg) translateY(-3px)}
+/* deal */
+.card.undealt{visibility:hidden}
 /* hints */
 .card.hinted{box-shadow:0 0 0 3px var(--gold),0 0 22px rgba(255,209,102,.7)!important;animation:hintp 1s ease-in-out infinite alternate}
 @keyframes hintp{to{transform:translateY(-4px)}}
