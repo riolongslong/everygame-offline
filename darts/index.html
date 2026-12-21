@@ -90,6 +90,7 @@ canvas{outline:none}
 .st div{background:#0a0d16;border-radius:6px}.st b{font:800 30px var(--cond);color:var(--gold)}
 .banner{color:#fff;font-family:var(--cond);text-shadow:0 0 30px rgba(255,210,58,.8),0 4px 0 #000;background:linear-gradient(90deg,transparent,rgba(200,16,46,.9) 15%,rgba(200,16,46,.9) 85%,transparent);padding:12px 60px}
 @media (max-width:820px){.pls{grid-template-columns:1fr}.pl{min-height:50px}.pl .sc{font-size:36px}.pl .nm{font-size:19px}.turn{margin-top:6px}.turn span{padding:6px 4px;font-size:17px}}
+.pl .sc.clk{font-size:38px}@media (max-width:820px){.pl .sc.clk{font-size:30px}}
 </style>
 </head><body>
 <div id="app">
@@ -489,7 +490,11 @@ const LV={easy:{sway:4,sig:5.5,ai:21,hints:99,label:'Easy'},normal:{sway:7,sig:8
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('eg.darts.'+k));return v??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem('eg.darts.'+k,JSON.stringify(v))}catch(e){}};
-let cfg=Object.assign({lvl:'normal',legs:3,mode:'cpu'},ld('cfg',{}));
+let cfg=Object.assign({lvl:'normal',legs:3,mode:'cpu',game:'501'},ld('cfg',{}));
+const CLK=()=>cfg.game==='clock',START=()=>CLK()?1:501,TN=t=>t>20?'Bull':String(t),FLY=240;
+let fly=null,fx=[],shakeT=0;
+const ACH=[['win','First win','Beat the computer in a 501 match',10],['ton','Ton up','Score 100 or more in one turn',10],['max','Maximum','Score 180 with three darts',40],['bigco','Big finish','Check out from 100 or more',30],['bullco','Bull finish','Win a 501 leg on the bullseye',20],['hard','Oche master','Beat the computer on Hard',40],['clock','Clockwork','Finish Round the Clock in 30 darts or fewer',25]];
+let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('darts','Double Top',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}EGA.unlock('darts',id)}catch(e){}}
 let G=null,aim={x:0,y:-103,on:false},tAnim=0,busy=false,hl=null;
 const cv=$('#cv'),g=cv.getContext('2d');let SZ=0,K=1;
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);SZ=r.width;cv.width=Math.round(SZ*d);cv.height=Math.round(SZ*d);K=SZ/(RN*2+20);g.setTransform(d*K,0,0,d*K,d*SZ/2,d*SZ/2)}
@@ -514,25 +519,34 @@ function advice(s,left){if(s<=170){const r=route(s,left);if(r)return{route:r,tex
   for(const [t,v] of [['T20',60],['T19',57],['T18',54],['T17',51]]){const rem=s-v;if(rem>1&&route(rem,2))return{route:[t],text:`${t} leaves ${rem}`}}
   return{route:['T20'],text:'T20'}}
 /* ---------- match ---------- */
-function newMatch(){G={p:[{n:'You',s:501,legs:0,darts:0,pts:0,best:0,t180:0,co:0},{n:cfg.mode==='cpu'?'Computer':'Player 2',s:501,legs:0,darts:0,pts:0,best:0,t180:0,co:0}],turn:0,starter:0,cur:[],start:501,leg:1,hints:LV[cfg.lvl].hints,over:false,stuck:[]};paint();msg('Your throw. Move to aim, tap to throw.')}
-function newLeg(){G.p.forEach(p=>p.s=501);G.starter=1-G.starter;G.turn=G.starter;G.cur=[];G.stuck=[];G.leg++;G.hints=LV[cfg.lvl].hints;G.start=501;paint();if(isCpu())setTimeout(cpuTurn,900);else msg('Your throw.')}
+function newMatch(){const S=START(),mk=n=>({n,s:S,legs:0,darts:0,pts:0,best:0,t180:0,co:0,ld:0,fast:0});fly=null;fx=[];hl=null;G={p:[mk('You'),mk(cfg.mode==='cpu'?'Computer':'Player 2')],turn:0,starter:0,cur:[],start:S,leg:1,hints:LV[cfg.lvl].hints,over:false,pause:false,stuck:[]};paint();msg(CLK()?'Hit 1 first. A double jumps two, a treble three.':'Your throw. Move to aim, tap to throw.')}
+function newLeg(){G.p.forEach(p=>{p.s=START();p.ld=0});G.starter=1-G.starter;G.turn=G.starter;G.cur=[];G.stuck=[];G.leg++;G.hints=LV[cfg.lvl].hints;G.start=START();G.pause=false;hl=null;paint();if(isCpu())setTimeout(cpuTurn,900);else msg('Your throw.')}
 const isCpu=()=>cfg.mode==='cpu'&&G.turn===1;
-function throwAt(x,y,human){if(G.over||busy)return;const P=G.p[G.turn];if(!G.cur.length)G.start=P.s;
-  const h=hit(x,y);G.stuck.push({x,y,c:G.turn?'#4dabf7':'#ff5c5c',t:performance.now()});G.cur.push(h);P.darts++;sfx(h.v?'clack':'miss');
+function throwAt(x,y,human,done){if(G.over||busy||G.pause)return;const P=G.p[G.turn];if(!G.cur.length)G.start=P.s;
+  busy=true;const side=(G.turn?1:-1)*(30+Math.random()*30);fly={x,y,t:performance.now(),sx:x*.35+side,c:G.turn?'#4dabf7':'#ff5c5c'};sfx('slide');
+  setTimeout(()=>{fly=null;busy=false;if(!G.over)land(x,y,human);done&&done()},FLY)}
+function land(x,y,human){const P=G.p[G.turn],h=hit(x,y),now=performance.now();
+  G.stuck.push({x,y,c:G.turn?'#4dabf7':'#ff5c5c',t:now});impact(x,y,h,now);G.cur.push(h);P.darts++;P.ld++;sfx(h.v?'clack':'miss');if(h.v&&(h.m===3||h.n===25))sfx('tick');
+  if(CLK()){clockLand(P,h);return}
   const after=P.s-h.v;
   if(after<0||after===1||(after===0&&h.m!==2)){P.pts-=G.start-P.s;P.s=G.start;banner('Bust',900);sfx('buzzer');msg(`${P.n} bust.`);endTurn(true);return}
   P.s=after;P.pts+=h.v;
-  if(after===0){P.co=Math.max(P.co,G.start);legWon();return}
-  if(G.cur.length===3){const tot=G.cur.reduce((s,d)=>s+d.v,0);if(tot===180){P.t180++;banner('One hundred and eighty!',1500);sfx('cheer')}else if(tot>=100)banner(String(tot),900);P.best=Math.max(P.best,tot);endTurn(false)}
+  const hum=!isCpu();
+  if(after===0){P.co=Math.max(P.co,G.start);if(hum){if(G.start>=100)ach('bigco');if(h.l==='Bull')ach('bullco')}legWon();return}
+  if(G.cur.length===3){const tot=G.cur.reduce((s,d)=>s+d.v,0);if(tot===180){P.t180++;banner('One hundred and eighty!',1500);sfx('cheer');if(hum)ach('max')}else if(tot>=100){banner(tot>=140?'Ton '+(tot-100)+'!':String(tot),900);if(tot>=140)sfx('cheer')}if(hum&&tot>=100)ach('ton');P.best=Math.max(P.best,tot);endTurn(false)}
   else paint()}
 function endTurn(bust){busy=true;paint();setTimeout(()=>{G.cur=[];G.turn=cfg.mode==='solo'?0:1-G.turn;G.stuck=[];busy=false;paint();if(isCpu())setTimeout(cpuTurn,500);else msg(cfg.mode==='two'?`${G.p[G.turn].n} to throw.`:'Your throw.')},bust?1100:900)}
-function legWon(){const P=G.p[G.turn];P.legs++;banner(G.start>=100?`${G.start} checkout!`:'Game shot!',1400);sfx('fanfare');paint();
-  const need=Math.ceil(cfg.legs/2);if(P.legs>=need){G.over=true;setTimeout(()=>result(G.turn),1500);return}
+function clockAdv(t,h){if(t<=20&&h.n===t)return Math.min(21,t+h.m);if(t===21&&h.n===25)return 22;return t}
+function clockLand(P,h){const nt=clockAdv(P.s,h);h.prev=P.s;h.adv=nt-P.s;if(h.adv){P.pts++;hl=null;if(nt<=21)msg(h.m===3?`Treble! Jump to ${TN(nt)}.`:h.m===2&&h.n!==25?`Double! Jump to ${TN(nt)}.`:`Now ${TN(nt)}.`)}P.s=nt;
+  if(nt===22){P.fast=P.fast?Math.min(P.fast,P.ld):P.ld;if(!isCpu()&&P.ld<=30)ach('clock');legWon();return}
+  if(G.cur.length===3){const adv=G.cur.reduce((s,d)=>s+(d.adv||0),0);if(adv>=6)banner('+'+adv+'!',900);endTurn(false)}else paint()}
+function legWon(){const P=G.p[G.turn];P.legs++;G.pause=true;banner(CLK()?`Round in ${P.ld} darts!`:G.start>=100?`${G.start} checkout!`:'Game shot!',1400);sfx('fanfare');paint();
+  const need=Math.ceil(cfg.legs/2);if(P.legs>=need){G.over=true;paint();setTimeout(()=>result(G.turn),1500);return}
   busy=true;setTimeout(()=>{busy=false;newLeg()},1700)}
-function cpuTurn(){if(G.over||!isCpu())return;const P=G.p[1];if(!G.cur.length)G.start=P.s;
-  const a=advice(P.s,3-G.cur.length),t=a.route[0],c=centre(t),sg=LV[cfg.lvl].ai,gx=gauss()*sg,gy=gauss()*sg;
+function cpuTurn(){if(G.over||G.pause||!isCpu()||busy)return;const P=G.p[1];if(!G.cur.length)G.start=P.s;
+  const t=CLK()?(P.s>20?'Bull':cfg.lvl==='hard'?'T'+P.s:String(P.s)):advice(P.s,3-G.cur.length).route[0],c=centre(t),sg=LV[cfg.lvl].ai,gx=gauss()*sg,gy=gauss()*sg;
   aim={x:c.x,y:c.y,on:true,cpu:true};busy=true;paint();
-  setTimeout(()=>{busy=false;throwAt(c.x+gx,c.y+gy,false);if(!G.over&&isCpu()&&G.cur.length&&G.cur.length<3)setTimeout(cpuTurn,650)},550)}
+  setTimeout(()=>{busy=false;throwAt(c.x+gx,c.y+gy,false,()=>{if(!G.over&&!G.pause&&isCpu()&&G.cur.length&&G.cur.length<3)setTimeout(cpuTurn,650)})},550)}
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 /* ---------- drawing ---------- */
 const COL={blk:'#1b1b1b',crm:'#efe3c2',red:'#d12a2a',grn:'#1b8a46'};
@@ -560,19 +574,38 @@ let boardImg=null;function buildBoard(){const c=document.createElement('canvas')
   ORDER.forEach((n,i)=>{const a=(i*18-90)*Math.PI/180;x.save();x.translate(Math.cos(a)*198,Math.sin(a)*198);x.rotate(a+Math.PI/2);if(i>5&&i<15)x.rotate(Math.PI);x.fillText(n,0,1);x.restore()});
   x.strokeStyle='#8a8f96';x.lineWidth=3;x.beginPath();x.arc(0,0,RN-4,0,7);x.stroke();
   boardImg=c}
+function ring(r){return r<=RB?[0,RB]:r<=RO?[RB,RO]:r<T1?[RO,T1]:r<=T2?[T1,T2]:r<D1?[T2,D1]:[D1,D2]}
+function wedge(n,r0,r1){if(n===25){g.beginPath();g.arc(0,0,r1,0,7);if(r0)g.arc(0,0,r0,7,0,true);return}const i=ORDER.indexOf(n),a0=(i*18-9-90)*Math.PI/180,a1=a0+Math.PI/10;g.beginPath();g.arc(0,0,r1,a0,a1);g.arc(0,0,r0,a1,a0,true);g.closePath()}
+function impact(x,y,h,now){shakeT=now;const r=Math.hypot(x,y),gold=h.m===3||h.n===25;fx.push({k:'lab',x,y,t:now,l:h.l==='Miss'?'Miss':h.l,col:h.l==='Miss'?'#ff7a7a':gold?'#ffd23a':'#fff'});
+  if(h.v){const [r0,r1]=ring(r);fx.push({k:'seg',n:h.n,r0,r1,t:now})}
+  for(let i=0;i<7;i++){const a=Math.random()*7,sp=20+Math.random()*50;fx.push({k:'dust',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,t:now,c:h.v?'#e8dcb8':'#9aa'})}}
+function drawDart(x,y,c,sc,rot,sh){g.save();g.translate(x,y);g.scale(1.7*sc,1.7*sc);g.rotate(-.42+rot);g.fillStyle='rgba(0,0,0,.22)';g.save();g.translate(sh,sh*1.4);g.beginPath();g.moveTo(1,1);g.lineTo(12,30);g.lineTo(14,44);g.lineTo(8,44);g.lineTo(5,30);g.closePath();g.fill();g.restore();
+    g.strokeStyle='#e6eaf0';g.lineWidth=1.6;g.beginPath();g.moveTo(0,0);g.lineTo(0,8);g.stroke();
+    const bg=g.createLinearGradient(-3.4,0,3.4,0);bg.addColorStop(0,'#5a606a');bg.addColorStop(.45,'#e2e6ec');bg.addColorStop(1,'#4a5058');g.fillStyle=bg;g.beginPath();g.moveTo(-1.6,7);g.lineTo(1.6,7);g.lineTo(3.4,12);g.lineTo(3.4,22);g.lineTo(2.2,25);g.lineTo(-2.2,25);g.lineTo(-3.4,22);g.lineTo(-3.4,12);g.closePath();g.fill();
+    g.strokeStyle='rgba(30,30,36,.6)';g.lineWidth=.7;for(let yy=13;yy<22;yy+=1.8){g.beginPath();g.moveTo(-3.4,yy);g.lineTo(3.4,yy);g.stroke()}
+    g.fillStyle='#1b1d22';g.fillRect(-1.3,25,2.6,10);g.fillStyle=c;g.beginPath();g.moveTo(0,32);g.lineTo(-8,46);g.lineTo(-2,44);g.lineTo(0,48);g.lineTo(2,44);g.lineTo(8,46);g.closePath();g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=.8;g.beginPath();g.moveTo(0,33);g.lineTo(0,47);g.stroke();g.restore()}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function draw(now){requestAnimationFrame(draw);if(!SZ){resize()}if(!boardImg||boardImg._sz!==SZ){buildBoard();boardImg._sz=SZ}
   const s=RN*2+20;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.restore();
+  g.save();const sk=(now-shakeT)/150;if(sk<1&&!RM.matches)g.translate(Math.sin(sk*34)*(1-sk)*2.4,Math.cos(sk*27)*(1-sk)*1.6);
   g.drawImage(boardImg,-s/2,-s/2,s,s);
+  // the target wedge in Round the Clock (always on Easy, on a hint otherwise)
+  if(G&&CLK()&&!G.over&&!G.pause){const t=G.p[G.turn].s;if(t<=21&&(cfg.lvl==='easy'||hl)){g.save();g.globalAlpha=.16+.1*Math.sin(now/240);g.fillStyle='#ffd23a';if(t>20)wedge(25,0,RO);else wedge(t,RO,D2);g.fill();g.globalAlpha=.8;g.strokeStyle='#ffd23a';g.lineWidth=2.5;g.stroke();g.restore()}}
+  // a hit segment flashes
+  for(const f of fx)if(f.k==='seg'){const k=(now-f.t)/320;if(k<1){g.save();g.globalAlpha=(1-k)*.55;g.fillStyle='#fff';wedge(f.n,f.r0,f.r1);g.fill();g.restore()}}
   // light from above
   const lg=g.createRadialGradient(-30,-140,30,0,-20,RN*1.2);lg.addColorStop(0,'rgba(255,240,200,.16)');lg.addColorStop(.6,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=lg;g.beginPath();g.arc(0,0,RN,0,7);g.fill();
   if(hl){const c=centre(hl);g.save();g.globalAlpha=.55+.35*Math.sin(now/180);g.strokeStyle='#ffe066';g.lineWidth=5;g.shadowColor='#ffe066';g.shadowBlur=18;g.beginPath();g.arc(c.x,c.y,14,0,7);g.stroke();g.restore()}
   // darts
-  for(const d of G?G.stuck:[]){const k=Math.min(1,(now-d.t)/180),sc=1+(1-k)*2.2;g.save();g.translate(d.x,d.y);g.scale(sc,sc);g.globalAlpha=.3+.7*k;
-    g.scale(1.7,1.7);g.rotate(-.42);g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.moveTo(1,1);g.lineTo(12,30);g.lineTo(14,44);g.lineTo(8,44);g.lineTo(5,30);g.closePath();g.fill();
-    g.strokeStyle='#e6eaf0';g.lineWidth=1.6;g.beginPath();g.moveTo(0,0);g.lineTo(0,8);g.stroke();
-    const bg=g.createLinearGradient(-3.4,0,3.4,0);bg.addColorStop(0,'#5a606a');bg.addColorStop(.45,'#e2e6ec');bg.addColorStop(1,'#4a5058');g.fillStyle=bg;g.beginPath();g.moveTo(-1.6,7);g.lineTo(1.6,7);g.lineTo(3.4,12);g.lineTo(3.4,22);g.lineTo(2.2,25);g.lineTo(-2.2,25);g.lineTo(-3.4,22);g.lineTo(-3.4,12);g.closePath();g.fill();
-    g.strokeStyle='rgba(30,30,36,.6)';g.lineWidth=.7;for(let y=13;y<22;y+=1.8){g.beginPath();g.moveTo(-3.4,y);g.lineTo(3.4,y);g.stroke()}
-    g.fillStyle='#1b1d22';g.fillRect(-1.3,25,2.6,10);g.fillStyle=d.c;g.beginPath();g.moveTo(0,32);g.lineTo(-8,46);g.lineTo(-2,44);g.lineTo(0,48);g.lineTo(2,44);g.lineTo(8,46);g.closePath();g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=.8;g.beginPath();g.moveTo(0,33);g.lineTo(0,47);g.stroke();g.restore()}
+  for(const d of G?G.stuck:[]){const e=now-d.t,wob=RM.matches?0:Math.sin(e/16)*.16*Math.exp(-e/170);drawDart(d.x,d.y,d.c,1,wob,1)}
+  // dust from the impact
+  for(const f of fx)if(f.k==='dust'){const k=(now-f.t)/450;if(k<1){g.fillStyle=f.c;g.globalAlpha=1-k;g.fillRect(f.x+f.vx*k,f.y+f.vy*k+30*k*k,1.6,1.6);g.globalAlpha=1}}
+  // the dart in flight: from the oche, big and close, arcing into the board
+  if(fly){const k=Math.min(1,(now-fly.t)/FLY),e=1-Math.pow(1-k,2),x=fly.sx+(fly.x-fly.sx)*e,y=300+(fly.y-300)*e-Math.sin(Math.PI*k)*55;drawDart(x,y,fly.c,1+(1-e)*2.4,(1-e)*.25,1+(1-e)*14)}
+  g.restore();
+  // what it scored, rising off the board
+  fx=fx.filter(f=>now-f.t<(f.k==='lab'?950:500));
+  for(const f of fx)if(f.k==='lab'){const k=(now-f.t)/950,pop=k<.15?.6+k/.15*.5:1.1-Math.min(.1,(k-.15));g.save();g.translate(f.x,Math.max(-RN+20,f.y-34-k*26));g.scale(pop,pop);g.globalAlpha=k<.7?1:(1-k)/.3;g.font='800 26px "Barlow Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(f.l,0,0);g.fillStyle=f.col;g.fillText(f.l,0,0);g.restore()}
   // aim reticle with sway
   if(aim.on&&G&&!G.over&&(!isCpu()||aim.cpu)){const sw=aim.cpu?{x:0,y:0}:sway(now);const x=aim.x+sw.x,y=aim.y+sw.y;g.save();g.strokeStyle=aim.cpu?'rgba(77,171,247,.95)':'rgba(255,255,255,.95)';g.lineWidth=2;g.shadowColor='#000';g.shadowBlur=4;
     g.beginPath();g.arc(x,y,9,0,7);g.moveTo(x-16,y);g.lineTo(x-5,y);g.moveTo(x+5,y);g.lineTo(x+16,y);g.moveTo(x,y-16);g.lineTo(x,y-5);g.moveTo(x,y+5);g.lineTo(x,y+16);g.stroke();g.restore()}}
@@ -588,15 +621,20 @@ cv.addEventListener('keydown',e=>{const k=e.key,st=6;if(k.startsWith('Arrow')){e
 function fire(){if(!G||G.over||busy||isCpu())return;const sw=sway(performance.now()),sg=LV[cfg.lvl].sig;hl=null;throwAt(aim.x+sw.x+gauss()*sg,aim.y+sw.y+gauss()*sg,true)}
 /* ---------- panel ---------- */
 function paint(){if(!G)return;const need=Math.ceil(cfg.legs/2);
-  $('#pls').innerHTML=G.p.map((p,i)=>cfg.mode==='solo'&&i===1?'':`<div class="pl ${G.turn===i&&!G.over?'on':''}"><div class="nm">${p.n}<small>3-dart avg ${p.darts?(p.pts/p.darts*3).toFixed(1):'0.0'} · 180s ${p.t180}</small></div><div class="lg"><span><small>LEGS</small>${p.legs}</span></div><div class="sc">${p.s}</div></div>`).join('');
-  const cur=G.cur;$('#turn').innerHTML=[0,1,2].map(i=>`<span class="${i===cur.length&&!busy?'cur':''}">${cur[i]?cur[i].l:'·'}</span>`).join('')+`<span style="border:0">= ${cur.reduce((s,d)=>s+d.v,0)}</span>`;
-  const P=G.p[G.turn],a=advice(P.s,3-cur.length);$('#co').textContent=!isCpu()&&(cfg.lvl==='easy'||P.s<=170)&&route(P.s,3-cur.length)&&cfg.lvl!=='hard'?`${P.n} require${P.n==='You'?'':'s'} ${P.s}  ·  ${route(P.s,3-cur.length).join('  ')}`:'';
-  $('#hintB').textContent=`Hint${LV[cfg.lvl].hints<50?' ('+G.hints+')':''}`;$('#hintB').disabled=isCpu()||G.over;$('#undoB').disabled=!cur.length||isCpu()||busy}
-function hint(){if(!G||isCpu()||G.over)return;if(G.hints<=0){msg('No hints left this leg.');return}G.hints--;const P=G.p[G.turn],a=advice(P.s,3-G.cur.length);hl=a.route[0];msg(`Aim for ${a.route[0]}${a.route.length>1?' · route: '+a.text:a.text.includes('leaves')?' · '+a.text:''}`);sfx('hint');paint()}
-function undo(){if(!G.cur.length||isCpu()||busy)return;const P=G.p[G.turn],d=G.cur.pop();G.stuck.pop();P.s+=d.v;P.pts-=d.v;P.darts--;sfx('click');paint()}
+  const clk=CLK();
+  $('#pls').innerHTML=G.p.map((p,i)=>cfg.mode==='solo'&&i===1?'':`<div class="pl ${G.turn===i&&!G.over?'on':''}"><div class="nm">${p.n}<small>${clk?`${p.ld} darts · ${p.darts?Math.round(p.pts/p.darts*100):0}% hits`:`3-dart avg ${p.darts?(p.pts/p.darts*3).toFixed(1):'0.0'} · 180s ${p.t180}`}</small></div><div class="lg"><span><small>LEGS</small>${p.legs}</span></div><div class="sc${clk?' clk':''}">${clk?(p.s>21?'✓':TN(p.s)):p.s}</div></div>`).join('');
+  const cur=G.cur;$('#turn').innerHTML=[0,1,2].map(i=>`<span class="${i===cur.length&&!busy?'cur':''}">${cur[i]?cur[i].l:'·'}</span>`).join('')+`<span style="border:0">${clk?'+'+cur.reduce((s,d)=>s+(d.adv||0),0):'= '+cur.reduce((s,d)=>s+d.v,0)}</span>`;
+  const P=G.p[G.turn];
+  if(clk)$('#co').textContent=isCpu()||P.s>21?'':P.s>20?`${P.n==='You'?'Need':P.n+' needs'} the bull (25 or 50)`:`${P.n==='You'?'Need':P.n+' needs'} ${P.s}${P.s<20?`  ·  D${P.s} → ${TN(P.s+2)}  ·  T${P.s} → ${TN(Math.min(21,P.s+3))}`:''}`;
+  else $('#co').textContent=!isCpu()&&(cfg.lvl==='easy'||P.s<=170)&&route(P.s,3-cur.length)&&cfg.lvl!=='hard'?`${P.n} require${P.n==='You'?'':'s'} ${P.s}  ·  ${route(P.s,3-cur.length).join('  ')}`:'';
+  $('#hintB').textContent=`Hint${LV[cfg.lvl].hints<50?' ('+G.hints+')':''}`;$('#hintB').disabled=isCpu()||G.over;$('#undoB').disabled=!cur.length||isCpu()||busy||!undoOK();$('#undoB').hidden=!undoOK()}
+const undoOK=()=>cfg.mode!=='cpu'||cfg.lvl==='easy';
+function hint(){if(!G||isCpu()||G.over)return;if(G.hints<=0){msg('No hints left this leg.');return}G.hints--;const P=G.p[G.turn];if(CLK()){const t=P.s;hl=t>20?'Bull':t<=18?'T'+t:String(t);msg(t>20?'Aim at the centre: the outer bull (25) counts too.':t<=18?`Aim for treble ${t}: it jumps you to ${TN(t+3)}, and a miss above or below still counts as ${t}.`:`Aim for the fat single ${t}.`);sfx('hint');paint();return}const a=advice(P.s,3-G.cur.length);hl=a.route[0];msg(`Aim for ${a.route[0]}${a.route.length>1?' · route: '+a.text:a.text.includes('leaves')?' · '+a.text:''}`);sfx('hint');paint()}
+function undo(){if(!G.cur.length||isCpu()||busy||!undoOK())return;const P=G.p[G.turn],d=G.cur.pop();G.stuck.pop();if(CLK()){P.s=d.prev;if(d.adv)P.pts--}else{P.s+=d.v;P.pts-=d.v}P.darts--;P.ld--;sfx('click');paint()}
 let msgT;function msg(t){$('#msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('#msg').textContent='',4000)}
 let banT;function banner(t,ms){const b=$('#ban');b.textContent=t;b.classList.add('in');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('in'),ms)}
-function result(w){const me=G.p[0],won=w===0;if(won&&cfg.mode==='cpu'&&window.EGS)EGS.earn(25,'match won');
+function result(w){const me=G.p[0],won=w===0;if(won&&cfg.mode==='cpu'){if(window.EGS)EGS.earn(25,'match won');if(!CLK())ach('win');if(cfg.lvl==='hard')ach('hard')}sfx(won||cfg.mode==='two'?'win':'lose');
+  if(CLK()){ov(`<h2>${cfg.mode==='two'?G.p[w].n+' wins':won?'Match won!':cfg.mode==='solo'?'Round complete':'Beaten'}</h2><p>${cfg.mode==='solo'?'Round the Clock practice.':G.p[0].legs+'–'+G.p[1].legs+' in legs.'}</p><div class="st"><div><b>${me.fast||'–'}</b>Fastest round (darts)</div><div><b>${me.darts?Math.round(me.pts/me.darts*100)+'%':'–'}</b>Hit rate</div><div><b>${me.darts}</b>Darts thrown</div></div><button class="go" id="againB">Play again</button>`);$('#againB').onclick=()=>{close();newMatch()};return}
   const st=ld('stats',{won:0,lost:0,best:0,hi:0});if(cfg.mode==='cpu'){won?st.won++:st.lost++}st.hi=Math.max(st.hi,me.co);st.best=Math.max(st.best,me.best);sv('stats',st);
   ov(`<h2>${cfg.mode==='two'?G.p[w].n+' wins':won?'Match won!':'Beaten'}</h2><p>${G.p[0].legs}–${G.p[1].legs} in legs.</p><div class="st"><div><b>${me.darts?(me.pts/me.darts*3).toFixed(1):'0'}</b>Your average</div><div><b>${me.co||'–'}</b>Best checkout</div><div><b>${me.t180}</b>180s</div></div><p>All-time vs computer: ${st.won} won, ${st.lost} lost.</p><button class="go" id="againB">Play again</button>`);
   $('#againB').onclick=()=>{close();newMatch()}}
@@ -606,17 +644,17 @@ function dlogo(){const o=document.createElement('canvas');o.width=640;o.height=2
   x.font='800 100px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.save();x.transform(1,0,-.12,1,0,0);
   x.lineWidth=14;x.strokeStyle='#000';x.strokeText('DOUBLE TOP',0,4);const gr=x.createLinearGradient(0,-50,0,50);gr.addColorStop(0,'#fff');gr.addColorStop(.5,'#ffe27a');gr.addColorStop(.52,'#ffc21a');gr.addColorStop(1,'#d48a00');x.fillStyle=gr;x.fillText('DOUBLE TOP',0,4);x.restore();
   x.strokeStyle='#c8102e';x.lineWidth=8;x.beginPath();x.moveTo(-300,72);x.lineTo(300,72);x.stroke();x.fillStyle='#fff';x.font='800 22px "Barlow Condensed",Arial,sans-serif';x.fillText('501  ·  FINISH ON A DOUBLE',0,-78);return o.toDataURL()}
-function setup(){ov(`<img class="dlogo" alt="Double Top" src="${dlogo()}"><h2>New match</h2><div class="lab">Opponent</div><div class="seg" id="sMode">${[['cpu','Computer'],['two','Friend'],['solo','Practice']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${cfg.mode===k}">${l}</button>`).join('')}</div>
+function setup(){ov(`<img class="dlogo" alt="Double Top" src="${dlogo()}"><h2>New match</h2><div class="lab">Game</div><div class="seg" id="sGame">${[['501','501'],['clock','Round the Clock']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${cfg.game===k}">${l}</button>`).join('')}</div><div class="lab">Opponent</div><div class="seg" id="sMode">${[['cpu','Computer'],['two','Friend'],['solo','Practice']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${cfg.mode===k}">${l}</button>`).join('')}</div>
   <div class="lab">Level</div><div class="seg" id="sLvl">${Object.entries(LV).map(([k,v])=>`<button data-v="${k}" aria-pressed="${cfg.lvl===k}">${v.label}</button>`).join('')}</div>
   <div class="lab">Match</div><div class="seg" id="sLegs">${[[1,'1 leg'],[3,'Best of 3'],[5,'Best of 5']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${cfg.legs===k}">${l}</button>`).join('')}</div>
-  <p style="margin:0 0 12px;font-size:13px">Easy: steadier hand, checkouts always shown. Hard: more wobble, a sharper computer and one hint a leg.</p><button class="go" id="goB">Game on</button>`);
-  for(const [id,key,num] of [['#sMode','mode'],['#sLvl','lvl'],['#sLegs','legs',1]])document.querySelectorAll(id+' [data-v]').forEach(b=>b.onclick=()=>{cfg[key]=num?+b.dataset.v:b.dataset.v;document.querySelectorAll(id+' [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));sfx('tab')});
+  <p style="margin:0 0 12px;font-size:13px">Easy: steadier hand, checkouts always shown, the target glows and you can undo. Hard: more wobble, a sharper computer and one hint a leg.</p><button class="go" id="goB">Game on</button>`);
+  for(const [id,key,num] of [['#sGame','game'],['#sMode','mode'],['#sLvl','lvl'],['#sLegs','legs',1]])document.querySelectorAll(id+' [data-v]').forEach(b=>b.onclick=()=>{cfg[key]=num?+b.dataset.v:b.dataset.v;document.querySelectorAll(id+' [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));sfx('tab')});
   $('#goB').onclick=()=>{sv('cfg',cfg);close();newMatch();cv.focus()}}
-function help(){ov(`<h2>How to play</h2><ul><li><b>Aim</b> by moving over the board (on a phone, drag: the sight sits just above your finger). Your hand wobbles, so time your throw.</li><li><b>Throw</b> with a click or by lifting your finger. Three darts a turn.</li><li>Start on <b>501</b> and count down to exactly zero. The last dart must land in a <b>double</b> (the outer ring) or the bullseye.</li><li><b>Bust:</b> go below zero, leave 1, or finish without a double, and the turn's score doesn't count.</li><li>The thin outer ring doubles, the inner ring trebles. Treble 20 is the big one.</li><li><b>Hint</b> lights up the best target and shows the checkout route.</li></ul><button class="go" data-close>Got it</button>`)}
+function help(){ov(`<h2>How to play</h2><ul><li><b>Aim</b> by moving over the board (on a phone, drag: the sight sits just above your finger). Your hand wobbles, so time your throw.</li><li><b>Throw</b> with a click or by lifting your finger. Three darts a turn.</li><li>Start on <b>501</b> and count down to exactly zero. The last dart must land in a <b>double</b> (the outer ring) or the bullseye.</li><li><b>Bust:</b> go below zero, leave 1, or finish without a double, and the turn's score doesn't count.</li><li>The thin outer ring doubles, the inner ring trebles. Treble 20 is the big one.</li><li><b>Hint</b> lights up the best target and shows the checkout route.</li><li><b>Round the Clock:</b> hit 1, then 2, and so on up to 20, then the bull. Any part of the number counts; a double jumps you two numbers and a treble three. First round the board wins the leg.</li><li><b>Undo</b> takes back a dart against a friend, in practice, or on Easy.</li></ul><button class="go" data-close>Got it</button>`)}
 $('#hintB').onclick=hint;$('#undoB').onclick=undo;$('#newB').onclick=setup;$('#helpB').onclick=help;
 const _paintD=paint;paint=function(){_paintD();try{if(G){if(G.over)sv('cur',null);else{const {stuck,...o}=G;sv('cur',{g:o,cfg})}}}catch(e){}};
 resize();requestAnimationFrame(draw);
-(()=>{const s=ld('cur',null);if(s&&s.g&&!s.g.over&&(s.g.p[0].s<501||s.g.p[1].s<501||s.g.p[0].legs+s.g.p[1].legs>0)){Object.assign(cfg,s.cfg||{});G=Object.assign(s.g,{stuck:[]});if(G.cur.length){const P=G.p[G.turn];P.s=G.start;G.cur=[]}busy=false;paint();if(isCpu())setTimeout(cpuTurn,800);else msg('Welcome back. Your throw.')}else{newMatch();if(!ld('seen',0)){sv('seen',1);setup()}}})();
+(()=>{const s=ld('cur',null);if(s&&s.g&&!s.g.over&&!s.g.pause&&s.g.p.some(p=>p.darts>0)){Object.assign(cfg,s.cfg||{});G=Object.assign(s.g,{stuck:[]});G.p.forEach(p=>{p.ld=p.ld||0;p.fast=p.fast||0});if(G.cur.length){const P=G.p[G.turn];if(!CLK())P.pts-=G.start-P.s;else P.pts-=G.cur.filter(d=>d.adv).length;P.darts-=G.cur.length;P.ld-=G.cur.length;P.s=G.start;G.cur=[]}busy=false;paint();if(isCpu())setTimeout(cpuTurn,800);else msg('Welcome back. Your throw.')}else{newMatch();if(!ld('seen',0)){sv('seen',1);setup()}}})();
 </script>
 <script src="../shared/eg.js"></script>
 
