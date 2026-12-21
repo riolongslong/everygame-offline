@@ -31,26 +31,20 @@ function tell(g,W,H,t){
   gr=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.restore()}
 
-/* ---------------- THE BRIDGE: four words in panels around one blank tile ---------------- */
+/* ---------------- THE BRIDGE: a chain of six words, the middle four filling in ---------------- */
 function bridge(g,W,H,t){
   const s=Math.min(W/320,H/200);g.save();g.scale(s,s);const ox=(W/s-320)/2,oy=(H/s-200)/2;W/=s;H/=s;
-  g.fillStyle='#fbf8f1';g.fillRect(0,0,W,H);g.translate(ox,oy);
-  const p=(t%6)/6,gut=7,cx=160,cy=100;
-  const Q=[[0,0,cx-gut/2,cy-gut/2,'#ede5d6','#e4dac8'],[cx+gut/2,0,320,cy-gut/2,'#f0e9dc','#e2d7c3'],[0,cy+gut/2,cx-gut/2,200,'#e9e0cf','#ddd1bb'],[cx+gut/2,cy+gut/2,320,200,'#efe7d8','#e0d5c0']];
-  Q.forEach(([x1,y1,x2,y2,c1,c2],i)=>{const gr=g.createLinearGradient(x1,y1,x2,y2);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(x1-ox-2,y1-oy*(i<2?1:0)-2,x2-x1+ox+4,y2-y1+oy+4);
-    g.globalAlpha=.05;g.fillStyle='#5a4a32';for(let k=0;k<70;k++){const xx=x1+((k*71+i*19)%Math.max(1,(x2-x1))),yy=y1+((k*37+i*11)%Math.max(1,(y2-y1)));g.fillRect(xx,yy,1+(k%3),1)}g.globalAlpha=1});
-  // ochre threads running in along the gutters
-  const k=ease(seg(p,.05,.5));g.strokeStyle='#b5651d';g.lineWidth=1.6;g.beginPath();
-  g.moveTo(cx-cx*k,cy);g.lineTo(cx,cy);g.moveTo(cx+cx*k,cy);g.lineTo(cx,cy);g.moveTo(cx,cy-cy*k);g.lineTo(cx,cy);g.moveTo(cx,cy+cy*k);g.lineTo(cx,cy);g.stroke();
-  g.fillStyle='#3a3226';g.font='600 11px Figtree,sans-serif';
-  const L=[['HOUSE',34,40,'left'],['CREDIT',286,40,'right'],['POKER',34,168,'left'],['BUSINESS',286,168,'right']];
-  L.forEach(([w,x,y,al],i)=>{g.textAlign=al;const a=.55+.45*ease(seg(p,.02+i*.05,.2+i*.05));g.globalAlpha=a;
-    const sp=w.split('').join(String.fromCharCode(8202));g.font='700 13px Fraunces,Georgia,serif';g.fillText(sp,x,y);g.globalAlpha=1});
-  const T=50;g.shadowColor='rgba(60,40,20,.25)';g.shadowBlur=14;g.shadowOffsetY=4;g.fillStyle='#fbf8f1';g.fillRect(cx-T/2,cy-T/2,T,T);g.shadowColor='transparent';
-  g.strokeStyle='#141414';g.lineWidth=1.2;g.strokeRect(cx-T/2+.5,cy-T/2+.5,T-1,T-1);
-  const typed=Math.floor(seg(p,.55,.75)*4+1e-4),fade=1-seg(p,.93,1);g.textAlign='center';
-  if(typed>0){g.globalAlpha=fade;g.fillStyle='#b5651d';g.font='800 13px Fraunces,Georgia,serif';g.fillText('CARD'.slice(0,typed),cx,cy+5);g.globalAlpha=1}
-  else{g.fillStyle='#141414';g.font='600 24px Fraunces,Georgia,serif';g.fillText('?',cx,cy+8)}
+  g.fillStyle='#f4efe4';g.fillRect(0,0,W,H);g.translate(ox,oy);
+  const p=(t%6)/6,words=['FIRE','WORK','OUT','SIDE','WALK','WAY'],x0=28,x1=292,y=100;
+  g.globalAlpha=.05;g.fillStyle='#5a4a32';for(let k=0;k<160;k++)g.fillRect((k*71)%320,(k*37)%200,1+(k%3),1);g.globalAlpha=1;
+  const xs=words.map((_,i)=>x0+(x1-x0)*i/5),k=ease(seg(p,.03,.3));
+  g.strokeStyle='#b5651d';g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(x1-x0)*k,y);g.stroke();
+  words.forEach((w,i)=>{const end=i===0||i===5,lit=end||seg(p,.3+i*.1,.38+i*.1)>0;const fade=end?1:1-seg(p,.93,1);
+    g.fillStyle='#f4efe4';g.beginPath();g.ellipse(xs[i],y,24,15,0,0,7);g.fill();g.strokeStyle=end?'#141414':'#b5651d';g.lineWidth=end?1.4:1.2;g.stroke();
+    g.textAlign='center';g.textBaseline='middle';
+    if(lit&&fade>0){g.globalAlpha=end?1:fade;g.fillStyle=end?'#141414':'#b5651d';g.font=`800 ${w.length>4?9:10}px Fraunces,Georgia,serif`;g.fillText(w,xs[i],y+1);g.globalAlpha=1}
+    else{g.fillStyle='#141414';g.font='600 13px Fraunces,Georgia,serif';g.fillText('?',xs[i],y+1)}});
+  g.textBaseline='alphabetic';g.fillStyle='#6d675d';g.font='600 9px Figtree,sans-serif';g.textAlign='center';g.fillText('EVERY WORD PAIRS WITH THE NEXT',160,150);
   g.restore()}
 
 /* ---------------- THE SWITCH: a 3×3 pattern with one square missing, and four options ---------------- */

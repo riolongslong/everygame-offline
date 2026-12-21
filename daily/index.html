@@ -157,6 +157,17 @@ body[data-v=tell]{background:radial-gradient(120% 70% at 50% -10%,#2a2224 0%,#12
 .phr{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px;font:600 16px var(--serif)}
 .phr b{color:var(--ochre)}
 
+.chain{margin:20px auto 8px;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.crow{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;width:100%;padding:6px 10px;border-radius:14px;position:relative;cursor:default}
+.crow.end .w{font:800 clamp(28px,8vw,38px)/1 var(--serif);letter-spacing:.06em}
+.crow .lt{display:flex;gap:5px}
+.crow .lt i{font-style:normal;display:inline-grid;place-items:center;width:clamp(26px,7vw,34px);height:clamp(34px,9vw,42px);border-bottom:3px solid var(--line);font:800 clamp(22px,6.4vw,30px)/1 var(--serif);color:var(--ink)}
+.crow .lt i.b{color:transparent}.crow .lt i.in{color:var(--ochre);border-color:var(--ochre);animation:type .3s var(--ease) both}.crow .lt i.g{color:var(--muted)}
+.crow:not(:disabled){cursor:pointer}.crow:not(:disabled):not(.act) .lt i{border-color:rgba(181,101,29,.45)}
+.crow.act{background:rgba(181,101,29,.1);box-shadow:inset 0 0 0 2px var(--ochre)}.crow.act .lt i{border-color:var(--ochre)}
+.crow:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.crow .ms{position:absolute;right:10px;color:var(--muted);letter-spacing:2px;font-size:12px}
+.chain .lk{width:2px;height:12px;background:var(--ochre);opacity:.5}
 /* ---------- THE SWITCH ---------- */
 .switch .lead,.switch .ttl{text-align:left}
 .swx{margin-top:14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -625,14 +636,14 @@ const MAX={tell:300,bridge:200,switch:300};
 const LV={e:['Easy','Four guesses in each game, and the first hint in each part is free.'],n:['Normal','Three guesses in each game. Hints cost points.'],h:['Hard','Three guesses and no hints. Marked as Hard in your result.']};
 const lvOf=r=>LV[r&&r.lv]?r.lv:'n',LVL=()=>lvOf(rec());
 const NG=()=>LVL()==='e'?4:3;
-const started=r=>GAMES.some(([g])=>{const s=r[g];return s.done||s.pick!=null||s.cleared!=null||(s.guesses&&s.guesses.length)||s.hints});
+const started=r=>GAMES.some(([g])=>{const s=r[g];return s.done||s.pick!=null||s.cleared!=null||(s.guesses&&s.guesses.length)||s.hints||(s.slots&&s.slots.some(x=>x.ok||x.miss))});
 const cost=(n,free)=>free?'<small>free</small>':`<small>−${n}</small>`;
 const left=(s,w)=>{const n=NG()-s.guesses.length;return `${n} ${n===1?w:w+(w==='guess'?'es':'s')} left <span class="dots">${Array.from({length:NG()},(_,i)=>`<i class="${i<s.guesses.length?'u':''}"></i>`).join('')}</span>`};
-const GAMES=[['tell','The Tell','Everyone knows three things. One thing gives it away.','#c1121f'],['bridge','The Bridge','Four words. One missing connection.','#b5651d'],['switch','The Switch','Find the rule. Crack the pattern.','#2d5bff']];
+const GAMES=[['tell','The Tell','Everyone knows three things. One thing gives it away.','#c1121f'],['bridge','The Bridge','Six words. One chain. Find the links.','#b5651d'],['switch','The Switch','Find the rule. Crack the pattern.','#2d5bff']];
 function score(g,s){const e=LVL()==='e';
   if(g==='tell'){const lie=s.lieOK?150:0,sub=s.solved?[150,100,50,30][s.guesses.length-1]||0:0,h=(s.cleared!=null&&!e?50:0)+30*Math.max(0,(s.hints||0)-(e?1:0));
     let v=lie+sub-h;if(s.solved)v=Math.max(50,v);return Math.max(0,v)}
-  if(g==='bridge'){if(!s.solved)return 0;const h=[0,20,60,120][s.hints||0]-(e&&s.hints?20:0);return Math.max(30,[200,140,80,50][s.guesses.length-1]-h)}
+  if(g==='bridge'){if(s.slots)return s.slots.reduce((t,x)=>t+linkScore(x,s.free||0),0);if(!s.solved)return 0;const h=[0,20,60,120][s.hints||0]-(e&&s.hints?20:0);return Math.max(30,[200,140,80,50][(s.guesses||[]).length-1]-h)}
   if(g==='switch'){if(!s.solved)return 0;const h=[0,50,125][s.hints||0]-(e&&s.hints?50:0);return Math.max(40,[300,180,90,60][s.guesses.length-1]-h)}}
 const total=r=>GAMES.reduce((a,[g])=>a+(r[g].done?r[g].score:0),0);
 const nDone=r=>GAMES.filter(([g])=>r[g].done).length;
@@ -756,39 +767,46 @@ function showTellEnd(){const T=E.tell,s=rec().tell;document.querySelectorAll('#r
     <p><b>${esc(T.subject)}.</b> ${esc(T.summary)}</p><div class="nx">${nextBtn('tell')}<a class="btn ghost" href="#">Edition</a></div></div>`;
   $('#out').scrollIntoView({behavior:'smooth',block:'nearest'})}
 
-/* ================= THE BRIDGE ================= */
-const fitsOf=(B,g)=>B.fits.map(l=>l.includes(norm(g)));
+/* ================= THE BRIDGE: a word chain ================= */
+/* Six words; each pairs with the next (FIRE·WORK, WORK·OUT…). The first and last are given; find the four between,
+   working in from either end. A wrong guess reveals another letter of that word. 50 points a link, −10 a revealed letter. */
+const CH=()=>E.bridge.chain.map(w=>w.toUpperCase());
+function chainRec(){const s=rec().bridge;if(!s.slots){const free=LVL()==='e'?1:0;s.slots=[1,2,3,4].map(()=>({rev:free,miss:0,ok:false,gave:false}));s.free=free;s.act=1}return s}
+const slotDone=x=>x.ok||x.gave;
+function frontier(s){const sl=s.slots,open=[1,2,3,4].filter(i=>!slotDone(sl[i-1]));if(!open.length)return [];return [...new Set([open[0],open[open.length-1]])]}
+function linkScore(x,free){if(!x.ok)return 0;return Math.max(10,50-10*Math.max(0,x.rev-free))}
 function bridge(){
-  const B=E.bridge,s=rec().bridge;s.guesses=s.guesses||[];s.hints=s.hints||0;startClock('bridge');
-  const A=B.answer.toUpperCase(),show=s.done;
-  const blank=()=>show?[...A].map((c,i)=>`<i style="animation-delay:${i*60}ms">${c}</i>`).join(''):s.hints>=1?[...A].map((c,i)=>`<i class="h">${s.hints>=2&&i===0?c:'_'}</i>`).join(''):'';
-  const lastFit=s.guesses.length&&!s.done?fitsOf(B,s.guesses[s.guesses.length-1]):null;
+  const W=CH(),old=rec().bridge.done&&!rec().bridge.slots;
+  if(old){V.innerHTML=`<section class="bridge">${strip(1)}<p class="lead">This edition's Bridge was played before it became a chain.</p><div id="out"></div></section>`;bridgeEnd(false);return}
+  const s=chainRec();startClock('bridge');s.hints=s.hints||0;
+  const fr=frontier(s);if(!fr.includes(s.act))s.act=fr[0]||1;
+  const row=i=>{const w=W[i];if(i===0||i===5)return `<div class="crow end"><span class="w">${esc(w)}</span></div>`;
+    const x=s.slots[i-1],done=slotDone(x),act=!s.done&&i===s.act,can=!s.done&&fr.includes(i);
+    const letters=[...w].map((c,k)=>done||k<x.rev?`<i class="${x.gave&&k>=x.rev?'g':''}${done?' in':''}" style="animation-delay:${k*45}ms">${c}</i>`:'<i class="b">&nbsp;</i>').join('');
+    return `<button type="button" class="crow${act?' act':''}${x.ok?' ok':''}${x.gave?' gave':''}" data-i="${i}" ${can?'':'disabled'} aria-label="${done?w:'Word '+i+', '+w.length+' letters'}"><span class="lt">${letters}</span>${x.miss?`<span class="ms">${'•'.repeat(x.miss)}</span>`:''}</button>`};
+  const pr=s.act&&!s.done?`${W[s.act-1]} · ? · ${W[s.act+1]}`:'';
   V.innerHTML=`<section class="bridge">${strip(1)}
-    <p class="lead">Four words. One missing connection.</p><h2 class="ttl">What word links all four?</h2>
-    <div class="bwords">${B.clues.map((c,i)=>`<div class="brow" data-i="${i}">${c.side==='before'?`<span class="bl">${blank()}</span><span class="w">${esc(c.word)}</span>`:`<span class="w">${esc(c.word)}</span><span class="bl">${blank()}</span>`}${lastFit&&lastFit[i]?'<span class="fit" title="Your last guess fits here"><i></i></span>':''}</div>`).join('')}</div>
-    ${!s.done?`<form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" enterkeyhint="go" placeholder="Type the missing word" aria-label="Missing word"><button class="btn">Connect</button></form>
-      <div class="msg" id="m">${left(s,'guess')}</div>
-      ${LVL()==='h'?'<p class="nohint" style="text-align:center">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Word length ${cost(20,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>First letter <small>−40</small></button><button class="chip" id="h3" ${s.hints!==2?'disabled':''}>A nudge <small>−60</small></button></div>`}
-      ${s.hints>=3?`<p class="msg" style="text-align:center;color:var(--muted)">Nudge: ${esc(B.nudge)}</p>`:''}`:''}
-    ${s.guesses.length?`<ul class="wrong">${s.guesses.filter(g=>!exactHit(g,B.accept)).map(g=>{const n=fitsOf(B,g).filter(Boolean).length;return `<li><s>${esc(g.toUpperCase())}</s> · fits ${n} of 4</li>`}).join('')}</ul>`:''}
+    <p class="lead">Six words. Every word pairs with the next.</p><h2 class="ttl">Build the bridge from ${esc(W[0])} to ${esc(W[5])}</h2>
+    <div class="chain">${W.map((_,i)=>row(i)+(i<5?'<span class="lk" aria-hidden="true"></span>':'')).join('')}</div>
+    ${!s.done?`<p class="msg" style="text-align:center;color:var(--muted)">Guessing the word between <b style="color:var(--ink)">${esc(W[s.act-1])}</b> and <b style="color:var(--ink)">${esc(W[s.act+1])}</b>${fr.length>1?' · tap the other glowing word to switch':''}</p>
+      <form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" enterkeyhint="go" placeholder="${esc(W[s.act-1])} ____ ${esc(W[s.act+1])}" aria-label="Missing word"><button class="btn">Link</button></form>
+      ${LVL()==='h'?'<p class="nohint" style="text-align:center">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="h1">Reveal a letter <small>−10</small></button></div>`}`:''}
     <div id="out"></div></section>`;
   if(s.done){bridgeEnd(false);return}
-  ['h1','h2','h3'].forEach((id,k)=>{const b=$('#'+id);if(b)b.onclick=()=>{s.hints=k+1;save();sfx('hint');bridge()}});
-  $('#f').onsubmit=e=>{e.preventDefault();const g=$('#g').value.trim();if(!g)return;
-    if(s.guesses.some(x=>norm(x)===norm(g))){toast('Already tried that');return}
-    s.guesses.push(g);save();
-    if(exactHit(g,B.accept)){finish('bridge',s,true);bridge();bridgeEnd(true);return}
-    if(s.guesses.length>=NG()){finish('bridge',s,false);bridge();bridgeEnd(true);return}
-    const n=fitsOf(B,g).filter(Boolean).length;sfx(n?'pop':'bad');bridge();
-    toast(n?`${g.toUpperCase()} fits ${n} of 4`:`${g.toUpperCase()} doesn't fit any`);
-    document.querySelectorAll('.brow .fit').forEach(f=>f.parentNode.classList.add('lit'));$('#g')&&$('#g').focus({preventScroll:true})}}
-function bridgeEnd(anim){const B=E.bridge,s=rec().bridge;
-  if(anim){document.querySelectorAll('.brow').forEach((r,i)=>{const bl=r.querySelector('.bl');bl.innerHTML='';
-    setTimeout(()=>{bl.innerHTML=[...B.answer.toUpperCase()].map((c,k)=>`<i style="animation-delay:${k*55}ms">${c}</i>`).join('');r.classList.add('lit');sfx('tick')},250+i*380)})}
-  setTimeout(()=>{$('#out').innerHTML=`<div class="done"><div class="sc"><b>${s.score}<small style="font-size:18px;color:var(--muted)"> / 200</small></b><span>${s.solved?'Connected':'The bridge was'}</span></div>
-    <p style="font:800 26px var(--serif);letter-spacing:.04em;color:var(--ochre);margin-top:6px">${esc(B.answer)}</p>
-    <ul class="phr">${B.phrases.map(p=>`<li>${esc(p).replace(new RegExp(B.answer,'i'),m=>`<b>${m}</b>`)}</li>`).join('')}</ul>
-    <div class="nx">${nextBtn('bridge')}<a class="btn ghost" href="#">Edition</a></div></div>`;$('#out').scrollIntoView({behavior:'smooth',block:'nearest'})},anim?1900:0)}
+  V.querySelectorAll('.crow[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(fr.includes(i)&&i!==s.act){s.act=i;save();sfx('tap');bridge();setTimeout(()=>$('#g')&&$('#g').focus({preventScroll:true}),30)}});
+  const reveal=(x,i)=>{x.rev++;if(x.rev>=W[i].length){x.gave=true;toast(`It was ${W[i]}`)}};
+  const after=()=>{if(s.slots.every(slotDone)){finish('bridge',s,s.slots.every(x=>x.ok));bridge();bridgeEnd(true);return true}save();bridge();return false};
+  const h=$('#h1');if(h)h.onclick=()=>{const x=s.slots[s.act-1];s.hints++;reveal(x,s.act);sfx('hint');after();$('#g')&&$('#g').focus({preventScroll:true})};
+  $('#f').onsubmit=e=>{e.preventDefault();const g=$('#g').value.trim();if(!g)return;const i=s.act,x=s.slots[i-1];
+    const acc=[W[i]].concat((E.bridge.alt&&E.bridge.alt[i])||[]);
+    if(exactHit(g,acc)){x.ok=true;sfx('pop');toast(`${W[i]} ✓`);if(!after()){const f=frontier(s);s.act=f.find(k=>k>i)||f[0];save();bridge()}}
+    else{x.miss++;sfx('bad');reveal(x,i);if(!x.gave)toast(`Not ${g.toUpperCase()}. Another letter is in.`);after()}
+    $('#g')&&$('#g').focus({preventScroll:true})}}
+function bridgeEnd(anim){const s=rec().bridge;
+  const W=CH(),pairs=W.slice(0,5).map((w,i)=>`<li>${esc(w)} <b>+</b> ${esc(W[i+1])}</li>`).join('');
+  setTimeout(()=>{$('#out').innerHTML=`<div class="done"><div class="sc"><b>${s.score}<small style="font-size:18px;color:var(--muted)"> / 200</small></b><span>${s.solved?'Bridge built':'Bridge finished'}</span></div>
+    <ul class="phr">${pairs}</ul>
+    <div class="nx">${nextBtn('bridge')}<a class="btn ghost" href="#">Edition</a></div></div>`;$('#out').scrollIntoView({behavior:'smooth',block:'nearest'})},anim?900:0)}
 
 /* ================= THE SWITCH ================= */
 function mapping(a,b){const used=new Set();return [...b].map(ch=>{for(let j=0;j<a.length;j++)if(!used.has(j)&&a[j]===ch){used.add(j);return j}return -1})}
