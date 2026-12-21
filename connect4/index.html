@@ -29,25 +29,6 @@ header a{color:var(--muted);text-decoration:none;font-weight:700;font-size:13px;
 .pl .d{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;color:rgba(0,0,0,.55)}
 .pl span{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
-.boardwrap{position:relative}
-.arrows{display:grid;grid-template-columns:repeat(7,1fr);padding:0 3.5%;height:30px}
-.arrows i{display:grid;place-items:center;opacity:0;transition:opacity .15s;font-style:normal}
-.arrows i.on{opacity:1}
-.arrows i::after{content:"";width:46%;max-width:34px;aspect-ratio:1;border-radius:50%;background:var(--cur);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
-.arrows i.hinted::after{box-shadow:0 0 0 3px #fff,0 0 18px #fff}
-.board{position:relative;background:linear-gradient(var(--frame),var(--frame-2));border-radius:20px;padding:3.5%;display:grid;grid-template-columns:repeat(7,1fr);gap:2.4%;box-shadow:0 14px 0 #0c4752,0 24px 40px rgba(0,0,0,.45);touch-action:manipulation;cursor:pointer}
-.cell{aspect-ratio:1;border-radius:50%;background:var(--hole);box-shadow:inset 0 5px 0 rgba(0,0,0,.45);position:relative;overflow:visible}
-.disc{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:clamp(12px,4vw,20px);color:rgba(0,0,0,.45);font-weight:900}
-.disc.p1{background:radial-gradient(circle at 38% 32%,#ff9a80,var(--p1) 55%,var(--p1d));box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 0 0 5px rgba(255,255,255,.08)}
-.disc.p2{background:radial-gradient(circle at 38% 32%,#ffe28a,var(--p2) 55%,var(--p2d));box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 0 0 5px rgba(255,255,255,.1)}
-.disc.drop{animation:drop var(--dur,.4s) cubic-bezier(.45,0,.9,.6) both}
-@keyframes drop{from{transform:translateY(var(--from))}}
-.disc.landed{animation:land .2s ease-out}
-@keyframes land{40%{transform:scaleY(.9) translateY(4%)}}
-.disc.win{box-shadow:0 0 0 4px var(--win),0 0 22px rgba(255,255,255,.8);animation:winpulse .9s ease-in-out infinite}
-@keyframes winpulse{50%{transform:scale(1.07)}}
-.disc .sym{display:none}
-html:not([data-cb="off"]) .disc .sym{display:block}
 html:not([data-cb="off"]) .pl .d::after{content:attr(data-s)}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .msg{flex:1;font-weight:700;min-width:150px}
@@ -60,37 +41,39 @@ html:not([data-cb="off"]) .pl .d::after{content:attr(data-s)}
 .sheet h2{font-size:32px;font-weight:900;margin:0}
 .sheet p{margin:0;color:var(--muted)}
 .sheet .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-@media (prefers-reduced-motion:reduce){.disc.drop,.disc.landed,.disc.win{animation:none}}
 </style>
 <!--SKIN--><link rel="stylesheet" href="../fonts/fonts.css">
 <style id="skin">
-/* ===== 4 in a Row · Toy Box: a glossy blue plastic frame on a sunny playroom table, chunky Bungee lettering ===== */
-:root{--bg:#ffe8c2;--panel:#fff8ec;--line:#f0c98a;--text:#1d2a5b;--muted:#6b6f8f;--frame:#2f6bff;--frame-2:#1d4fd6;--hole:#ffe8c2;--p1:#ff4d5e;--p1d:#c92a3a;--p2:#ffd23f;--p2d:#d9a400;--win:#1d2a5b;color-scheme:light}
-body{background:#ffe8c2;background-image:radial-gradient(#ffd79a 2px,transparent 2.5px),radial-gradient(#ffd79a 2px,transparent 2.5px);background-size:28px 28px;background-position:0 0,14px 14px;color:var(--text)}
-.wm{font-family:'Bungee',var(--display);font-weight:400;font-size:24px;color:var(--frame);text-shadow:0 3px 0 #ffd23f}
-.wm i{box-shadow:10px 0 0 var(--p2),0 2px 0 rgba(0,0,0,.2)}
+/* ===== 4 in a Row · Games night: a standing blue frame on a wooden table in a lamp-lit purple playroom, bunting overhead, chunky Bungee lettering ===== */
+:root{--bg:#3f1b62;--panel:#fff8ec;--line:#f0c98a;--text:#1d2a5b;--muted:#6b6f8f;--frame:#3b6cf0;--p1:#ef3e5c;--p1d:#a3122f;--p2:#ffd23f;--p2d:#c99400;color-scheme:dark}
+body{background-color:#3f1b62;background-image:radial-gradient(60% 34% at 72% 10%,rgba(255,214,160,.24),rgba(255,214,160,0) 70%),radial-gradient(rgba(255,220,255,.08) 1.8px,transparent 2.4px),linear-gradient(#4c2272,#341552 70%,#2b1046);background-size:100% 100%,22px 20px,100% 100%;color:#fff;min-height:100vh}
+body::before{content:"";position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:0;opacity:.85;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='34'%3E%3Cpath d='M0 5Q48 13 96 5' stroke='rgba(255,255,255,.45)' stroke-width='1.2' fill='none'/%3E%3Cpath d='M5 6.3L19 8.2L12 23Z' fill='%23ef3e5c'/%3E%3Cpath d='M29 8.6L43 9.2L36 25Z' fill='%23ffd23f'/%3E%3Cpath d='M53 9.2L67 8.6L60 25Z' fill='%233b6cf0'/%3E%3Cpath d='M77 8.2L91 6.3L84 23Z' fill='%237ee0b0'/%3E%3C/svg%3E") repeat-x 0 0/96px 34px}
+#app{position:relative;z-index:1}
+.wm{font-family:'Bungee',var(--display);font-weight:400;font-size:24px;color:#fff;text-shadow:0 3px 0 #3b6cf0,0 6px 0 #1a3392}
+.wm i{box-shadow:10px 0 0 var(--p2),0 2px 0 rgba(0,0,0,.25)}
 header a{background:#fff;border:2px solid #1d2a5b;color:#1d2a5b;box-shadow:0 3px 0 #1d2a5b}
 .seg{background:#fff;border:2px solid #1d2a5b;box-shadow:0 3px 0 #1d2a5b}
 .seg button{color:#1d2a5b}
 .seg button[aria-pressed="true"]{background:#ffd23f;color:#1d2a5b}
-.pl{background:#fff;border:2.5px solid #1d2a5b;box-shadow:0 4px 0 #1d2a5b;border-radius:16px}
-.pl.on{border-color:#1d2a5b;background:#fff3c4;transform:translateY(-2px);box-shadow:0 6px 0 #1d2a5b}
+.pl{background:#fff;color:#1d2a5b;border:2.5px solid #1d2a5b;box-shadow:0 4px 0 #1d2a5b;border-radius:16px}
+.pl.on{border-color:#1d2a5b;background:#fff3c4;transform:translateY(-2px);box-shadow:0 6px 0 #1d2a5b,0 0 0 4px rgba(255,210,63,.35)}
+.pl .d{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 0 0 3px rgba(255,255,255,.25)}
 .pl b{font-family:'Bungee',var(--display);font-weight:400}
-.board{background:linear-gradient(180deg,#5b8cff,#2f6bff 30%,#1d4fd6);border-radius:24px;box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(0,0,0,.18),0 10px 0 #1336a6,0 22px 30px rgba(29,42,91,.35);position:relative}
-.board::after{content:"";position:absolute;left:-14px;right:-14px;bottom:-26px;height:16px;border-radius:0 0 12px 12px;background:linear-gradient(#1d4fd6,#1336a6);z-index:-1}
-.boardwrap{margin-bottom:26px}
-.cell{background:#ffe8c2;box-shadow:inset 0 6px 0 rgba(29,42,91,.25),0 -1px 0 rgba(255,255,255,.3)}
-.disc.p1,.disc.p2{box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 0 0 6px rgba(255,255,255,.12),inset 0 4px 0 rgba(255,255,255,.35)}
-.disc.win{box-shadow:0 0 0 4px #fff,0 0 0 7px #1d2a5b}
-.arrows i::after{box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),0 3px 0 rgba(29,42,91,.25)}
-.new{background:#1d2a5b;color:#fff;box-shadow:0 4px 0 #0b1436;border-radius:14px;font-family:'Bungee',var(--display);font-weight:400}
-.new:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1436}
-.alt{background:#fff;border:2px solid #1d2a5b;box-shadow:0 3px 0 #1d2a5b}
-.hintb{border-color:#d9a400;color:#8a6200;background:#fff8dc}
-.msg{color:#1d2a5b}
-.overlay{background:rgba(29,42,91,.45)}
-.sheet{background:#fff;border:3px solid #1d2a5b;box-shadow:0 8px 0 #1d2a5b;border-radius:24px}
-.sheet h2{font-family:'Bungee',var(--display);font-weight:400;color:var(--frame);text-shadow:0 3px 0 #ffd23f}
+.boardwrap{position:relative}
+#cv{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation;border-radius:8px}
+#cv:focus-visible{outline:3px solid #ffd23f;outline-offset:4px}
+.new{background:#ffd23f;color:#1d2a5b;box-shadow:0 4px 0 #b38600;border-radius:14px;font-family:'Bungee',var(--display);font-weight:400}
+.new:active{transform:translateY(3px);box-shadow:0 1px 0 #b38600}
+.alt{background:#fff;color:#1d2a5b;border:2px solid #1d2a5b;box-shadow:0 3px 0 #1d2a5b}
+.alt:disabled,.hintb:disabled{opacity:.5;cursor:default}
+.hintb{border:2px dashed #ffd23f;color:#ffe9a0;background:rgba(255,210,63,.1)}
+.msg{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.overlay{background:rgba(24,6,40,.55)}
+.sheet{background:#fff;color:#1d2a5b;border:3px solid #1d2a5b;box-shadow:0 8px 0 #1d2a5b;border-radius:24px}
+.sheet p{color:#6b6f8f}
+.sheet .new{background:#1d2a5b;color:#fff;box-shadow:0 4px 0 #0b1436}
+.sheet h2{font-family:'Bungee',var(--display);font-weight:400;color:#3b6cf0;text-shadow:0 3px 0 #ffd23f}
 </style>
 <!--/SKIN-->
 
@@ -99,7 +82,7 @@ header a{background:#fff;border:2px solid #1d2a5b;color:#1d2a5b;box-shadow:0 3px
   <header><div class="wm"><i></i><b>4 in a Row</b></div><div class="grow"></div><span id="snd"></span><a href="../index.html">All games</a></header>
   <div class="opts" id="opts"></div>
   <div class="players" id="players"></div>
-  <div class="boardwrap"><div class="arrows" id="arrows"></div><div class="board" id="board" role="grid" aria-label="Board: tap a column to drop a disc"></div></div>
+  <div class="boardwrap"><canvas id="cv" tabindex="0" role="img" aria-label="Board"></canvas></div>
   <div class="bar"><div class="msg" id="msg"></div><button class="hintb" id="hint">Hint</button><button class="alt" id="undo">Undo</button><button class="new" id="newBtn">New game</button></div>
 </div>
 <div id="ov"></div>
@@ -527,81 +510,249 @@ function cpuMove(){
   return bestMove(B,2,7);
 }
 
+/* ---------- the board: a standing toy frame on a games-night table, drawn on canvas ----------
+   Discs fall behind the frame's face and bounce as they land; at the end of a game the slide under the frame
+   is pulled and every disc drops out. Board units: one hole is 100 wide. */
+const cv=$('#cv'),cx=cv.getContext('2d'),TAU=Math.PI*2;
+const S=100,PAD=18,FW=W*S+PAD*2,FH=H*S+PAD*2,FX=44,FY=120,VW=FW+FX*2,TABLE=FY+FH+46,VH=TABLE+40;
+const HR=S*.4,DR=S*.455,GRAV=5200,HELDY=FY-60;
+const colX=c=>FX+PAD+c*S+S/2,rowY=r=>FY+PAD+r*S+S/2;
+cv.style.aspectRatio=VW+'/'+VH;
+let U=1,dpr=1,cssW=0,frameC=null,backC=null,discC={},discs=[],sparks=[],held={x:colX(3),col:3},shake=0,winAt=0,release=null,lastT=0,clock=0;
+let hintsLeft=Infinity,usedHelp=false,cpuTimer=0;
+const HB={easy:Infinity,normal:3,hard:1};
+const cbOn=()=>RG.prefs.cb!=='off';
+const off=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
+function rr(g,x,y,w,h,r){g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function seeded(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function size(){
+  const w=cv.clientWidth;if(!w)return;const d=Math.min(2.5,devicePixelRatio||1);
+  if(w===cssW&&d===dpr)return;cssW=w;dpr=d;U=w/VW;cv.width=Math.round(w*d);cv.height=Math.round(w*VH/VW*d);frameC=backC=null;discC={};
+}
+/* table, legs and the frame's shadow: everything behind the discs */
+function buildBack(){
+  const k=U*dpr,c=off(cv.width,cv.height),g=c.getContext('2d');g.scale(k,k);const rnd=seeded(7);
+  for(let y=TABLE,i=0;y<VH;y+=13,i++){const gr=g.createLinearGradient(0,y,0,y+13);gr.addColorStop(0,i?'#a86a35':'#c48448');gr.addColorStop(1,'#8a5428');g.fillStyle=gr;g.fillRect(0,y,VW,13);
+    g.strokeStyle='rgba(50,20,4,.18)';g.lineWidth=1;for(let n=0;n<3;n++){const yy=y+2+rnd()*9;g.beginPath();g.moveTo(0,yy);g.bezierCurveTo(VW*.3,yy+rnd()*4-2,VW*.7,yy+rnd()*4-2,VW,yy);g.stroke()}
+    g.fillStyle='rgba(30,10,0,.35)';g.fillRect(0,y+12,VW,1)}
+  g.fillStyle='rgba(255,230,190,.35)';g.fillRect(0,TABLE,VW,2);
+  const sh=g.createRadialGradient(VW/2,TABLE+8,10,VW/2,TABLE+8,FW*.62);sh.addColorStop(0,'rgba(30,6,0,.5)');sh.addColorStop(1,'rgba(30,6,0,0)');g.fillStyle=sh;g.save();g.translate(0,TABLE+8);g.scale(1,.06);g.translate(0,-(TABLE+8));g.beginPath();g.arc(VW/2,TABLE+8,FW*.62,0,TAU);g.fill();g.restore();
+  for(const [a,b] of [[FX-30,FX+70],[FX+FW-70,FX+FW+30]]){const top=FY+FH-150;
+    const gr=g.createLinearGradient(a,0,b,0);gr.addColorStop(0,'#1a3392');gr.addColorStop(.5,'#2b4fd0');gr.addColorStop(1,'#16297a');g.fillStyle=gr;
+    g.beginPath();g.moveTo(a+34,top);g.lineTo(b-34,top);g.lineTo(b,TABLE+2);g.lineTo(a,TABLE+2);g.closePath();g.fill();
+    g.fillStyle='#0f1f63';g.beginPath();rr(g,a-4,TABLE-6,b-a+8,12,6);g.fill();g.fillStyle='rgba(255,255,255,.18)';g.fillRect(a+36,top+4,b-a-72,3)}
+  return c;
+}
+/* the face of the frame with its 42 holes, cached */
+function facePath(g){g.beginPath();rr(g,FX,FY,FW,FH,30);for(let c=0;c<W;c++)for(let r=0;r<H;r++){const x=colX(c),y=rowY(r);g.moveTo(x+HR,y);g.arc(x,y,HR,0,TAU,true)}}
+function buildFrame(){
+  const k=U*dpr,c=off(cv.width,cv.height),g=c.getContext('2d');g.scale(k,k);
+  g.fillStyle='#16297a';g.beginPath();g.moveTo(FX+FW-12,FY+8);g.lineTo(FX+FW+10,FY+20);g.lineTo(FX+FW+10,FY+FH+4);g.lineTo(FX+FW-12,FY+FH);g.closePath();g.fill();
+  g.save();facePath(g);g.shadowColor='rgba(12,0,30,.55)';g.shadowBlur=34;g.shadowOffsetY=16;
+  const gr=g.createLinearGradient(FX,FY,FX+FW,FY+FH);gr.addColorStop(0,'#5a86ff');gr.addColorStop(.45,'#3b6cf0');gr.addColorStop(1,'#2244bd');g.fillStyle=gr;g.fill('evenodd');g.restore();
+  g.save();facePath(g);g.clip('evenodd');
+  const sh=g.createLinearGradient(FX,FY,FX+FW*.7,FY+FH);sh.addColorStop(0,'rgba(255,255,255,.2)');sh.addColorStop(.32,'rgba(255,255,255,.05)');sh.addColorStop(.33,'rgba(255,255,255,0)');sh.addColorStop(.62,'rgba(255,255,255,0)');sh.addColorStop(.63,'rgba(255,255,255,.06)');sh.addColorStop(.7,'rgba(255,255,255,0)');g.fillStyle=sh;g.fillRect(FX,FY,FW,FH);
+  for(let c=1;c<W;c++){const x=FX+PAD+c*S;g.fillStyle='rgba(12,26,110,.2)';g.fillRect(x-3,FY+12,4,FH-24);g.fillStyle='rgba(255,255,255,.09)';g.fillRect(x+1,FY+12,2,FH-24)}
+  const ed=g.createLinearGradient(0,FY+FH-24,0,FY+FH);ed.addColorStop(0,'rgba(10,20,90,0)');ed.addColorStop(1,'rgba(10,20,90,.35)');g.fillStyle=ed;g.fillRect(FX,FY+FH-24,FW,24);
+  g.restore();
+  for(let c=0;c<W;c++)for(let r=0;r<H;r++){const x=colX(c),y=rowY(r);
+    g.lineWidth=7;g.strokeStyle='rgba(8,16,72,.55)';g.beginPath();g.arc(x,y,HR+1,Math.PI*1.02,Math.PI*1.98);g.stroke();
+    g.lineWidth=3.5;g.strokeStyle='rgba(195,215,255,.6)';g.beginPath();g.arc(x,y,HR+3,Math.PI*.1,Math.PI*.9);g.stroke()}
+  g.fillStyle='rgba(255,255,255,.38)';g.beginPath();rr(g,FX+22,FY+6,FW-44,6,3);g.fill();
+  return c;
+}
+/* a ridged plastic disc; colourblind modes add a dot or a star */
+function discSprite(p){
+  const key=p+(cbOn()?'s':'');if(discC[key])return discC[key];
+  const k=U*dpr,r=DR,c=off((r*2+6)*k,(r*2+6)*k),g=c.getContext('2d');g.scale(k,k);g.translate(r+3,r+3);
+  const red=p===1,dk=red?'rgba(110,0,24,':'rgba(135,90,0,';
+  const gr=g.createRadialGradient(-r*.35,-r*.4,2,0,0,r*1.12);(red?['#ff9aa8','#ef3e5c','#a3122f']:['#fff6b0','#ffd23f','#c99400']).forEach((s,i)=>gr.addColorStop(i/2,s));
+  g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();
+  g.lineWidth=r*.07;g.strokeStyle=dk+'.5)';g.beginPath();g.arc(0,0,r*.96,0,TAU);g.stroke();
+  for(const f of [.82,.7]){g.lineWidth=r*.055;g.strokeStyle=dk+'.38)';g.beginPath();g.arc(0,0,r*f,0,TAU);g.stroke();g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=r*.035;g.beginPath();g.arc(0,0,r*f+r*.05,Math.PI*1.05,Math.PI*1.65);g.stroke()}
+  const cg=g.createRadialGradient(r*.1,r*.15,1,0,0,r*.6);cg.addColorStop(0,'rgba(255,255,255,0)');cg.addColorStop(1,dk+'.18)');g.fillStyle=cg;g.beginPath();g.arc(0,0,r*.6,0,TAU);g.fill();
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=r*.09;g.lineCap='round';g.beginPath();g.arc(0,0,r*.86,Math.PI*1.12,Math.PI*1.5);g.stroke();
+  if(cbOn()){g.fillStyle=dk+'.6)';g.beginPath();if(red)g.arc(0,0,r*.24,0,TAU);else for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.15:r*.36;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.fill()}
+  return discC[key]=c;
+}
+function drawDisc(x,y,p,a=1){const s=discSprite(p),w=s.width/(U*dpr);cx.globalAlpha=a;cx.drawImage(s,x-w/2,y-w/2,w,w);cx.globalAlpha=1}
+const canHuman=()=>!busy&&!over&&!release&&(cfg.mode!=='cpu'||turn===1);
+function heldVisible(){return !busy&&!over&&!release}
+
+/* ---------- animation ---------- */
+function step(dt){
+  clock+=dt;held.x+=(colX(held.col)-held.x)*Math.min(1,dt*16);shake=Math.max(0,shake-dt);
+  for(const d of discs){
+    if(d.lift){d.vy-=2600*dt;d.y+=d.vy*dt;d.a=Math.max(0,(d.a??1)-dt*3);continue}
+    if(release&&release.t>d.delay){d.vy+=GRAV*dt*.8;d.y+=d.vy*dt;continue}
+    if(d.done)continue;
+    d.vy+=GRAV*dt;d.y+=d.vy*dt;const ty=rowY(d.r);
+    if(d.y>=ty){d.y=ty;if(!d.hit){d.hit=1;const f=d.onLand;d.onLand=null;f&&f()}
+      d.vy=-d.vy*.28;d.bn=(d.bn||0)+1;if(Math.abs(d.vy)<240||d.bn>2){d.vy=0;d.done=1}}
+  }
+  discs=discs.filter(d=>!(d.lift&&d.a<=0));
+  if(release){release.t+=dt;if(discs.every(d=>d.y>VH+DR)||release.t>2){discs=[];const f=release.cb;release=null;busy=false;f()}}
+  for(const s of sparks){s.vy+=900*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt}
+  sparks=sparks.filter(s=>s.life>0);
+}
+function draw(){
+  const k=U*dpr;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
+  if(!backC)backC=buildBack();if(!frameC)frameC=buildFrame();
+  cx.setTransform(k,0,0,k,0,0);cx.drawImage(backC,0,0,VW,VH);
+  const sy=shake>0?Math.sin(clock*90)*shake*14:0;cx.translate(0,sy);
+  cx.save();cx.beginPath();cx.rect(0,0,VW,release?TABLE+4:FY+FH);cx.clip();
+  for(const d of discs)drawDisc(colX(d.c),d.y,d.p,d.a??1);
+  cx.restore();
+  // what's coming: the held disc above the frame, plus the hint
+  const hinting=hintCol>=0&&heldVisible();
+  if(hinting){const x=colX(hintCol);cx.save();cx.globalAlpha=.55+.25*Math.sin(clock*5);cx.fillStyle='rgba(255,255,255,.16)';cx.strokeStyle='#fff';cx.lineWidth=4;cx.setLineDash([14,10]);cx.beginPath();rr(cx,x-S/2+4,FY+6,S-8,FH-12,22);cx.fill();cx.stroke();cx.restore()}
+  if(heldVisible()){const bob=Math.sin(clock*3)*3;
+    if(hinting&&Math.abs(held.x-colX(hintCol))<4){cx.save();cx.shadowColor='#fff';cx.shadowBlur=24;cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=5;cx.beginPath();cx.arc(held.x,HELDY+bob,DR+6,0,TAU);cx.stroke();cx.restore()}
+    cx.save();cx.shadowColor='rgba(10,0,30,.35)';cx.shadowBlur=10;cx.shadowOffsetY=6;drawDisc(held.x,HELDY+bob,turn);cx.restore();
+    cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.moveTo(held.x-11,FY-10);cx.lineTo(held.x+11,FY-10);cx.lineTo(held.x,FY+2);cx.closePath();cx.fill()}
+  cx.drawImage(frameC,0,0,VW,VH);
+  // the slide under the frame, pulled to the right on release
+  const so=release?Math.min(1,release.t/.16)*34:0;
+  cx.fillStyle='#0f1f63';cx.beginPath();rr(cx,FX+40+so,FY+FH-8,FW-80,16,8);cx.fill();
+  cx.fillStyle='#ffd23f';cx.beginPath();rr(cx,FX+FW-46+so,FY+FH-14,34,28,8);cx.fill();cx.fillStyle='rgba(140,95,0,.6)';for(let i=0;i<3;i++)cx.fillRect(FX+FW-38+so+i*9,FY+FH-8,3,16);
+  // Easy: rings on every hole that would finish a four
+  if(showThreats()&&!busy&&!release)for(const p of [1,2])for(const [r,c] of threatCells(B,p)){const live=rowFor(B,c)===r,x=colX(c),y=rowY(r);
+    cx.save();cx.strokeStyle=p===1?'#ff6b80':'#ffd23f';cx.lineWidth=live?7:4;cx.globalAlpha=live?.7+.3*Math.sin(clock*6):.55;cx.setLineDash(live?[]:[10,9]);cx.beginPath();cx.arc(x,y,HR-8,0,TAU);cx.stroke();cx.restore()}
+  // the last disc played gets a small ring
+  const ld=discs[discs.length-1];if(ld&&ld.done&&!over&&!release&&!ld.lift){cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=4;cx.beginPath();cx.arc(colX(ld.c),rowY(ld.r),11,0,TAU);cx.stroke()}
+  // the winning four: glowing rings and a line drawn through them
+  if(over&&over.line&&!release){const pts=over.line.map(([r,c])=>[colX(c),rowY(r)]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),f=Math.min(1,(clock-winAt)/.45);
+    cx.save();cx.shadowColor='#fff';cx.shadowBlur=18;pts.forEach(([x,y],i)=>{cx.strokeStyle=`rgba(255,255,255,${.65+.35*Math.sin(clock*7+i)})`;cx.lineWidth=7;cx.beginPath();cx.arc(x,y,DR+2,0,TAU);cx.stroke()});
+    cx.shadowColor='#ffd23f';cx.strokeStyle='#fff';cx.lineWidth=14;cx.lineCap='round';cx.globalAlpha=.92;cx.beginPath();cx.moveTo(...pts[0]);cx.lineTo(pts[0][0]+(pts[3][0]-pts[0][0])*f,pts[0][1]+(pts[3][1]-pts[0][1])*f);cx.stroke();cx.restore()}
+  for(const s of sparks){cx.globalAlpha=Math.min(1,s.life*2);cx.fillStyle=s.c;cx.save();cx.translate(s.x,s.y);cx.rotate(s.life*9);cx.fillRect(-s.w/2,-3,s.w,6);cx.restore()}
+  cx.globalAlpha=1;
+}
+function loop(t){requestAnimationFrame(loop);size();if(!cssW)return;const dt=Math.min(.05,Math.max(0,(t-(lastT||t))/1000));lastT=t;step(dt);draw()}
+requestAnimationFrame(loop);
+RG.onChange&&RG.onChange(()=>{discC={}});
+
+/* ---------- threats and hints ---------- */
+function winsAt(b,p){const out=[];for(let c=0;c<W;c++){const r=rowFor(b,c);if(r<0)continue;b[r][c]=p;const w=winLine(b);b[r][c]=0;if(w&&w.p===p)out.push(c)}return out}
+function threatCells(b,p){const out=[];for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(!b[r][c]){b[r][c]=p;const w=winLine(b);b[r][c]=0;if(w&&w.p===p)out.push([r,c])}return out}
+const showThreats=()=>cfg.mode==='cpu'&&cfg.level==='easy'&&!over;
+const colList=a=>a.length===1?`column ${a[0]+1}`:`columns ${a.slice(0,-1).map(x=>x+1).join(', ')} and ${a[a.length-1]+1}`;
+function hint(){
+  if(!canHuman())return;
+  if(cfg.mode==='cpu'&&hintsLeft<=0){setMsg(`No hints left this game on ${cfg.level==='hard'?'Hard':'Normal'}.`);RG.sfx('error');return}
+  const me=turn,op=3-me,win=winsAt(B,me),blk=winsAt(B,op);let c,why;
+  if(win.length){c=win[0];why=`Column ${c+1} wins it now!`}
+  else if(blk.length){c=blk[0];why=blk.length>1?`They have two ways to win. Block column ${c+1} and hope.`:`Block column ${c+1}: they'd get four there.`}
+  else{
+    const bad=[];for(let x=0;x<W;x++){const r=rowFor(B,x);if(r<1)continue;B[r][x]=me;B[r-1][x]=op;const w=winLine(B);B[r-1][x]=0;B[r][x]=0;if(w&&w.p===op)bad.push(x)}
+    c=bestMove(B,me,6);const r=rowFor(B,c),before=threatCells(B,me).length;B[r][c]=me;const now=winsAt(B,me).length,cells=threatCells(B,me).length;B[r][c]=0;
+    why=now>=2?`Column ${c+1} sets up two ways to win at once.`:now===1?`Column ${c+1} makes a threat they have to block.`:cells>before?`Column ${c+1} builds a four they'll have to watch.`:c===3?'Column 4: the centre joins the most fours.':`Column ${c+1} is the safest move here.`;
+    const avoid=bad.filter(x=>x!==c);if(avoid.length)why+=` Avoid ${colList(avoid)}: they could win on top.`;
+  }
+  hintCol=c;held.col=c;usedHelp=true;if(cfg.mode==='cpu'&&isFinite(hintsLeft))hintsLeft--;RG.sfx('hint');render();setMsg(why);
+}
+
+/* ---------- achievements ---------- */
+const ACH=[['first','First four','Beat the computer',10],['diag','On the slant','Win with a diagonal four',15],['quick','Quick four','Beat the computer in 7 moves or fewer',20],['solo','No help needed','Beat Normal or Hard without a hint or undo',25],['hard','Hard nut','Beat the computer on Hard',40],['full','Stalemate','Fill the whole board for a draw',15]];
+let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('connect4','4 in a Row',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has('connect4',id))EGA.unlock('connect4',id)}catch(e){}}
+
 /* ---------- game flow ---------- */
 function newGame(){
-  B=newBoard();hist=[];over=null;busy=false;hintCol=-1;
-  startTurn=cfg.mode==='cpu'?(cfg.first==='you'?1:cfg.first==='cpu'?2:(Math.random()<.5?1:2)):(startTurn===1&&hist.length===0?1:startTurn);
-  turn=startTurn;buildBoard();render();setMsg(cfg.mode==='cpu'?(turn===1?'Your move. Tap a column.':'Computer goes first.'):`${names()[turn-1]} to play.`);
-  if(cfg.mode==='cpu'&&turn===2)setTimeout(cpu,600);
+  clearTimeout(cpuTimer);
+  B=newBoard();hist=[];over=null;busy=false;hintCol=-1;discs=[];sparks=[];usedHelp=false;
+  hintsLeft=cfg.mode==='cpu'?HB[cfg.level]:Infinity;
+  startTurn=cfg.mode==='cpu'?(cfg.first==='you'?1:cfg.first==='cpu'?2:(Math.random()<.5?1:2)):startTurn;
+  turn=startTurn;held.col=3;render();setMsg(cfg.mode==='cpu'?(turn===1?(cfg.level==='easy'?'Your move. Rings mark holes that would finish a four.':'Your move. Tap a column.'):'Computer goes first.'):`${names()[turn-1]} to play.`);
+  if(cfg.mode==='cpu'&&turn===2)cpuTimer=setTimeout(cpu,600);
 }
-function buildBoard(){
-  $('#board').innerHTML=Array.from({length:W*H},(_,i)=>`<div class="cell" data-c="${i%W}" role="gridcell"></div>`).join('');
-  $('#arrows').innerHTML=Array.from({length:W},(_,c)=>`<i data-c="${c}"></i>`).join('');
+/* pull the slide: every disc drops out of the frame, then the next game starts */
+function releaseThen(cb){
+  clearTimeout(cpuTimer);if(release)return;
+  if(!discs.length){cb();return}
+  busy=true;hintCol=-1;release={t:0,cb};RG.sfx('slide');RG.buzz(20);
+  for(const d of discs){d.delay=.14+(H-1-d.r)*.035+Math.random()*.05;d.vy=0;d.lift=0;d.done=1}
+  render();
 }
-function drop(c,who){
+function drop(c){
   const r=rowFor(B,c);if(r<0||over)return false;
-  B[r][c]=turn;hist.push([r,c]);hintCol=-1;
-  const cell=$('#board').children[r*W+c];const d=document.createElement('div');d.className=`disc p${turn} drop`;
-  d.innerHTML=`<span class="sym">${SYM[turn-1]}</span>`;
-  d.style.setProperty('--from',`-${(r+1)*112}%`);d.style.setProperty('--dur',(.18+r*.06)+'s');cell.appendChild(d);
-  busy=true;RG.sfx('tap');
-  setTimeout(()=>{d.classList.remove('drop');d.classList.add('landed');RG.sfx('drop');RG.buzz(10);busy=false;after()},(180+r*60));
+  const p=turn;B[r][c]=p;hist.push([r,c]);hintCol=-1;held.col=c;
+  const d={c,r,p,y:HELDY,vy:300,hit:0,done:0};
+  d.onLand=()=>{RG.sfx('drop');RG.buzz(10);shake=.12;busy=false;after()};
+  discs.push(d);busy=true;RG.sfx('tap');
   return true;
+}
+function burst(){
+  const col=['#ef3e5c','#ffd23f','#7ee0b0','#ffffff','#5a86ff'];
+  for(const [r,c] of over.line)for(let i=0;i<14;i++){const a=Math.random()*TAU,v=300+Math.random()*700;sparks.push({x:colX(c),y:rowY(r),vx:Math.cos(a)*v,vy:Math.sin(a)*v-500,life:.7+Math.random()*.7,w:10+Math.random()*10,c:col[i%col.length]})}
 }
 function after(){
   const w=winLine(B);
-  if(w){over=w;w.line.forEach(([r,c])=>$('#board').children[r*W+c].firstChild.classList.add('win'));
-    if(cfg.mode==='cpu'){if(w.p===1)score.a++;else score.b++}else{if(w.p===1)score.a++;else score.b++}sv('score',score);
-    RG.sfx(cfg.mode==='cpu'&&w.p===2?'lose':'win');setMsg(cfg.mode==='cpu'?(w.p===1?'Four in a row. You win!':'The computer got four in a row.'):`${names()[w.p-1]} wins!`);render();setTimeout(()=>{ov='end';overlay()},900);return}
-  if(full(B)){over={p:0};setMsg('Board full. It\'s a draw.');score.d++;sv('score',score);RG.sfx('bad');render();setTimeout(()=>{ov='end';overlay()},600);return}
+  if(w){over=w;winAt=clock;if(w.p===1)score.a++;else score.b++;sv('score',score);burst();
+    const humanWon=cfg.mode==='cpu'&&w.p===1;
+    RG.sfx(cfg.mode==='cpu'&&w.p===2?'lose':'win');
+    setMsg(cfg.mode==='cpu'?(w.p===1?'Four in a row. You win!':'The computer got four in a row.'):`${names()[w.p-1]} wins!`);
+    if(humanWon){ach('first');const [a,b]=w.line;if(a[0]!==b[0]&&a[1]!==b[1])ach('diag');if(hist.filter((_,i)=>(i%2===0)===(startTurn===1)).length<=7)ach('quick');if(!usedHelp&&cfg.level!=='easy')ach('solo');if(cfg.level==='hard')ach('hard')}
+    render();setTimeout(()=>{if(over){ov='end';overlay()}},1300);return}
+  if(full(B)){over={p:0};setMsg('Board full. It\'s a draw.');score.d++;sv('score',score);RG.sfx('bad');ach('full');render();setTimeout(()=>{if(over){ov='end';overlay()}},700);return}
   turn=3-turn;render();
-  if(cfg.mode==='cpu'&&turn===2){setMsg('Computer is thinking…');setTimeout(cpu,380)}
+  if(cfg.mode==='cpu'&&turn===2){setMsg('Computer is thinking…');cpuTimer=setTimeout(cpu,320)}
   else setMsg(cfg.mode==='cpu'?'Your move.':`${names()[turn-1]} to play.`);
 }
-function cpu(){if(over||turn!==2)return;drop(cpuMove(),'cpu')}
-function play(c){if(busy||over)return;if(cfg.mode==='cpu'&&turn!==1)return;if(rowFor(B,c)<0){RG.sfx('error');return}drop(c)}
+/* the computer picks its column, slides its disc over, then lets go */
+function cpu(){if(over||turn!==2||busy||release)return;const c=cpuMove();held.col=c;
+  cpuTimer=setTimeout(()=>{if(!over&&turn===2&&!busy&&!release)drop(c)},220+Math.abs(colX(c)-held.x)/S*70)}
+function play(c){if(!canHuman())return;if(rowFor(B,c)<0){RG.sfx('error');setMsg(`Column ${c+1} is full.`);return}drop(c)}
 function undo(){
-  if(busy||!hist.length)return;
+  if(busy||release||!hist.length)return;clearTimeout(cpuTimer);
   const steps=cfg.mode==='cpu'?(over&&over.p===1?1:(turn===1?2:1)):1;
-  for(let k=0;k<steps&&hist.length;k++){const[r,c]=hist.pop();B[r][c]=0;$('#board').children[r*W+c].innerHTML='';turn=3-turn}
-  if(over){over=null;$('#board').querySelectorAll('.win').forEach(e=>e.classList.remove('win'))}
-  if(cfg.mode==='cpu')turn=1;RG.sfx('slide');render();setMsg('Move taken back.');
+  for(let k=0;k<steps&&hist.length;k++){const[r,c]=hist.pop();B[r][c]=0;const d=discs.find(x=>x.r===r&&x.c===c&&!x.lift);if(d){d.lift=1;d.vy=-500;d.done=1}turn=3-turn}
+  if(over){over=null;ov=null;overlay()}
+  if(cfg.mode==='cpu')turn=1;usedHelp=true;hintCol=-1;RG.sfx('slide');render();setMsg('Move taken back.');
 }
-function hint(){if(busy||over||(cfg.mode==='cpu'&&turn!==1))return;hintCol=bestMove(B,turn,6);RG.sfx('hint');render();setMsg(`Try column ${hintCol+1}.`)}
 function setMsg(m){$('#msg').textContent=m}
 function render(){
-  const n=names(),cur=turn===1?'var(--p1)':'var(--p2)';
-  document.documentElement.style.setProperty('--cur',cur);
+  const n=names();
   $('#players').innerHTML=[1,2].map(p=>`<div class="pl${!over&&turn===p?' on':''}"><i class="d" data-s="${SYM[p-1]}" style="background:var(--p${p})"></i><span>${n[p-1]}</span><b>${p===1?score.a:score.b}</b></div>`).join('');
-  [...$('#arrows').children].forEach((a,c)=>{a.classList.toggle('hinted',c===hintCol);a.classList.toggle('on',c===hintCol)});
-  $('#hint').disabled=!!over||(cfg.mode==='cpu'&&turn!==1);$('#undo').disabled=!hist.length;
+  const hb=$('#hint');hb.disabled=!!over||(cfg.mode==='cpu'&&turn!==1)||hintsLeft<=0;hb.textContent=isFinite(hintsLeft)?`Hint (${hintsLeft})`:'Hint';
+  $('#undo').disabled=!hist.length;
   const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]===v}">${t}</button>`).join('')}</div>`;
   $('#opts').innerHTML=seg('mode',[['cpu','Vs computer'],['two','Two players']])+(cfg.mode==='cpu'?seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])+seg('first',[['you','You start'],['cpu','It starts'],['random','Random']]):'');
+  cv.setAttribute('aria-label',`Board, ${hist.length} discs played. Use 1 to 7, or the arrow keys and Enter, to drop a disc.`);
 }
 function overlay(){
   let h='';
-  if(ov==='end'){const p=over.p,n=names();const t=p===0?"It's a draw":cfg.mode==='cpu'?(p===1?'You win!':'Computer wins'):`${n[p-1]} wins!`;
+  if(ov==='end'&&over){const p=over.p,n=names();const t=p===0?"It's a draw":cfg.mode==='cpu'?(p===1?'You win!':'Computer wins'):`${n[p-1]} wins!`;
     h=`<div class="overlay"><div class="sheet"><h2>${t}</h2><p>${n[0]} ${score.a} · ${n[1]} ${score.b} · draws ${score.d}</p><div class="row"><button class="new" data-a="again">Play again</button><button class="alt" data-a="close">Look at the board</button></div></div></div>`}
   $('#ov').innerHTML=h;
 }
-/* hover preview */
-$('#board').addEventListener('pointermove',e=>{const c=e.target.closest('.cell');if(!c||busy||over)return;[...$('#arrows').children].forEach((a,i)=>a.classList.toggle('on',i==c.dataset.c||i===hintCol))});
-$('#board').addEventListener('pointerleave',()=>render());
-$('#board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)play(+c.dataset.c)});
+/* pointer: a mouse moves the held disc; a click or tap drops it in that column */
+const colAt=e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*VW;return Math.max(0,Math.min(W-1,Math.floor((x-FX-PAD)/S)))};
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&canHuman())held.col=colAt(e)});
+cv.addEventListener('click',e=>{const c=colAt(e);if(canHuman()){held.col=c;held.x=colX(c)}play(c)});
 document.addEventListener('click',e=>{
-  const k=e.target.closest('[data-k]');if(k){cfg[k.dataset.k]=k.dataset.v;sv('cfg',cfg);if(k.dataset.k==='mode'){score={a:0,b:0,d:0};sv('score',score)}RG.sfx('click');newGame();return}
-  const a=e.target.closest('[data-a]');if(a){ov=null;overlay();if(a.dataset.a==='again'){startTurn=3-startTurn;newGame()}}
+  const k=e.target.closest('[data-k]');if(k){if(cfg[k.dataset.k]===k.dataset.v)return;cfg[k.dataset.k]=k.dataset.v;sv('cfg',cfg);if(k.dataset.k==='mode'){score={a:0,b:0,d:0};sv('score',score);startTurn=1}RG.sfx('click');ov=null;overlay();over=null;releaseThen(newGame);return}
+  const a=e.target.closest('[data-a]');if(a){ov=null;overlay();if(a.dataset.a==='again'){startTurn=3-startTurn;releaseThen(newGame)}}
 });
-$('#newBtn').onclick=()=>{RG.sfx('click');newGame()};$('#undo').onclick=undo;$('#hint').onclick=hint;
-addEventListener('keydown',e=>{if(/^[1-7]$/.test(e.key))play(+e.key-1);if(e.key==='Escape'&&ov){ov=null;overlay()}});
-(()=>{const _r=render;render=function(){_r();try{if(over)sv('cur',null);else if(hist.length)sv('cur',{B,hist,turn,startTurn,cfg})}catch(e){}}})();
-(()=>{const s=ld('cur',null);if(s&&s.B&&s.hist&&s.hist.length){Object.assign(cfg,s.cfg||{});B=s.B;hist=s.hist;turn=s.turn;startTurn=s.startTurn;over=null;busy=false;hintCol=-1;buildBoard();render();setMsg(cfg.mode==='cpu'?(turn===1?'Your move. Tap a column.':'Computer to play.'):`${names()[turn-1]} to play.`);if(cfg.mode==='cpu'&&turn===2)setTimeout(cpu,600)}else newGame()})();
+$('#newBtn').onclick=()=>{RG.sfx('click');ov=null;overlay();releaseThen(newGame)};$('#undo').onclick=undo;$('#hint').onclick=hint;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&ov){ov=null;overlay();return}
+  if(ov||e.target.closest&&e.target.closest('input,textarea,select,#rg-ov'))return;
+  if(/^[1-7]$/.test(e.key)){play(+e.key-1);return}
+  if(!canHuman())return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){held.col=Math.max(0,Math.min(W-1,held.col+(e.key==='ArrowLeft'?-1:1)));e.preventDefault()}
+  else if((e.key==='Enter'||e.key===' '||e.key==='ArrowDown')&&(e.target===cv||e.target===document.body)){play(held.col);e.preventDefault()}
+});
+(()=>{const _r=render;render=function(){_r();try{if(over)sv('cur',null);else if(hist.length)sv('cur',{B,hist,turn,startTurn,cfg,hintsLeft:isFinite(hintsLeft)?hintsLeft:null,usedHelp})}catch(e){}}})();
+(()=>{const s=ld('cur',null);if(s&&s.B&&s.hist&&s.hist.length&&!winLine(s.B)&&!full(s.B)){Object.assign(cfg,s.cfg||{});B=s.B;hist=s.hist;turn=s.turn;startTurn=s.startTurn;over=null;busy=false;hintCol=-1;usedHelp=!!s.usedHelp;
+  hintsLeft=cfg.mode==='cpu'?(s.hintsLeft==null?HB[cfg.level]:s.hintsLeft):Infinity;
+  discs=[];for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(B[r][c])discs.push({c,r,p:B[r][c],y:rowY(r),vy:0,hit:1,done:1});
+  const last=hist[hist.length-1],i=discs.findIndex(d=>d.r===last[0]&&d.c===last[1]);if(i>=0)discs.push(discs.splice(i,1)[0]);
+  render();setMsg(cfg.mode==='cpu'?(turn===1?'Your move. Tap a column.':'Computer to play.'):`${names()[turn-1]} to play.`);if(cfg.mode==='cpu'&&turn===2)cpuTimer=setTimeout(cpu,600)}else newGame()})();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* 4 in a Row · fit: the board owns the middle of the screen; table settings sit quietly underneath */
 #app{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));box-sizing:border-box;grid-template-rows:auto auto 1fr auto auto;align-content:stretch}
 .players{order:1}
-.boardwrap{order:2;align-self:center;justify-self:center;width:100%;max-width:min(520px,calc((100dvh - 360px)*1.12))}
+.boardwrap{order:2;align-self:center;justify-self:center;width:100%;max-width:min(540px,calc((100dvh - 330px)*.96))}
 .bar{order:3}
 .bar button{min-height:46px}
 .opts{order:4;justify-content:center;gap:6px}
