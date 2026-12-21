@@ -17,7 +17,7 @@
   var me=ls.get('eg.pid'),name=ls.get('eg.name')||'Player',saved=ls.get('eg.party');
   var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[];
   var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
-    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,open:function(){openUI=true;paint()}};
+    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,seeded:seeded,open:function(){openUI=true;paint()}};
   window.EGParty=api;
   if(!me||!saved||!saved.code)return;
   api.active=true;
@@ -97,7 +97,7 @@
 
   /* ---------- two-player games ---------- */
   function duelPlayers(){return api.members().filter(function(m){return m.at===game}).sort(function(a,b){return (a.id===S.leader?-1:0)-(b.id===S.leader?-1:0)})}
-  function duelKey(){if(!S)return '';return duelPlayers().slice(0,2).map(function(m){return m.id}).join(',')}
+  function duelKey(){if(!S)return '';return duelPlayers().map(function(m){return m.id}).join(',')}
   function duel(){var ch='duel:'+game;
     var d={
       ready:function(){return !!S&&duelPlayers().length>=2},
@@ -107,6 +107,42 @@
       on:function(fn){api.on(ch,fn)},
       onRoster:function(fn){rosterFns.push(fn)}};
     return d}
+
+  /* ---------- races: everyone in the game plays the same puzzle at once ----------
+     race({cfg:()=>settings, start:settings=>{...}}) returns {active(), progress(fraction,label), done({ok,t,label})}.
+     start() runs with Math.random seeded, so every device builds the same puzzle. */
+  function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function seeded(seed,fn){var orig=Math.random;Math.random=mulberry(seed|0);try{return fn()}finally{Math.random=orig}}
+  var RACE=null;
+  function race(o){var ch='race:'+game,cur=null,board={},autoT=null,R;
+    function racers(){return duelPlayers()}
+    function isHost(){var p=racers();return p.length&&p[0].id===me}
+    function begin(m){cur={id:m.id,seed:m.seed,cfg:m.cfg,at:Date.now()};board={};
+      try{seeded(m.seed,function(){o.start(m.cfg)})}catch(e){console.error(e)}
+      R.progress(0,'');hud();toast('Race on! Everyone has the same puzzle.')}
+    function host(){if(!isHost()||racers().length<2)return;var m={k:'go',id:Date.now()%1e9,seed:(Math.random()*4294967296)|0,cfg:o.cfg?o.cfg():null};relay(ch,m);begin(m)}
+    api.on(ch,function(m,from){if(!m)return;
+      if(m.k==='go'){begin(m)}
+      else if(m.k==='hello'){if(isHost()&&cur)relay(ch,{k:'go',id:cur.id,seed:cur.seed,cfg:cur.cfg})}
+      else if(cur&&m.id===cur.id&&(m.k==='pr'||m.k==='done')){var b=board[from]||(board[from]={});if(m.k==='pr'){b.p=+m.p||0;b.label=String(m.label||'').slice(0,20)}else{b.done=m.res||{};b.p=1;b.at=Date.now();
+        var f=find(from);if(f)toast(f.name+(b.done.ok===false?' is out':' finished'+(b.done.label?(b.done.score!=null?' with ':' in ')+b.done.label:''))+(b.done.ok===false?'':' 🏁'))}hud()}});
+    rosterFns.push(function(){clearTimeout(autoT);if(racers().length>=2){if(!cur){if(isHost())autoT=setTimeout(host,2500);else relay(ch,{k:'hello'})}}hud()});
+    R={active:function(){return !!cur&&racers().length>=2},
+      progress:function(p,label){if(!cur)return;var b=board[me]||(board[me]={});if(b.done)return;b.p=Math.max(0,Math.min(1,p));b.label=label||'';relay(ch,{k:'pr',id:cur.id,p:b.p,label:b.label});hud()},
+      done:function(res){if(!cur)return;var b=board[me]||(board[me]={});if(b.done)return;b.done=res||{ok:true};b.p=1;b.at=Date.now();relay(ch,{k:'done',id:cur.id,res:b.done});hud()},
+      again:function(){if(isHost())host();else relay(ch,{k:'hello'})}};
+    function hud(){if(!document.body)return;var e=document.getElementById('egpRace'),rs=racers();
+      if(!cur||rs.length<2){e&&e.remove();return}
+      if(!e){e=document.createElement('div');e.id='egpRace';e.className='egp-race';document.body.appendChild(e)}
+      var rows=rs.map(function(m){var b=board[m.id]||{p:0};return {m:m,b:b}});
+      rows.sort(function(x,y){var dx=x.b.done&&x.b.done.ok!==false,dy=y.b.done&&y.b.done.ok!==false;if(dx&&dy){if(x.b.done.score!=null&&y.b.done.score!=null&&x.b.done.score!==y.b.done.score)return y.b.done.score-x.b.done.score;return x.b.at-y.b.at}if(dx!==dy)return dx?-1:1;return (y.b.p||0)-(x.b.p||0)});
+      var all=rows.every(function(r){return r.b.done});
+      e.innerHTML='<b>'+(all?'Race over':'Race')+'</b>'+rows.map(function(r,i){var d=r.b.done,pct=Math.round((r.b.p||0)*100);
+        return '<div class="r"><i style="--c:'+r.m.col+'">'+esc((r.m.name||'?')[0])+'</i><span class="n">'+esc(r.m.id===me?'You':r.m.name)+'</span><span class="bar"><s style="width:'+pct+'%"></s></span><span class="v">'+(d?(d.ok===false?'out':(all&&i===0?'🏆 ':'')+(d.label||'done')):esc(r.b.label||pct+'%'))+'</span></div>'}).join('')+
+        (all&&isHost()?'<button type="button">New race</button>':all?'<small>The first player in starts the next race.</small>':'');
+      var bt=e.querySelector('button');if(bt)bt.onclick=function(){host()}}
+    RACE=R;setTimeout(function(){if(S&&racers().length>=2&&!cur){if(isHost())autoT=setTimeout(host,2500);else relay(ch,{k:'hello'})}},1200);
+    return R}
 
   /* ---------- UI: a small party chip, a sheet, a countdown banner and toasts ---------- */
   var openUI=false;
@@ -122,7 +158,12 @@
 .egp .b.alt{background:rgba(255,255,255,.1);color:#fff}.egp .b:focus-visible,.egp .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.egp .x{all:unset;cursor:pointer;padding:4px 8px;border-radius:8px}.egp .note{color:#b9a9cc;font-size:13px;margin:8px 0 0}\
 .egp-ban{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:2147483002;background:#ff5fa2;color:#1a0b14;font:800 14px/1.3 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:92vw}\
 .egp-ban button{all:unset;cursor:pointer;background:#1a0b14;color:#fff;padding:5px 10px;border-radius:9px;font-size:13px}\
-.egp-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);transform:translateX(-50%);z-index:2147483002;background:rgba(20,12,28,.94);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;padding:9px 14px;border-radius:12px;max-width:90vw;text-align:center;pointer-events:none}';
+.egp-race{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 52px);z-index:2147482999;width:min(230px,60vw);background:rgba(20,12,28,.9);color:#fff;border-radius:12px;padding:8px 10px;font:700 12px/1.25 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35)}\
+.egp-race b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ff9ecf;margin-bottom:4px}.egp-race .r{display:flex;align-items:center;gap:6px;margin:3px 0}\
+.egp-race i{width:16px;height:16px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 10px/16px system-ui;text-align:center;font-style:normal;flex:none}.egp-race .n{width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
+.egp-race .bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.egp-race .bar s{display:block;height:100%;background:#7cf0c5;text-decoration:none}.egp-race .v{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}\
+.egp-race button{all:unset;cursor:pointer;display:block;text-align:center;margin-top:6px;padding:6px;border-radius:8px;background:#ff5fa2;color:#1a0b14;font-weight:900}.egp-race small{display:block;margin-top:4px;color:#b9a9cc;font-weight:600}\
+.egp-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:2147483002;background:rgba(20,12,28,.94);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;padding:9px 14px;border-radius:12px;max-width:90vw;text-align:center;pointer-events:none}';
   (document.head||document.documentElement).appendChild(css);
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function gname(g){if(g==='hub')return 'the home screen';var N=NAMES;if(N[g])return N[g];return g.charAt(0).toUpperCase()+g.slice(1)}

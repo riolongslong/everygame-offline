@@ -566,6 +566,15 @@ function overlay(h,hs={}){closeOv();const o=document.createElement('div');o.clas
 function closeOv(){document.querySelector('.ov')?.remove()}
 addEventListener('keydown',e=>{if(!G||$('.ov'))return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ent');else if(e.key==='-')press('neg');else if(e.key==='h'||e.key==='H')press('hint')});
 menu();
+/* ---------- party: everyone in Maths Quiz gets the same 20 questions; highest score wins ---------- */
+(function(){let t=0;function hook(){if(!window.EGParty){if(++t<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+  let racing=false;
+  const RC=EGParty.race({cfg:()=>({l:['easy','normal','hard'].includes(st.opt.l)?st.opt.l:'normal'}),start:c=>{const sd=Math.random()*1e9|0;closeOv();
+      const keep=st.opt;st.opt=Object.assign({},keep,{m:'classic',l:c&&['easy','normal','hard'].includes(c.l)?c.l:'normal'});start();st.opt=keep;
+      R=rng(sd);G.i=0;G.prev=null;racing=true;next()}});
+  const _n=next;next=function(){const r=_n.apply(this,arguments);if(racing&&RC.active()&&G)RC.progress(Math.max(0,G.i-1)/G.n,G.score+' pts');return r};
+  const _e=end;end=function(){const g=G;_e();if(racing&&g&&RC.active()){racing=false;RC.done({ok:true,score:g.score,label:g.score+' pts'})}}}
+hook()})();
 </script>
 <script src="../shared/eg.js"></script>
 

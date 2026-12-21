@@ -590,6 +590,14 @@ $('#mDig').onclick=()=>setMode(false);$('#mFlag').onclick=()=>setMode(true);
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')setMode(!flagMode);if(e.key==='Escape'&&ov){ov=null;overlay()}});
 addEventListener('resize',()=>{const b=$('#board');b.style.setProperty('--cs',cellSize()+'px')});
 newGame();
+/* ---------- party: everyone in Minesweeper races the same minefield (the middle square opens for everyone) ---------- */
+(function(){let t=0;function hook(){if(!window.EGParty){if(++t<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+  const R=EGParty.race({cfg:()=>({level}),start:c=>{if(c&&LV[c.level])level=c.level;ov=null;overlay();newGame();const mid=Math.floor(G.L.r/2)*G.L.c+Math.floor(G.L.c/2);act(mid,false)}});
+  const safe=()=>G.cells.length-G.L.m;
+  const _o=open;open=function(i,ch){const n=_o(i,ch);if(R.active()&&!G.over)R.progress(G.opened/safe(),Math.round(G.opened/safe()*100)+'%');return n};
+  const _c=checkWin;checkWin=function(){_c();if(R.active()&&G.won)R.done({ok:true,t:G.secs,label:G.secs+'s'})};
+  const _b=boom;boom=function(i){_b(i);if(R.active())R.done({ok:false})}}
+hook()})();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* Minesweeper · fit: field centred, tools anchored at the bottom where the thumb is */

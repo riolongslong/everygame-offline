@@ -579,6 +579,12 @@ addEventListener('keydown',e=>{if($('#ov')||!G)return;const k=e.key;
   else if(k.startsWith('Arrow')){e.preventDefault();if(sel<0)sel=0;const r=ROW(sel),c=COL(sel);sel=k==='ArrowUp'?((r+8)%9)*9+c:k==='ArrowDown'?((r+1)%9)*9+c:k==='ArrowLeft'?r*9+(c+8)%9:r*9+(c+1)%9;render()}});
 setInterval(()=>{if(G&&!G.done&&!$('#ov')&&document.visibilityState==='visible'){G.t+=1;$('#time').textContent=fmtT(G.t);if(G.t%10===0)persist()}},1000);
 if(st.cur&&st.cur.sol){G=st.cur;G.hist=G.hist||[];sel=G.v.findIndex(x=>!x);render()}else{newGame('normal',false);menu()}
+/* ---------- party: everyone in Sudoku races the same puzzle (the first player in picks the level) ---------- */
+(function(){let t=0;function hook(){if(!window.EGParty){if(++t<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+  const R=EGParty.race({cfg:()=>({lv:G&&!G.daily&&LV[G.lv]?G.lv:'normal'}),start:c=>{closeOv();newGame(LV[c&&c.lv]?c.lv:'normal',false)}});
+  const _r=render;render=function(){_r();if(R.active()&&G&&!G.done){const tot=G.given.filter(x=>!x).length,ok=G.v.filter((v,i)=>!G.given[i]&&v===G.sol[i]).length;R.progress(ok/tot,ok+'/'+tot)}};
+  const _w=win;win=function(){_w();if(R.active())R.done({ok:true,t:G.t,label:fmtT(G.t)})}}
+hook()})();
 </script>
 <script src="../shared/eg.js"></script>
 

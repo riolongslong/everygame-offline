@@ -629,6 +629,12 @@ document.addEventListener('keydown',e=>{
 });
 newGame('daily');
 if(!load('seen',false)){ov='help';overlay();save('seen',true)}
+/* ---------- party: everyone in Fiver races to find the same (non-daily) word ---------- */
+(function(){let t=0;function hook(){if(!window.EGParty){if(++t<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+  const R=EGParty.race({cfg:()=>null,start:()=>{mode='free';G={ans:pick(),guesses:[],hints:[],done:false,won:false,race:true};cur='';ov=null;overlay();render()}});
+  const _e=enter;enter=function(){const before=G.guesses.length;_e();if(!R.active()||!G.race||G.guesses.length===before)return;
+    if(G.done)R.done(G.won?{ok:true,label:G.guesses.length+'/6'}:{ok:false});else R.progress(G.guesses.length/6,'guess '+(G.guesses.length+1))}}
+hook()})();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* Wordl · fit: one-row header */

@@ -722,6 +722,15 @@ $('#menuBtn').onclick=()=>{sfx('tap');showMenu()};
 document.addEventListener('keydown',e=>{if($('#ov')){if(e.key==='Enter')$('#ov .pri')?.click();return}
   if(!G)return;const k='abcd1234'.indexOf(e.key.toLowerCase());if(k>=0&&!G.cur.done)answer(k%4);else if((e.key==='Enter'||e.key===' ')&&G.cur.done){e.preventDefault();next()}});
 renderMenu();load().then(renderMenu).catch(()=>{$('#play').textContent='Questions unavailable offline';$('#play').disabled=true});
+/* ---------- party: everyone in Quiz Night answers the same ten questions; highest score wins ---------- */
+(function(){let t=0;function hook(){if(!window.EGParty){if(++t<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+  load().then(()=>{
+    const R=EGParty.race({cfg:()=>({lvl:LV[store.opt.lvl]?store.opt.lvl:'normal'}),start:c=>{const sd=Math.random()*1e9|0,lvl=c&&LV[c.lvl]?c.lvl:'normal';closeOv();clearInterval(timerId);
+      G={mode:'race',lvl,qs:pick(10,{daily:true,r:rng(sd)}),i:0,score:0,correct:0,lives:3,res:[],streak:0,h50:2,htime:1,players:null,missed:[]};
+      $('#menu').classList.add('hidden');$('#game').classList.remove('hidden');$('#menuBtn').classList.remove('hidden');sfx('deal');ask()}});
+    const _a=answer;answer=function(k){const was=G&&G.cur&&G.cur.done;_a(k);if(R.active()&&G&&G.mode==='race'&&!was)R.progress((G.i+1)/G.qs.length,G.score+' pts')};
+    const _f=finish;finish=function(){_f();if(R.active()&&G&&G.mode==='race')R.done({ok:true,score:G.score,label:G.score+' pts'})}})}
+hook()})();
 </script>
 <script src="../shared/eg.js"></script>
 
