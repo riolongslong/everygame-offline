@@ -1,6 +1,6 @@
 /* =================== THE MATCH =================== */
-function startMatch(intl){const fx=intl?{home:true,me:natTeam(),opp:G.callup}:fixture(),{home,me,opp}=fx;
-  M={intl:!!intl,me,opp,home,us:0,them:0,n:0,i:0,min:0,rating:6,goals:0,assists:0,passes:0,lost:0,shots:0,touches:0,onetwo:0,hints:L().hints,log:[],feed:[],kit:'home',luck:rnd(.72,1.3),lastCh:-9};
+function startMatch(intl){const tie=intl==='tie'?pendingTie():null;if(tie)intl=false;const fx=tie?{home:!tie.c.opp.home,me:G.table[myIdx()],opp:tie.c.opp}:intl?{home:true,me:natTeam(),opp:G.callup}:fixture(),{home,me,opp}=fx;
+  M={comp:tie?tie.k:null,intl:!!intl,me,opp,home,us:0,them:0,n:0,i:0,min:0,rating:6,goals:0,assists:0,passes:0,lost:0,shots:0,touches:0,onetwo:0,hints:L().hints,log:[],feed:[],kit:'home',luck:rnd(.72,1.3),lastCh:-9};
   ticker(false);matchday()}
 const WR=()=>G.wr||2,FO=()=>G.focus||'both';
 const formScore=()=>{const f=(G.form||[]).slice(-5);return f.length?f.reduce((a,r)=>a+(r==='W'?3:r==='D'?1:0),0)/(f.length*3):.5};
@@ -23,12 +23,12 @@ function sbHTML(){const hk=M.home?M.me:M.opp,ak=M.home?M.opp:M.me,hkK=hk===M.me?
   const side=(t,k,sc,r)=>`<div class="t ${r?'r':''}" style="--k:${k};--tc:${lightK(k)?'#111':'#fff'}">${r?`<b>${sc}</b><span>${esc(t.code)}</span><i></i>`:`<i></i><span>${esc(t.code)}</span><b>${sc}</b>`}</div>`;
   return `<div class="sb">${side(hk,hkK,a)}<div class="mn">${M.min||0}'</div>${side(ak,akK,b,1)}</div>`}
 function matchday(){const hk=M.home?M.me:M.opp,ak=M.home?M.opp:M.me,spons=Object.values(G.spon||{}),brand=spons.length?pick(spons).brand:pick(SPONS.flatMap(x=>x.brands));
-  const divCode=M.intl?'INTL':(G.lg.slice(0,3).toUpperCase()+(G.div===0?'P':G.div));
-  A.innerHTML=`<div class="md plate"><div class="tvtag it">WK TV</div><div class="crowdbg"></div>
+  const divCode=M.intl?'INTL':M.comp?COMP[M.comp].code:(G.lg.slice(0,3).toUpperCase()+(G.div===0?'P':G.div));
+  A.innerHTML=`<div class="md plate ${M.comp?"c-"+M.comp:""}"><div class="tvtag it">${M.comp==="cont"?"CONTINENTAL CUP":M.comp==="cup"?"NATIONAL CUP":"WK TV"}</div><div class="crowdbg"></div>
       <div class="crests"><div class="cr">${crest(M.home?{...M.me,kit:myKitNow()}:hk)}</div><div class="cr">${crest(M.home?ak:{...M.me,kit:myKitNow()})}</div></div>
       <div class="mdbar"><div class="shield">${SHIELD(divCode)}</div><div class="nmp" style="--k:${hk===M.me?myKitNow():hk.kit};--tc:${lightK(hk===M.me?myKitNow():hk.kit)?'#111':'#fff'}">${esc(hk.code)}</div><b class="it">V</b><div class="nmp" style="--k:${ak===M.me?myKitNow():ak.kit};--tc:${lightK(ak===M.me?myKitNow():ak.kit)?'#111':'#fff'}">${esc(ak.code)}</div></div>
       <div class="spons"><small class="it">Today's match<br>sponsored by:</small><b class="it">${esc(brand)}</b></div></div>
-    <p class="mut" style="text-align:center;margin:10px 0 0">${esc(hk.name)} v ${esc(ak.name)}${M.intl?' · International friendly':` · ${esc(DIVN[G.div])}`}</p>
+    <p class="mut" style="text-align:center;margin:10px 0 0">${esc(hk.name)} v ${esc(ak.name)}${M.intl?' · International friendly':M.comp?` · ${COMP[M.comp].n}, ${G[M.comp].round!=null?COMP[M.comp].rounds[G[M.comp].round].toLowerCase():''}`:` · ${esc(divName(G.div))}`}</p>
     <div class="mdnav"><button class="gb" id="mdD">${canSVG('#4fcf22')}<span>Energy</span></button><button class="gb" id="mdB">${ballIcon()}<span>Ball</span></button><button class="gb" id="mdK"><span class="kits"><i style="background:${myKitNow()}"></i><i style="background:${M.opp.kit}"></i></span><span>Match kit</span></button>
       <button class="ballbtn" id="mdP" aria-label="Play">${BALLSVG('mdp')}<span class="arr">${ARROW}</span><small>Play</small></button></div>`;
   $('#mdD').onclick=()=>{const i=G.drinks.findIndex(Boolean);if(i<0){toast('No energy drinks. Buy some in the shop.');return}if(G.energy>=100){toast('You are already full of energy.');return}const D=DRINKS.find(x=>x.id===G.drinks[i]);G.drinks.splice(i,1);G.energy=Math.min(100,G.energy+D.e);save();sfx('good');toast(`${D.n}: +${D.e} energy (${Math.round(G.energy)})`)};
@@ -94,8 +94,9 @@ function scene(type){const myKit=myKitNow(),oppKit=M.opp.kit===myKit||(M.opp.kit
     const spots=[[rnd(46,52),rnd(5,9)],[rnd(53,58),rnd(9,13)],[rnd(58,64),rnd(5,10)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
     S.defs.push(person(sd<0?50:60,2.5));S.kpr.x=sd<0?53:57}
   else{const counter=type==='counter',y=counter?rnd(74,88):({att:rnd(28,50),def:rnd(50,74),both:rnd(36,64)})[FO()],x=rnd(24,86),side=x<55?1:-1;S.me=person(x-.75,y+1);S.ball={...S.ball,x,y};
-    const wx=clamp(x+side*rnd(20,30),10,100);S.mates.push({...person(wx,y-rnd(4,12)),lane:wx,off:rnd(-2,4)});
-    const cx=clamp(55+rnd(-12,12),20,90);S.mates.push({...person(cx,Math.max(14,y-rnd(16,26))),lane:cx,off:rnd(-6,0)});
+    const wx=clamp(x+side*rnd(20,30),8,102);S.mates.push({...person(wx,y-rnd(4,12)),lane:wx,off:rnd(-2,4),role:'wing'});
+    const cx=clamp(55+rnd(-12,12),20,90);S.mates.push({...person(cx,Math.max(14,y-rnd(16,26))),lane:cx,off:rnd(-6,0),role:'nine'});
+    if(!counter||Math.random()<.5)S.mates.push({...person(clamp(x-side*rnd(7,10),6,104),Math.min(170,y+rnd(4,8))),lane:x,off:0,role:'support',side:-side});
     const rp=Math.random();S.pressM=counter?(rp<.5?'mid':'low'):rp<.35?'high':rp<.75?'mid':'low';
     const nd=clamp((counter?3:4)+str+hard,3,6),pd=S.pressM==='high'?rnd(5,7):S.pressM==='mid'?rnd(9,13):rnd(15,19);S.defs.push(person(clamp(x+pick([-1,1])*rnd(2,6),8,102),y-pd));
     for(let i=1;i<nd;i++)S.defs.push(person(clamp(28+(i-1)*(54/Math.max(1,nd-2))+rnd(-5,5),12,98),clamp(rnd(10,y*.55),8,y-9)))}
@@ -125,10 +126,14 @@ function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints
   else if(ahead>=7){const v=dir(clamp(b.x+(55-b.x)*.4,6,104),b.y-10);S.ghost={...v,p:.3};setTip('Space ahead: hold your finger down and dribble at goal. If a red ! appears, cut away sharply.')}
   else{const v=dir(clamp(b.x+(55-b.x)*.3,6,104),b.y-12);S.ghost={...v,p:.35};setTip('Crowded here. Knock it into space with a short pull and run onto it.')}
   S.keepTip=true}
-function finishMatch(){stopLoop();S=null;const posB=M.intl||!G.table.some(t=>t.p)?0:sortT(G.table).findIndex(t=>t.mine)+1;
+function finishMatch(){stopLoop();S=null;const posB=M.intl||M.comp||!G.table.some(t=>t.p)?0:sortT(G.table).findIndex(t=>t.mine)+1;
   const r=clamp(Math.round((M.rating+(M.us>M.them?.3:M.us<M.them?-.3:0)-(G.energy<25?.4:0)+(FO()==='def'&&M.them===0?.3:0)+(WR()-2)*.1)*10)/10,3,10),score=M.home?[M.us,M.them]:[M.them,M.us],starman=r>=8.3;
   const ag=staffOn('agent'),hn=M.home?M.me.name:M.opp.name,an=M.home?M.opp.name:M.me.name;let bonus=0,spGain=r>=8?2:r>=6.8?1:0;
-  if(M.intl){const I=G.intl;I.apps++;I.goals+=M.goals;I.assists+=M.assists;I.passes+=M.passes;if(M.goals>=3)I.hat++;if(starman)I.starman++;G.callup=null;R('fans',3+M.goals*3);R('boss',2);
+  let tieLine='';if(M.comp){const C0=G.career;C0.apps++;C0.goals+=M.goals;C0.assists+=M.assists;C0.passes+=M.passes;C0.rsum+=r;C0.rn++;if(M.goals>=3)C0.hat++;
+    bonus=Math.round((M.goals*G.gb+M.assists*G.ab)*(1+(ag?ag.v:0)));G.money+=bonus;R('boss',(r-6.2)*4);R('fans',M.goals*5+(r-6.5)*2+(M.comp==='cont'?3:1));
+    if(G.boots&&G.boots.left>0){G.boots.left--;if(!G.boots.left){toast(`Your ${G.boots.n} have worn out.`);G.boots=null}}
+    tieLine=tieResult(M.comp,M.us,M.them,true)}
+  else if(M.intl){const I=G.intl;I.apps++;I.goals+=M.goals;I.assists+=M.assists;I.passes+=M.passes;if(M.goals>=3)I.hat++;if(starman)I.starman++;G.callup=null;R('fans',3+M.goals*3);R('boss',2);
     news(M.goals?`${surname()} scores for ${G.nat}`:`${G.nat} cap for ${surname()}`,`${hn} ${score[0]}–${score[1]} ${an}. ${G.name} won cap number ${I.apps}, rated ${r.toFixed(1)}.`)}
   else{playRound([M.us,M.them]);G.form=[...(G.form||[]),M.us>M.them?'W':M.us<M.them?'L':'D'].slice(-5);const S0=G.stat,C=G.career;S0.apps++;C.apps++;S0.goals+=M.goals;C.goals+=M.goals;S0.assists+=M.assists;C.assists+=M.assists;S0.passes+=M.passes;C.passes+=M.passes;S0.ratings.push(r);C.rsum+=r;C.rn++;
     if(M.goals>=3){S0.hat++;C.hat++}if(starman){S0.starman++;C.starman++}
@@ -142,19 +147,19 @@ function finishMatch(){stopLoop();S=null;const posB=M.intl||!G.table.some(t=>t.p
     R('spons',(r-6.5)*4+M.goals*2);const deals=Object.keys(G.spon);if(G.rel.spons<15&&deals.length){const k=pick(deals),d=G.spon[k];delete G.spon[k];G.rel.spons=40;news(`${d.brand} drop ${surname()}`,`${d.brand} have ended their deal with ${G.name} after a poor run of form.`)}
     // international call-up
     const w=G.week;if([7,14,20].includes(w)&&(star()>=4&&avg()>=6.6||star()>=6)){const n=pick(ALLNATS.filter(x=>x!==G.nat));G.callup={name:n,code:n.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),kit:KITS[hash(n)%KITS.length],str:62+rnd(0,26)};news(`${surname()} called up!`,`${G.name} has been named in the ${G.nat} squad for the friendly against ${n}.`)}}
-  G.energy=Math.max(0,G.energy-clamp(26-G.sk.stam*.14,10,26)*[0,.75,1,1.3][WR()]);R('boss',(WR()-2)*2);G.sp+=spGain;G.career.maxStar=Math.max(G.career.maxStar,star());
+  G.energy=Math.max(0,G.energy-clamp(26-G.sk.stam*.14,10,26)*[0,.75,1,1.3][WR()]);if(M.comp)G.energy=Math.min(100,G.energy+12);R('boss',(WR()-2)*2);G.sp+=spGain;G.career.maxStar=Math.max(G.career.maxStar,star());
   const res=M.us>M.them?'won':M.us<M.them?'lost':'drew';save();sfx(res==='won'?'fanfare':res==='lost'?'lose':'tick');
-  const posA=M.intl?0:sortT(G.table).findIndex(t=>t.mine)+1,mates=SURN.map(n=>pick(NAMES.m)[0]+'. '+n),mrate=+(rnd(6.2,7.4)+(M.us-M.them)*.25).toFixed(1),motm=r>=Math.max(7.6,mrate)?null:{n:pick(mates),r:Math.max(mrate,7.6)};
-  A.innerHTML=`<div class="plate ft"><div class="k">${M.intl?'International · ':''}Full time</div>
+  const posA=M.intl||M.comp?0:sortT(G.table).findIndex(t=>t.mine)+1,mates=SURN.map(n=>pick(NAMES.m)[0]+'. '+n),mrate=+(rnd(6.2,7.4)+(M.us-M.them)*.25).toFixed(1),motm=r>=Math.max(7.6,mrate)?null:{n:pick(mates),r:Math.max(mrate,7.6)};
+  A.innerHTML=`<div class="plate ft"><div class="k">${M.intl?'International · ':M.comp?esc(COMP[M.comp].n)+' · ':''}Full time</div>${tieLine?`<p class="motm it" style="margin:6px 0 0">${esc(tieLine)}</p>`:''}
     <div style="margin-top:10px">${sbHTML().replace(/>\d+'</,">FT<")}</div>
     <div class="big"><div><span class="k">Rating</span><b style="color:${r>=8?'#9be84a':r<5.5?'#ff6a6a':'#fff'}">${r.toFixed(1)}</b></div><div><span class="k">Goals</span><b>${M.goals}</b></div><div><span class="k">Assists</span><b>${M.assists}</b></div><div><span class="k">Passes</span><b>${M.passes}</b></div></div>
     <p class="motm it">${motm?`Player of the match: ${esc(motm.n)} (${motm.r.toFixed(1)})`:`★ Player of the match: ${esc(G.name)}`}</p>
     ${M.ch&&M.ch.length?`<div class="k ftk">Your chances</div><ol class="chl">${M.ch.map(c=>`<li><b>${c.min}'</b><span>${CHT[c.type]||'Open play'}</span><em class="${c.kind==='goal'&&c.mine?'gd':c.d<-.05?'bd':''}">${chOut(c)}</em><i class="${c.d>=.05?'up':c.d<=-.05?'dn':''}">${Math.abs(c.d)<.05?'0.0':(c.d>0?'+':'−')+Math.abs(c.d).toFixed(1)}</i></li>`).join('')}</ol>`:''}
-    ${M.intl?'':`<div class="k ftk">League · ${esc(DIVN[G.div])}</div>${miniTable(posB,posA)}`}
-    ${!M.intl&&G.form&&G.form.length?`<div class="form">${G.form.map(x=>`<i class="${x}">${x}</i>`).join('')}</div>`:''}
+    ${M.intl||M.comp?'':`<div class="k ftk">League · ${esc(divName(G.div))}</div>${miniTable(posB,posA)}`}
+    ${!M.intl&&!M.comp&&G.form&&G.form.length?`<div class="form">${G.form.map(x=>`<i class="${x}">${x}</i>`).join('')}</div>`:''}
     <p class="boss it">${esc(bossSays(r))}</p>
     ${r<7?`<p class="ctip">💡 ${esc(coachTip())}</p>`:''}
-    <p class="mut" style="margin:12px 0 0">${bonus?`Bonuses ${money(bonus)}. `:''}${spGain?`+${spGain} skill point${spGain>1?'s':''}. `:''}${M.intl?'Fans love seeing you in national colours.':`Wages ${money(G.wage)} paid.`}</p>
+    <p class="mut" style="margin:12px 0 0">${bonus?`Bonuses ${money(bonus)}. `:''}${spGain?`+${spGain} skill point${spGain>1?'s':''}. `:''}${M.intl?'Fans love seeing you in national colours.':M.comp?'Cup nights make names.':`Wages ${money(G.wage)} paid.`}</p>
     <div class="nextrow"><button class="ballbtn" id="cont" aria-label="Continue">${BALLSVG('cb')}<span class="arr">${ARROW}</span></button></div></div>`;
   $('#cont').onclick=()=>{M=null;hub()};
   if(!M.intl&&M.us>M.them&&window.EGS)try{EGS.earn(25,'win bonus')}catch(e){}}

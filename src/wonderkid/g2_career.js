@@ -30,10 +30,11 @@ let hubTab='status';
 function hub(){
   stopLoop();if(!G)return title();migrate();
   if(G.week>=G.fx.length&&!G.callup)return review();
-  const sf=starF(),st=Math.floor(sf),cu=G.callup,bn=!cu&&benched();
+  const sf=starF(),st=Math.floor(sf),cu=G.callup,tie=!cu&&pendingTie(),bn=!cu&&benched();
   let hk,ak,kick,line;
-  if(cu){const nt=natTeam();hk=nt;ak=cu;kick=`International call-up · ${esc(G.nat)}`;line=`${esc(nt.name)} v ${esc(cu.name)} · Friendly`}
-  else{const {home,me,opp}=fixture();hk=home?me:opp;ak=home?opp:me;kick=`Week ${G.week+1} of ${G.fx.length} · ${esc(DIVN[G.div])}`;line=`${esc(hk.name)} v ${esc(ak.name)}`}
+  if(tie){const me=G.table[myIdx()],o=tie.c.opp;hk=o.home?o:me;ak=o.home?me:o;kick=`${tie.C.n} · ${tie.C.rounds[tie.c.round]}`;line=`${esc(hk.name)} v ${esc(ak.name)}${tie.k==='cont'?` · ${esc(o.lg)}`:o.div!=null?` · ${esc(divName(o.div))}`:''}`}
+  else if(cu){const nt=natTeam();hk=nt;ak=cu;kick=`International call-up · ${esc(G.nat)}`;line=`${esc(nt.name)} v ${esc(cu.name)} · Friendly`}
+  else{const {home,me,opp}=fixture();hk=home?me:opp;ak=home?opp:me;kick=`Week ${G.week+1} of ${G.fx.length} · ${esc(divName(G.div))}`;line=`${esc(hk.name)} v ${esc(ak.name)}`}
   const fitTxt=G.energy>=60?'Match fit':G.energy>=30?'Tired':'Exhausted',lst=G.news[G.news.length-1];
   A.innerHTML=`<section class="top"><div class="avr"><div id="av"></div></div>
     <div><div class="plate np"><span>${esc(G.name)}</span><b>${G.age}</b></div>
@@ -49,7 +50,7 @@ function hub(){
   <nav class="nav">${[['league','League','cup'],['skills','Skills','cone'],['life','Life','people'],['shop','Shop','cart']].map(([k,l,ic])=>`<button class="gb" data-go="${k}">${ICON[ic]}<span>${l}</span></button>`).join('')}</nav>
   ${lst?`<div class="paper"><div class="mast"><span class="st">★</span><b>THE <span>WIRE</span></b><small>Season ${lst.s} · Week ${lst.w+1}</small></div><div class="bd"><h4>${esc(lst.h)}</h4><p>${esc(lst.t)}</p></div></div>`:''}`;
   face();ticker(true);
-  $('#play').onclick=()=>{if(cu){if(G.energy<15){toast('Too tired to play. Have a drink first.');return}return startMatch(true)}if(bn)return benchWeek();if(G.energy<15){toast('Too tired to play. Have a drink or rest up.');return}startMatch()};
+  $('#play').onclick=()=>{if(tie){if(bn){benchTie(tie);return}if(G.energy<15){toast('Too tired to play. Have a drink or rest up.');return}return startMatch('tie')}if(cu){if(G.energy<15){toast('Too tired to play. Have a drink first.');return}return startMatch(true)}if(bn)return benchWeek();if(G.energy<15){toast('Too tired to play. Have a drink or rest up.');return}startMatch()};
   if(cu)$('#wd').onclick=()=>{G.callup=null;R('fans',-3);news(`${surname()} pulls out`,`${G.name} has withdrawn from the ${G.nat} squad.`);save();hub()};
   $$('[data-h]').forEach(b=>b.onclick=()=>{hubTab=b.dataset.h;sfx('tab');hub()});
   const bs=$('#bootSlot');if(bs)bs.onclick=()=>{shopTab='boots';shop()};
@@ -60,6 +61,7 @@ function hub(){
   $$('[data-sx]').forEach(b=>b.onclick=()=>{delete G.sponOffers[b.dataset.sx];sfx('tap');save();hub()});
   $$('[data-go]').forEach(b=>b.onclick=()=>({league,skills,life,shop})[b.dataset.go]())}
 function statusTab(){return `<div class="k">Season targets</div><div class="tgs">${tgProg().map(x=>`<div class="tg ${x.ok?'ok':''}"><span>${x.k}</span><b>${x.dec?x.v.toFixed(1):x.v}<small> / ${x.dec?x.t.toFixed(1):x.t}</small></b><i style="--v:${clamp(x.v/x.t,0,1).toFixed(3)}"></i></div>`).join('')}</div>
+  <div class="k" style="margin-top:12px">Cups</div><div class="cups">${['cup','cont'].filter(k=>G[k]).map(k=>{const c=G[k],C=COMP[k];return `<div class="cupr ${c.alive?'':'out'}"><span>${C.n}</span><b>${c.alive?`${C.rounds[c.round]} · week ${C.weeks[c.round]+1}`:c.round>=C.rounds.length?'Winners!':'Knocked out'}</b></div>`}).join('')}</div>
   <div class="k" style="margin-top:12px">Kit bag</div><div class="bagg">
     <button class="slot boot" id="bootSlot" aria-label="Boots">${G.boots&&G.boots.left>0?bootSVG(...G.boots.c)+`<small>${esc(G.boots.n)} · ${G.boots.left}</small>`:'<span>+ Boots</span>'}</button>
     ${[0,1,2,3].map(i=>{const D=DRINKS.find(x=>x.id===G.drinks[i]);return `<button class="slot" data-dr="${i}" aria-label="${D?'Drink '+D.n:'Empty drink slot'}">${D?canSVG(D.c)+`<small>+${D.e}</small>`:'<span>+</span>'}</button>`}).join('')}</div>
@@ -103,7 +105,7 @@ function shop(){screen(shopTab==='staff'?'Hire Staff':shopTab==='boots'?'Get Boo
 function skills(){screen('Skills',api=>{const E=api.el;
   E.innerHTML=`<div class="plate pad"><div class="row" style="display:flex;justify-content:space-between;align-items:center"><span class="k">Your skills</span><span class="chip ${G.sp?'':'off'}" style="min-height:30px;font-size:16px;padding:2px 10px">${G.sp} skill point${G.sp===1?'':'s'}</span></div>
     ${SK.map(([k,n])=>{const b=k==='stam'?0:bootB(k);return `<div class="skr"><span class="it" style="font-size:20px">${n}</span><div class="meter" style="--v:${G.sk[k]/100}"><em></em>${b?`<u style="--a:${G.sk[k]/100};--b:${Math.min(b,99-G.sk[k])/100}"></u>`:''}</div><b>${k==='stam'?G.sk[k]:eff(k)}</b><button class="gb sm" data-k="${k}" ${G.sp<1||G.sk[k]>=99?'disabled':''} aria-label="Improve ${n}">+</button></div>`}).join('')}
-    <p class="mut" style="margin:12px 0 0">Pace: run faster, more chances a match. Power: hit it harder. Technique: more accurate, more bend. Stamina: tire less. Yellow stripes are boot boosts.</p></div>
+    <p class="mut" style="margin:12px 0 0">Top speed when sprinting: <b style="color:var(--acc)">${Math.round(mySpeed()*.86*1.3*.68*2.045)} mph</b>. Pace: run faster, more chances a match. Power: hit it harder. Technique: more accurate, more bend. Stamina: tire less. Yellow stripes are boot boosts.</p></div>
   <div class="grp it">Training · ${G.train} of 2 sessions left this week</div>
   ${DRILLS.map(d=>`<button class="drill" data-d="${d.id}" ${G.train<1||G.energy<TRAIN_EN?'disabled':''}>${ICON[d.ic]}<div><b>${d.n}</b><small>${d.d}</small><em>${d.sk} · −${TRAIN_EN} energy</em></div></button>`).join('')}
   <button class="drill rest" id="rest" ${G.train<1||G.energy>=100?'disabled':''}>${ICON.medic}<div><b>Rest day</b><small>Skip a session to recover. Fresher legs on Saturday.</small><em>+16 energy · +2 happiness</em></div></button>
@@ -166,3 +168,11 @@ function midTalk(){const P=tgProg(),half=x=>x.dec?x.v>=x.t-.2:x.v>=x.t*.45,on=P.
   if(on===3){R('boss',6);news(`Boss delighted with ${n}`,`Halfway through the season, the manager says ${G.name} is “on course for every target we set”.`)}
   else if(on>=1){news(`Boss wants more from ${n}`,`The manager has asked ${G.name} to improve: ${miss.join(' and ')} ${miss.length>1?'are':'is'} behind where they should be.`)}
   else{R('boss',-8);news(`Pressure on ${n}`,`The manager is unhappy with ${G.name}'s first half of the season. Behind on goals, games and rating.`)}}
+function benchTie(tie){const me=G.table[myIdx()],o=tie.c.opp,a=pois(1.1+(me.str-o.str)/18),b=pois(1.1+(o.str-me.str)/18);tieResult(tie.k,a,b,false);toast(`From the bench: ${a}–${b}`);save();hub()}
+/* records a cup result; returns the line for the report */
+function tieResult(k,us,them,played,myPen){const c=G[k],C=COMP[k],o=c.opp,rn=C.rounds[c.round],me=G.table[myIdx()];G.tieDone=G.week;let win=us>them,pens='';
+  if(us===them){let a=0,b=0,sh=0;const p=clamp(.74+(me.str-o.str)/200,.6,.88),q=clamp(.74+(o.str-me.str)/200,.6,.88);for(let i=0;i<5||a===b;i++){a+=(i===0&&myPen!=null?myPen:Math.random()<p)?1:0;b+=Math.random()<q?1:0;if(i>=12)break}win=a>b;pens=` (${a}–${b} on penalties)`}
+  const n=surname(),res=`${me.name} ${us}–${them} ${o.name}${pens}`;
+  if(win){c.round++;c.opp=null;if(c.round>=C.rounds.length){c.alive=0;G.career.trophies.push(`${C.n} ${G.season}`);R('fans',15);R('boss',10);G.money+=k==='cont'?G.wage*8:G.wage*3;news(`${C.n} winners!`,`${res}. ${G.name} and ${me.name} lift the ${C.n}!`);return `🏆 ${C.n} winners!`}
+    news(`${me.name} through`,`${res}. Into the ${C.rounds[c.round].toLowerCase()} of the ${C.n}.`);return `Through to the ${C.rounds[c.round].toLowerCase()}${pens}`}
+  c.alive=0;c.opp=null;news(`${C.n} exit`,`${res}. ${me.name} are out of the ${C.n} in the ${rn.toLowerCase()}.`);return `Out of the ${C.n}${pens}`}

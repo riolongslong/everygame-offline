@@ -11,10 +11,10 @@ const NATS={Europe:['England','Scotland','Wales','Northern Ireland','Ireland','F
 const DIVN=['Premier Division','Division One','Division Two','Division Three'],DLVL=[76,67,58,49],DWAGE=[5200,1800,650,220];
 const KITS=['#d7263d','#1b4fbf','#f5c400','#1f9d55','#7b2cbf','#ff7a00','#111111','#00a6a6','#e6e6e6','#8b1e3f','#3a86ff','#6a994e','#e754a0','#5b3a1e'];
 const SKINS=['#f1c9a5','#e0ac83','#c68a5e','#8d5a3b','#5e3a26'],HAIR=['#1c120c','#3b2416','#8a5a2b','#d8b15a','#111','#6b3b1a'];
-const LEVEL={easy:{def:8,kpr:5,react:.26,reach:2.3,kz:2.6,guide:1,hints:5,pg:.2,gap:1.3,wind:.44,label:'Easy'},normal:{def:10.5,kpr:6.5,react:.19,reach:2.5,kz:2.9,guide:.5,hints:2,pg:.3,gap:1,wind:.34,label:'Normal'},hard:{def:12.5,kpr:8,react:.13,reach:3,kz:3.2,guide:0,hints:1,pg:.4,gap:.82,wind:.26,label:'Hard'}};
+const LEVEL={easy:{def:8.8,kpr:5,react:.26,reach:2.3,kz:2.6,guide:1,hints:5,pg:.2,gap:1.3,wind:.44,label:'Easy'},normal:{def:11.6,kpr:6.5,react:.19,reach:2.5,kz:2.9,guide:.5,hints:2,pg:.3,gap:1,wind:.34,label:'Normal'},hard:{def:12.9,kpr:8,react:.13,reach:3,kz:3.2,guide:0,hints:1,pg:.4,gap:.82,wind:.29,label:'Hard'}};
 function club(lg){const L=LG[lg],t=pick(L.a)+pick(L.b);return {name:L.pre?pick(L.pre)+' '+t:t+' '+pick(L.suf),code:t.replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,4).toUpperCase()}}
 function makeDiv(d,keep){const used=new Set(),codes=new Set(),teams=[];if(keep){teams.push(keep);used.add(keep.name);codes.add(keep.code)}
-  let guard=0;while(teams.length<12&&guard++<500){const c=club(G.lg);if(used.has(c.name)||codes.has(c.code))continue;used.add(c.name);codes.add(c.code);teams.push({...c,str:DLVL[d]+rnd(-6,6),kit:pick(KITS)})}
+  let guard=0;while(teams.length<12&&guard++<800){const c=club(G.lg);if(used.has(c.name))continue;if(codes.has(c.code)){const n=c.name.normalize('NFD').replace(/[^A-Za-z]/g,'').toUpperCase(),alt=[n.slice(0,3)+n.slice(-1),n[0]+n.slice(-3),n.slice(0,2)+n.slice(-2)].find(x=>!codes.has(x));if(!alt)continue;c.code=alt}used.add(c.name);codes.add(c.code);teams.push({...c,str:DLVL[d]+rnd(-6,6),kit:pick(KITS)})}
   return teams.map(t=>({...t,p:0,w:0,dr:0,l:0,gf:0,ga:0,pts:0}))}
 function fixtures(n){const ids=[...Array(n).keys()],rounds=[];
   for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=ids[i],b=ids[n-1-i];pr.push(r%2?[b,a]:[a,b])}rounds.push(pr);ids.splice(1,0,ids.pop())}
@@ -66,7 +66,7 @@ function fixture(){const me=myIdx(),pair=G.fx[G.week].find(p=>p.includes(me)),ho
 function news(h,t){G.news.push({h,t,s:G.season,w:G.week});if(G.news.length>40)G.news.shift()}
 const R=(k,v)=>G.rel[k]=clamp(G.rel[k]+v,0,100);
 function migrate(){if(!G)return;G.gb??=Math.round(G.wage*.3);G.ab??=Math.round(G.wage*.15);G.cweeks??=44;G.lastRenew??=-99;G.wk??=0;G.spon??={};G.sponOffers??={};G.rel.spons??=40;G.partner??=null;G.pref??='any';
-  G.intl??={apps:0,goals:0,assists:0,passes:0,hat:0,starman:0};G.callup??=null;G.awards??=[];G.captain??=false;G.tips??={};if(!G.tg)setTargets();if(G.social>2)G.social=2;
+  G.intl??={apps:0,goals:0,assists:0,passes:0,hat:0,starman:0};G.callup??=null;G.cup??={alive:1,round:0};if(G.table&&G.table.length<12){const ex=makeDiv(G.div,null).filter(t=>!G.table.some(x=>x.code===t.code||x.name===t.name));G.table.push(...ex.slice(0,12-G.table.length))}G.cont??=null;G.tieDone??=-1;G.awards??=[];G.captain??=false;G.tips??={};if(!G.tg)setTargets();if(G.social>2)G.social=2;
   const c=G.career;c.passes??=0;c.hat??=0;c.starman??=0;c.promos??=0;c.spons??=0;c.maxStar??=star();c.jackpot??=0;c.rsum??=0;c.rn??=0;c.wasCaptain??=0;c.partner??=0}
 /* the boss's targets for the season: goals, games and average rating */
 function setTargets(){const st=star(),d=G.div,gb={ST:[16,14,12,10],WING:[10,9,8,7],MID:[7,6,5,4]}[G.pos||'ST'][d],n=(G.fx||[]).length||22;
@@ -74,6 +74,15 @@ function setTargets(){const st=star(),d=G.div,gb={ST:[16,14,12,10],WING:[10,9,8,
 const tgProg=()=>{const t=G.tg,a=G.stat.ratings.length?G.stat.ratings.reduce((x,y)=>x+y,0)/G.stat.ratings.length:0;return[{k:'Goals',v:G.stat.goals,t:t.goals,ok:G.stat.goals>=t.goals},{k:'Appearances',v:G.stat.apps,t:t.apps,ok:G.stat.apps>=t.apps},{k:'Average rating',v:+a.toFixed(1),t:t.avg,ok:G.stat.apps>0&&a>=t.avg,dec:1}]};
 const tgMet=()=>tgProg().filter(x=>x.ok).length;
 const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+/* cups: a national knockout cup for every club, and the Continental Cup for the top four of each Premier Division */
+const COMP={cup:{n:'National Cup',code:'CUP',weeks:[3,8,13,17,20],rounds:['Third round','Fourth round','Quarter-final','Semi-final','Final']},
+  cont:{n:'Continental Cup',code:'CONT',weeks:[5,10,15,19],rounds:['Last 16','Quarter-final','Semi-final','Final']}};
+const LGN={England:'Premier Division',Scotland:'Premiership',Spain:'Primera Liga',Italy:'Serie Prima',Germany:'Erste Liga',France:'Ligue Élite',USA:'Major Soccer League'};
+const divName=(d,lg)=>d===0?(LGN[lg||G.lg]||DIVN[0]):DIVN[d];
+function pendingTie(){if(G.callup||G.tieDone===G.week)return null;for(const k of ['cont','cup']){const c=G[k];if(!c||!c.alive)continue;const C=COMP[k],w=C.weeks[c.round];if(w===G.week){c.opp=c.opp&&c.opp.wk===G.week?c.opp:tieOpp(k,c.round);return{k,C,c}}}return null}
+function tieOpp(k,r){let t;if(k==='cont'){const lgs=Object.keys(LG).filter(x=>x!==G.lg),lg=pick(lgs),c=club(lg);t={...c,name:c.name,lg,str:74+r*3.5+rnd(-3,4),kit:pick(KITS)}}
+  else{const d=clamp(G.div+pick([-1,0,0,1])-(r>=3?1:0),0,3),c=club(G.lg);t={...c,div:d,str:DLVL[d]+r*1.5+rnd(-4,4),kit:pick(KITS)}}
+  return{...t,wk:G.week,home:Math.random()<.5}}
 const natTeam=()=>({name:G.nat,code:G.nat.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),kit:KITS[hash(G.nat)%KITS.length],str:68+star()*1.6});
 const tValue=()=>Math.round(DWAGE[G.div]*LGc().m*28*Math.pow(starF(),1.7)*(1+Math.max(0,avg()-6.5)*.3)/(1+Math.max(0,G.age-24)*.18)/1000)*1000;
 const sponPay=sp=>Math.round(sp.pay*LGc().m*(1+star()*.35)*(1+(3-G.div)*.4)/10)*10;

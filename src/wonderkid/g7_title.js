@@ -46,11 +46,12 @@ function picker(title,list,cur,cb){const d=document.createElement('div');d.class
 function help(){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="bx"><h3 class="it">How to play</h3>
   <p><b>Kicking.</b> Pull back from the ball like a catapult: the arrow shows where it will go, and pulling further hits it harder. A short pull knocks it a few yards ahead so you can run onto it and go again.</p>
   <p><b>Dribbling.</b> Hold your finger on the pitch for a moment and your player runs with the ball towards it. Move your finger to steer and let go to stop. When a defender is about to tackle, a red <b>!</b> appears over him: change direction sharply to beat him with a skill move. Push your finger far ahead to sprint: quicker, but the ball runs further from your feet.</p>
-  <p><b>Strike.</b> For passes and shots, a ball appears when you let go. Touch where to strike it: underneath lifts it, the sides bend it, the top keeps it low. The dotted line shows the flight. Chip the keeper when he comes out, and float corners in for headers.</p>
-  <p><b>Team-mates.</b> Pass to a team-mate and they play on: carrying the ball, passing to each other, playing you in or shooting. Some make runs in behind on their own. Wear boots or become captain and you can drag a team-mate to send him on a run, then play the ball into his path.</p>
+  <p><b>Strike.</b> After you aim a pass or shot, the camera cuts to the ball. Touch where to strike it: underneath lifts it, the sides bend it, the top keeps it low; the ball turns to show the spin, and the little picture shows the flight. Let go, or press Strike, and your boot does the rest. Chip the keeper when he comes out, and float corners in for headers.</p>
+  <p><b>Team-mates.</b> Each has a job: wingers hold the width and overlap you, the striker drops short when you are pressed and then spins in behind, and a support player stays close for a safe ball. Listen for their shouts and play the ball into their path. Wear boots or become captain and you can also drag a team-mate to send him on a run.</p>
   <p><b>Offside.</b> A team-mate beyond the second-last defender when the ball is played is offside. The faint dashed line shows where it is (not on Hard).</p>
   <p><b>Matches.</b> You only play your chances. Goals and good passes raise your rating. Losing the ball lowers it.</p>
   <p><b>Your week.</b> Two training sessions, social plans, then the match. Drills raise your skills; a rest day restores energy instead. Keep the boss happy or you drop to the reserves.</p>
+  <p><b>Cups.</b> Every club plays in the National Cup, a knockout with ties in midweek (draws go to penalties). Finish in the top four of your country's top division and next season you play in the Continental Cup against the best clubs abroad. Big players get offers from clubs in other countries.</p>
   <p><b>Targets.</b> Each season the boss sets targets for goals, appearances and average rating (see Status). Hit them for a pay rise and better offers. Miss them all and you are transfer-listed.</p>
   <p><b>Hints.</b> Tap Hint during a chance for the best option and why. Easy gives five a match, Normal two, Hard one. After a poor match the coach gives you a tip.</p>
   <p><b>Shop.</b> Staff, boots and energy drinks, paid for with your wages. Boots boost your skills for a set number of matches.</p>
@@ -62,5 +63,5 @@ function help(){const d=document.createElement('div');d.className='ov';d.innerHT
 $('#helpBtn').onclick=help;
 
 addEventListener('resize',()=>{if(S&&$('#cv')){fit();camTo(0,1);draw()}});
-if(new URLSearchParams(location.search).has('wktest'))window.__wk={get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick};
+if(new URLSearchParams(location.search).has('wktest'))window.__wk={get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick,makeDiv};
 hub();
