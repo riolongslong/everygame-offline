@@ -743,19 +743,20 @@ let match=(()=>{try{return JSON.parse(localStorage.getItem('bg.match'))||[0,0]}c
 let crUsed=(()=>{try{return localStorage.getItem('bg.crd')==='1'}catch(e){return false}})();
 let cube={v:1,o:null},crawford=false,offer=null,cubeFx=false,cubeTip='';
 let gen=0,screen='home',S=null,turn=0,dice=[],left=[],phase='roll',made=[],startS=null,all=[],selFrom=null,hintSeq=null,msg='',ov=null,rolledFresh=false,result=null;
-const human=p=>cfg.mode==='two'||p===0;
-const nameOf=p=>cfg.mode==='cpu'?(p===0?'You':'Computer'):NAMES[p];
-function saveCfg(){try{localStorage.setItem('bg.cfg',JSON.stringify(cfg));localStorage.setItem('bg.match',JSON.stringify(match));localStorage.setItem('bg.crd',crUsed?'1':'0')}catch(e){}}
+const PT={D:null,on:false,R:false,q:[],out:[],seat:()=>PT.D?PT.D.seat():-1,mine:p=>!PT.on||p===PT.seat(),stash:null};
+const human=p=>PT.on||cfg.mode==='two'||p===0;
+const nameOf=p=>PT.on&&PT.D?(p===PT.seat()?'You':(PT.D.names()[p]||NAMES[p])):cfg.mode==='cpu'?(p===0?'You':'Computer'):NAMES[p];
+function saveCfg(){if(PT.on)return;try{localStorage.setItem('bg.cfg',JSON.stringify(cfg));localStorage.setItem('bg.match',JSON.stringify(match));localStorage.setItem('bg.crd',crUsed?'1':'0')}catch(e){}}
 const target=()=>+cfg.len||0;
 const matchDone=()=>{const T=target();return !!T&&(match[0]>=T||match[1]>=T)};
 const resetMatch=()=>{match=[0,0];crUsed=false;saveCfg()};
-const vb=(p,v)=>`${nameOf(p)} ${cfg.mode==='cpu'&&p===0?v:v+'s'}`;
+const vb=(p,v)=>`${nameOf(p)} ${nameOf(p)==='You'?v:v+'s'}`;
 const pl=n=>`${n} point${n===1?'':'s'}`;
-const ownerText=()=>cube.o===null?'in the middle':cfg.mode==='cpu'?(cube.o===0?'yours':'the computer’s'):NAMES[cube.o]+'’s';
-const r6=()=>1+Math.random()*6|0;
+const ownerText=()=>cube.o===null?'in the middle':PT.on?(cube.o===PT.seat()?'yours':nameOf(cube.o)+'’s'):cfg.mode==='cpu'?(cube.o===0?'yours':'the computer’s'):NAMES[cube.o]+'’s';
+const r6=()=>{if(PT.q.length)return PT.q.shift();const v=1+Math.random()*6|0;PT.out.push(v);return v};
 
 function savedGame(){try{return JSON.parse(localStorage.getItem('bg.game')||'null')}catch(e){return null}}
-function saveGame(){try{localStorage.setItem('bg.game',JSON.stringify({S,turn,cfg,cube,crawford}))}catch(e){}}
+function saveGame(){if(PT.on)return;try{localStorage.setItem('bg.game',JSON.stringify({S,turn,cfg,cube,crawford}))}catch(e){}}
 function clearGame(){try{localStorage.removeItem('bg.game')}catch(e){}}
 function newGame(){
   gen++;S=startState();result=null;hintSeq=null;selFrom=null;made=[];screen='table';
@@ -864,7 +865,7 @@ function hint(){
 
 /* ---------- interaction ---------- */
 function clickSpot(spot){ // spot: index | -1 bar | 'off'
-  if(phase!=='move'||!human(turn))return;
+  if(phase!=='move'||!human(turn)||!PT.mine(turn))return;
   const nm=nextMoves();
   if(selFrom!==null){
     const m=nm.find(x=>x.from===selFrom&&x.to===spot);
@@ -890,7 +891,7 @@ function render(){
   const head=`<header><div class="wm">Back<span>gammon</span></div><div class="grow">${screen==='table'?`${cfg.mode==='cpu'?'Vs computer':'Two players'} · ${target()?'Match to '+target():'Free play'} · ${match[0]}–${match[1]}`:''}</div>
     <button data-a="rules">Rules</button><a class="hublink" href="../index.html">All games</a>${screen==='table'?'<button data-a="home">Leave</button>':''}</header>`;
   if(screen==='home'){$('#app').innerHTML=head+homeHTML();overlay();return}
-  const nm=phase==='move'&&human(turn)?nextMoves():[];
+  const nm=phase==='move'&&human(turn)&&PT.mine(turn)?nextMoves():[];
   const srcs=new Set(nm.map(m=>m.from));
   const dsts=new Set(selFrom!==null?nm.filter(m=>m.from===selFrom).map(m=>m.to):[]);
   const hf={},ht={};(hintSeq||[]).forEach((m,i)=>{(hf[m.from]=hf[m.from]||[]).push(i+1);(ht[m.to]=ht[m.to]||[]).push(i+1)});
@@ -960,7 +961,7 @@ function overlay(){
     <p class="label">Tap a checker, then where it should go. Hint shows the computer's best move for your roll, and whether to double, take or drop.</p>
     <button class="btn" data-a="close">Got it</button></div></div>`;
   else if(ov==='end'&&result){const{w,k,pts,drop,mw}=result,T=target();
-    const who=cfg.mode==='cpu'?(w===0?'You win':'Computer wins'):`${NAMES[w]} wins`;
+    const who=PT.on?(w===PT.seat()?'You win':`${nameOf(w)} wins. You lost`):cfg.mode==='cpu'?(w===0?'You win':'Computer wins'):`${NAMES[w]} wins`;
     const how=drop?`${vb(1-w,'drop')} the cube: ${pl(pts)}.`:(k===3?'Backgammon':k===2?'Gammon':'Single game')+`: ${pl(pts)}${cube.v>1?` (${k} × cube ${cube.v})`:''}.`;
     const nextCr=T&&!mw&&!crUsed&&cfg.cube==='on'&&(match[0]===T-1||match[1]===T-1);
     h=`<div class="overlay"><div class="sheet${mw?' mwin':''}">${mw?'<div class="trophy" aria-hidden="true"></div>':''}<h2>${who}${mw?' the match':''}</h2>
@@ -981,23 +982,48 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   if(e.target.closest('[data-stop]')&&b.tagName!=='BUTTON')return;
   const a=b.dataset.a;
+  if((a==='start'||a==='again')&&PT.on&&PT.seat()<0)return;
   if(a==='start'||a==='again'){ov=null;newGame()}
   else if(a==='resume'){const g=savedGame();if(g){gen++;cfg=Object.assign({len:'5',cube:'on'},g.cfg);S=g.S;turn=g.turn;cube=g.cube||{v:1,o:null};crawford=!!g.crawford;offer=null;cubeTip='';result=null;screen='table';phase='roll';dice=[];left=[];made=[];selFrom=null;hintSeq=null;msg=`Game resumed. ${nameOf(turn)} to roll.`;render();if(!human(turn)){const gg=gen;setTimeout(()=>{if(gg===gen)cpuOnRoll()},700)}}}
   else if(a==='reset'){resetMatch();render()}
-  else if(a==='double'&&phase==='roll'&&human(turn))offerDouble(turn);
-  else if(a==='take'&&phase==='offer'&&offer&&human(1-offer.by))answer(true);
-  else if(a==='drop'&&phase==='offer'&&offer&&human(1-offer.by))answer(false);
+  else if(a==='double'&&phase==='roll'&&human(turn)&&PT.mine(turn))offerDouble(turn);
+  else if(a==='take'&&phase==='offer'&&offer&&human(1-offer.by)&&PT.mine(1-offer.by))answer(true);
+  else if(a==='drop'&&phase==='offer'&&offer&&human(1-offer.by)&&PT.mine(1-offer.by))answer(false);
   else if(a==='thint'&&offer){RG.sfx('hint');cubeTip=takeHint();overlay()}
   else if(a==='chint'&&phase==='roll'){RG.sfx('hint');cubeTip=cubeHint();render()}
   else if(a==='home'){gen++;ov=null;screen='home';S=null;render()}
   else if(a==='rules'){ov='rules';overlay()}
   else if(a==='close'){ov=null;overlay()}
+  else if(!PT.mine(turn))return;
   else if(a==='roll'&&phase==='roll')roll();
   else if(a==='done'&&phase==='done')endTurn();
   else if(a==='pass'&&phase==='nomove')endTurn();
   else if(a==='undo')undo();
   else if(a==='hint')hint();
 });
+/* ---------- party: two people from a party in Backgammon play each other (the first to arrive is White) ----------
+   Each action is replayed on the other device, dice included, so both boards stay identical. */
+(function(){
+  const F={roll:(...a)=>roll(...a),doMove:(...a)=>doMove(...a),endTurn:(...a)=>endTurn(...a),undo:(...a)=>undo(...a),offerDouble:(...a)=>offerDouble(...a),answer:(...a)=>answer(...a),newGame:(...a)=>newGame(...a)};
+  const orig={roll,doMove,endTurn,undo,offerDouble,answer,newGame};let depth=0;
+  const wrap=n=>function(...args){if(!PT.on||PT.R||depth)return orig[n].apply(this,args);
+    depth++;PT.out=[];try{return orig[n].apply(this,args)}finally{depth--;PT.D.send({k:'a',f:n,args,dice:PT.out.slice(),cfg:n==='newGame'?{len:cfg.len,cube:cfg.cube}:null})}};
+  roll=wrap('roll');doMove=wrap('doMove');endTurn=wrap('endTurn');undo=wrap('undo');offerDouble=wrap('offerDouble');answer=wrap('answer');newGame=wrap('newGame');
+  let tries=0;
+  function online(on){if(on&&!PT.on){PT.stash={match,crUsed};match=[0,0];crUsed=false;PT.on=true}
+    else if(!on&&PT.on){PT.on=false;if(PT.stash){match=PT.stash.match;crUsed=PT.stash.crUsed}gen++;ov=null;screen='home';S=null;render()}}
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){online(true);ov=null;if(PT.seat()===0)newGame();else{gen++;screen='table';S=startState();phase='wait';dice=[];left=[];made=[];msg=`Waiting for ${PT.D.names()[0]} to start…`;render()}}
+    else if(!ready&&PT.on){online(false);msg='Your party opponent left.'}
+    else if(S)render()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m||m.k!=='a'||!F[m.f])return;if(!PT.on&&PT.D.ready())online(true);if(!PT.on)return;
+      if(m.cfg){cfg.len=String(m.cfg.len);cfg.cube=m.cfg.cube==='off'?'off':'on'}
+      if(m.f==='newGame'){ov=null}
+      PT.R=true;PT.q=(m.dice||[]).slice();try{F[m.f](...(m.args||[]))}catch(e){console.error(e)}finally{PT.R=false;PT.q=[]}});
+    PT.D.onRoster(roster);roster()}
+  hook()})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov&&ov!=='double'){ov=null;overlay()}});
 render();
 </script>

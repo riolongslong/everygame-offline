@@ -522,23 +522,33 @@ function best(h){const ms=allMelds(h);let bestV=-1,bestSet=[];
 function bestDiscard(h,avoid){let bestC=null,bd=1e9,bs=-1e9;for(const c of h){if(avoid&&cid(c)===cid(avoid))continue;const r=best(h.filter(x=>x!==c));const s=-r.dw*10+val(c)-danger(c);if(r.dw<bd||(r.dw===bd&&s>bs)){bd=r.dw;bs=s;bestC=c}}return{card:bestC,dw:bd}}
 /* ---------- game state ---------- */
 let G=null,sel=null,busy=false;
+const PT={D:null,on:false,R:false,seat:()=>PT.D?PT.D.seat():-1,opp:()=>PT.D?(PT.D.names()[1-PT.seat()]||'Your friend'):'Computer'};
 function newMatch(lvl){st.lvl=lvl;G={lvl,sc:[0,0],round:0,dealer:1,hist:[]};save();newRound()}
-function newRound(){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
-  G.round++;G.dealer=1-G.dealer;G.hand=[d.splice(0,10),d.splice(0,10)];G.disc=[d.pop()];G.stock=d;G.turn=1-G.dealer;G.phase='draw';G.seen={take:[],pass:[]};G.newId=-1;G.lastTook=null;
+function newRound(deal){if(G&&G.online&&!deal&&PT.seat()!==0){if(PT.D)PT.D.send({k:'next'});return}
+  let d=[];if(deal)d=deal.deck.map(x=>({r:x.r,s:x.s}));else{for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}
+  if(G&&G.online&&!deal&&PT.D)PT.D.send({k:'deal',deck:d.map(c=>({r:c.r,s:c.s})),dealer:1-G.dealer,round:G.round+1});
+  G.round++;G.dealer=deal?deal.dealer:1-G.dealer;G.hand=deal?(()=>{const a=d.splice(0,10),b=d.splice(0,10);return [b,a]})():[d.splice(0,10),d.splice(0,10)];G.disc=[d.pop()];G.stock=d;G.turn=1-G.dealer;G.phase='draw';G.seen={take:[],pass:[]};G.newId=-1;G.lastTook=null;
   sortHand();sel=null;persist();render();sfx('deal');if(G.turn===1)setTimeout(ai,900)}
 function sortHand(){const h=G.hand[0],r=best(h),order=[];r.melds.forEach(m=>m.slice().sort((a,b)=>a.r-b.r||a.s-b.s).forEach(c=>order.push(c)));r.dead.sort((a,b)=>a.s-b.s||a.r-b.r).forEach(c=>order.push(c));G.hand[0]=order;G.groups=r.melds.map(m=>new Set(m.map(cid)))}
-function persist(){st.cur=G;save()}
+function persist(){if(G&&G.online)return;st.cur=G;save()}
 /* ---------- player actions ---------- */
 function draw(from){if(busy||G.turn!==0||G.phase!=='draw')return;const c=from==='disc'?G.disc.pop():G.stock.pop();if(!c)return;
-  G.tookDisc=from==='disc'?cid(c):-1;if(from==='disc')G.seen.take.push(cid(c));G.hand[0].push(c);G.newId=cid(c);G.phase='discard';sortHand();sfx(from==='disc'?'pickup':'deal');sel=null;render();persist()}
+  G.tookDisc=from==='disc'?cid(c):-1;if(from==='disc')G.seen.take.push(cid(c));G.hand[0].push(c);G.newId=cid(c);G.phase='discard';sortHand();sfx(from==='disc'?'pickup':'deal');sel=null;render();persist();if(G.online&&PT.D)PT.D.send({k:'draw',from})}
 function discard(c,knock){if(busy||G.turn!==0||G.phase!=='discard')return;
   if(G.tookDisc===cid(c)){toast('You can’t throw back the card you just picked up');sfx('error');return}
+  if(G.online&&PT.D)PT.D.send({k:'disc',id:cid(c),knock:!!knock});
   G.hand[0]=G.hand[0].filter(x=>x!==c);G.disc.push(c);sel=null;G.newId=-1;sortHand();sfx('place');
   if(knock){const r=best(G.hand[0]);if(r.dw<=10)return endRound(0)}
-  G.turn=1;G.phase='draw';render();persist();if(G.stock.length<=2)return endRound(-1);setTimeout(ai,800)}
+  G.turn=1;G.phase='draw';render();persist();if(G.stock.length<=2)return endRound(-1);if(!G.online)setTimeout(ai,800);else setStatus(`${PT.opp()} to play`)}
+/* the party opponent's moves, replayed on this device */
+function oppDraw(from){if(G.turn!==1||G.phase!=='draw')return;const c=from==='disc'?G.disc.pop():G.stock.pop();if(!c)return;G.hand[1].push(c);G.oppTook=from==='disc'?cid(c):-1;G.phase='discard';render();sfx(from==='disc'?'pickup':'deal');setStatus(from==='disc'?`${PT.opp()} took the ${name(c)}`:`${PT.opp()} drew from the deck`)}
+function oppDiscard(id,knock){if(G.turn!==1||G.phase!=='discard')return;const c=G.hand[1].find(x=>cid(x)===id);if(!c)return;
+  G.hand[1]=G.hand[1].filter(x=>x!==c);G.disc.push(c);sfx('place');
+  if(knock&&best(G.hand[1]).dw<=10)return endRound(1);
+  G.turn=0;G.phase='draw';render();if(G.stock.length<=2)return endRound(-1);setStatus('Your turn','Take from the deck or the discard pile.')}
 /* ---------- computer ---------- */
 function danger(c){if(!G||G.lvl!=='hard')return 0;let d=0;for(const t of G.seen.take){const r=t%13+1,s=Math.floor(t/13);if(r===c.r)d+=6;if(s===c.s&&Math.abs(r-c.r)<=2)d+=4}return d}
-function ai(){if(G.turn!==1||G.phase==='over')return;busy=true;const h=G.hand[1],lv=G.lvl,top=G.disc[G.disc.length-1];
+function ai(){if(G.online||G.turn!==1||G.phase==='over')return;busy=true;const h=G.hand[1],lv=G.lvl,top=G.disc[G.disc.length-1];
   const cur=best(h).dw,withTop=bestDiscard(h.concat([top]),top);
   let take=false;if(top){if(lv==='easy')take=withTop.dw<cur-6&&Math.random()<.6;else take=withTop.dw<cur&&(withTop.dw<=cur-3||best(h.concat([top])).melds.flat().some(x=>x===top))}
   const c=take?G.disc.pop():G.stock.pop();h.push(c);G.oppTook=take?cid(c):-1;render();sfx(take?'pickup':'deal');
@@ -559,16 +569,16 @@ function endRound(k){G.phase='over';busy=false;render();
   const d=1-k,kr=best(G.hand[k]),dr=best(G.hand[d]),gin=kr.dw===0,lo=gin?{dead:dr.dead,lo:[],dw:dr.dw}:layoff(dr.dead,kr.melds);
   let winner,pts,how;
   if(gin){winner=k;pts=GIN+lo.dw;how='Gin!'}else if(lo.dw<=kr.dw){winner=d;pts=UNDER+(kr.dw-lo.dw);how='Undercut!'}else{winner=k;pts=lo.dw-kr.dw;how='Knock'}
-  G.sc[winner]+=pts;const who=['You','Computer'];
+  G.sc[winner]+=pts;const who=['You',G.online?PT.opp():'Computer'];
   sfx(winner===0?(gin?'fanfare':'win'):'lose');if(winner===0)buzz([30,30,30]);
   const show=(h,r,extra,lab)=>`<div class="mrow"><h4>${lab}</h4>${r.melds.map(m=>`<div class="g">${m.slice().sort((a,b)=>a.r-b.r).map(c=>cardHTML(c)).join('')}</div>`).join('')}${extra}</div>`;
   const kHTML=show(G.hand[k],kr,kr.dead.length?`<div class="g dead">${kr.dead.map(c=>cardHTML(c)).join('')}</div>`:'',`${who[k]} knocked · deadwood ${kr.dw}`);
   const dHTML=show(G.hand[d],dr,(lo.lo.length?`<div class="g lo">${lo.lo.map(c=>cardHTML(c)).join('')}</div>`:'')+(lo.dead.length?`<div class="g dead">${lo.dead.map(c=>cardHTML(c)).join('')}</div>`:''),`${who[d]} · deadwood ${lo.dw}${lo.lo.length?' after laying off':''}`);
   const over=G.sc[0]>=TARGET||G.sc[1]>=TARGET;
-  if(over){const w=G.sc[0]>=TARGET?0:1;if(w===0)st.rec.w++;else st.rec.l++;st.cur=null;save()}else persist();
-  overlay(`<h2>${how}</h2><p>${who[winner]} score${winner?'s':''}</p><div class="pts">+${pts}</div>${kHTML}${dHTML}<p>You ${G.sc[0]} · Computer ${G.sc[1]} · first to ${TARGET}</p>
-    ${over?`<h2 style="margin-top:10px">${G.sc[0]>=TARGET?'You win the match! 🏆':'Computer wins the match'}</h2><p>Your record: ${st.rec.w} won · ${st.rec.l} lost</p>`:''}
-    <div class="row"><button class="pri" id="nx">${over?'New match':'Next hand'}</button></div>`,{nx:()=>{closeOv();over?newMatch(G.lvl):newRound()}});
+  if(over&&!G.online){const w=G.sc[0]>=TARGET?0:1;if(w===0)st.rec.w++;else st.rec.l++;st.cur=null;save()}else persist();
+  overlay(`<h2>${how}</h2><p>${who[winner]} score${winner?'s':''}</p><div class="pts">+${pts}</div>${kHTML}${dHTML}<p>You ${G.sc[0]} · ${who[1]} ${G.sc[1]} · first to ${TARGET}</p>
+    ${over?`<h2 style="margin-top:10px">${G.sc[0]>=TARGET?'You win the match! 🏆':`${who[1]} wins the match. You lost this one.`}</h2>${G.online?'':`<p>Your record: ${st.rec.w} won · ${st.rec.l} lost</p>`}`:''}
+    <div class="row"><button class="pri" id="nx">${over?'New match':'Next hand'}</button></div>`,{nx:()=>{if(G.online&&PT.seat()!==0){PT.D.send({k:over?'match':'next'});setStatus('Waiting for the deal…');closeOv();return}closeOv();over?(G.online?onlineMatch():newMatch(G.lvl)):newRound()}});
   if(over&&G.sc[0]>=TARGET)sfx('fanfare')}
 /* ---------- hints ---------- */
 function hint(){if(G.turn!==0||busy||G.phase==='over')return;if(!G.hints)return;G.hints--;sfx('hint');
@@ -582,7 +592,7 @@ let stTxt=['',''];function setStatus(a,b=''){stTxt=[a,b];$('#status').innerHTML=
 function render(){if(!G)return;const W=Math.min($('#app').clientWidth-20,740);
   const cw=Math.max(46,Math.min(innerWidth>900?96:78,(W-10)/6.2)),ch=cw*1.4;document.documentElement.style.setProperty('--cw',cw+'px');document.documentElement.style.setProperty('--ch',ch+'px');document.documentElement.style.setProperty('--cr',cw*.1+'px');
   const L=LV[G.lvl];
-  $('#score').innerHTML=[['🙂','You',G.sc[0]],['🤖','Computer · '+L.name,G.sc[1]]].map(([a,n,p])=>`<div class="sc"><div class="av">${a}</div><div><b>${n}</b><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></div><div class="pts">${p}</div></div>`).join('');
+  $('#score').innerHTML=[['🙂','You',G.sc[0]],G.online?['🧑',PT.opp(),G.sc[1]]:['🤖','Computer · '+L.name,G.sc[1]]].map(([a,n,p])=>`<div class="sc"><div class="av">${a}</div><div><b>${n}</b><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></div><div class="pts">${p}</div></div>`).join('');
   // opponent
   const oh=G.hand[1],o=$('#opp');o.innerHTML='';const n=oh.length;oh.forEach((c,i)=>{const e=document.createElement('div');e.className='card back';e.innerHTML='<div class="f"></div>';e.style.left=`calc(50% - var(--cw)/2 + ${(i-(n-1)/2)*cw*.28}px)`;e.style.transform=`rotate(${(i-(n-1)/2)*3}deg) scale(.72)`;e.style.top='-10px';o.appendChild(e)});
   // piles
@@ -617,7 +627,24 @@ function rules(){overlay(`<h2>Gin Rummy</h2><ul><li>Make <b>melds</b>: three or 
 let tt;function toast(t){document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),2600)}
 $('#newBtn').onclick=()=>{sfx('open');menu()};$('#helpBtn').onclick=()=>{sfx('open');rules()};
 addEventListener('resize',()=>G&&render());
-const _nr=newRound;newRound=function(){_nr();G.hints=3;render()};
+const _nr=newRound;newRound=function(deal){_nr(deal);if(G)G.hints=3;render()};
+/* ---------- party: two people from a party in Gin Rummy play each other. The first to arrive deals.
+   Each device sees its own hand at the bottom; every draw and discard is replayed on the other. ---------- */
+function onlineMatch(){G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:true};newRound()}
+(function(){let tries=0,stash=null;
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;stash=G;closeOv();if(PT.seat()===0)onlineMatch();else{G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:true,hand:[[],[]],disc:[],stock:[],turn:1,phase:'over',groups:[],seen:{take:[],pass:[]}};render();setStatus(`Waiting for ${PT.opp()} to deal…`)}}
+    else if(!ready&&PT.on){PT.on=false;closeOv();G=stash&&!stash.online?stash:null;if(G)render();else newMatch(st.lvl);toast('Your party opponent left')}}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m)return;if(m.k==='deal'&&!PT.on&&PT.D.ready()){PT.on=true;stash=G}if(PT.on&&m.k==='deal'&&(!G||!G.online)){closeOv();G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:true}}if(!PT.on||!G||!G.online)return;
+      if(m.k==='deal'&&Array.isArray(m.deck)&&m.deck.length===52){closeOv();if(m.round===1)G.sc=[0,0];G.round=(m.round|0)-1;newRound({deck:m.deck,dealer:1-(m.dealer|0)})}
+      else if(m.k==='draw')oppDraw(m.from==='disc'?'disc':'stock');
+      else if(m.k==='disc')oppDiscard(m.id|0,!!m.knock);
+      else if(m.k==='next'&&PT.seat()===0&&G.phase==='over'){closeOv();newRound()}
+      else if(m.k==='match'&&PT.seat()===0){closeOv();onlineMatch()}});
+    PT.D.onRoster(roster);roster()}
+  hook()})();
 if(st.cur&&st.cur.hand){G=st.cur;G.hints=G.hints??3;busy=false;if(G.phase==='over')newRound();else{sortHand();render();if(G.turn===1)setTimeout(ai,700)}}else{newMatch(st.lvl);setTimeout(rules,300)}
 </script>
 <script src="../shared/eg.js"></script>

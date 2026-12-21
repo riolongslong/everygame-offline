@@ -577,6 +577,25 @@ const ERAS={
 const inEra=(p,e)=>{const r=(ERAS[e]||ERAS.all).r;return p.to>=r[0]&&p.from<=r[1]};
 let ERA='all';
 const fam=i=>i<FAMOUS&&inEra(P[i],ERA);
+/* ---------- party: two people from a party in Three-Peat play the same grid, taking turns ---------- */
+function partyHook(){let tries=0;
+  const _pass=passTurn,_fin=finish;
+  passTurn=function(...a){const r=_pass.apply(this,a);pushState();return r};
+  finish=function(...a){const r=_fin.apply(this,a);pushState();return r};
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;if(PT.seat()===0)hostNew();else{G=null;clearInterval(timerId);$('#view').innerHTML=`<div class="loading">Waiting for ${esc(PT.D.names()[0]||'your friend')} to set up the grid…</div>`}}
+    else if(!ready&&PT.on){PT.on=false;if(G&&G.online){G=null;clearInterval(timerId);render();say('Your party opponent left.')}}
+    else if(G&&G.online)paintScore()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m)return;if(!PT.on&&PT.D.ready()&&m.k==='new')PT.on=true;if(!PT.on)return;
+      if(m.k==='new'&&m.o){newOnline({seed:String(m.o.seed),lg:ERAS[m.o.lg]?m.o.lg:'all',starter:m.o.starter==='O'?'O':'X'})}
+      else if(m.k==='again'&&PT.seat()===0)hostNew();
+      else if(m.k==='st'&&G&&G.online&&m.g){PT.R=true;try{const g=m.g;closeGuess();
+        G.cells=g.cells;G.turn=g.turn;G.used=new Set(g.used||[]);G.passes=g.passes||0;G.line=g.line;G.winner=g.winner;
+        const ended=g.over&&!G.over;G.over=!!g.over;paintCells();paintScore();paintActs();if(g.msg)say(g.msg);sfx('tap');if(ended)finish()}finally{PT.R=false}}});
+    PT.D.onRoster(roster);roster()}
+  hook()}
 async function loadData(){
   const r=await fetch('data.json');D=await r.json();
   P=D.p.map((a,i)=>({i,n:a[0],from:a[1],to:a[2],c:a[3],a:a[4],f:a[5],pos:a[6]||'',k:' '+norm(a[0])+' '}));
@@ -648,7 +667,16 @@ let stats=ld('stats',{});
 let G=null,timerId=null,cpuBusy=false;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const other=m=>m==='X'?'O':'X';
+const PT={D:null,on:false,R:false,seat:()=>PT.D?PT.D.seat():-1,sym:()=>PT.seat()===0?'X':PT.seat()===1?'O':null};
+function newOnline(o){const grid=makeGrid(o.lg,o.seed,'normal')||makeGrid(o.lg,o.seed+'b','easy');const n=PT.D.names();
+  G={mode:'two',online:true,lg:o.lg,lvl:'normal',grid,cells:Array(9).fill(null),turn:o.starter,starter:o.starter,used:new Set(),
+    steals:{X:0,O:0},hints:{X:3,O:3},over:false,winner:null,line:null,msg:'',sel:-1,guesses:0,wrong:0,passes:0,t0:Date.now(),clockLeft:0,solo:null,lastSeed:o.seed,
+    names:{X:(n[0]||'Player 1')+(PT.seat()===0?' (you)':''),O:(n[1]||'Player 2')+(PT.seat()===1?' (you)':'')}};
+  const ov=$('#infoOv');if(ov)ov.hidden=true;closeGuess();sfx('whistle');render();clearInterval(timerId)}
+function hostNew(){const o={seed:Math.random().toString(36).slice(2),lg:cfg.lg,starter:G&&G.online?other(G.starter):'X'};PT.D.send({k:'new',o});newOnline(o)}
+function pushState(){if(!G||!G.online||PT.R||!PT.D)return;PT.D.send({k:'st',g:{cells:G.cells,turn:G.turn,used:[...G.used],passes:G.passes,over:G.over,winner:G.winner,line:G.line,msg:G.msg}})}
 function newGame(keepStarter){
+  if(G&&G.online&&PT.on){if(PT.seat()===0)hostNew();else if(PT.seat()===1){PT.D.send({k:'again'});say('Asked for a rematch…')}return}
   const seed=cfg.mode==='solo'?'tp-daily'+new Date().toISOString().slice(0,10)+cfg.lg:Math.random().toString(36).slice(2);
   const grid=makeGrid(cfg.lg,seed,cfg.mode==='cpu'?cfg.lvl:'normal')||makeGrid(cfg.lg,seed+'b','easy');
   const prev=G&&G.mode===cfg.mode?G:null;
@@ -708,7 +736,7 @@ function paintScore(){const el=$('#score');if(!el||!G)return;
   el.innerHTML=side('X')+`<div class="tb">${mid}</div>`+side('O')}
 function paintActs(){const a=$('#acts');if(!a)return;
   if(G.over)a.innerHTML=`<button class="btn x" id="againBtn">${G.mode==='solo'?'Play again':'Rematch'}</button><button class="btn ghost" id="ansBtn">Show answers</button><button class="btn ghost" id="menu2">Change game</button>`;
-  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${G.mode==='cpu'&&G.turn==='O'?' disabled':''}>Skip turn</button>`;
+  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${(G.mode==='cpu'&&G.turn==='O')||(G.online&&G.turn!==PT.sym())?' disabled':''}>Skip turn</button>`;
   const on=(id,f)=>{const b=document.getElementById(id);b&&b.addEventListener('click',f)};
   on('againBtn',()=>{if(G.mode==='solo'){cfg.soloRun=(cfg.soloRun||0)+1}newGame()});on('ansBtn',showAnswers);on('menu2',()=>{G=null;clearInterval(timerId);render()});
   on('passBtn',()=>{sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)});on('giveBtn',()=>endSolo());
@@ -718,7 +746,7 @@ const deepCuts=()=>G.cells.filter(c=>c&&c.deep).length;
 
 /* ---------- turns ---------- */
 function tapCell(k){
-  if(!G||G.over||cpuBusy)return;if(G.mode==='cpu'&&G.turn==='O')return;
+  if(!G||G.over||cpuBusy)return;if(G.mode==='cpu'&&G.turn==='O')return;if(G.online&&G.turn!==PT.sym())return;
   const c=G.cells[k];
   if(c){if(G.mode==='solo')return;
     if(c.m===G.turn){say('That square is already yours.');return}
@@ -748,7 +776,7 @@ function fullBoardCheck(){if(G.over||G.mode==='solo'||!G.cells.every(Boolean))re
 function winLine(){for(const l of LINES){const a=G.cells[l[0]];if(a&&l.every(k=>G.cells[k]&&G.cells[k].m===a.m))return l}return null}
 function finish(){clearInterval(timerId);paintCells();paintScore();paintActs();
   if(G.mode==='cpu'){const s=stats[G.lvl]||(stats[G.lvl]={w:0,l:0,d:0});if(G.winner==='X')s.w++;else if(G.winner==='O')s.l++;else s.d++;sv('stats',stats)}
-  const txt=G.winner?(G.mode==='cpu'?(G.winner==='X'?'You win!':'Computer wins'):`${G.names[G.winner]} wins!`):'Draw — the board is full';
+  const txt=G.winner?(G.online&&PT.sym()?(G.winner===PT.sym()?'You win!':`${G.names[G.winner]} wins. You lost this one.`):G.mode==='cpu'?(G.winner==='X'?'You win!':'Computer wins'):`${G.names[G.winner]} wins!`):'Draw — the board is full';
   if(G.winner&&!(G.mode==='cpu'&&G.winner==='O')){sfx('fanfare')}else if(G.winner)sfx('lose');else sfx('whistle');
   say(`<b>${esc(txt)}</b>`);
   setTimeout(()=>{if(G&&G.over)resultSheet(txt)},900)}
@@ -923,7 +951,7 @@ function bindMenu(){const v=$('#view');
 $('#rulesBtn').onclick=()=>{sfx('open');rules()};
 $('#menuBtn').onclick=()=>{sfx('tap');closeGuess();clearInterval(timerId);G=null;render()};
 
-loadData().then(()=>{render()}).catch(e=>{$('#view').innerHTML=`<div class="loading">Couldn't load the player list.<br><small style="font:500 14px var(--body)">${esc(e.message||e)}</small></div>`});
+loadData().then(()=>{render();partyHook()}).catch(e=>{$('#view').innerHTML=`<div class="loading">Couldn't load the player list.<br><small style="font:500 14px var(--body)">${esc(e.message||e)}</small></div>`});
 </script>
 <script src="../shared/eg.js"></script>
 

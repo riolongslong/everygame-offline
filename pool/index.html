@@ -458,7 +458,8 @@ const sv=(k,v)=>{try{localStorage.setItem('pool.'+k,JSON.stringify(v))}catch(e){
 let cfg=ld('cfg',{mode:'cpu',level:'normal'});
 let balls,turn,groups,aim=-Math.PI/2,power=0,moving=false,shot=null,ballInHand=false,over=null,hints=3,hintShot=null,ov='menu',msgT='';
 const COL=()=>({red:RG.c('#d6332f'),yel:RG.c('#f2c419'),black:'#151515',white:'#f7f3ea',cloth:RG.c('#1f6b45'),cloth2:RG.c('#185638'),rail:'#4a2a17'});
-const names=()=>cfg.mode==='cpu'?['You','Computer']:['Player 1','Player 2'];
+const PT={D:null,on:false,remote:false,seat:()=>PT.D?PT.D.seat():-1,prev:'cpu'};
+const names=()=>cfg.mode==='online'&&PT.D?PT.D.names().map((n,i)=>i===PT.seat()?'You':n):cfg.mode==='cpu'?['You','Computer']:['Player 1','Player 2'];
 
 function rack(){
   const b=[{id:0,x:TW/2,y:TL*.78,vx:0,vy:0,c:'white',in:false}];
@@ -468,7 +469,7 @@ function rack(){
   for(let row=0;row<5;row++)for(let i=0;i<=row;i++){b.push({id:id++,x:TW/2+(i-row/2)*(R*2+.02),y:apex-row*dy,vx:0,vy:0,c:order[k++],in:false})}
   return b}
 function newGame(){balls=rack();turn=0;groups=[null,null];over=null;ballInHand=false;hints=3;hintShot=null;aim=-Math.PI/2;moving=false;
-  say(cfg.mode==='cpu'?'Your break. Drag on the table to aim, then pull the bar.':'Player 1 to break.');render();}
+  say(cfg.mode==='online'?(PT.seat()===0?'Your break. Drag on the table to aim, then pull the bar.':`${names()[0]} to break.`):cfg.mode==='cpu'?'Your break. Drag on the table to aim, then pull the bar.':'Player 1 to break.');render();}
 const cue=()=>balls[0];
 const live=()=>balls.filter(b=>!b.in);
 const groupLeft=g=>balls.filter(b=>b.c===g&&!b.in).length;
@@ -659,7 +660,7 @@ function renderPlayers(){
   const N=names(),k=COL();
   $('#players').innerHTML=[0,1].map(p=>{const g=groups[p];const dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join(''):'<span style="color:var(--muted);font-size:12px">Open table</span>';
     return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');
-  $('#hint').textContent=`Hint (${hints})`;$('#hint').disabled=moving||!!over||hints<=0||(cfg.mode==='cpu'&&turn===1);
+  $('#hint').textContent=`Hint (${hints})`;$('#hint').disabled=moving||!!over||hints<=0||(cfg.mode==='cpu'&&turn===1)||(cfg.mode==='online'&&turn!==PT.seat());
 }
 
 /* ---------- loop ---------- */
@@ -673,7 +674,7 @@ requestAnimationFrame(loop);
 /* ---------- input: aim by touching the table, place the ball in hand, pull the power bar ---------- */
 let dragging=null;
 function toTable(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-OX)/S,y:(e.clientY-r.top-OY)/S}}
-const canAct=()=>!moving&&!over&&!ov&&!(cfg.mode==='cpu'&&turn===1);
+const canAct=()=>!moving&&!over&&!ov&&!(cfg.mode==='cpu'&&turn===1)&&!(cfg.mode==='online'&&turn!==PT.seat());
 cv.addEventListener('pointerdown',e=>{if(!canAct())return;cv.setPointerCapture(e.pointerId);const p=toTable(e),c=cue();
   dragging=(ballInHand&&Math.hypot(p.x-c.x,p.y-c.y)<R*3)?'place':'aim';move(e)});
 cv.addEventListener('pointermove',e=>{if(dragging)move(e)});
@@ -695,19 +696,45 @@ function overlay(){
     <span class="lbl">Play</span>${seg('mode',[['cpu','Vs computer'],['two','Two players']])}
     ${cfg.mode==='cpu'?`<span class="lbl">Computer</span>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}<p style="font-size:13px">Easy shows the longest aiming line; Hard the shortest.</p>`:''}
     <div class="row"><button class="go" data-a="start">Rack them up</button></div></div></div>`;
-  if(ov==='end'){const N=names();h=`<div class="overlay"><div class="sheet"><h2>${cfg.mode==='cpu'?(over.w===0?'You win!':'Computer wins'):N[over.w]+' wins!'}</h2><p>${msgT}</p><div class="row"><button class="go" data-a="start">Play again</button><button class="alt" data-a="menu">Menu</button></div></div></div>`}
+  if(ov==='end'){const N=names();h=`<div class="overlay"><div class="sheet"><h2>${cfg.mode==='online'?(over.w===PT.seat()?'You win!':N[over.w]+' wins. You lost this one.'):cfg.mode==='cpu'?(over.w===0?'You win!':'Computer wins'):N[over.w]+' wins!'}</h2><p>${msgT}</p><div class="row"><button class="go" data-a="start">Play again</button><button class="alt" data-a="menu">Menu</button></div></div></div>`}
   $('#ov').innerHTML=h;
 }
 document.addEventListener('click',e=>{
   const k=e.target.closest('[data-k]');if(k){cfg[k.dataset.k]=k.dataset.v;sv('cfg',cfg);RG.sfx('click');overlay();return}
-  const a=e.target.closest('[data-a]');if(a){if(a.dataset.a==='start'){ov=null;overlay();RG.sfx('shuffle');newGame()}else{ov='menu';overlay()}}
+  const a=e.target.closest('[data-a]');if(a){if(a.dataset.a==='start'&&cfg.mode==='online'){ov=null;overlay();if(PT.seat()===0){PT.D.send({k:'new'});newGame()}else{PT.D.send({k:'again'});say('Asked for a rematch…')}return}if(a.dataset.a==='start'){ov=null;overlay();RG.sfx('shuffle');newGame()}else{ov='menu';overlay()}}
 });
 $('#menuBtn').onclick=()=>{ov='menu';overlay()};$('#hint').onclick=hint;
 RG.onChange(()=>render());
 addEventListener('resize',size);
 balls=rack();groups=[null,null];turn=0;size();overlay();
 // the break shot counts as open: groups are picked from the first clean pot after it
-const _shoot=shoot;shoot=(a,p)=>{const brk=balls.filter(b=>b.id&&!b.in).length===15;_shoot(a,p);if(shot)shot.isBreak=brk&&groups[0]==null};
+const _shoot=shoot;shoot=(a,p)=>{const brk=balls.filter(b=>b.id&&!b.in).length===15;if(cfg.mode==='online'&&!PT.remote&&!moving&&!over){const c=cue();PT.D.send({k:'shot',a,p,cx:c.x,cy:c.y})}_shoot(a,p);if(shot)shot.isBreak=brk&&groups[0]==null};
+/* ---------- party: two people from a party at the pool table play each other ----------
+   The shooter's device decides what happened; the other device plays the same shot, then snaps to the shooter's result. */
+(function(){let tries=0,lastAim=0,shotFromRemote=false;
+  const _judge=judge;judge=function(){
+    if(cfg.mode==='online'&&shotFromRemote){moving=false;shotFromRemote=false;render();return}
+    _judge();
+    if(cfg.mode==='online'&&PT.D)PT.D.send({k:'snap',balls:balls.map(b=>({id:b.id,x:b.x,y:b.y,in:b.in,c:b.c})),turn,groups,over,ballInHand,msg:msgT})};
+  const _move=move;move=function(e){_move(e);if(cfg.mode==='online'&&PT.D&&Date.now()-lastAim>120){lastAim=Date.now();const c=cue();PT.D.send({k:'aim',a:aim,cx:c.x,cy:c.y})}};
+  function start(){ov=null;overlay();newGame()}
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;PT.prev=cfg.mode;cfg.mode='online';start();if(PT.seat()===0)PT.D.send({k:'new'})}
+    else if(!ready&&PT.on){PT.on=false;cfg.mode=PT.prev||'cpu';ov='menu';overlay();say('Your party opponent left.')}
+    else if(PT.on)renderPlayers()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m)return;if(m.k==='new'&&!PT.on&&PT.D.ready()){PT.on=true;PT.prev=cfg.mode;cfg.mode='online'}if(cfg.mode!=='online')return;
+      if(m.k==='new')start();
+      else if(m.k==='again'&&PT.seat()===0){PT.D.send({k:'new'});start()}
+      else if(m.k==='aim'&&!moving&&turn!==PT.seat()){aim=+m.a||0;const c=cue();if(ballInHand){c.x=+m.cx;c.y=+m.cy}render()}
+      else if(m.k==='shot'&&!moving&&!over){const c=cue();c.x=+m.cx;c.y=+m.cy;c.in=false;aim=+m.a;shotFromRemote=true;PT.remote=true;try{shoot(+m.a,+m.p)}finally{PT.remote=false}}
+      else if(m.k==='snap'&&Array.isArray(m.balls)){const go=()=>{if(moving){setTimeout(go,60);return}
+          for(const s of m.balls){const b=balls.find(x=>x.id===s.id);if(b){b.x=+s.x;b.y=+s.y;b.in=!!s.in;b.vx=b.vy=0}}
+          turn=m.turn===1?1:0;groups=m.groups||[null,null];ballInHand=!!m.ballInHand;moving=false;shotFromRemote=false;if(m.msg)say(m.msg);
+          const was=over;over=m.over||null;render();renderPlayers();if(over&&!was)setTimeout(()=>{ov='end';overlay()},900)};go()}});
+    PT.D.onRoster(roster);roster()}
+  hook()})();
 </script>
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
 /* Pool · fit: the table can no longer grow under the message bar and hide Hint */
