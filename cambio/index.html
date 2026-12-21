@@ -631,7 +631,7 @@ async function runMatch(tok){
     while(G.token===tok){
       if(G.caller===G.turn)break;
       const p=G.players[G.turn];render();
-      if(p.bot)await botTurn(p,tok);else await humanTurn(p,tok);
+      if(p.bot)await botTurn(p,tok);else if(p.remote)await PTY.remoteTurn(p,tok);else await humanTurn(p,tok);
       if(G.token!==tok)return;
       if(OPT.snap&&G.snapRank)await snapWindow(tok);
       if(G.token!==tok)return;
@@ -958,8 +958,86 @@ function rules(back){
   $('#rclose').onclick=()=>{RG.sfx('click');if(back)setup();else closeSheet()};
 }
 $('#rulesbtn').onclick=()=>{RG.sfx('click');rules(false)};
-$('#menubtn').onclick=()=>{RG.sfx('click');setup()};
+$('#menubtn').onclick=()=>{RG.sfx('click');if(PTY.on)return;setup()};
 setup();
+/* ---------- party: everyone from the party in Cambio plays one table together ----------
+   The first player in hosts the table. On another player's turn the host turns the table so that player sits in seat 0,
+   runs the same turn code, and sends them the questions; every device is sent the table from its own seat. */
+const PTY=(()=>{
+  let D=null,on=false,ROT=0,remoteAsk=null,readyWait=null,lastRound=-1;
+  const me=()=>window.EGParty&&EGParty.me,host=()=>!!D&&D.seat()===0;
+  const send=m=>EGParty.send('cambio',m);
+  const n=()=>G.players.length;
+  const remap=(o,k)=>(o-k+n())%n();
+  function mapKey(kk,k){const a=kk.split(':');return key(remap(+a[0],k),a[1])}
+  function rotateG(k){k=((k%n())+n())%n();if(!k)return;
+    G.players=G.players.slice(k).concat(G.players.slice(0,k));G.players.forEach((p,i)=>{p.i=i;const m=new Map();p.mem.forEach((v,kk)=>m.set(mapKey(kk,k),v));p.mem=m});
+    for(const f of ['turn','caller','dealer'])if(G[f]>=0)G[f]=remap(G[f],k);
+    G.shown=new Set([...G.shown].map(x=>mapKey(x,k)));if(G.dealt)G.dealt=new Set([...G.dealt].map(x=>mapKey(x,k)));
+    if(G.data&&G.data.t)G.data.t=[remap(G.data.t[0],k),G.data.t[1]];if(G.sel&&G.sel.o!=null)G.sel.o=remap(G.sel.o,k);G.hint=null}
+  function pack(rid){const q=G.players.map(p=>({name:p.name,total:p.total,col:p.col,look:p.look,mood:p.mood,hand:p.hand,called:p.called,last:p.last,i:p.i,host:!!p.host,
+      mem:p.i===0?[...p.mem.entries()]:[]}));
+    return {round:G.round,dealer:G.dealer,turn:G.turn,caller:G.caller,turns:G.turns,phase:G.phase,data:G.data||{},pile:G.pile||[],deckN:(G.deck||[]).length,drawn:G.turn===0?G.drawn:null,took:G.took,
+      shown:[...(G.shown||[])],sel:G.sel,snap:G.snap?{rank:G.snap.rank,done:G.snap.done}:null,hints:G.hints,players:q,rounds:OPT.rounds,
+      ask:(!!ROT&&remoteAsk&&rid===G.players[0].remote)||(G.phase==='peek'&&!!readyWait&&!readyWait.got.has(rid))}}
+  function broadcast(){if(!on||!host()||!G||!G.players||!G.players[0].hand)return;const k=ROT;if(k)rotateG(n()-k);
+    try{G.players.slice().forEach(p=>{if(!p.remote)return;const idx=p.i;rotateG(idx);try{send({k:'st',to:p.remote,s:pack(p.remote)})}finally{rotateG(n()-idx)}})}finally{if(k)rotateG(k)}}
+  /* while a remote player's turn runs on the host, show the host the table from its own seat and keep that player's secrets */
+  const _render=render;render=function(){if(on&&host()&&ROT&&G){rotateG(n()-ROT);try{_render()}finally{rotateG(ROT)}}else _render();if(on&&host())broadcast()};
+  const _say=say;say=function(b,t){if(on&&host()&&ROT){send({k:'say',to:G.players[0].remote,b,t});_say(`${G.players[0].name}'s turn`,'');return}if(on&&!host()&&!api.local)return;_say(b,t)};
+  const _toast=toast;toast=function(t,bad){if(on&&host()&&ROT){send({k:'toast',to:G.players[0].remote,t,bad});return}_toast(t,bad)};
+  const _fly=fly;fly=function(...a){if(on&&(ROT||!host()))return Promise.resolve();return _fly(...a)};
+  const _flash=flash;flash=function(x){if(on&&(ROT||!host()))return;_flash(x)};
+  const _peek=peek;peek=async function(list,ms){if(on&&host()&&ROT){send({k:'peek',to:G.players[0].remote,list,ms});await wait(ms);return}return _peek(list,ms)};
+  const _banner=banner;banner=function(i){if(on&&host()&&ROT){_banner((i+ROT)%n());return}_banner(i)};
+  const _ask=ask;ask=function(phase,data){
+    if(on&&host()&&ROT)return new Promise(r=>{G.phase=phase;G.data=data||{};G.hint=null;remoteAsk=r;render()});
+    if(on&&host()&&phase==='peek'){const want=G.players.filter(p=>p.remote).map(p=>p.remote);readyWait={got:new Set(),want};
+      const all=new Promise(r=>{readyWait.done=r;setTimeout(r,45000)});const mine=_ask(phase,data);
+      return Promise.all([mine,all]).then(([x])=>{readyWait=null;return x})}
+    return _ask(phase,data)};
+  const _try=trySnap;trySnap=function(o,s){if(on&&!host()){send({k:'snap',s});return}return _try(o,s)};
+  async function remoteTurn(p,tok){const k=p.i;ROT=k;rotateG(k);try{await humanTurn(G.players[0],tok)}finally{rotateG(n()-k);ROT=0;remoteAsk=null;render()}}
+  /* ---- the other players' devices draw the table they're sent ---- */
+  function show(st){const was=G&&G.phase;
+    G={round:st.round,dealer:st.dealer,turn:st.turn,caller:st.caller,turns:st.turns,phase:st.phase,data:st.data,pile:st.pile,deck:Array.from({length:st.deckN},()=>({r:'2',s:'♠'})),
+      drawn:st.drawn,took:st.took,shown:new Set(st.shown),sel:st.sel,snap:st.snap,hints:st.hints,dealt:null,hint:null,token:{},
+      players:st.players.map(q=>Object.assign(q,{mem:new Map(q.mem),bot:false}))};OPT.rounds=st.rounds;
+    asker=st.ask?(x=>{send({k:st.phase==='peek'?'ready':'ans',x});asker=null;render()}):null;
+    if(G.phase==='reveal'&&G.round!==lastRound&&G.players.every(p=>p.last!=null)){lastRound=G.round;
+      const rows=G.players.slice().sort((a,b)=>a.last-b.last).map(p=>`<tr><td>${p.i===0?'You':p.name}</td><td>${p.last}</td><td>${p.total}</td></tr>`).join('');
+      const h=(G.players.find(p=>p.host)||{}).name||'The host';
+      setTimeout(()=>openSheet(`<h2>Round ${G.round} scores</h2><table><tr><td class="stat">Player</td><td class="stat">Round</td><td class="stat">Total</td></tr>${rows}</table><p>${h} starts the next round.</p>`,true),1400)}
+    if(was==='reveal'&&G.phase!=='reveal')closeSheet();
+    render()}
+  function newPartyMatch(){const others=EGParty.members().filter(m=>m.at==='cambio'&&m.id!==me()).slice(0,3);const looks=shuffle(BOTS.slice());
+    const mine=EGParty.members().find(m=>m.id===me())||{};
+    const all=[{name:mine.name||'Host',remote:null,host:true}].concat(others.map(m=>({name:m.name,remote:m.id})));
+    G={round:0,dealer:-1,players:all.map((x,i)=>({name:x.name,remote:x.remote,host:!!x.host,bot:false,total:0,col:looks[i][1],look:looks[i][2],mood:''})),token:{}};
+    G.players.forEach((p,i)=>p.i=i);closeSheet();runMatch(G.token)}
+  const _nm=newMatch;newMatch=function(){if(on&&host())return newPartyMatch();return _nm()};
+  const api={remoteTurn,get on(){return on},local:false};
+  let startT=null;function start(){if(host()){clearTimeout(startT);startT=setTimeout(newPartyMatch,3000);return}else{if(G)G.token={};G=null;closeSheet();_say('Joining the table…','');send({k:'hi'})}}
+  (function h(t){if(!window.EGParty){if(t<60)setTimeout(()=>h(t+1),250);return}if(!EGParty.active)return;
+    D=EGParty.duel();
+    EGParty.on('cambio',(m,from)=>{if(!m||!on)return;if(m.to&&m.to!==me())return;
+      if(host()){if(m.k==='ans'&&remoteAsk&&G.players[0].remote===from){const r=remoteAsk;remoteAsk=null;r(m.x)}
+        else if(m.k==='ready'&&readyWait){readyWait.got.add(from);if(readyWait.want.every(id=>readyWait.got.has(id)))readyWait.done();render()}
+        else if(m.k==='snap'&&G&&G.snap&&!ROT){const i=G.players.findIndex(p=>p.remote===from);if(i>0)_try(i,m.s|0)}
+        else if(m.k==='hi'&&G&&G.players)broadcast()}
+      else{if(m.k==='st')show(m.s);
+        else if(m.k==='say'){api.local=true;try{_say(m.b,m.t)}finally{api.local=false}}
+        else if(m.k==='toast')_toast(m.t,m.bad);
+        else if(m.k==='wait'&&!G){api.local=true;try{_say('A match is already under way','You join when the next match starts.')}finally{api.local=false}}
+        else if(m.k==='peek'&&G){m.list.forEach(([o,s])=>G.shown.add(key(o,s)));render();setTimeout(()=>{if(G){m.list.forEach(([o,s])=>G.shown.delete(key(o,s)));render()}},m.ms)}}});
+    D.onRoster(()=>{const ready=D.ready();
+      if(ready&&!on){on=true;start()}
+      else if(ready&&on&&host()){const seated=G&&G.players?G.players.map(p=>p.remote).filter(Boolean):[],here=EGParty.members().filter(m=>m.at==='cambio'&&m.id!==me()).map(m=>m.id);
+        const fresh=here.filter(id=>!seated.includes(id));
+        if(fresh.length){if(!G||!G.players||(G.round<=1&&['deal','peek'].includes(G.phase))){if(G)G.token={};start()}else fresh.forEach(id=>send({k:'wait',to:id}))}}
+      else if(!ready&&on){on=false;if(G)G.token={};G=null;setup()}});
+    if(D.ready()&&!on){on=true;start()}})(0);
+  return api})();
 </script>
 
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
