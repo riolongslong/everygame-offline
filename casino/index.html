@@ -136,6 +136,11 @@ small.muted{font-size:13px}
 .bjstack.gone{opacity:0}
 .bjres{position:absolute;top:104px;left:50%;transform:translateX(-50%) rotate(-6deg);padding:5px 14px;border-radius:8px;font:400 19px var(--display);white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.45);z-index:2;pointer-events:none}
 .bjres.win{background:linear-gradient(#f3d89a,#c99a45);color:#2a1a06}.bjres.lose{background:#6b1f2a;color:#ffe3e6}.bjres.push{background:#4a4a5c;color:#fff}
+.bjres.surr{background:#3d4a3f;color:#e6f2e6}
+.bjgain{font:500 15px var(--mono);color:var(--brass-hi);font-variant-numeric:tabular-nums;align-self:center;text-shadow:0 1px 0 rgba(0,0,0,.5);min-width:5ch}
+.bjgain.half{color:#cfe3cf;font-size:13px}
+.bjins{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:-6px 0 6px;min-height:44px}
+.bjins .pill{font-size:12px}.bjins.win .pill{background:var(--brass-hi);color:#1c1406}.bjins.lose .pill{opacity:.6}
 .bjres.pop{animation:bjpop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes bjpop{from{transform:translateX(-50%) rotate(-6deg) scale(.2);opacity:0}}
 .bjspot{all:unset;box-sizing:border-box;cursor:pointer;justify-self:center;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;align-content:center;gap:8px;border:2px solid rgba(243,216,154,.55);box-shadow:inset 0 0 0 6px rgba(0,0,0,.08),inset 0 0 0 8px rgba(243,216,154,.25),inset 0 0 30px rgba(0,0,0,.25);transition:transform .12s}
@@ -196,6 +201,10 @@ small.muted{font-size:13px}
 @keyframes pkturn{50%{box-shadow:inset 0 0 0 2px var(--brass-hi),0 0 0 6px rgba(243,216,154,.12),0 0 16px rgba(243,216,154,.25)}}
 .pkseat.folded .pkplate{opacity:.55;filter:saturate(.4)}
 .pkseat.won .pkplate{box-shadow:inset 0 0 0 2px var(--brass-hi),0 0 30px rgba(243,216,154,.6)}
+.pktag.odds{background:#10331f;color:#bff0cf;box-shadow:inset 0 0 0 1px #4fbf7f,0 2px 6px rgba(0,0,0,.4);font-family:var(--mono)}
+.pkmeter{position:relative;width:132px;height:16px;margin-top:5px;border-radius:999px;background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1px rgba(216,178,106,.5);overflow:hidden}
+.pkmeter i{position:absolute;inset:0 auto 0 0;width:var(--v);background:linear-gradient(hsl(var(--h) 70% 55%),hsl(var(--h) 70% 38%));transition:width .5s}
+.pkmeter span{position:relative;display:block;text-align:center;font:600 10px/16px var(--mono);letter-spacing:.05em;color:#fff;text-shadow:0 1px 2px #000}
 .pkhn{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--cream);background:rgba(0,0,0,.45);padding:2px 7px;border-radius:5px;margin-top:6px;white-space:nowrap}
 .pkseat.s0 .pkmine{display:grid;justify-items:center}
 .pkseat.s0 .pkcards{display:flex;gap:0}
@@ -918,7 +927,14 @@ async function initStore(){
     dbRef=ref;if(!s.exists||(s.data().at||0)<W.at)ref.set(W).catch(()=>{dbRef=null});
   }catch(e){}
 }
-function paintWallet(kind){const el=$("#wal b");if(el)el.textContent=fmt(W.bal);const w=$("#wal");if(w&&kind){w.classList.remove("flash","flashl");void w.offsetWidth;w.classList.add(kind>0?"flash":"flashl")}}
+/* the wallet counts up when chips come in */
+let walShown=null,walRaf=0;
+function countUp(node,from,to,ms,tick){if(!node)return;const pre=node.dataset.pre||"";if(REDUCE||from===to){node.textContent=pre+fmt(to);return}const t0=performance.now();let last=-1;
+  const step=t=>{if(!node.isConnected)return;const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3),v=from+(to-from)*e;node.textContent=pre+fmt(v);
+    const q=Math.floor(k*8);if(tick&&q!==last&&k<1){last=q;tick()}if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function paintWallet(kind){const el=$("#wal b");if(el){cancelAnimationFrame(walRaf);const from=walShown==null?W.bal:walShown;walShown=W.bal;
+    if(kind>0&&!REDUCE&&W.bal>from){const t0=performance.now(),to=W.bal;const step=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)walRaf=requestAnimationFrame(step)};walRaf=requestAnimationFrame(step)}
+    else el.textContent=fmt(W.bal)}const w=$("#wal");if(w&&kind){w.classList.remove("flash","flashl");void w.offsetWidth;w.classList.add(kind>0?"flash":"flashl")}}
 /* take chips for a bet; false if not enough */
 function stake(n){n=Math.round(n);if(n<=0||n>W.bal)return false;W.bal-=n;persist();paintWallet();addXP(n);return true}
 /* pay back: total returned to the player (stake included); net = profit for stats */
@@ -1047,21 +1063,27 @@ addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const d=JS
 /* ===== Blackjack: dealer stands on soft 17 (Easy, Normal) or hits it (Hard), blackjack pays 3:2, double after split ===== */
 GAMES.bj=(()=>{
   const MIN=5,LV=["Easy","Normal","Hard"],DECKS=[6,6,8],HINTS=[Infinity,Infinity,3];
-  let el,shoe=[],cut=0,total=0,phase="bet",bet=0,lastBet=0,chip=25,hands=[],cur=0,dealer=[],hole=true,msg="",msgK="",hintOn=false,busy=false;
+  let el,shoe=[],cut=0,total=0,phase="bet",bet=0,lastBet=0,chip=25,hands=[],cur=0,dealer=[],hole=true,msg="",msgK="",hintOn=false,busy=false,ins=0,insRes="";
   let level=Math.min(2,Math.max(0,+(localStorage.getItem("eg.bj.lv")??1)||0)),hintsLeft=HINTS[level],coach=[],settledAnim=false;
-  const h17=()=>level===2;
+  const h17=()=>level===2,LS=()=>level===2;
   const val=c=>c.r<=8?c.r+2:c.r<=11?10:11;
   function score(cs){let t=0,a=0;for(const c of cs){t+=val(c);if(c.r===12)a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
   const isBJ=h=>h.cards.length===2&&score(h.cards).t===21&&!h.split;
   function freshShoe(){shoe=newDeck(DECKS[level]);total=shoe.length;cut=Math.floor(total*.25);hintsLeft=HINTS[level]}
   function draw(){if(shoe.length<cut||!shoe.length){freshShoe();RG.sfx("shuffle");msg="Fresh shoe shuffled.";}return shoe.pop()}
-  function mount(root){el=root;if(!shoe.length)freshShoe();if(phase!=="play"){phase="bet";hands=[];dealer=[]}render()}
+  function mount(root){el=root;if(!shoe.length)freshShoe();if(phase!=="play"&&phase!=="ins"){phase="bet";hands=[];dealer=[]}render()}
   /* an unfinished hand stays on the table and carries on when you come back */
   function leave(){if(busy){toast("Wait for the cards to land");return false}return true}
 
-  /* basic strategy for these rules (multi-deck, double after split, no surrender) */
+  /* basic strategy for these rules (multi-deck, double after split; late surrender on Hard) */
+  const canSurr=h=>LS()&&h.cards.length===2&&hands.length===1&&!h.split;
   function advice(h,up){
     const d=val(up),cs=h.cards,{t,soft}=score(cs),two=cs.length===2,canD=two&&W.bal>=h.bet&&!h.splitAce,canS=two&&val(cs[0])===val(cs[1])&&hands.length<4&&W.bal>=h.bet,H=h17();
+    if(canSurr(h)&&!soft){const p8=val(cs[0])===8&&val(cs[1])===8;
+      if(p8){if(d===11)return["Surrender","Eights against an ace when the dealer hits soft 17: surrender and save half."]}
+      else if(t===16&&d>=9)return["Surrender","Hard 16 against 9, 10 or an ace: surrender and keep half your bet."];
+      else if(t===15&&d>=10)return["Surrender","Hard 15 against 10 or an ace: surrender and keep half your bet."];
+      else if(t===17&&d===11)return["Surrender","Hard 17 against an ace when the dealer hits soft 17: surrender."];}
     if(canS){const p=val(cs[0]);
       if(p===11||p===8)return["Split","Always split aces and eights."];
       if(p===9&&![7,10,11].includes(d))return["Split","Split nines unless the dealer shows 7, 10 or an ace."];
@@ -1091,10 +1113,11 @@ GAMES.bj=(()=>{
   function stackHTML(n,cls=""){const out=[];let left=n;for(const [d,c] of [...CHIPS].reverse()){while(left>=d&&out.length<14){out.push(c);left-=d}}
     return `<span class="bjstack ${cls}" aria-hidden="true">${out.map((c,i)=>`<i class="chip" style="--c:${c};bottom:${i*4}px;--d:${i*35}ms"></i>`).join("")}</span>`}
   function feltSVG(){const id="bjarc"+level;
-    return `<svg class="bjfelt" viewBox="0 0 600 128" aria-hidden="true"><defs><path id="${id}a" d="M30 8 Q300 104 570 8"/><path id="${id}b" d="M60 40 Q300 134 540 40"/><path id="${id}c" d="M24 56 Q300 174 576 56"/></defs>
+    return `<svg class="bjfelt" viewBox="0 0 600 146" aria-hidden="true"><defs><path id="${id}a" d="M30 8 Q300 104 570 8"/><path id="${id}b" d="M60 40 Q300 134 540 40"/><path id="${id}c" d="M24 56 Q300 174 576 56"/><path id="${id}d" d="M40 78 Q300 190 560 78"/></defs>
       <use href="#${id}c" fill="none" stroke="rgba(243,216,154,.38)" stroke-width="2"/><use href="#${id}c" fill="none" stroke="rgba(243,216,154,.18)" stroke-width="1" transform="translate(0,6)"/>
       <text font-family="Limelight,Georgia,serif" font-size="27" fill="#f3d89a" fill-opacity=".8" letter-spacing="3"><textPath href="#${id}a" startOffset="50%" text-anchor="middle">BLACKJACK PAYS 3 TO 2</textPath></text>
-      <text font-family="DM Mono,monospace" font-size="14" fill="#f3ead8" fill-opacity=".6" letter-spacing="1.5"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${h17()?"DEALER DRAWS TO 16 AND HITS SOFT 17":"DEALER DRAWS TO 16 AND STANDS ON ALL 17S"}</textPath></text></svg>`}
+      <text font-family="DM Mono,monospace" font-size="14" fill="#f3ead8" fill-opacity=".6" letter-spacing="1.5"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${h17()?"DEALER DRAWS TO 16 AND HITS SOFT 17":"DEALER DRAWS TO 16 AND STANDS ON ALL 17S"}</textPath></text>
+      <text font-family="Limelight,Georgia,serif" font-size="13" fill="#f3d89a" fill-opacity=".55" letter-spacing="3"><textPath href="#${id}d" startOffset="50%" text-anchor="middle">INSURANCE PAYS 2 TO 1${LS()?" · LATE SURRENDER":""}</textPath></text></svg>`}
   function topHTML(){const onT=dealer.length+hands.reduce((a,h)=>a+h.cards.length,0),used=Math.max(0,total-shoe.length-onT);
     return `<div class="bjtop" aria-hidden="true"><div class="bjtray" title="Discards"><i style="height:${Math.round(used/total*100)}%"></i></div>
       <div class="bjrack">${[...CHIPS].reverse().map(([,c])=>`<span style="--c:${c}">${"<i></i>".repeat(7)}</span>`).join("")}</div>
@@ -1108,13 +1131,18 @@ GAMES.bj=(()=>{
       ctrl=`${chipRow(chip,Infinity)}
       <div class="controls"><button class="btn ghost sm" id="clr" ${bet?"":"disabled"}>Clear</button><button class="btn ghost sm" id="x2" ${bet&&bet*2<=W.bal?"":"disabled"}>Double bet</button>${lastBet&&!bet?`<button class="btn ghost sm" id="re" ${lastBet<=W.bal?"":"disabled"}>Rebet ${fmt(lastBet)}</button>`:""}<button class="btn" id="deal" ${bet>=MIN&&bet<=W.bal?"":"disabled"}>Deal</button></div>
       <div class="controls" style="align-items:center"><span class="muted" style="font-size:14px">Table</span><div class="lvl" role="group" aria-label="Table difficulty">${LV.map((l,i)=>`<button data-lv="${i}" aria-pressed="${i===level}">${l}</button>`).join("")}</div></div>
-      <p class="felt-text">${["Easy: coach marks the best move and points out mistakes","Normal: six decks, hints whenever you ask","Hard: eight decks, dealer hits soft 17, 3 hints per shoe"][level]}</p>
+      <p class="felt-text">${["Easy: coach marks the best move and points out mistakes","Normal: six decks, hints whenever you ask","Hard: eight decks, dealer hits soft 17, late surrender, 3 hints per shoe"][level]}</p>
       <p class="felt-text">Minimum bet ${MIN} · tap chips to bet, tap the circle to add another</p>`;
+    }else if(phase==="ins"&&hb&&!busy){
+      const em=isBJ(hb),cost=Math.round(hb.bet/2),why=em?"Even money pays your blackjack 1 to 1 now. Over time you keep more by declining and taking 3 to 2 when the dealer has no blackjack.":"Insurance pays 2 to 1, but the hole card is a 10-value card less than a third of the time, so it loses over time.";
+      ctrl=`<p class="felt-text">The dealer shows an ace. ${em?"You have blackjack: take even money?":`Insure your bet for ${fmt(cost)}?`}</p>
+      <div class="controls"><button class="btn ghost" id="insY">${em?"Even money":`Insurance ${fmt(cost)}`}</button><button class="btn${level===0?" coach":""}" id="insN">${em?"No, play on":"No insurance"}</button></div>
+      ${hintOn||level===0?`<div class="hint">Basic strategy says <b>No</b>. ${why}</div>`:`<div class="controls"><button class="link" id="hint" ${hintsLeft>0?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: should I insure?":hintsLeft>0?`Hint: should I insure? (${hintsLeft} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
     }else if(phase==="play"&&hb&&dealer.length>=2&&!busy){
       const a=advice(hb,up),two=hb.cards.length===2;
       const canD=two&&W.bal>=hb.bet&&!hb.splitAce,canS=two&&val(hb.cards[0])===val(hb.cards[1])&&hands.length<4&&W.bal>=hb.bet;
       const cc=m=>level===0&&a[0]===m?" coach":"";
-      ctrl=`<div class="controls"><button class="btn${cc("Hit")}" id="hit">Hit</button><button class="btn${cc("Stand")}" id="stand">Stand</button><button class="btn ghost${cc("Double")}" id="dbl" ${canD?"":"disabled"}>Double</button><button class="btn ghost${cc("Split")}" id="spl" ${canS?"":"disabled"}>Split</button></div>
+      ctrl=`<div class="controls"><button class="btn${cc("Hit")}" id="hit">Hit</button><button class="btn${cc("Stand")}" id="stand">Stand</button><button class="btn ghost${cc("Double")}" id="dbl" ${canD?"":"disabled"}>Double</button><button class="btn ghost${cc("Split")}" id="spl" ${canS?"":"disabled"}>Split</button>${LS()&&!hb.split&&hands.length===1?`<button class="btn ghost${cc("Surrender")}" id="sur" ${canSurr(hb)?"":"disabled"}>Surrender</button>`:""}</div>
       ${hintOn||level===0?`<div class="hint">Basic strategy says <b>${a[0]}</b>. ${a[1]}</div>`:`<div class="controls"><button class="link" id="hint" ${hintsLeft>0?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: what's the best move?":hintsLeft>0?`Hint: what's the best move? (${hintsLeft} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
     }else if(phase==="done"){
       ctrl=`<div class="controls"><button class="btn" id="again" ${lastBet<=W.bal&&lastBet>=MIN?"":"disabled"}>Same bet (${fmt(lastBet)})</button><button class="btn ghost" id="newbet">Change bet</button></div>${level===0?`<div class="hint">${coach.length?`<b>Coach:</b> ${coach[coach.length-1]}${coach.length>1?` (and ${coach.length-1} more this hand)`:""}`:"<b>Coach:</b> every move this hand matched basic strategy. Nicely played."}</div>`:""}${W.bal<MIN?`<p class="felt-text">Out of chips. Collect free chips on the casino floor.</p>`:""}`;
@@ -1124,12 +1152,13 @@ GAMES.bj=(()=>{
       const st=r&&anim?(r[0]==="win"?"paid":r[0]==="lose"?"swept":""):r&&r[0]==="lose"?"gone":"";
       return `<div class="bjhand ${act?"act":""}"><div class="hlabel">${i===0?avHTML(myAvatar(),30,"Your avatar"):""}${hands.length>1?`${i===0?esc(W.name)+" · ":""}Hand ${i+1}`:esc(W.name)} <span class="pill ${s.t>21?"lose":""}">${s.soft&&s.t<21?"soft ":""}${s.t}</span></div>
         <div class="hand">${h.cards.map(c=>cardHTML(c)).join("")}</div>
-        <div class="bjbet">${stackHTML(h.bet,st)}${r&&r[0]==="win"?stackHTML(r[2],anim?"paid win":"win"):""}<span class="pill">${fmt(h.bet)}${h.doubled?" doubled":""}</span></div>
+        <div class="bjbet">${stackHTML(h.bet,st)}${r&&r[0]==="win"?stackHTML(r[2],anim?"paid win":"win"):""}<span class="pill">${fmt(h.bet)}${h.doubled?" doubled":""}</span>${r&&r[0]==="win"?`<span class="bjgain" data-pre="+" data-to="${r[2]}">+${fmt(r[2])}</span>`:r&&r[0]==="surr"?`<span class="bjgain half">½ back</span>`:""}</div>
         ${r?`<span class="bjres ${r[0]} ${anim?"pop":""}">${r[1]}</span>`:""}</div>`}).join("");
     el.innerHTML=`<section class="table bjt" aria-label="Blackjack table">
       ${topHTML()}
       <div class="bjdealer"><div class="hlabel">${avHTML(HOUSE,30)} Dealer ${dealer.length?`<span class="pill ${!hole&&score(dealer).t>21?"lose":""}">${dScore}</span>`:""}</div><div class="hand">${dealer.map((c,i)=>cardHTML(c,{back:i===1&&hole})).join("")}</div></div>
       ${feltSVG()}
+      ${ins?`<div class="bjins ${insRes||""}">${stackHTML(ins,insRes==="win"&&anim?"":insRes==="lose"&&anim?"swept":insRes==="lose"?"gone":"")}${insRes==="win"?stackHTML(ins*2,anim?"paid win":"win"):""}<span class="pill">Insurance ${fmt(ins)}${insRes==="win"?" · paid 2 to 1":insRes==="lose"?" · lost":""}</span></div>`:""}
       ${hands.length?`<div class="bjhands">${handsHTML}</div>`:`<button class="bjspot" id="spot" aria-label="Betting circle: add a ${chip} chip">${bet?stackHTML(bet):""}<span class="bjamt" aria-live="polite">${bet?fmt(bet):"Place your bet"}</span></button>`}
       <div class="msg ${msgK}" aria-live="polite">${msg}</div>
       ${ctrl}</section>`;
@@ -1142,19 +1171,30 @@ GAMES.bj=(()=>{
     $$("[data-lv]",el).forEach(b=>b.onclick=()=>{const v=+b.dataset.lv;if(v===level)return;level=v;try{localStorage.setItem("eg.bj.lv",v)}catch(e){}freshShoe();RG.sfx("shuffle");msg=`${LV[v]} table. Fresh shoe of ${DECKS[v]} decks.`;msgK="";render()});
     on("spot",add);
     on("clr",()=>{bet=0;render()});on("x2",()=>{bet*=2;RG.sfx("place");render()});on("re",()=>{bet=lastBet;render()});
-    on("deal",deal);on("hit",hit);on("stand",stand);on("dbl",dbl);on("spl",split);
+    on("deal",deal);on("hit",hit);on("stand",stand);on("dbl",dbl);on("spl",split);on("sur",surrender);
+    on("insY",()=>insure(true));on("insN",()=>insure(false));
     on("hint",()=>{if(hintsLeft<=0)return;hintsLeft--;hintOn=true;RG.sfx("hint");render()});
     on("again",()=>{bet=lastBet;deal()});on("newbet",()=>{phase="bet";hands=[];dealer=[];bet=0;msg="";render()});
   }
   async function deal(){
     if(busy||bet<MIN||!stake(bet))return;busy=true;lastBet=bet;msg="";msgK="";hintOn=false;coach=[];settledAnim=false;
-    hands=[{cards:[],bet}];dealer=[];hole=true;cur=0;phase="play";
+    hands=[{cards:[],bet}];dealer=[];hole=true;cur=0;phase="play";ins=0;insRes="";
     for(let k=0;k<2;k++){hands[0].cards.push(draw());RG.sfx("deal");render();await wait(300);dealer.push(draw());RG.sfx("deal");render();await wait(300)}
     bet=0;busy=false;
     const pBJ=isBJ(hands[0]),dBJ=score(dealer).t===21;
+    if(dealer[0].r===12&&W.bal>=Math.round(hands[0].bet/2)){phase="ins";msg="";render();return}
     if(val(dealer[0])>=10&&dBJ||pBJ){await finish();return}
     if(val(dealer[0])>=10)msg="Dealer checks for blackjack: none.";render()
   }
+  /* insurance (or even money with a blackjack) when the dealer shows an ace, then the dealer peeks */
+  async function insure(take){if(busy||phase!=="ins")return;const h=hands[0];
+    if(level===0&&take)coach.push(`You took <b>${isBJ(h)?"even money":"insurance"}</b>. Basic strategy says <b>No</b>: insurance pays 2 to 1 but the hole card is a 10-value card less than a third of the time.`);
+    if(take){const c=h.bet/2;if(stake(c)){ins=c;RG.sfx("place")}}else RG.sfx("click");
+    phase="play";hintOn=false;busy=true;msg="Dealer checks for blackjack…";render();await wait(650);busy=false;
+    const dBJ=score(dealer).t===21;
+    if(dBJ||isBJ(h)){await finish();return}
+    if(ins){insRes="lose";msg=`No blackjack. Insurance of ${fmt(ins)} is lost.`;RG.sfx("slide")}else msg="Dealer checks for blackjack: none.";render()}
+  function surrender(){const h=hands[cur];if(busy||!canSurr(h))return;check("Surrender");h.surr=true;h.done=true;RG.sfx("slide");nextHand()}
   function nextHand(){hintOn=false;while(cur<hands.length&&hands[cur].done)cur++;if(cur>=hands.length)finish();else render()}
   function hit(){if(busy)return;check("Hit");const h=hands[cur];h.cards.push(draw());RG.sfx("deal");const t=score(h.cards).t;if(t>=21){h.done=true;if(t>21){RG.sfx("bad")}}hintOn=false;if(h.done)nextHand();else render()}
   function stand(){if(busy)return;check("Stand");hands[cur].done=true;RG.sfx("click");nextHand()}
@@ -1167,11 +1207,14 @@ GAMES.bj=(()=>{
   const dealerDraws=()=>{const s=score(dealer);return s.t<17||(h17()&&s.t===17&&s.soft)};
   async function finish(){
     busy=true;hole=false;RG.sfx("flip");render();await wait(500);
-    const live=hands.some(h=>score(h.cards).t<=21&&!isBJ(h));
+    const live=hands.some(h=>score(h.cards).t<=21&&!isBJ(h)&&!h.surr);
     if(live){while(dealerDraws()){dealer.push(draw());RG.sfx("deal");render();await wait(520)}}
     const d=score(dealer).t,dBJ=dealer.length===2&&d===21;let net=0,ret=0;
+    /* insurance is half the bet; chips are whole, so the stake was rounded and the return rounds to match */
+    if(ins){const paid=Math.round(ins);if(dBJ){insRes="win";ret+=ins*3;net+=Math.round(ins*3)-paid}else{insRes="lose";net-=paid}}
     for(const h of hands){const p=score(h.cards).t;let r;
-      if(isBJ(h)&&!dBJ){r=["win","Blackjack!",h.bet*1.5];ret+=h.bet+h.bet*1.5;net+=h.bet*1.5}
+      if(h.surr){const back=Math.round(h.bet/2);r=["surr","Surrendered"];ret+=back;net-=h.bet-back}
+      else if(isBJ(h)&&!dBJ){r=["win","Blackjack!",h.bet*1.5];ret+=h.bet+h.bet*1.5;net+=h.bet*1.5}
       else if(isBJ(h)&&dBJ){r=["push","Push"];ret+=h.bet}
       else if(p>21){r=["lose","Bust"];net-=h.bet}
       else if(dBJ){r=["lose","Dealer blackjack"];net-=h.bet}
@@ -1180,11 +1223,14 @@ GAMES.bj=(()=>{
       else{r=["lose","Lose"];net-=h.bet}
       h.res=r;h.settled=true}
     if(ret>0)payout(ret,net,"bj");else settleLoss(-net,"bj");
-    msg=net>0?`You win ${fmt(net)} chips.`:net<0?`You lose ${fmt(-net)} chips.`:"Push. Your bet comes back.";msgK=net>0?"win":net<0?"lose":"";
+    const insNote=ins?(dBJ?` Insurance pays ${fmt(ins*2)}.`:""):"",sur=hands.some(h=>h.surr);
+    if(ins&&dBJ&&net===0)msg=`Dealer blackjack, but insurance covers your bet.`;else msg=net>0?`You win <b class="cu" data-to="${net}">${fmt(net)}</b> chips.${insNote}`:net<0?`You lose ${fmt(-net)} chips.${sur?" Half your bet comes back from the surrender.":""}${ins&&!dBJ?" That includes the lost insurance.":insNote}`:`Push. Your bet comes back.${insNote}`;msgK=net>0?"win":net<0?"lose":"";
     RG.sfx(net>0?(hands.some(isBJ)?"fanfare":"win"):net<0?"lose":"click");
     phase="done";busy=false;render();
+    /* winnings count up as the chips arrive from the rack */
+    setTimeout(()=>{$$(".bjgain[data-to],.msg .cu",el).forEach((n,i)=>countUp(n,0,+(n.dataset.to||0),800,i?null:()=>RG.sfx("place")))},300);
   }
-  const rules=()=>`<ul><li>Get closer to 21 than the dealer without going over. Picture cards count 10, aces 1 or 11.</li><li>An ace with a 10-value card on your first two cards is blackjack and pays 3 to 2.</li><li>Reshuffled when three-quarters of the shoe has been dealt.</li><li>The dealer checks for blackjack when showing an ace or a 10 and draws to 16.</li><li><b>Easy</b>: six decks, dealer stands on every 17. The best move glows, and after each hand the coach points out any move that wasn't basic strategy.</li><li><b>Normal</b>: six decks, dealer stands on every 17, hints whenever you ask.</li><li><b>Hard</b>: eight decks, the dealer hits soft 17 (which favours the house), and 3 hints per shoe.</li><li><b>Double</b>: double your bet on your first two cards and take exactly one more card.</li><li><b>Split</b>: split two cards of the same value into separate hands, up to four hands. Split aces get one card each, and 21 after a split is not a blackjack.</li><li>No insurance or surrender.</li><li><b>Hint</b> shows the basic-strategy move for the table's exact rules. It's the play that loses least over time; it can't see the next card.</li></ul>`;
+  const rules=()=>`<ul><li>Get closer to 21 than the dealer without going over. Picture cards count 10, aces 1 or 11.</li><li>An ace with a 10-value card on your first two cards is blackjack and pays 3 to 2.</li><li>Reshuffled when three-quarters of the shoe has been dealt.</li><li>The dealer checks for blackjack when showing an ace or a 10 and draws to 16.</li><li><b>Easy</b>: six decks, dealer stands on every 17. The best move glows, and after each hand the coach points out any move that wasn't basic strategy.</li><li><b>Normal</b>: six decks, dealer stands on every 17, hints whenever you ask.</li><li><b>Hard</b>: eight decks, the dealer hits soft 17 (which favours the house), and 3 hints per shoe.</li><li><b>Double</b>: double your bet on your first two cards and take exactly one more card.</li><li><b>Split</b>: split two cards of the same value into separate hands, up to four hands. Split aces get one card each, and 21 after a split is not a blackjack.</li><li><b>Insurance</b>: when the dealer shows an ace you can insure for half your bet before the dealer checks; it pays 2 to 1 if the dealer has blackjack. With a blackjack of your own it is offered as <b>even money</b>. Basic strategy always declines.</li><li><b>Surrender</b> (Hard table only, late surrender): on your first two cards, after the dealer has checked for blackjack, give up the hand and get half your bet back.</li><li><b>Hint</b> shows the basic-strategy move for the table's exact rules. It's the play that loses least over time; it can't see the next card.</li></ul>`;
   return{title:"Blackjack",mount,leave,rules};
 })();
 
@@ -1411,7 +1457,7 @@ GAMES.pk=(()=>{
   const TABLES=[{id:0,name:"Low stakes",sb:5,bb:10,buy:200},{id:1,name:"Main room",sb:25,bb:50,buy:1000},{id:2,name:"High rollers",sb:100,bb:200,buy:5000}];
   const NAMES=["Maeve","Tariq","Dougie","Priya","Kofi","Saoirse","Wren","Yusuf","Bea","Hamish","Lola","Ravi","Nell","Otis","Ines","Callum"];
   const LV=["Easy","Normal","Hard"];
-  let el,level=1,tbl=TABLES[0],seated=false,P=[],btn=0,board=[],deck=[],street=0,curBet=0,minRaise=0,toAct=-1,inHand=false,buyTotal=0,log=[],waitUser=null,hintOn=false,hintTxt="",showdown=false,winners=new Set(),raiseTo=0,lastLine="",handNo=0,settling=false,shownBtn=null,dealing=false;
+  let el,level=1,tbl=TABLES[0],seated=false,P=[],btn=0,board=[],deck=[],street=0,curBet=0,minRaise=0,toAct=-1,inHand=false,buyTotal=0,log=[],waitUser=null,hintOn=false,hintTxt="",showdown=false,winners=new Set(),raiseTo=0,lastLine="",handNo=0,settling=false,shownBtn=null,dealing=false,runout=false,eqCache={k:"",v:0};
   const me=()=>P[0];
   const active=()=>P.filter(p=>!p.folded&&!p.out);
   const pot=()=>P.reduce((a,p)=>a+p.total,0);
@@ -1436,7 +1482,7 @@ GAMES.pk=(()=>{
   async function startHand(){
     if(me().stack<=0){inHand=false;render();return}
     for(let i=1;i<4;i++)if(P[i].stack<tbl.bb){const nb=newBot(i);say(`${P[i].name} is out of chips. ${nb.name} takes the seat.`);P[i]=nb}
-    handNo++;showdown=false;winners=new Set();hintOn=false;board=[];deck=newDeck(1);street=0;inHand=true;RG.sfx("shuffle");
+    handNo++;showdown=false;runout=false;winners=new Set();hintOn=false;board=[];deck=newDeck(1);street=0;inHand=true;RG.sfx("shuffle");
     for(const p of P){p.hole=[deck.pop(),deck.pop()];p.folded=false;p.allin=false;p.total=0;p.bet=0;p.acted=false;p.last="";p.show=false;p.won=0;p.pend=0;p.fx=0;p.muck=0}
     btn=(btn+1)%4;const sbI=(btn+1)%4,bbI=(btn+2)%4;
     post(P[sbI],tbl.sb,"small blind");post(P[bbI],tbl.bb,"big blind");curBet=tbl.bb;minRaise=tbl.bb;
@@ -1484,11 +1530,14 @@ GAMES.pk=(()=>{
     if(P.some(p=>p.bet>0)){await sweepBets();if(!seated)return}
     for(const p of P){p.bet=0;p.acted=false}curBet=0;minRaise=tbl.bb;
     if(active().length<=1){await award();return}
+    /* no more betting possible: every hand turns face up and the board is run out slowly */
+    if(!runout&&street<3&&active().filter(canAct).length<=1){runout=true;showdown=true;for(const p of active()){p.show=true;p.last="All in"}calcOdds();
+      say(`All in. Cards up: ${active().map(p=>`${p.name} ${p.hole.map(cardName).join(" ")}`).join(", ")}.`);RG.sfx("flip");render();await wait(1600);if(!seated)return}
     if(street===3){await award();return}
-    street++;const n=street===1?3:1;deck.pop();for(let i=0;i<n;i++)board.push(deck.pop());
+    street++;const n=street===1?3:1;deck.pop();for(let i=0;i<n;i++)board.push(deck.pop());if(runout)calcOdds();
     RG.sfx("flip");for(const p of P)if(!p.folded)p.last=p.allin?"All in":"";
     say(`${["","Flop","Turn","River"][street]}: ${board.map(cardName).join(" ")}`);
-    toAct=(btn+1)%4;render();await wait(street===1?950:650);if(!seated)return;
+    toAct=(btn+1)%4;render();await wait(runout?(street===3?1900:1400):street===1?950:650);if(!seated)return;
     if(active().filter(canAct).length<=1){await nextStreet();return}
     await betting();
   }
@@ -1517,6 +1566,18 @@ GAMES.pk=(()=>{
     settling=false;inHand=false;const iWon=winners.has(me());RG.sfx(iWon?(showdown?"fanfare":"win"):me().folded?"click":"lose");
     W.games.pk=(W.games.pk||0)+1;syncSeat();render();
   }
+  /* each face-up hand's share of the pot from here (exact on the turn and river, sampled before) */
+  function calcOdds(){const a=active(),known=new Set([...board,...a.flatMap(p=>p.hole)].map(c=>c.r*4+c.s)),rest=[];
+    for(let r=0;r<13;r++)for(let s=0;s<4;s++)if(!known.has(r*4+s))rest.push({r,s});
+    const need=5-board.length,sc=new Map(a.map(p=>[p,0]));let n=0;
+    const run=b=>{const v=a.map(p=>evalHand(p.hole.concat(b))),best=Math.max(...v),ws=a.filter((p,i)=>v[i]===best);ws.forEach(p=>sc.set(p,sc.get(p)+1/ws.length));n++};
+    if(need===0)run(board);
+    else if(need===1)for(const c of rest)run(board.concat([c]));
+    else if(need===2)for(let i=0;i<rest.length;i++)for(let j=i+1;j<rest.length;j++)run(board.concat([rest[i],rest[j]]));
+    else for(let it=0;it<1500;it++){for(let i=0;i<need;i++){const j=i+Math.floor(Math.random()*(rest.length-i));const t=rest[i];rest[i]=rest[j];rest[j]=t}run(board.concat(rest.slice(0,need)))}
+    for(const p of P)p.odds=null;for(const p of a)p.odds=Math.round(sc.get(p)/n*100)}
+  /* Easy: how often your hand wins from here against the players still in */
+  function myStrength(){const m=me(),opp=active().length-1,k=`${handNo}|${board.length}|${opp}`;if(eqCache.k!==k)eqCache={k,v:equity(m.hole,board,opp,700)};return eqCache.v}
   /* ---------- table animation ---------- */
   const ctr=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
   async function sweepBets(){const pt=el&&$(".pkpot",el),bs=el?$$(".pkbet",el):[];if(!pt||!bs.length||REDUCE)return;
@@ -1583,10 +1644,11 @@ GAMES.pk=(()=>{
     return `You have <b>${cur}</b>. Against ${opp} player${opp===1?"":"s"} still in, your hand wins about <b>${Math.round(eq*100)}%</b> of the time from here.${toCall>0?` Calling costs ${fmt(toCall)} to win ${fmt(pt+toCall)}, so you need to win <b>${Math.round(odds*100)}%</b> to break even.`:""} Suggested: <b>${rec}</b>.`}
 
   /* ---------- view ---------- */
-  const tagCls=t=>/^Fold/.test(t)?"fold":/^(All in|Raise|Bet)/.test(t)?"big":/^Wins/.test(t)?"win":"";
+  const tagCls=t=>/% to win$/.test(t)?"odds":/^Fold/.test(t)?"fold":/^(All in|Raise|Bet)/.test(t)?"big":/^Wins/.test(t)?"win":"";
   function plateHTML(p,i,name,av){const turn=inHand&&!settling&&P[toAct]===p&&canAct(p),won=!inHand&&winners.has(p);
     const hn=i&&p.show&&showdown&&board.length===5&&!p.folded?handName(evalHand(p.hole.concat(board))):"";
-    const tag=won&&p.won?`Wins ${fmt(p.won)}${hn?" · "+hn:""}`:hn||(p.last||"");
+    const odds=runout&&inHand&&!settling&&!p.folded&&p.odds!=null;
+    const tag=won&&p.won?`Wins ${fmt(p.won)}${hn?" · "+hn:""}`:odds?`${p.odds}% to win`:hn||(p.last||"");
     return `<div class="pkplate" aria-label="${esc(name)}, ${fmt(p.stack-(p.pend||0))} chips${turn?", to act":""}">${av}<div><b>${esc(name)}</b><span>${p.allin&&inHand&&!settling?"All in":fmt(p.stack-(p.pend||0))}</span></div>${tag?`<em class="pktag ${tagCls(tag)}">${esc(tag)}</em>`:""}</div>`}
   function seatHTML(p,i){const turn=inHand&&!settling&&P[toAct]===p&&canAct(p),won=!inHand&&winners.has(p);
     const cards=p.hole.map((c,k)=>cardHTML(c,{sm:1,back:!p.show,hi:won&&p.show}).replace('<div class="card',`<div data-dd="${dealDelay(i,k)}" class="card`)).join("");
@@ -1595,7 +1657,7 @@ GAMES.pk=(()=>{
     const potChips=n=>{const cs=[];let left=n;for(const [d,c] of [...CHIPS].reverse()){while(left>=d&&cs.length<24){cs.push(c);left-=d}}if(!cs.length&&n>0)cs.push(CHIPS[0][1]);
       const cols=[];for(let i=0;i<cs.length;i+=8)cols.push(cs.slice(i,i+8));return `<span class="pkcols">${cols.map(col=>`<span class="pkchips" style="--n:${col.length}">${col.map((c,k)=>`<i class="chip" style="--c:${c};--k:${k}"></i>`).join("")}</span>`).join("")}</span>`};
     const inPot=P.reduce((a,p)=>a+p.total-p.bet,0);
-    const mine=`<div class="pkmine"><div class="pkcards">${m.hole.map((c,k)=>cardHTML(c,{dim:m.folded,hi:winners.has(m)&&showdown&&!inHand}).replace('<div class="card',`<div data-dd="${dealDelay(0,k)}" class="card`)).join("")}</div>${myVal!=null&&!m.folded?`<i class="pkhn">${handName(myVal)}</i>`:""}</div>`;
+    const mine=`<div class="pkmine"><div class="pkcards">${m.hole.map((c,k)=>cardHTML(c,{dim:m.folded,hi:winners.has(m)&&showdown&&!inHand}).replace('<div class="card',`<div data-dd="${dealDelay(0,k)}" class="card`)).join("")}</div>${myVal!=null&&!m.folded?`<i class="pkhn">${handName(myVal)}</i>`:""}${level===0&&inHand&&!m.folded&&!runout&&!settling&&!dealing&&m.hole.length?(v=>`<div class="pkmeter" title="Hand strength: wins about ${v}% of the time against the players still in" aria-label="Hand strength ${v}%"><i style="--v:${v}%;--h:${Math.round(v*1.2)}"></i><span>Strength ${v}%</span></div>`)(Math.round(myStrength()*100)):""}</div>`;
     return `<div class="pkt" role="group" aria-label="Poker table"><div class="pkline"></div><div class="pkprint">NO LIMIT HOLD'EM<small>${esc(tbl.name)} · ${fmt(tbl.sb)}/${fmt(tbl.bb)}</small></div>
       <div class="pkmid"><div class="pkpotrow"><div class="pkdeck" aria-hidden="true">${[0,1,2,3].map(k=>`<i style="--k:${k}"></i>`).join("")}</div>
         <div class="pkpot" aria-live="polite">${inHand&&pt>0?`${inPot>0||settling?potChips(settling?pt:inPot):""}<b>Pot ${fmt(pt)}</b>`:""}</div></div>
@@ -1628,7 +1690,7 @@ GAMES.pk=(()=>{
     }else if(!inHand){
       ctrl=m.stack>0?`<div class="controls"><button class="btn" id="next">Deal next hand</button><button class="btn ghost" id="stand">Stand up with ${fmt(m.stack)}</button></div>`
         :`<div class="controls"><button class="btn" id="rebuy" ${W.bal>=tbl.bb*20?"":"disabled"}>Rebuy ${fmt(Math.min(tbl.buy,W.bal))}</button><button class="btn ghost" id="stand">Leave the table</button></div>`;
-    }else ctrl=`<p class="felt-text">${dealing?"Dealing…":settling?(showdown?"Showdown":"Pushing the pot…"):m.folded?"You folded. Watching the rest of the hand…":esc(P[toAct]?P[toAct].name:"")+" is thinking…"}</p>`;
+    }else ctrl=`<p class="felt-text">${dealing?"Dealing…":settling?(showdown?"Showdown":"Pushing the pot…"):runout?"All in. Running out the board…":m.folded?"You folded. Watching the rest of the hand…":P[toAct]&&P[toAct]!==m?esc(P[toAct].name)+" is thinking…":"…"}</p>`;
     el.innerHTML=`<section class="pkroom" aria-label="Poker table">
       ${tableHTML()}
       <div class="pkbar"><div class="msg" aria-live="polite">${esc(lastLine)}</div>
@@ -1648,7 +1710,7 @@ GAMES.pk=(()=>{
     on("next",()=>{RG.sfx("tap");startHand()});on("stand",standUp);on("rebuy",rebuy);
     $$("[data-lv]",el).forEach(b=>b.onclick=()=>{level=+b.dataset.lv;RG.sfx("click");render()});
   }
-  const rules=()=>`<ul><li>Texas Hold'em, no limit. You and three computer players each get two cards; five shared cards come in three rounds (flop, turn, river).</li><li>Make the best five-card hand from your two cards and the five on the table. Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.</li><li>The dealer button moves one seat each hand. The two players after it post the small and big blinds.</li><li>On your turn: fold, check or call, or bet and raise any amount up to all in. A raise must be at least as big as the last one.</li><li>When someone is all in for less, side pots are made so they can only win what they matched.</li><li>Your buy-in comes from your chip stack. Stand up to take your chips back to the floor. If you close the page mid-game, your stack (not chips already in the pot) goes back to your balance next time.</li><li><b>Hint</b> runs 1,200 simulated run-outs to estimate how often your hand wins, and compares it with the price of calling.</li></ul>`;
+  const rules=()=>`<ul><li>Texas Hold'em, no limit. You and three computer players each get two cards; five shared cards come in three rounds (flop, turn, river).</li><li>Make the best five-card hand from your two cards and the five on the table. Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.</li><li>The dealer button moves one seat each hand. The two players after it post the small and big blinds.</li><li>On your turn: fold, check or call, or bet and raise any amount up to all in. A raise must be at least as big as the last one.</li><li>When someone is all in for less, side pots are made so they can only win what they matched.</li><li>Your buy-in comes from your chip stack. Stand up to take your chips back to the floor. If you close the page mid-game, your stack (not chips already in the pot) goes back to your balance next time.</li><li>When no more betting is possible because players are all in, every hand still in is turned face up and the rest of the board is dealt slowly, with each hand's chance of winning shown on its name plate.</li><li><b>Easy</b> shows a strength meter under your cards: how often your hand wins from here against the players still in.</li><li><b>Hint</b> runs 1,200 simulated run-outs to estimate how often your hand wins, and compares it with the price of calling.</li></ul>`;
   return{title:"Texas Hold'em",mount,leave,rules,_st:()=>({P,inHand,pot:pot(),board})};
 })();
 /* ===== Horse racing: eight runners, fractional odds, win and each-way bets ===== */
