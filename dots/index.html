@@ -496,9 +496,10 @@ function doubleDeal(s){const cap=capturable(s);if(cap.length!==1)return -1;
   // only worth it if the chain we're in is long (we haven't just been handed 2)
   if(taken!==2)return -1;return M}
 /* ---------- game ---------- */
-function newGame(){const o=st.opt;build(o.n);G={n:o.n,mode:o.mode,lvl:o.lvl,s:Array(LINES.length).fill(0),own:Array(o.n*o.n).fill(-1),by:Array(LINES.length).fill(-1),turn:0,sc:[0,0],hist:[],hints:3,last:-1,over:false,run:0,best:[0,0],declined:false,fresh:[]};
+const PT={D:null,on:false,n:4,seat:()=>PT.D?PT.D.seat():-1,nm(k){const n=PT.D.names()[k]||'Player';return k===PT.seat()?n+' (you)':n}};
+function newGame(){const o=PT.on?{n:PT.n,mode:'online',lvl:'normal'}:st.opt;build(o.n);G={n:o.n,mode:o.mode,lvl:o.lvl,s:Array(LINES.length).fill(0),own:Array(o.n*o.n).fill(-1),by:Array(LINES.length).fill(-1),turn:0,sc:[0,0],hist:[],hints:3,last:-1,over:false,run:0,best:[0,0],declined:false,fresh:[]};
   persist();draw(true);sfx('deal')}
-function persist(){st.cur=G;save()}
+function persist(){if(G&&G.mode==='online')return;st.cur=G;save()}
 function play(l,who){if(G.over||G.s[l])return;G.hist.push(JSON.stringify({s:G.s,own:G.own,by:G.by,turn:G.turn,sc:G.sc,last:G.last,run:G.run,best:G.best}));
   const human=!(G.mode==='cpu'&&who===1),couldTake=capturable(G.s).length>0,before=G.own.slice();
   const k=apply(G.s,G.own,l,who);G.by[l]=who;G.last=l;G.fresh=G.own.map((o,b)=>o>=0&&before[b]<0?b:-1).filter(b=>b>=0);
@@ -510,7 +511,7 @@ function play(l,who){if(G.over||G.s[l])return;G.hist.push(JSON.stringify({s:G.s,
   if(G.mode==='cpu'&&G.turn===1){busy=true;setTimeout(cpu,k?380:560)}}
 function cpu(){if(G.over||G.turn!==1){busy=false;return}const l=chooseMove(G.s,G.lvl);busy=false;play(l,1)}
 function finish(){G.over=true;draw();const [a,b]=G.sc,cpu=G.mode==='cpu';
-  const title=a===b?'It’s a draw!':cpu?(a>b?'You win!':'Computer wins'):(a>b?'Blue wins!':'Red wins!');
+  const title=a===b?'It’s a draw!':cpu?(a>b?'You win!':'Computer wins'):G.mode==='online'?(PT.seat()===(a>b?0:1)?'You win!':`${PT.D.names()[a>b?0:1]} wins.${PT.seat()>=0?' You lost this one.':''}`):(a>b?'Blue wins!':'Red wins!');
   let extra='';
   if(cpu){const k=G.lvl+G.n,r=st.rec[k]=st.rec[k]||{w:0,l:0,d:0};a>b?r.w++:a<b?r.l++:r.d++;
     if(a>b){ach('win');if(G.lvl==='hard')ach('hard');if(G.n===6)ach('big');if(b===0&&G.lvl!=='easy')ach('shut');if(G.declined&&G.lvl!=='easy')ach('dd');
@@ -518,11 +519,11 @@ function finish(){G.over=true;draw();const [a,b]=G.sc,cpu=G.mode==='cpu';
       try{if(window.EGS&&EGS.earn){const c=EGS.earn({easy:4,normal:8,hard:14}[G.lvl]+(G.n-3)*2,'Dots & Boxes');if(c)extra=`<p>+${c} chips</p>`}}catch(e){}}}
   st.cur=null;save();
   sfx(cpu&&b>a?'lose':'fanfare');
-  setTimeout(()=>overlay(`<h2>${title}</h2><div class="big"><span style="color:var(--p0)">${a}</span> – <span style="color:var(--p1)">${b}</span></div>${cpu?`<p>${LV[G.lvl].name} · ${G.n}×${G.n} · record ${(st.rec[G.lvl+G.n]||{}).w||0}W ${(st.rec[G.lvl+G.n]||{}).l||0}L</p>`:''}<p>Best turn: ${cpu?'you':'Blue'} ${G.best?G.best[0]:0}, ${cpu?'computer':'Red'} ${G.best?G.best[1]:0} box${(G.best&&G.best[1]===1)?'':'es'}</p>${extra}<div class="row"><button id="cfg">Change</button><button class="pri" id="again">Play again</button></div>`,{again:()=>{closeOv();newGame()},cfg:()=>{closeOv();menu()}}),700)}
-function undo(){if(busy||!G.hist.length||G.over)return;
+  setTimeout(()=>overlay(`<h2>${title}</h2><div class="big"><span style="color:var(--p0)">${a}</span> – <span style="color:var(--p1)">${b}</span></div>${cpu?`<p>${LV[G.lvl].name} · ${G.n}×${G.n} · record ${(st.rec[G.lvl+G.n]||{}).w||0}W ${(st.rec[G.lvl+G.n]||{}).l||0}L</p>`:''}<p>Best turn: ${cpu?'you':'Blue'} ${G.best?G.best[0]:0}, ${cpu?'computer':'Red'} ${G.best?G.best[1]:0} box${(G.best&&G.best[1]===1)?'':'es'}</p>${extra}<div class="row"><button id="cfg">Change</button><button class="pri" id="again">Play again</button></div>`,{again:()=>{closeOv();if(G.mode==='online'&&PT.D)PT.D.send({k:'new',n:PT.n});newGame()},cfg:()=>{closeOv();menu()}}),700)}
+function undo(){if(busy||!G.hist.length||G.over||G.mode==='online')return;
   // in vs-computer, rewind to the player's last turn
   do{const h=JSON.parse(G.hist.pop());Object.assign(G,h)}while(G.mode==='cpu'&&G.turn===1&&G.hist.length);G.fresh=[];sfx('slide');draw();persist()}
-function hint(){if(busy||!G.hints||G.over||(G.mode==='cpu'&&G.turn===1))return;G.hints--;const l=chooseMove(G.s,'hard');G.hintL=l;G.fresh=[];sfx('hint');draw();setTimeout(()=>{G.hintL=-1;G.fresh=[];if(G&&!G.over)draw()},2200)}
+function hint(){if(busy||!G.hints||G.over||(G.mode==='cpu'&&G.turn===1)||(G.mode==='online'&&G.turn!==PT.seat()))return;G.hints--;const l=chooseMove(G.s,'hard');G.hintL=l;G.fresh=[];sfx('hint');draw();setTimeout(()=>{G.hintL=-1;G.fresh=[];if(G&&!G.over)draw()},2200)}
 /* ---------- drawing: biro on squared paper ---------- */
 const svg=$('#bd');let SP=100,PAD=30;
 const rnd1=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -538,7 +539,7 @@ function hatch(x,y,b){const s=SP-22,x0=x+11,y0=y+11,st=10+rnd1(b)*3;let d='',fli
     const [m,n]=flip?[q,p]:[p,q];d+=(d?'L':'M')+(m[0]+j).toFixed(1)+' '+(m[1]-j).toFixed(1)+'L'+(n[0]-j).toFixed(1)+' '+(n[1]+j).toFixed(1);flip^=1}
   return d}
 const cols=['var(--p0)','var(--p1)'];
-const myTurn=()=>G&&!G.over&&!busy&&!(G.mode==='cpu'&&G.turn===1);
+const myTurn=()=>G&&!G.over&&!busy&&(G.mode==='online'?G.turn===PT.seat():!(G.mode==='cpu'&&G.turn===1));
 function draw(){const n=G.n,W=n*SP+PAD*2;svg.setAttribute('viewBox',`0 0 ${W} ${W}`);let h='';
   h+=`<defs><pattern id="riskp" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#ef5a5a" opacity=".05"/><line x1="0" y1="0" x2="0" y2="12" stroke="#ef5a5a" stroke-width="3" opacity=".18"/></pattern></defs>`;
   const coach=G.mode==='cpu'&&G.lvl==='easy'&&myTurn();
@@ -554,9 +555,9 @@ function draw(){const n=G.n,W=n*SP+PAD*2;svg.setAttribute('viewBox',`0 0 ${W} ${
   if(G.fresh&&G.fresh.length&&G.last>=0){const o=G.own[G.fresh[0]],b=G.fresh[G.fresh.length-1],x=PAD+(b%n)*SP+SP/2,y=PAD+Math.floor(b/n)*SP-2;
     h+=`<text class="fx" x="${x}" y="${y}" fill="${cols[o]}">+${G.fresh.length}</text>`}
   svg.innerHTML=h;
-  const names=G.mode==='cpu'?['You','Computer · '+LV[G.lvl].name]:['Blue','Red'];
+  const names=G.mode==='online'?[PT.nm(0),PT.nm(1)]:G.mode==='cpu'?['You','Computer · '+LV[G.lvl].name]:['Blue','Red'];
   $('#score').innerHTML=names.map((nm,k)=>`<div class="pl ${G.turn===k&&!G.over?'on':''}" style="--pc:${cols[k]}"><span class="sw"></span><div><b>${nm}</b><small>${k===0?'goes first':''}</small></div><span class="n">${G.sc[k]}</span></div>`).join('');
-  const again=G.run>0&&!G.over,who=G.mode==='cpu'?(G.turn?'Computer':'You'):(G.turn?'Red':'Blue');
+  const again=G.run>0&&!G.over,who=G.mode==='online'?(G.turn===PT.seat()?'You':PT.D.names()[G.turn]):G.mode==='cpu'?(G.turn?'Computer':'You'):(G.turn?'Red':'Blue');
   let sub='';if(coach)sub=capturable(G.s).length?'Gold boxes are yours to take':'Striped boxes have two sides: a third side gives them away';
   $('#turn').innerHTML=G.over?'':`<span style="color:${cols[G.turn]}">${again?(G.mode==='cpu'&&!G.turn?'Box! Go again':who+' goes again…'):G.mode==='cpu'?(G.turn?'Computer’s turn…':'Your turn'):(G.turn?'Red’s turn':'Blue’s turn')}</span>${sub?`<small>${sub}</small>`:''}`;
   $('#hint').textContent=`💡 Hint (${G.hints})`;$('#hint').disabled=!G.hints||G.over;$('#undo').disabled=!G.hist.length||G.over}
@@ -564,7 +565,7 @@ function draw(){const n=G.n,W=n*SP+PAD*2;svg.setAttribute('viewBox',`0 0 ${W} ${
 function pick(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();if(!m)return -1;const q=pt.matrixTransform(m.inverse());
   let best=-1,bd=SP*.4;LINES.forEach((L,i)=>{if(G.s[i])return;const [[x1,y1],[x2,y2]]=ends(L),dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((q.x-x1)*dx+(q.y-y1)*dy)/(dx*dx+dy*dy)));
     const d=Math.hypot(q.x-x1-t*dx,q.y-y1-t*dy);if(d<bd){bd=d;best=i}});return best}
-svg.addEventListener('click',e=>{if(!myTurn())return;const l=pick(e);if(l<0)return;play(l,G.turn)});
+svg.addEventListener('click',e=>{if(!myTurn())return;const l=pick(e);if(l<0||G.s[l])return;if(G.mode==='online'&&PT.D)PT.D.send({k:'ln',l});play(l,G.turn)});
 svg.addEventListener('pointermove',e=>{const pv=svg.querySelector('#pv');if(!pv)return;if(e.pointerType!=='mouse'||!myTurn()){pv.innerHTML='';return}
   const l=pick(e);if(+pv.dataset.l===l)return;pv.dataset.l=l;pv.innerHTML=l<0?'':`<path class="ln prev" style="stroke:${cols[G.turn]}" d="${stroke(l)}"/>`});
 svg.addEventListener('pointerleave',()=>{const pv=svg.querySelector('#pv');if(pv)pv.innerHTML=''});
@@ -584,6 +585,19 @@ function menu(){const o=st.opt;const seg=(key,items)=>`<div class="seg">${items.
 function rules(){overlay(`<h2>How to play</h2><ul><li>Take turns joining two neighbouring dots with a line.</li><li>Close the fourth side of a box and it’s yours, and you go again.</li><li>Most boxes when every line is drawn wins.</li><li>Try not to draw the third side of a box: that hands it to your opponent.</li><li>Late in the game you’ll have to give some boxes away. Give the fewest you can.</li><li>When every safe line is gone, the board splits into chains of boxes. Sometimes it pays to take all but the last two boxes of a chain and leave them, so your opponent has to open the next chain for you.</li><li>On <b>Easy</b>, gold boxes are ready to take and striped boxes already have two sides.</li><li><b>Hint</b> (3 per game) shows the move the Hard computer would make. Tap near a line to draw it.</li></ul><div class="row"><button class="pri" id="ok">Got it</button></div>`,{ok:closeOv})}
 $('#newBtn').onclick=()=>{sfx('open');menu()};$('#helpBtn').onclick=()=>{sfx('open');rules()};$('#undo').onclick=undo;$('#hint').onclick=hint;
 if(st.cur&&st.cur.s){G=st.cur;build(G.n);G.hintL=-1;G.fresh=[];G.run=G.run||0;G.best=G.best||[0,0];draw();if(G.mode==='cpu'&&G.turn===1&&!G.over){busy=true;setTimeout(cpu,600)}}else{newGame();setTimeout(menu,200)}
+/* ---------- party: two people from a party in Dots & Boxes play each other ---------- */
+(function(){let tries=0;
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;PT.n=st.opt.n;if(PT.seat()===0)PT.D.send({k:'new',n:PT.n});try{closeOv()}catch(e){}newGame()}
+    else if(!ready&&PT.on){PT.on=false;try{closeOv()}catch(e){}newGame()}
+    else if(G)draw()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m)return;if(m.k==='new'&&PT.D.ready())PT.on=true;if(!PT.on)return;
+      if(m.k==='new'){PT.n=[3,4,5,6].includes(m.n)?m.n:4;try{closeOv()}catch(e){}newGame()}
+      else if(m.k==='ln'&&G&&!G.over&&G.turn!==PT.seat()&&!G.s[m.l|0])play(m.l|0,G.turn)});
+    PT.D.onRoster(roster);roster()}
+  hook()})();
 </script>
 <script src="../shared/eg.js"></script>
 

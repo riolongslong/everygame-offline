@@ -4087,10 +4087,12 @@ function openSheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false;$('#ov').onc
 function closeSheet(){$('#ov').hidden=true}
 
 /* ---------- play vs computer / two players ---------- */
+const PT={D:null,on:false,seat:()=>PT.D?PT.D.seat():-1,nm:c=>(PT.D.names()[c==='w'?0:1]||'Player')};
 function newGame(){const ch=new Chess();let side=null;
-  if(cfg.mode==='cpu'){side=cfg.color==='r'?(Math.random()<.5?'w':'b'):cfg.color}
-  G={side,hints:3,over:false,result:null};B={chess:ch,flip:side==='b',sel:null,targets:[],last:null,hint:[],locked:false,side,onMove:humanMove};
-  renderGame();sfx('whistle');if(side&&side!=='w')cpuTurn()}
+  if(PT.on)side=PT.seat()===0?'w':PT.seat()===1?'b':null;
+  else if(cfg.mode==='cpu'){side=cfg.color==='r'?(Math.random()<.5?'w':'b'):cfg.color}
+  G={side,hints:3,over:false,result:null,online:PT.on};B={chess:ch,flip:side==='b',sel:null,targets:[],last:null,hint:[],locked:PT.on&&!side,side,onMove:humanMove};
+  renderGame();sfx('whistle');if(side&&side!=='w'&&!G.online)cpuTurn()}
 function renderGame(){const v=$('#view');
   v.innerHTML=`<div class="bar" id="topBar"></div>${boardHtml()}<div class="bar" id="botBar"></div><div class="status" id="status"></div>
   <div class="acts"><button class="btn ghost" id="undoBtn">Undo</button><button class="btn ghost" id="hintBtn">Hint</button><button class="btn ghost" id="flipBtn">Flip</button><button class="btn ghost" id="resignBtn">Resign</button></div><div class="moves" id="moves"></div>`;
@@ -4101,7 +4103,7 @@ function material(color){const vals={p:1,n:3,b:3,r:5,q:9,k:0},start={p:8,n:2,b:2
 function barHtml(color,name,on,thinking){const m=material(color),o=material(color==='w'?'b':'w'),adv=m.score-o.score;
   return`<span class="av" style="background:${color==='w'?'#f4ead8':'#2b2521'}">${pieceSvg(color,'K')}</span><div style="min-width:0"><div class="nm">${esc(name)}</div><div class="sub">${m.caps.map(t=>pieceSvg(color==='w'?'b':'w',t.toUpperCase())).join('')}${adv>0?`<span class="adv">+${adv}</span>`:''}</div></div>${thinking?'<span class="think">Thinking…</span>':''}`}
 function paint(){const ch=B.chess,turn=ch.turn();
-  const nm=c=>G.side?(c===G.side?'You':`Computer · ${LEVELS[cfg.lvl].name}`):(c==='w'?'White':'Black');
+  const nm=c=>G.online&&PT.D?PT.nm(c)+(c===G.side?' (you)':''):G.side?(c===G.side?'You':`Computer · ${LEVELS[cfg.lvl].name}`):(c==='w'?'White':'Black');
   const top=B.flip?'w':'b',bot=B.flip?'b':'w';
   const tb=$('#topBar'),bb=$('#botBar');if(!tb)return;
   tb.className='bar'+(!G.over&&turn===top?' on':'');bb.className='bar'+(!G.over&&turn===bot?' on':'');
@@ -4113,31 +4115,34 @@ function paint(){const ch=B.chess,turn=ch.turn();
   $('#undoBtn').disabled=G.thinking||!hist.length;$('#resignBtn').textContent=G.over?'New game':'Resign';
   let st='';if(G.over)st=`<b>${esc(G.result)}</b>`;else if(ch.inCheck())st=`<span class="bad">Check!</span> ${turn==='w'?'White':'Black'} to move.`;else st=G.side?(turn===G.side?'Your move.':''):`${turn==='w'?'White':'Black'} to move.`;
   $('#status').innerHTML=st}
-function humanMove(from,to,pr){if(G.over)return;let mv;try{mv=B.chess.move({from,to,promotion:pr||'q'})}catch(e){sfx('error');drawBoard();return}
+function humanMove(from,to,pr,remote){if(G.over)return;let mv;try{mv=B.chess.move({from,to,promotion:pr||'q'})}catch(e){sfx('error');drawBoard();return}
+  if(G.online&&!remote&&PT.D)PT.D.send({k:'mv',from,to,pr:pr||'q'});
   B.last=[from,to];B.hint=[];G.anim={from,to};playSound(mv);
   // cpuTurn paints straight away (with the slide); a second paint here would cut the slide short
-  if(!checkEnd()&&G.side)cpuTurn();else paint()}
+  if(!checkEnd()&&G.side&&!G.online)cpuTurn();else paint()}
 function checkEnd(){const ch=B.chess;let r=null;
-  if(ch.isCheckmate()){const winner=ch.turn()==='w'?'b':'w';r=G.side?(winner===G.side?'Checkmate — you win!':'Checkmate — the computer wins'):`Checkmate — ${winner==='w'?'White':'Black'} wins!`;G.winner=winner}
+  if(ch.isCheckmate()){const winner=ch.turn()==='w'?'b':'w';r=G.online?(G.side?(winner===G.side?'Checkmate — you win!':`Checkmate — ${PT.nm(winner)} wins. You lost this one.`):`Checkmate — ${PT.nm(winner)} wins!`):G.side?(winner===G.side?'Checkmate — you win!':'Checkmate — the computer wins'):`Checkmate — ${winner==='w'?'White':'Black'} wins!`;G.winner=winner}
   else if(ch.isStalemate())r='Stalemate — a draw';else if(ch.isThreefoldRepetition())r='Draw by repetition';else if(ch.isInsufficientMaterial())r='Draw — not enough pieces to mate';else if(ch.isDraw())r='Draw by the 50-move rule';
   if(!r)return false;G.over=true;G.result=r;record();setTimeout(()=>endSheet(),700);return true}
-function record(){if(!G.side)return;const s=stats[cfg.lvl]||(stats[cfg.lvl]={w:0,d:0,l:0});if(!G.winner)s.d++;else if(G.winner===G.side)s.w++;else s.l++;sv('stats',stats)}
-function endSheet(){const s=G.side?stats[cfg.lvl]:null;const won=G.side&&G.winner===G.side;
+function record(){if(!G.side||G.online)return;const s=stats[cfg.lvl]||(stats[cfg.lvl]={w:0,d:0,l:0});if(!G.winner)s.d++;else if(G.winner===G.side)s.w++;else s.l++;sv('stats',stats)}
+function endSheet(){const s=G.side&&!G.online?stats[cfg.lvl]:null;const won=G.side&&G.winner===G.side;
   if(won)sfx('fanfare');
   openSheet(`<h2>${esc(G.result)}</h2>${s?`<p style="text-align:center">Your record against ${LEVELS[cfg.lvl].name}: ${s.w} won · ${s.d} drawn · ${s.l} lost</p>`:''}<div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="review">Look at the board</button></div>`);
-  $('#again').onclick=()=>{closeSheet();newGame()};$('#review').onclick=closeSheet}
+  $('#again').onclick=()=>{closeSheet();if(G.online&&PT.D)PT.D.send({k:'new'});newGame()};$('#review').onclick=closeSheet}
 async function cpuTurn(){if(G.over)return;G.thinking=true;B.locked=true;paint();const g=G;
   const t0=Date.now(),r=await eng(B.chess.fen(),LEVELS[cfg.lvl]);await new Promise(z=>setTimeout(z,Math.max(0,350-(Date.now()-t0))));
   if(G!==g)return;G.thinking=false;B.locked=false;if(!r){paint();return}
   const mv=B.chess.move({from:r.move.slice(0,2),to:r.move.slice(2,4),promotion:r.move[4]||'q'});B.last=[mv.from,mv.to];G.anim={from:mv.from,to:mv.to};playSound(mv);checkEnd();paint()}
-function undo(){if(G.thinking)return;const ch=B.chess;if(!ch.history().length)return;
+function undo(){if(G.thinking||G.online)return;const ch=B.chess;if(!ch.history().length)return;
   if(G.over){G.over=false;G.result=null;G.winner=null}
   ch.undo();if(G.side&&ch.turn()!==G.side&&ch.history().length)ch.undo();
   const h=ch.history({verbose:true}),l=h[h.length-1];B.last=l?[l.from,l.to]:null;B.sel=null;B.targets=[];B.hint=[];sfx('slide');paint();
   if(G.side&&ch.turn()!==G.side)cpuTurn()}
 async function hint(){if(!G.hints||G.over)return;G.hints--;sfx('hint');$('#status').innerHTML='Thinking about a hint…';
   const r=await eng(B.chess.fen(),{ms:900});if(!r)return;B.hint=[r.move.slice(0,2),r.move.slice(2,4)];paint();$('#status').innerHTML='Try the move shown in blue.'}
-function resign(){if(G.over){newGame();return}
+function resign(){if(G.over){if(G.online&&PT.D)PT.D.send({k:'new'});newGame();return}
+  if(G.online){if(!G.side)return;openSheet(`<h2>Resign?</h2><div class="row"><button class="btn" id="yes">Resign</button><button class="btn ghost" id="no">Keep playing</button></div>`);
+    $('#no').onclick=closeSheet;$('#yes').onclick=()=>{closeSheet();PT.D.send({k:'resign'});G.over=true;G.winner=G.side==='w'?'b':'w';G.result=`You resigned. ${PT.nm(G.winner)} wins.`;paint();setTimeout(endSheet,400)};return}
   openSheet(`<h2>Resign?</h2><p style="text-align:center">This counts as a loss.</p><div class="row"><button class="btn" id="yes">Resign</button><button class="btn ghost" id="no">Keep playing</button></div>`);
   $('#no').onclick=closeSheet;$('#yes').onclick=()=>{closeSheet();G.over=true;G.winner=G.side?(G.side==='w'?'b':'w'):(B.chess.turn()==='w'?'b':'w');G.result=G.side?'You resigned':`${B.chess.turn()==='w'?'White':'Black'} resigned`;record();sfx('lose');paint()}}
 
@@ -4225,9 +4230,23 @@ function help(){openSheet(`<h2>How it works</h2>
 $('#rulesBtn').onclick=()=>{sfx('open');help()};
 $('#menuBtn').onclick=()=>{sfx('tap');G=null;PZ=null;menu()};
 /* keep the current game so it can be resumed from the home screen */
-const _paintC=paint;paint=function(){_paintC();try{if(B&&B.onMove===humanMove&&G){if(G.over)sv('cur',null);else sv('cur',{moves:B.chess.history(),side:G.side,hints:G.hints,lvl:cfg.lvl,mode:cfg.mode,flip:B.flip})}}catch(e){}};
+const _paintC=paint;paint=function(){_paintC();try{if(B&&B.onMove===humanMove&&G&&!G.online){if(G.over)sv('cur',null);else sv('cur',{moves:B.chess.history(),side:G.side,hints:G.hints,lvl:cfg.lvl,mode:cfg.mode,flip:B.flip})}}catch(e){}};
 function resumeSaved(s){const ch=new Chess();try{s.moves.forEach(m=>ch.move(m))}catch(e){sv('cur',null);menu();return}if(s.lvl)cfg.lvl=s.lvl;if(s.mode)cfg.mode=s.mode;
   G={side:s.side,hints:s.hints??3,over:false,result:null};B={chess:ch,flip:!!s.flip,sel:null,targets:[],last:null,hint:[],locked:false,side:s.side,onMove:humanMove};renderGame();if(s.side&&ch.turn()!==s.side)cpuTurn()}
+/* ---------- party: two people from a party in Chess play each other (the first to arrive is White) ---------- */
+(function(){let tries=0;
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;closeSheet();newGame()}
+    else if(!ready&&PT.on){PT.on=false;closeSheet();menu()}
+    else if(G&&B&&B.onMove===humanMove)paint()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m||!PT.on)return;
+      if(m.k==='new'){closeSheet();newGame()}
+      else if(m.k==='mv'&&G&&G.online&&!G.over&&B.chess.turn()!==G.side)humanMove(String(m.from),String(m.to),String(m.pr||'q'),true)
+      else if(m.k==='resign'&&G&&G.online&&!G.over){G.over=true;G.winner=G.side||(B.chess.turn());G.result=G.side?`${PT.nm(G.side==='w'?'b':'w')} resigned — you win!`:'Resigned';paint();setTimeout(endSheet,400)}});
+    PT.D.onRoster(roster);roster()}
+  setTimeout(hook,0)})();
 (()=>{const s=ld('cur',null);if(s&&s.moves)resumeSaved(s);else menu()})();
 </script>
 <script src="../shared/eg.js"></script>

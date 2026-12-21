@@ -466,7 +466,8 @@ const ld=(k,d)=>{try{const v=localStorage.getItem('c4.'+k);return v?JSON.parse(v
 const sv=(k,v)=>{try{localStorage.setItem('c4.'+k,JSON.stringify(v))}catch(e){}};
 let cfg=ld('cfg',{mode:'cpu',level:'normal',first:'you'}),score=ld('score',{a:0,b:0,d:0});
 let B,turn,hist,over,busy=false,ov=null,hintCol=-1,startTurn=1;
-const names=()=>cfg.mode==='cpu'?['You','Computer']:['Player 1','Player 2'];
+const names=()=>cfg.mode==='cpu'?['You','Computer']:cfg.mode==='online'&&PT.D?PT.names():['Player 1','Player 2'];
+const PT={D:null,seat:()=>PT.D?PT.D.seat():-1,names(){const n=PT.D.names(),s=PT.seat();return n.map((x,i)=>i===s?x+' (you)':x)}};
 const SYM=['●','★'];
 
 /* ---------- rules and computer player ---------- */
@@ -576,7 +577,7 @@ function discSprite(p){
   return discC[key]=c;
 }
 function drawDisc(x,y,p,a=1){const s=discSprite(p),w=s.width/(U*dpr);cx.globalAlpha=a;cx.drawImage(s,x-w/2,y-w/2,w,w);cx.globalAlpha=1}
-const canHuman=()=>!busy&&!over&&!release&&(cfg.mode!=='cpu'||turn===1);
+const canHuman=()=>!busy&&!over&&!release&&(cfg.mode==='online'?turn===PT.seat()+1:(cfg.mode!=='cpu'||turn===1));
 function heldVisible(){return !busy&&!over&&!release}
 
 /* ---------- animation ---------- */
@@ -661,7 +662,7 @@ function newGame(){
   B=newBoard();hist=[];over=null;busy=false;hintCol=-1;discs=[];sparks=[];usedHelp=false;
   hintsLeft=cfg.mode==='cpu'?HB[cfg.level]:Infinity;
   startTurn=cfg.mode==='cpu'?(cfg.first==='you'?1:cfg.first==='cpu'?2:(Math.random()<.5?1:2)):startTurn;
-  turn=startTurn;held.col=3;render();setMsg(cfg.mode==='cpu'?(turn===1?(cfg.level==='easy'?'Your move. Rings mark holes that would finish a four.':'Your move. Tap a column.'):'Computer goes first.'):`${names()[turn-1]} to play.`);
+  turn=startTurn;held.col=3;render();setMsg(cfg.mode==='online'&&PT.D?(PT.seat()<0?`Watching ${PT.D.names().join(' v ')}.`:turn===PT.seat()+1?'Your move. Tap a column.':`Waiting for ${PT.D.names()[turn-1]}…`):cfg.mode==='cpu'?(turn===1?(cfg.level==='easy'?'Your move. Rings mark holes that would finish a four.':'Your move. Tap a column.'):'Computer goes first.'):`${names()[turn-1]} to play.`);
   if(cfg.mode==='cpu'&&turn===2)cpuTimer=setTimeout(cpu,600);
 }
 /* pull the slide: every disc drops out of the frame, then the next game starts */
@@ -689,20 +690,33 @@ function after(){
   if(w){over=w;winAt=clock;if(w.p===1)score.a++;else score.b++;sv('score',score);burst();
     const humanWon=cfg.mode==='cpu'&&w.p===1;
     RG.sfx(cfg.mode==='cpu'&&w.p===2?'lose':'win');
-    setMsg(cfg.mode==='cpu'?(w.p===1?'Four in a row. You win!':'The computer got four in a row.'):`${names()[w.p-1]} wins!`);
+    setMsg(cfg.mode==='cpu'?(w.p===1?'Four in a row. You win!':'The computer got four in a row.'):cfg.mode==='online'&&w.p===PT.seat()+1?'Four in a row. You win!':`${cfg.mode==='online'?PT.D.names()[w.p-1]:names()[w.p-1]} wins!`);
     if(humanWon){ach('first');const [a,b]=w.line;if(a[0]!==b[0]&&a[1]!==b[1])ach('diag');if(hist.filter((_,i)=>(i%2===0)===(startTurn===1)).length<=7)ach('quick');if(!usedHelp&&cfg.level!=='easy')ach('solo');if(cfg.level==='hard')ach('hard')}
     render();setTimeout(()=>{if(over){ov='end';overlay()}},1300);return}
   if(full(B)){over={p:0};setMsg('Board full. It\'s a draw.');score.d++;sv('score',score);RG.sfx('bad');ach('full');render();setTimeout(()=>{if(over){ov='end';overlay()}},700);return}
   turn=3-turn;render();
   if(cfg.mode==='cpu'&&turn===2){setMsg('Computer is thinking…');cpuTimer=setTimeout(cpu,320)}
-  else setMsg(cfg.mode==='cpu'?'Your move.':`${names()[turn-1]} to play.`);
+  else setMsg(cfg.mode==='cpu'?'Your move.':cfg.mode==='online'?(turn===PT.seat()+1?'Your move.':`Waiting for ${PT.D.names()[turn-1]}…`):`${names()[turn-1]} to play.`);
 }
 /* the computer picks its column, slides its disc over, then lets go */
 function cpu(){if(over||turn!==2||busy||release)return;const c=cpuMove();held.col=c;
   cpuTimer=setTimeout(()=>{if(!over&&turn===2&&!busy&&!release)drop(c)},220+Math.abs(colX(c)-held.x)/S*70)}
-function play(c){if(!canHuman())return;if(rowFor(B,c)<0){RG.sfx('error');setMsg(`Column ${c+1} is full.`);return}drop(c)}
+function play(c){if(!canHuman())return;if(rowFor(B,c)<0){RG.sfx('error');setMsg(`Column ${c+1} is full.`);return}if(drop(c)&&cfg.mode==='online')PT.D.send({k:'drop',c})}
+/* ---------- party: when two people from a party are in 4 in a Row, they play each other ---------- */
+(function(){let tries=0,prev=null;
+  function roster(){const ready=PT.D.ready();
+    if(ready&&cfg.mode!=='online'){prev=cfg.mode;cfg.mode='online';startTurn=1;if(PT.seat()===0)PT.D.send({k:'new',start:1});ov=null;overlay();over=null;releaseThen(newGame)}
+    else if(!ready&&cfg.mode==='online'){cfg.mode=prev||'cpu';ov=null;overlay();over=null;releaseThen(newGame);setMsg('Your party opponent left. Back to your usual game.')}
+    else render()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m||cfg.mode!=='online')return;
+      if(m.k==='new'){startTurn=m.start===2?2:1;ov=null;overlay();over=null;releaseThen(newGame)}
+      else if(m.k==='drop'){const go=()=>{if(over||cfg.mode!=='online')return;if(busy||release){setTimeout(go,60);return}if(turn!==PT.seat()+1)drop(m.c|0)};go()}});
+    PT.D.onRoster(roster);roster()}
+  hook()})();
 function undo(){
-  if(busy||release||!hist.length)return;clearTimeout(cpuTimer);
+  if(busy||release||!hist.length||cfg.mode==='online')return;clearTimeout(cpuTimer);
   const steps=cfg.mode==='cpu'?(over&&over.p===1?1:(turn===1?2:1)):1;
   for(let k=0;k<steps&&hist.length;k++){const[r,c]=hist.pop();B[r][c]=0;const d=discs.find(x=>x.r===r&&x.c===c&&!x.lift);if(d){d.lift=1;d.vy=-500;d.done=1}turn=3-turn}
   if(over){over=null;ov=null;overlay()}
@@ -713,14 +727,14 @@ function render(){
   const n=names();
   $('#players').innerHTML=[1,2].map(p=>`<div class="pl${!over&&turn===p?' on':''}"><i class="d" data-s="${SYM[p-1]}" style="background:var(--p${p})"></i><span>${n[p-1]}</span><b>${p===1?score.a:score.b}</b></div>`).join('');
   const hb=$('#hint');hb.disabled=!!over||(cfg.mode==='cpu'&&turn!==1)||hintsLeft<=0;hb.textContent=isFinite(hintsLeft)?`Hint (${hintsLeft})`:'Hint';
-  $('#undo').disabled=!hist.length;
+  $('#undo').disabled=!hist.length||cfg.mode==='online';
   const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]===v}">${t}</button>`).join('')}</div>`;
-  $('#opts').innerHTML=seg('mode',[['cpu','Vs computer'],['two','Two players']])+(cfg.mode==='cpu'?seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])+seg('first',[['you','You start'],['cpu','It starts'],['random','Random']]):'');
+  $('#opts').innerHTML=cfg.mode==='online'?`<p class="msg" style="margin:0">Playing your party online${PT.seat()<0?' (watching)':''}</p>`:seg('mode',[['cpu','Vs computer'],['two','Two players']])+(cfg.mode==='cpu'?seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])+seg('first',[['you','You start'],['cpu','It starts'],['random','Random']]):'');
   cv.setAttribute('aria-label',`Board, ${hist.length} discs played. Use 1 to 7, or the arrow keys and Enter, to drop a disc.`);
 }
 function overlay(){
   let h='';
-  if(ov==='end'&&over){const p=over.p,n=names();const t=p===0?"It's a draw":cfg.mode==='cpu'?(p===1?'You win!':'Computer wins'):`${n[p-1]} wins!`;
+  if(ov==='end'&&over){const p=over.p,n=names();const t=p===0?"It's a draw":cfg.mode==='cpu'?(p===1?'You win!':'Computer wins'):cfg.mode==='online'&&PT.seat()>=0?(p===PT.seat()+1?'You win!':`${PT.D.names()[p-1]} wins. You lost this one.`):`${n[p-1]} wins!`;
     h=`<div class="overlay"><div class="sheet"><h2>${t}</h2><p>${n[0]} ${score.a} · ${n[1]} ${score.b} · draws ${score.d}</p><div class="row"><button class="new" data-a="again">Play again</button><button class="alt" data-a="close">Look at the board</button></div></div></div>`}
   $('#ov').innerHTML=h;
 }
@@ -730,9 +744,9 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&canHuman())hel
 cv.addEventListener('click',e=>{const c=colAt(e);if(canHuman()){held.col=c;held.x=colX(c)}play(c)});
 document.addEventListener('click',e=>{
   const k=e.target.closest('[data-k]');if(k){if(cfg[k.dataset.k]===k.dataset.v)return;cfg[k.dataset.k]=k.dataset.v;sv('cfg',cfg);if(k.dataset.k==='mode'){score={a:0,b:0,d:0};sv('score',score);startTurn=1}RG.sfx('click');ov=null;overlay();over=null;releaseThen(newGame);return}
-  const a=e.target.closest('[data-a]');if(a){ov=null;overlay();if(a.dataset.a==='again'){startTurn=3-startTurn;releaseThen(newGame)}}
+  const a=e.target.closest('[data-a]');if(a){ov=null;overlay();if(a.dataset.a==='again'){startTurn=3-startTurn;if(cfg.mode==='online')PT.D.send({k:'new',start:startTurn});releaseThen(newGame)}}
 });
-$('#newBtn').onclick=()=>{RG.sfx('click');ov=null;overlay();releaseThen(newGame)};$('#undo').onclick=undo;$('#hint').onclick=hint;
+$('#newBtn').onclick=()=>{RG.sfx('click');ov=null;overlay();if(cfg.mode==='online')PT.D.send({k:'new',start:startTurn});releaseThen(newGame)};$('#undo').onclick=undo;$('#hint').onclick=hint;
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&ov){ov=null;overlay();return}
   if(ov||e.target.closest&&e.target.closest('input,textarea,select,#rg-ov'))return;
@@ -741,7 +755,7 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){held.col=Math.max(0,Math.min(W-1,held.col+(e.key==='ArrowLeft'?-1:1)));e.preventDefault()}
   else if((e.key==='Enter'||e.key===' '||e.key==='ArrowDown')&&(e.target===cv||e.target===document.body)){play(held.col);e.preventDefault()}
 });
-(()=>{const _r=render;render=function(){_r();try{if(over)sv('cur',null);else if(hist.length)sv('cur',{B,hist,turn,startTurn,cfg,hintsLeft:isFinite(hintsLeft)?hintsLeft:null,usedHelp})}catch(e){}}})();
+(()=>{const _r=render;render=function(){_r();try{if(over)sv('cur',null);else if(hist.length)if(cfg.mode!=='online')sv('cur',{B,hist,turn,startTurn,cfg,hintsLeft:isFinite(hintsLeft)?hintsLeft:null,usedHelp})}catch(e){}}})();
 (()=>{const s=ld('cur',null);if(s&&s.B&&s.hist&&s.hist.length&&!winLine(s.B)&&!full(s.B)){Object.assign(cfg,s.cfg||{});B=s.B;hist=s.hist;turn=s.turn;startTurn=s.startTurn;over=null;busy=false;hintCol=-1;usedHelp=!!s.usedHelp;
   hintsLeft=cfg.mode==='cpu'?(s.hintsLeft==null?HB[cfg.level]:s.hintsLeft):Infinity;
   discs=[];for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(B[r][c])discs.push({c,r,p:B[r][c],y:rowY(r),vy:0,hit:1,done:1});

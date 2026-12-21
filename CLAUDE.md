@@ -43,6 +43,13 @@ Rarebit's daily schedule (which seven prompts fall on which day) lives in `rareb
 - `fonts/fonts.css`: self-hosted fonts. New fonts come from `@fontsource/*` npm packages (OFL licences only), with the latin `woff2` copied into `fonts/`.
 - `sw.js`: the offline cache. `FILES` lists what is precached, and `VERSION` must change on every deploy (`src/release.py` does this).
 
+## Party (playing together)
+
+- The hub (`index.html`, `PARTY`) starts and joins parties over PeerJS: the leader's device holds the party and everyone connects to it.
+- `shared/party.js` (`EGParty`) keeps the party connected inside every game. `shared/eg.js` loads it only when the device is in a party. While in a party, tapping any game on the hub (or "Bring everyone here" in the in-game party chip) takes the whole party there; wins and losses spotted by `eg.js` are shared.
+- Two-player games use `EGParty.duel()`: `ready()`, `seat()` (0, 1 or -1 for watchers), `names()`, `send(msg)`, `on(fn)`, `onRoster(fn)`. Connect 4, Checkers, Dots & Boxes and Chess are wired up (search for `PT=` in each). Copy that pattern for more games: switch to an `online` mode when `ready()`, only let `seat()` move on its turn, send each move, apply the other player's moves, and don't save online games for Resume.
+- To test parties offline, stub PeerJS with a fake that relays over a local WebSocket (see the session notes) — the real PeerJS cloud server isn't reachable from the sandbox.
+
 ## Adding a game to the hub
 
 1. A tile in `index.html` (copy a neighbour: `<a class="tile nx" data-cat="solo" href="KEY/index.html">` with `.scene` and `.info`).

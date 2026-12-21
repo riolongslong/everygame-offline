@@ -513,7 +513,8 @@ function search(b,s,d,a,beta){const ms=moves(b,s,cfg.forced);if(!ms.length)retur
 function best(b,s,lvl){const L=LV[lvl],ms=moves(b,s,cfg.forced);if(!ms.length)return null;let bm=ms[0],bv=-1e9;const deadline=Date.now()+1200;
   for(const m of ms){let v=-search(apply(b,m),-s,L.depth-1,-1e9,1e9);v+=(Math.random()-.5)*L.noise*100;if(v>bv){bv=v;bm=m}if(Date.now()>deadline)break}return bm}
 let G=null;
-function newGame(){G={b:start(),turn:1,side:cfg.mode==='cpu'?(cfg.color==='r'?1:-1):0,sel:null,opts:[],last:[],hist:[],over:false,hints:3,hint:[],thinking:false,moveNo:0,quiet:0};render();sfx('whistle');if(G.side===-1)cpuTurn()}
+const PT={D:null,on:false,seat:()=>PT.D?PT.D.seat():-1};
+function newGame(){G={online:PT.on,watch:PT.on&&PT.seat()<0,b:start(),turn:1,side:PT.on?(PT.seat()===1?-1:PT.seat()===0?1:0):cfg.mode==='cpu'?(cfg.color==='r'?1:-1):0,sel:null,opts:[],last:[],hist:[],over:false,hints:3,hint:[],thinking:false,moveNo:0,quiet:0};render();sfx('whistle');if(G.side===-1&&!G.online)cpuTurn()}
 function render(){$('#view').innerHTML=`<div class="bar" id="top"></div><div class="frame"><div class="board" id="board"></div></div><div class="bar" id="bot"></div><div class="status" id="status"></div>
   <div class="acts"><button class="btn ghost" id="undo">Undo</button><button class="btn ghost" id="hintB">Hint</button><button class="btn ghost" id="newB">New game</button></div>`;
   $('#board').addEventListener('click',e=>{const s=e.target.closest('.sq');if(s)tap(+s.dataset.i)});$('#undo').onclick=undo;$('#hintB').onclick=hint;$('#newB').onclick=()=>{sfx('click');newGame()};paint()}
@@ -523,7 +524,7 @@ function paint(anim,keepBoard){const flip=G.side===-1,el=$('#board');if(!el)retu
     if(G.opts.some(m=>m.path[1]===i||m.path[m.path.length-1]===i))cls.push('tgt');if(G.hint.includes(i))cls.push('hint');if(mustFrom.has(i)&&!G.sel&&(!G.side||G.turn===G.side))cls.push('must');
     h+=`<div class="${cls.join(' ')}" data-i="${i}">${v?`<div class="disc${v<0?' b':''}${Math.abs(v)===2?' k':''}${G.sel===i?' sel':''}" data-i="${i}"></div>`:''}</div>`}
   if(!keepBoard){el.innerHTML=h;if(anim)G.animEnd=Date.now()+animateMove(el,anim)}
-  const nm=s=>G.side?(s===G.side?'You':`Computer · ${cfg.lvl[0].toUpperCase()+cfg.lvl.slice(1)}`):(s>0?'Red':'Black');
+  const nm=s=>G.online&&PT.D?(PT.D.names()[s>0?0:1]||'Player')+(s===G.side?' (you)':''):G.side?(s===G.side?'You':`Computer · ${cfg.lvl[0].toUpperCase()+cfg.lvl.slice(1)}`):(s>0?'Red':'Black');
   const bar=(s)=>`<span class="chip" style="background:${s>0?'#e63b2e':'#2a2a30'};box-shadow:0 3px 0 ${s>0?'#8a1a12':'#000'}"></span><div><div class="nm">${nm(s)}</div><div class="sub">${count(s)} piece${count(s)===1?'':'s'} · ${G.b.filter(v=>v===2*s).length} king${G.b.filter(v=>v===2*s).length===1?'':'s'}</div></div>${G.thinking&&G.turn===s?'<span class="think">Thinking…</span>':''}`;
   const top=flip?1:-1,bot=-top;$('#top').className='bar'+(!G.over&&G.turn===top?' on':'');$('#bot').className='bar'+(!G.over&&G.turn===bot?' on':'');
   $('#top').innerHTML=bar(top);$('#bot').innerHTML=bar(bot);
@@ -543,24 +544,24 @@ function animateMove(el,anim){const d=el.querySelector(`.disc[data-i="${anim.to}
       a.onfinish=()=>g.remove();setTimeout(()=>{try{sfx('tap')}catch(e){}},LEG*(k+.5))});
     if(anim.crowned)setTimeout(()=>{if(d.isConnected)d.classList.add('crown-in')},LEG*legs-60);return LEG*legs+(anim.crowned?500:0)}
   if(anim.crowned)d.classList.add('crown-in');return 0}
-function tap(i){if(G.over||G.thinking)return;if(G.side&&G.turn!==G.side)return;
+function tap(i){if(G.over||G.thinking||G.watch)return;if(G.side&&G.turn!==G.side)return;
   const legal=moves(G.b,G.turn,cfg.forced);
   if(G.sel!=null){const m=G.opts.filter(m=>m.path[m.path.length-1]===i);if(m.length){play(m.sort((a,b)=>b.caps.length-a.caps.length)[0]);return}}
   if(G.b[i]&&own(G.b[i],G.turn)){const o=legal.filter(m=>m.path[0]===i);if(o.length){G.sel=i;G.opts=o;sfx('tap')}else{G.msg=legal.some(m=>m.caps.length)?'<span class="bad">You must make a capture.</span>':'That piece can\'t move.';G.sel=null;G.opts=[];sfx('error')}}
   else{G.sel=null;G.opts=[]}paint()}
-function play(m){G.hist.push({b:G.b,turn:G.turn,last:G.last});const from=m.path[0],to=m.path[m.path.length-1],wasMan=Math.abs(G.b[from])===1;
+function play(m,remote){const mover=G.turn;if(G.online&&!remote&&PT.D)PT.D.send({k:'mv',path:m.path,caps:m.caps});G.hist.push({b:G.b,turn:G.turn,last:G.last});const from=m.path[0],to=m.path[m.path.length-1],wasMan=Math.abs(G.b[from])===1;
   const caps=m.caps.map(i=>({i,v:G.b[i]}));G.b=apply(G.b,m);G.last=m.path;G.sel=null;G.opts=[];G.hint=[];G.turn=-G.turn;G.quiet=m.caps.length?0:G.quiet+1;
   sfx(m.caps.length?(m.caps.length>1?'cheer':'clack'):'place');if(wasMan&&Math.abs(G.b[to])===2){sfx('coin');G.msg='<span class="good">Crowned!</span>'}
-  if(!end())paint({from,to,path:m.path,caps,crowned:wasMan&&Math.abs(G.b[to])===2});if(!G.over&&G.side&&G.turn!==G.side)cpuTurn()}
+  if(!end())paint({from,to,path:m.path,caps,crowned:wasMan&&Math.abs(G.b[to])===2});if(!G.over&&G.side&&G.turn!==G.side&&!G.online)cpuTurn()}
 function end(){const ms=moves(G.b,G.turn,cfg.forced);let r=null,w=null;
-  if(!ms.length){w=-G.turn;r=G.side?(w===G.side?'You win!':'The computer wins'):`${w>0?'Red':'Black'} wins!`}
+  if(!ms.length){w=-G.turn;r=G.online?(G.watch?`${PT.D.names()[w>0?0:1]} wins!`:w===G.side?'You win!':`${PT.D.names()[w>0?0:1]} wins. You lost this one.`):G.side?(w===G.side?'You win!':'The computer wins'):`${w>0?'Red':'Black'} wins!`}
   else if(G.quiet>=80){r='Draw — 40 moves each without a capture'}
-  if(!r)return false;G.over=true;G.result=r;if(G.side){const s=stats[cfg.lvl]||(stats[cfg.lvl]={w:0,d:0,l:0});if(!w)s.d++;else if(w===G.side)s.w++;else s.l++;sv('stats',stats)}
+  if(!r)return false;G.over=true;G.result=r;if(G.side&&!G.online){const s=stats[cfg.lvl]||(stats[cfg.lvl]={w:0,d:0,l:0});if(!w)s.d++;else if(w===G.side)s.w++;else s.l++;sv('stats',stats)}
   paint();setTimeout(()=>{sfx(w&&(!G.side||w===G.side)?'fanfare':'lose');const s=G.side?stats[cfg.lvl]:null;
     openSheet(`<h2>${r}</h2>${s?`<p style="text-align:center">Your record on ${cfg.lvl}: ${s.w} won · ${s.d} drawn · ${s.l} lost</p>`:''}<div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="look">See the board</button></div>`);
-    $('#again').onclick=()=>{closeSheet();newGame()};$('#look').onclick=closeSheet},600);return true}
+    $('#again').onclick=()=>{closeSheet();if(G.online&&PT.D)PT.D.send({k:'new'});newGame()};$('#look').onclick=closeSheet},600);return true}
 function cpuTurn(){G.thinking=true;paint(null,true);const g=G;setTimeout(()=>{if(G!==g)return;const m=best(G.b,G.turn,cfg.lvl);G.thinking=false;if(!m){end();return}play(m)},Math.max(450,(G.animEnd||0)-Date.now()+300))}
-function undo(){if(G.thinking||!G.hist.length)return;let h=G.hist.pop();if(G.side&&h.turn!==G.side&&G.hist.length)h=G.hist.pop();G.b=h.b;G.turn=h.turn;G.last=h.last;G.over=false;G.sel=null;G.opts=[];G.hint=[];sfx('slide');paint();if(G.side&&G.turn!==G.side)cpuTurn()}
+function undo(){if(G.thinking||!G.hist.length||G.online)return;let h=G.hist.pop();if(G.side&&h.turn!==G.side&&G.hist.length)h=G.hist.pop();G.b=h.b;G.turn=h.turn;G.last=h.last;G.over=false;G.sel=null;G.opts=[];G.hint=[];sfx('slide');paint();if(G.side&&G.turn!==G.side)cpuTurn()}
 function hint(){if(!G.hints||G.over)return;G.hints--;sfx('hint');const m=best(G.b,G.turn,'hard');if(m){G.hint=[m.path[0],m.path[m.path.length-1]];G.msg='Try the move shown in blue.'}paint()}
 function openSheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false}function closeSheet(){$('#ov').hidden=true}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
@@ -578,7 +579,20 @@ function menu(){G=null;const st=stats[cfg.lvl]||{w:0,d:0,l:0};const opt=(g,v,t,o
   document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>set('color',b.dataset.color));document.querySelectorAll('[data-forced]').forEach(b=>b.onclick=()=>set('forced',b.dataset.forced==='1'));
   $('#how').onclick=e=>{e.preventDefault();rules()};$('#play').onclick=()=>{sfx('click');newGame()}}
 $('#rulesBtn').onclick=()=>{sfx('open');rules()};$('#menuBtn').onclick=()=>{sfx('tap');menu()};
-const _renderK=render;render=function(){_renderK();try{if(G&&G.b){if(G.over)sv('cur',null);else{const {thinking,...o}=G;sv('cur',{g:o,cfg})}}}catch(e){}};
+const _renderK=render;render=function(){_renderK();try{if(G&&G.b){if(G.over||G.online)sv('cur',null);else{const {thinking,...o}=G;sv('cur',{g:o,cfg})}}}catch(e){}};
+/* ---------- party: two people from a party in Checkers play each other (Red is the first to arrive) ---------- */
+(function(){let tries=0;
+  function roster(){const ready=PT.D.ready();
+    if(ready&&!PT.on){PT.on=true;closeSheet&&closeSheet();newGame()}
+    else if(!ready&&PT.on){PT.on=false;G=null;menu()}
+    else if(G)paint()}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    PT.D=EGParty.duel();
+    PT.D.on(m=>{if(!m||!PT.on)return;
+      if(m.k==='new'){closeSheet();newGame()}
+      else if(m.k==='mv'&&G&&!G.over){const go=()=>{if(!G||G.over)return;if(G.animEnd&&G.animEnd>Date.now()){setTimeout(go,80);return}if(G.turn!==G.side||G.watch)play({path:m.path,caps:m.caps},true)};go()}});
+    PT.D.onRoster(roster);roster()}
+  setTimeout(hook,0)})();
 (()=>{const s=ld('cur',null);if(s&&s.g&&s.g.b&&!s.g.over){G=Object.assign(s.g,{thinking:false,sel:null,opts:[],hint:[]});if(s.cfg)Object.assign(cfg,s.cfg);render();if(G.side&&G.turn!==G.side&&G.side!==0)setTimeout(cpuTurn,500)}else menu()})();
 </script>
 <script src="../shared/eg.js"></script>

@@ -1562,6 +1562,7 @@ const PARTY=(()=>{
   const GAMES={shed:{name:"Shed",sub:"2–5 players · online room",min:2,max:5,room:"cards"},cheat:{name:"Cheat",sub:"2–10 players · online room",min:2,max:10,room:"cards"},
     wildtrumps:{name:"Wild Trumps",sub:"2 players · online room",min:2,max:2,room:"wt"},rarebit:{name:"Rarebit",sub:"Everyone plays today's dig, compare scores",min:1,max:99},
     fiver:{name:"Fiver",sub:"Everyone plays today's word",min:1,max:99},casino:{name:"Rio's Casino",sub:"Everyone hits the casino floor",min:1,max:99}};
+  const gname=g=>GAMES[g]?GAMES[g].name:g==="hub"?"the home screen":((document.querySelector(`a.tile[href="${g}/index.html"] .info h3,a.tile[href="${g}/index.html"] h3`)||{}).textContent||g.charAt(0).toUpperCase()+g.slice(1)).trim();
   const COLS=["#ff9ecf","#7cf0c5","#ffd23f","#9fb4ff","#ffb07a","#c9a7ff","#8fe388","#ff7a7a","#6fe3ff","#f3ead8"];
   const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
   const me=ls.get("eg.pid")||(()=>{const id="p"+Math.random().toString(36).slice(2,10);ls.set("eg.pid",id);return id})();
@@ -1575,7 +1576,7 @@ const PARTY=(()=>{
     if(!online()){status="You need an internet connection for parties.";paint();return}
     let tries=0;const attempt=()=>{const p=peer=new Peer(PFX+code,{debug:0,...ICE});let ok=false;
       p.on("open",()=>{ok=true;status="";if(fresh||!S||S.code!==code)S={code,leader:me,mode:"vote",members:[{id:me,name,col:COLS[0]}],votes:{},pick:null,launch:null};
-        S.members.forEach(m=>{if(m.id!==me)m.away=true});const mm=S.members.find(m=>m.id===me);if(mm){mm.name=name;mm.away=false}
+        S.members.forEach(m=>{if(m.id!==me)m.away=true});const mm=S.members.find(m=>m.id===me);if(mm){mm.name=name;mm.away=false;mm.at="hub"}
         ls.set("eg.party",{code,role:"leader",S});saved={code,role:"leader"};paint()});
       p.on("connection",c=>{c.on("data",d=>hear(c,d));c.on("close",()=>{const id=[...conns].find(([,x])=>x===c)?.[0];if(id){conns.delete(id);const m=S.members.find(x=>x.id===id);if(m){m.away=true;push()}}})});
       p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
@@ -1583,7 +1584,12 @@ const PARTY=(()=>{
     attempt()}
   function hear(c,d){if(!S||!d||typeof d!=="object")return;const id=String(d.id||"").slice(0,20);if(!id)return;
     if(d.t==="hi"){conns.set(id,c);let m=S.members.find(x=>x.id===id);
-      if(!m){if(S.members.length>=10){c.send({t:"full"});return}m={id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.away=false;push()}
+      if(!m){if(S.members.length>=10){c.send({t:"full"});return}m={id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.away=false;if(d.at)m.at=String(d.at).slice(0,24);push()}
+    else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
+    else if(d.t==="go"){launchAny(String(d.g||"").slice(0,24),S.members.find(x=>x.id===id))}
+    else if(d.t==="cancel"){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
+    else if(d.t==="res"){const m=S.members.find(x=>x.id===id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||"").slice(0,24),r:d.r==="won"?"won":"lost",at:Date.now(),id}]).slice(-8);push()}}
+    else if(d.t==="relay"){const out={t:"relay",ch:String(d.ch||"").slice(0,40),d:d.d,from:id};for(const [k,cc] of conns)if(k!==id)try{cc.open&&cc.send(out)}catch(e){}}
     else if(d.t==="vote"&&S.mode==="vote"){if(GAMES[d.g]||d.g==null){if(d.g)S.votes[id]=d.g;else delete S.votes[id];push()}}
     else if(d.t==="bye"){S.members=S.members.filter(x=>x.id!==id);delete S.votes[id];conns.delete(id);push()}}
   function push(){ls.set("eg.party",{code:S.code,role:"leader",S});for(const c of conns.values())try{c.open&&c.send({t:"state",S})}catch(e){}paint();maybeLaunch()}
@@ -1597,7 +1603,7 @@ const PARTY=(()=>{
       else{status=`Couldn't reach party ${code}. Check the code, make sure the leader's app is open, then tap Join again.`;paint()}},10000);
     p.on("open",()=>{const c=host=p.connect(PFX+code,{reliable:true});let got=false;
       c.on("error",()=>{});
-      c.on("open",()=>{opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
+      c.on("open",()=>{opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name,at:"hub"});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
       c.on("data",d=>{if(!d)return;if(d.t==="state"){got=true;S=d.S;status="";if(!S.members.some(m=>m.id===me)){status=S.members.length?"You were removed from the party.":"The leader ended the party.";S=null;ls.set("eg.party",null);saved=null;close()}paint();maybeLaunch()}
         else if(d.t==="full"){status="That party is full.";close();ls.set("eg.party",null);saved=null;paint()}});
       c.on("close",()=>{if(saved&&saved.role==="member"){status="Lost the party leader. Reconnecting…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(saved.code),4000)}});
@@ -1621,7 +1627,11 @@ const PARTY=(()=>{
     if(!fits(g)){toastP(`${GAMES[g].name} needs ${GAMES[g].min===GAMES[g].max?GAMES[g].min:GAMES[g].min+"–"+GAMES[g].max} players`);return}
     const room=GAMES[g].room==="cards"?Array.from({length:4},()=>L4[Math.random()*L4.length|0]).join(""):GAMES[g].room==="wt"?code5():null;
     S.launch={g,room,seq:Date.now(),at:Date.now()+3000};S.votes={};push()}
-  function maybeLaunch(){const l=S&&S.launch;if(!l||l.seq<=lastLaunch)return;if(Date.now()-l.at>60000)return;lastLaunch=l.seq;ls.set("eg.party.seq",l.seq);
+  function launchAny(g,by){if(!S||!g)return;
+    const room=g==="shed"||g==="cheat"?Array.from({length:4},()=>L4[Math.random()*L4.length|0]).join(""):g==="wildtrumps"?code5():null;
+    S.launch={g,room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:""};S.votes={};push()}
+  function requestGo(g){if(isLeader())launchAny(g,S.members.find(m=>m.id===me));else send({t:"go",g})}
+  function maybeLaunch(){const l=S&&S.launch;if(!l||l.seq<=lastLaunch)return;if(Date.now()-l.at>60000)return;lastLaunch=l.seq;ls.set("eg.party.seq",l.seq);if(l.g==="hub")return;
     openUI=true;paint();const go=()=>{const g=l.g,nm=encodeURIComponent(name||"Player");
       let url=g+"/index.html";if(l.room)url+="#party-"+(isLeader()?"host":"join")+"-"+l.room+"-"+nm;location.href=url};
     setTimeout(go,Math.max(0,l.at-Date.now()))}
@@ -1635,20 +1645,20 @@ const PARTY=(()=>{
     ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);
     if(keepFocus){const f=document.getElementById(keepFocus);if(f&&f.tagName==="INPUT"){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}}}
   function lobbyUI(){return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>
-    <p>Get friends together, vote on a game or let the party leader choose, and everyone is taken into the same game at once.</p>
+    <p>Get friends together and play anything. In a party, whoever taps a game takes everyone with them. Two-player games seat the first two people in; everyone else watches or races the same puzzle.</p>
     <label><h3>Your name</h3><input id="ptname" maxlength="16" value="${esc(name)}" placeholder="e.g. Rio" autocomplete="nickname"></label>
     <button class="b" data-a="create">Start a party</button>
     <div><h3>Got a party code?</h3><div class="row" style="margin-top:6px"><input id="ptcode" maxlength="5" placeholder="e.g. K7Q2M" style="text-transform:uppercase" autocomplete="off"><button class="b alt" data-a="join">Join</button></div></div>
     ${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Phones connect directly to the leader's phone.</p>`}
   function inParty(){const lead=isLeader(),t=tally(),launching=S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
-    if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">Starting ${esc(GAMES[S.launch.g].name)}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
+    if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">${S.launch.by?esc(S.launch.by)+" picked ":"Starting "}${esc(gname(S.launch.g))}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
     const myVote=S.votes[me];
     const games=Object.entries(GAMES).map(([k,g])=>{const ok=fits(k),on=S.mode==="vote"?myVote===k:S.pick===k,voters=S.mode==="vote"?S.members.filter(m=>S.votes[m.id]===k):[];
       return `<button class="gm ${on?"on":""} ${ok?"":"no"}" data-g="${k}" aria-pressed="${on}" ${ok&&(S.mode==="vote"||lead)?"":"aria-disabled=\"true\""}><b>${esc(g.name)}</b><small>${esc(g.sub)}</small>${voters.length?`<span class="vt">${voters.map(m=>`<i style="--c:${m.col}" title="${esc(m.name)}">${esc((m.name||"?")[0])}</i>`).join("")}</span>`:""}</button>`}).join("");
     const w=S.mode==="vote"?winner():S.pick;
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
-      <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
+      <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":m.at&&m.at!=="hub"?` <small>in ${esc(gname(m.at))}</small>`:""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
       <div><h3>How we choose</h3>${lead?`<div class="seg" style="margin-top:6px"><button data-mode="vote" aria-pressed="${S.mode==="vote"}">Everyone votes</button><button data-mode="leader" aria-pressed="${S.mode==="leader"}">Leader picks</button></div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes. Tap a game to vote for it.":"The party leader picks the game."}</p>`}</div>
       <div><h3>${S.mode==="vote"?"Vote for a game":"Game"}</h3><div class="games" style="margin-top:6px">${games}</div></div>
       ${lead?`<button class="b" data-a="start" ${w?"":"aria-disabled=\"true\""}>${w?`Start ${esc(GAMES[w].name)}`:S.mode==="vote"?"Waiting for votes":"Pick a game"}</button>`:`<p class="note">${w?`${esc(GAMES[w].name)} is ${S.mode==="vote"?"winning the vote":"picked"}. The leader starts the game.`:"The leader starts the game when everyone's ready."}</p>`}
@@ -1667,6 +1677,10 @@ const PARTY=(()=>{
       if(S.mode==="vote")send({t:"vote",g:S.votes[me]===g?null:g});else if(isLeader()){S.pick=S.pick===g?null:g;push()}});
     ov.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{const id=b.dataset.kick;S.members=S.members.filter(m=>m.id!==id);delete S.votes[id];const c=conns.get(id);push();try{c&&c.close()}catch(e){}conns.delete(id)});
     ov.addEventListener("keydown",e=>{if(e.key==="Escape"){openUI=false;paint()}})}
+  document.addEventListener("click",e=>{if(!S||here().length<2||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey)return;
+    const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.closest("#ptov"))return;
+    const m=(a.getAttribute("href")||"").match(/^(?:\.\/)?([a-z0-9]+)\/index\.html/);if(!m||m[1]==="shop")return;
+    e.preventDefault();e.stopPropagation();requestGo(m[1]);openUI=true;paint()},true);
   function init(){const top=document.getElementById("tools")||document.querySelector(".top");if(top&&!document.getElementById("partyBtn")){const b=document.createElement("button");b.id="partyBtn";b.className="partybtn";b.type="button";b.onclick=()=>{openUI=true;paint()};top.appendChild(b)}
     /* an invite link (?party=CODE) joins straight away */
     let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}

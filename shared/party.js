@@ -1,0 +1,157 @@
+/* EveryGame Offline — Party, inside every game.
+   The hub starts a party (index.html, PARTY). This file keeps it alive once you're in a game:
+   the leader's page holds the party and everyone else connects to it, exactly as on the hub.
+   - Wherever the party is, anyone can bring everyone into a game (or back to the hub).
+   - Each member's location and results are shared ("Sam won at Sudoku").
+   - EGParty.duel() gives two-player games a seat each and a message channel for moves.
+   Loaded by shared/eg.js only when this device is in a party, so solo play never touches the network. */
+(function(){
+  if(window.EGParty)return;
+  var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+  var game=document.documentElement.getAttribute('data-game')||location.pathname.split('/').slice(-2)[0]||'hub';
+  if(game==='wordl')game='fiver';
+  var PFX='riosgames-party-',L4='ABCDEFGHJKLMNPQRSTUVWXYZ',A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var NAMES={"2048": "2048", "backgammon": "Backgammon", "bannerwar": "Banner War", "basketball": "Head Basketball", "blobfeast": "Blob Feast", "boardroom": "Boardroom FC", "cambio": "Cambio", "casino": "Rio's Casino", "cheat": "Cheat", "checkers": "Checkers", "chess": "Chess", "connect4": "4 in a Row", "crossbar": "Crossbar", "daily": "EveryGame Daily", "darts": "Double Top", "digdrop": "Dig Drop", "dots": "Dots & Boxes", "erasiege": "Era Siege", "findmatch": "Find Match", "fiver": "Fiver", "geogrid": "GeoGrid", "gotcha": "Gotcha!", "grainfall": "Grainfall", "higherlower": "Higher or Lower FC", "hockey": "Head Hockey", "hotspot": "Hotspot", "inklegion": "Ink Legion", "jetdash": "Jet Dash", "maths": "Maths Quiz", "memory": "Memory", "minesweeper": "Minesweeper", "mugshots": "Mugshots", "neonhockey": "Neon Hockey", "ninenations": "Nine Nations", "noggin": "Noggin League", "numbermatch": "Number Match", "perfectseason": "Perfect Season", "pool": "Pool", "poppatrol": "Pop Patrol", "prospect": "Prospect", "quackers": "Quackers", "quiz": "Quiz Night", "railrush": "Rail Rush", "rarebit": "Rarebit", "rummy": "Gin Rummy", "sandsteel": "Sand & Steel", "shed": "Shed", "skywaddle": "Sky Waddle", "slicerush": "Slice Rush", "soccer": "Flick Football", "solitaire": "Solitaire", "spinshot": "Spin Shot", "spinxi": "Spin XI", "startingxi": "Starting XI", "stowaway": "Stowaway", "sudoku": "Sudoku", "tennis": "Head Tennis", "threepeat": "Three-Peat", "twisty": "Twisty", "volleyball": "Head Volleyball", "wayfarer": "Wayfarer", "wildtrumps": "Wild Trumps", "wonderkid": "Wonderkid"};
+  var COLS=['#ff9ecf','#7cf0c5','#ffd23f','#9fb4ff','#ffb07a','#c9a7ff','#8fe388','#ff7a7a','#6fe3ff','#f3ead8'];
+  var ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
+  var me=ls.get('eg.pid'),name=ls.get('eg.name')||'Player',saved=ls.get('eg.party');
+  var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[];
+  var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
+    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,open:function(){openUI=true;paint()}};
+  window.EGParty=api;
+  if(!me||!saved||!saved.code)return;
+  api.active=true;
+
+  function online(){return typeof Peer==='function'&&navigator.onLine!==false}
+  function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
+  if(typeof Peer==='function')start();
+  else{var sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=start;sc.onerror=function(){status='Party needs an internet connection.';paint()};(document.head||document.documentElement).appendChild(sc)}
+
+  /* ---------- leader ---------- */
+  function hostParty(){var st=ls.get('eg.party');S=(st&&st.S)||null;
+    if(!S){ls.set('eg.party',null);api.active=false;return}
+    S.members.forEach(function(m){if(m.id!==me)m.away=true});var mm=find(me);if(mm){mm.away=false;mm.at=game}
+    var tries=0;(function attempt(){if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
+      var p=peer=new Peer(PFX+S.code,{debug:0,config:ICE.config}),ok=false;
+      p.on('open',function(){ok=true;status='';push()});
+      p.on('connection',function(c){c.on('data',function(d){hear(c,d)});c.on('close',function(){for(var id in conns)if(conns[id]===c){delete conns[id];var m=find(id);if(m){m.away=true;push()}}})});
+      p.on('disconnected',function(){try{p.reconnect()}catch(e){}});
+      p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<10){status='Reopening the party…';paint();setTimeout(attempt,1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
+  function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
+  function hear(c,d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
+    if(d.t==='hi'){if(c)conns[id]=c;m=find(id);if(!m){if(S.members.length>=10){c&&c.send({t:'full'});return}m={id:id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}
+      m.name=String(d.name||'Player').slice(0,16);m.away=false;if(d.at)m.at=String(d.at).slice(0,24);push()}
+    else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
+    else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
+    else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
+    else if(d.t==='res'){m=find(id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||'').slice(0,24),r:d.r==='won'?'won':'lost',at:Date.now(),id:id}]).slice(-8);push()}}
+    else if(d.t==='relay'){var out={t:'relay',ch:String(d.ch||'').slice(0,40),d:d.d,from:id};for(var k in conns)if(k!==id)try{conns[k].open&&conns[k].send(out)}catch(e){}if(id!==me)deliver(out)}
+    else if(d.t==='vote'){if(S.mode==='vote'){if(d.g)S.votes[id]=d.g;else delete S.votes[id];push()}}
+    else if(d.t==='bye'){S.members=S.members.filter(function(x){return x.id!==id});delete S.votes[id];delete conns[id];push()}}
+  function push(){ls.set('eg.party',{code:S.code,role:'leader',S:S});for(var k in conns)try{conns[k].open&&conns[k].send({t:'state',S:S})}catch(e){}changed()}
+  function launch(g,by){if(!g)return;var room=null;
+    if(g==='shed'||g==='cheat')room=Array.from({length:4},function(){return L4[Math.random()*L4.length|0]}).join('');
+    else if(g==='wildtrumps')room=Array.from({length:5},function(){return A[Math.random()*A.length|0]}).join('');
+    S.launch={g:g,room:room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:''};S.votes={};push()}
+
+  /* ---------- member ---------- */
+  var joinTries=0;
+  function joinParty(){close();joinTries++;if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
+    var p=peer=new Peer(undefined,{debug:0,config:ICE.config}),opened=false;
+    var giveUp=setTimeout(function(){if(opened||peer!==p)return;close();status='Looking for the party leader…';paint();retry(3500)},10000);
+    p.on('open',function(){var c=host=p.connect(PFX+saved.code,{reliable:true});c.on('error',function(){});
+      c.on('open',function(){opened=true;clearTimeout(giveUp);joinTries=0;status='';c.send({t:'hi',id:me,name:name,at:game})});
+      c.on('data',function(d){if(!d)return;
+        if(d.t==='state'){S=d.S;if(!find(me)){status=S.members.length?'You were removed from the party.':'The leader ended the party.';S=null;ls.set('eg.party',null);api.active=false;close()}changed()}
+        else if(d.t==='relay')deliver(d);
+        else if(d.t==='full'){status='That party is full.';close();ls.set('eg.party',null);api.active=false;paint()}});
+      c.on('close',function(){if(api.active){status='Lost the party leader. Reconnecting…';paint();retry(3000)}})});
+    p.on('error',function(e){clearTimeout(giveUp);if(peer!==p)return;status=e&&e.type==='peer-unavailable'?'Waiting for the party leader…':'Connection dropped. Trying again…';paint();retry(joinTries>6?6000:3000)})}
+  function retry(ms){clearTimeout(retryT);retryT=setTimeout(function(){api.active&&joinParty()},ms)}
+  function close(){clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;host=null;conns={}}
+  function send(m){m.id=me;if(api.isLeader())hear(null,m);else if(host&&host.open)try{host.send(m)}catch(e){}}
+
+  /* ---------- shared ---------- */
+  function relay(ch,d){send({t:'relay',ch:ch,d:d});}
+  function deliver(m){var fs=listeners[m.ch]||[];for(var i=0;i<fs.length;i++)try{fs[i](m.d,m.from)}catch(e){console.error(e)}}
+  function result(r){send({t:'res',g:game,r:r})}
+  function requestGo(g){if(!S)return;send({t:'go',g:g||game})}
+  var lastFeed=0,lastRoster='';
+  function changed(){
+    var L=S&&S.launch;
+    if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);
+      if(L.g!==game||L.room)countdown(L)}
+    if(S&&S.feed){for(var i=0;i<S.feed.length;i++){var f=S.feed[i];if(f.at>lastFeed){if(lastFeed&&f.id!==me)toast(f.n+(f.r==='won'?' won at ':' lost at ')+gname(f.g)+(f.r==='won'?' 🎉':''));lastFeed=f.at}}if(!lastFeed)lastFeed=1}
+    var r=duelKey();if(r!==lastRoster){lastRoster=r;rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}})}
+    paint()}
+  var cdT=null;
+  function countdown(L){clearInterval(cdT);var by=L.by?L.by+' picked ':'Going to ';
+    cdT=setInterval(function(){var left=Math.ceil((L.at-Date.now())/1000);
+      if(!S||!S.launch||S.launch.seq!==L.seq){clearInterval(cdT);banner(null);return}
+      if(left<=0){clearInterval(cdT);go(L);return}
+      banner(by+gname(L.g)+'. Taking everyone there in '+left+'…',api.isLeader())},200)}
+  function go(L){var nm=encodeURIComponent(name||'Player');
+    var url=L.g==='hub'?'../index.html':'../'+L.g+'/index.html';
+    if(L.room)url+='#party-'+(api.isLeader()?'host':'join')+'-'+L.room+'-'+nm;
+    location.href=url}
+
+  /* ---------- two-player games ---------- */
+  function duelPlayers(){return api.members().filter(function(m){return m.at===game}).sort(function(a,b){return (a.id===S.leader?-1:0)-(b.id===S.leader?-1:0)})}
+  function duelKey(){if(!S)return '';return duelPlayers().slice(0,2).map(function(m){return m.id}).join(',')}
+  function duel(){var ch='duel:'+game;
+    var d={
+      ready:function(){return !!S&&duelPlayers().length>=2},
+      seat:function(){var p=duelPlayers();for(var i=0;i<p.length&&i<2;i++)if(p[i].id===me)return i;return -1},
+      names:function(){return duelPlayers().slice(0,2).map(function(m){return m.name})},
+      send:function(x){relay(ch,x)},
+      on:function(fn){api.on(ch,fn)},
+      onRoster:function(fn){rosterFns.push(fn)}};
+    return d}
+
+  /* ---------- UI: a small party chip, a sheet, a countdown banner and toasts ---------- */
+  var openUI=false;
+  var css=document.createElement('style');css.textContent='\
+.egp-chip{all:unset;position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:2147483000;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:rgba(20,12,28,.88);color:#fff;font:800 13px/1 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 18px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}\
+.egp-chip:focus-visible{outline:3px solid #ff5fa2;outline-offset:2px}.egp-chip i{width:8px;height:8px;border-radius:50%;background:#7cf0c5}.egp-chip.off i{background:#ffb07a}\
+.egp-ov{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}\
+.egp{width:min(460px,100%);max-height:82vh;overflow:auto;background:#17111f;color:#f3eef8;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;box-sizing:border-box}\
+@media (min-width:700px){.egp-ov{align-items:center}.egp{border-radius:18px}}\
+.egp h2{margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center}.egp h3{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b9a9cc}\
+.egp ul{list-style:none;margin:0;padding:0}.egp li{display:flex;align-items:center;gap:9px;padding:6px 0}.egp li i{width:26px;height:26px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 13px/26px system-ui;text-align:center;font-style:normal;flex:none}\
+.egp li small{color:#b9a9cc}.egp li.away{opacity:.5}.egp .b{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:10px;padding:12px;border-radius:12px;background:#ff5fa2;color:#1a0b14;font-weight:900}\
+.egp .b.alt{background:rgba(255,255,255,.1);color:#fff}.egp .b:focus-visible,.egp .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.egp .x{all:unset;cursor:pointer;padding:4px 8px;border-radius:8px}.egp .note{color:#b9a9cc;font-size:13px;margin:8px 0 0}\
+.egp-ban{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:2147483002;background:#ff5fa2;color:#1a0b14;font:800 14px/1.3 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:92vw}\
+.egp-ban button{all:unset;cursor:pointer;background:#1a0b14;color:#fff;padding:5px 10px;border-radius:9px;font-size:13px}\
+.egp-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);transform:translateX(-50%);z-index:2147483002;background:rgba(20,12,28,.94);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;padding:9px 14px;border-radius:12px;max-width:90vw;text-align:center;pointer-events:none}';
+  (document.head||document.documentElement).appendChild(css);
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function gname(g){if(g==='hub')return 'the home screen';var N=NAMES;if(N[g])return N[g];return g.charAt(0).toUpperCase()+g.slice(1)}
+  function where(m){if(m.away)return 'away';if(!m.at||m.at==='hub')return 'on the home screen';return m.at===game?'here':'in '+gname(m.at)}
+  function el(id,tag,cls){var e=document.getElementById(id);if(!e){e=document.createElement(tag);e.id=id;if(cls)e.className=cls;document.body.appendChild(e)}return e}
+  function paint(){if(!document.body){addEventListener('DOMContentLoaded',paint);return}
+    var chip=el('egpChip','button','egp-chip');
+    if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
+    var n=api.members().length;chip.className='egp-chip'+(S&&(api.isLeader()?peer&&peer.open:host&&host.open)?'':' off');
+    chip.innerHTML='<i></i>👥 '+(S?n:'…');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
+    var ov=document.getElementById('egpOv');if(!openUI){ov&&ov.remove();return}
+    if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
+    var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
+    var feed=S&&S.feed&&S.feed.length?'<h3>Latest</h3><ul>'+S.feed.slice(-4).reverse().map(function(f){return '<li><i style="--c:'+f.c+'">'+esc((f.n||'?')[0])+'</i>'+esc(f.n)+' '+(f.r==='won'?'won':'lost')+' at '+esc(gname(f.g))+'</li>'}).join('')+'</ul>':'';
+    ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
+      (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
+      (status?'<p class="note">'+esc(status)+'</p>':'')+
+      (S&&game!=='hub'&&others?'<button class="b" data-a="here">Bring everyone to '+esc(gname(game))+'</button>':'')+
+      (S?'<button class="b alt" data-a="hub">Back to the home screen together</button>':'')+
+      '<button class="b alt" data-a="leave">'+(api.isLeader()?'End the party':'Leave the party')+'</button>'+
+      '<p class="note">Anyone can pick a game from the home screen and the whole party goes with them. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
+    ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
+      if(a==='x'){openUI=false;paint()}
+      else if(a==='here'){if(others)requestGo(game);openUI=false;paint()}
+      else if(a==='hub'){requestGo('hub');openUI=false;paint()}
+      else if(a==='leave'){if(api.isLeader()){for(var k in conns)try{conns[k].send({t:'state',S:Object.assign({},S,{members:[]})})}catch(e){}}else send({t:'bye'});
+        close();S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}})}
+  function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){b&&b.remove();return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');
+    b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})}}
+  var toastT;function toast(t){if(!document.body)return;var o=el('egpToast','div','egp-toast');o.setAttribute('role','status');o.textContent=t;o.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){o.remove()},3600)}
+  addEventListener('pagehide',function(){try{peer&&peer.destroy()}catch(e){}});
+})();

@@ -11,6 +11,8 @@
   /* Achievements and best scores */
   if(!window.EGA){try{var me3=document.currentScript&&document.currentScript.src;var ac=document.createElement('script');ac.src=me3?me3.replace(/eg\.js(\?.*)?$/,'achieve.js'):'../shared/achieve.js';(document.head||document.documentElement).appendChild(ac)}catch(e){}}
   addEventListener('pagehide',function(){window.EGP&&EGP.sync()});
+  /* Party: when this device is in a party, keep it connected inside the game (shared/party.js) */
+  try{if(!window.EGParty&&localStorage.getItem('eg.party')&&localStorage.getItem('eg.party')!=='null'){var me4=document.currentScript&&document.currentScript.src;var pj=document.createElement('script');pj.src=me4?me4.replace(/eg\.js(\?.*)?$/,'party.js'):'../shared/party.js';(document.head||document.documentElement).appendChild(pj)}}catch(e){}
   var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
   function won(){window.EGP&&EGP.note(game,'win');pay()}
 
@@ -47,7 +49,7 @@
   function vis(el){return el.isConnected&&!el.hidden&&el.getClientRects().length>0}
   function scan(){
     document.querySelectorAll('.overlay,.ov').forEach(function(el){
-      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(vis(el)&&WIN.test(el.textContent)&&!LOSS.test(el.textContent)){cheer();won()}},260)}
+      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(!vis(el))return;var t=el.textContent;if(WIN.test(t)&&!LOSS.test(t)){cheer();won();window.EGParty&&EGParty.result('won')}else if(LOSS.test(t)){window.EGParty&&EGParty.result('lost')}},260)}
       shown.set(el,v);
     });
   }
