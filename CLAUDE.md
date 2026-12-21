@@ -22,9 +22,10 @@ The big games are built from sources in `src/`:
 | `src/grainfall` | Grainfall |
 | `src/gotcha` | Gotcha! |
 | `src/wonderkid` | Wonderkid |
+| `src/prospect` | Prospect (basketball sibling of Wonderkid) |
 
 - Edit the files in `src/<game>/`, then run `python3 src/release.py <game>`. That rebuilds `<game>/index.html` (checking every script with `node --check`) and stamps a new `VERSION` in `sw.js`.
-- **Never hand-edit a built `<game>/index.html` for these eight games.** The next build overwrites it.
+- **Never hand-edit a built `<game>/index.html` for these nine games.** The next build overwrites it.
 - Each `build.py` joins: the page head, `src/_shared/kit.html` (sound, music and the `RG` helpers), the game's own files in a fixed order, `shared/eg.js`, and `src/_shared/tail.html` (the back button and shared footer).
 - `src/_shared/brand_kit.js` (`BK`) draws logo lettering on canvas: layered text, arcs, ribbons, and title overlays. Each game's `*_brand.js` uses it for its logo, title screen and cover.
 - Sand & Steel, Wayfarer and Era Siege share the figure renderer in `src/sandsteel/g0_lib.js`. Each sets its own look with `setStyle({...})` (outline, shading, head size, limb and torso width). Banner War has its own copy of the body code.
