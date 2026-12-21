@@ -51,6 +51,15 @@ main{max-width:780px;margin:0 auto;padding:0 16px 56px}
 .prog i::after{content:"";position:absolute;inset:0;transform:scaleX(var(--p,0));transform-origin:left;background:var(--c);transition:transform .8s var(--ease)}
 .progtx{display:flex;justify-content:space-between;font:600 13px var(--ui);color:var(--muted)}
 .progtx b{color:var(--ink)}
+.lvl{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.lvl .lk{font:600 11px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lvl .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:2px;gap:2px}
+.lvl .seg button{height:32px;min-width:74px;padding:0 12px;border:0;border-radius:999px;background:transparent;cursor:pointer;font:700 13px var(--ui);color:var(--ink);transition:background .2s,color .2s}
+.lvl .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lvl .seg button:disabled{cursor:default}.lvl .seg button:disabled:not([aria-pressed=true]){opacity:.3}
+.lvl p{flex-basis:100%;margin:0;font:500 13px/1.4 var(--ui);color:var(--muted)}
+.lvbadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font:700 10px/1.5 var(--ui);letter-spacing:.1em;text-transform:uppercase;vertical-align:2px}
+.nohint{font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0}
 
 /* ---------- edition front page ---------- */
 .cards{display:grid;gap:14px;margin-top:18px}
@@ -611,12 +620,20 @@ const rec=()=>DB.ed[ID]||(DB.ed[ID]={n:ED,late:!isLive(),tell:{},bridge:{},switc
 
 /* ---------- scoring ---------- */
 const MAX={tell:300,bridge:200,switch:300};
+/* Levels, chosen per edition before its first move. Easy: a fourth guess and the first hint in each part free.
+   Normal: three guesses. Hard: three guesses and no hints. Max scores stay the same on every level. */
+const LV={e:['Easy','Four guesses in each game, and the first hint in each part is free.'],n:['Normal','Three guesses in each game. Hints cost points.'],h:['Hard','Three guesses and no hints. Marked as Hard in your result.']};
+const lvOf=r=>LV[r&&r.lv]?r.lv:'n',LVL=()=>lvOf(rec());
+const NG=()=>LVL()==='e'?4:3;
+const started=r=>GAMES.some(([g])=>{const s=r[g];return s.done||s.pick!=null||s.cleared!=null||(s.guesses&&s.guesses.length)||s.hints});
+const cost=(n,free)=>free?'<small>free</small>':`<small>−${n}</small>`;
+const left=(s,w)=>{const n=NG()-s.guesses.length;return `${n} ${n===1?w:w+(w==='guess'?'es':'s')} left <span class="dots">${Array.from({length:NG()},(_,i)=>`<i class="${i<s.guesses.length?'u':''}"></i>`).join('')}</span>`};
 const GAMES=[['tell','The Tell','Everyone knows three things. One thing gives it away.','#c1121f'],['bridge','The Bridge','Four words. One missing connection.','#b5651d'],['switch','The Switch','Find the rule. Crack the pattern.','#2d5bff']];
-function score(g,s){
-  if(g==='tell'){const lie=s.lieOK?150:0,sub=s.solved?[150,100,50][s.guesses.length-1]||0:0,h=(s.cleared!=null?50:0)+30*(s.hints||0);
+function score(g,s){const e=LVL()==='e';
+  if(g==='tell'){const lie=s.lieOK?150:0,sub=s.solved?[150,100,50,30][s.guesses.length-1]||0:0,h=(s.cleared!=null&&!e?50:0)+30*Math.max(0,(s.hints||0)-(e?1:0));
     let v=lie+sub-h;if(s.solved)v=Math.max(50,v);return Math.max(0,v)}
-  if(g==='bridge'){if(!s.solved)return 0;const h=[0,20,60,120][s.hints||0];return Math.max(30,[200,140,80][s.guesses.length-1]-h)}
-  if(g==='switch'){if(!s.solved)return 0;const h=[0,50,125][s.hints||0];return Math.max(40,[300,180,90][s.guesses.length-1]-h)}}
+  if(g==='bridge'){if(!s.solved)return 0;const h=[0,20,60,120][s.hints||0]-(e&&s.hints?20:0);return Math.max(30,[200,140,80,50][s.guesses.length-1]-h)}
+  if(g==='switch'){if(!s.solved)return 0;const h=[0,50,125][s.hints||0]-(e&&s.hints?50:0);return Math.max(40,[300,180,90,60][s.guesses.length-1]-h)}}
 const total=r=>GAMES.reduce((a,[g])=>a+(r[g].done?r[g].score:0),0);
 const nDone=r=>GAMES.filter(([g])=>r[g].done).length;
 /* active play time, paused while the app is in the background */
@@ -638,7 +655,25 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 function strip(i){const r=rec();return `<div class="strip"><a href="#">← ${no(ED)}</a><span>${String(i+1).padStart(2,'0')} / 03</span></div>`}
 function nextBtn(g){const r=rec(),nx=GAMES.find(([k])=>!r[k].done);return nx?`<a class="btn" href="#${nx[0]}">Next: ${nx[1]} →</a>`:`<a class="btn" href="#results">See ${isLive()?"today's ":''}results →</a>`}
 function finish(g,s,solved){s.done=true;s.solved=solved;s.score=score(g,s);stopClock();save();sfx(solved?'win':'lose');
-  if(nDone(rec())===3)setTimeout(()=>sfx('fanfare'),900)}
+  if(nDone(rec())===3)setTimeout(()=>sfx('fanfare'),900);
+  setTimeout(()=>reward(rec()),solved?1400:900)}
+
+/* ---------- chips and achievements (live editions only; each paid once, recorded on the edition) ---------- */
+const ACH=[['first','First edition','Finish all three games in one edition',20],['sweep','Clean sweep','Solve all three games in one edition',30],
+  ['sharp','Sharp eye','Spot the lie and name the subject first time, no hints',25],['perfect','Front page','Score a perfect 800',100],
+  ['hard','Hard copy','Solve all three on Hard',60],['week','Weekly reader','Finish every game for 7 days in a row',50],['month','Subscriber','Finish every game for 30 days in a row',150]];
+let achDef=false;
+function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('daily','EveryGame Daily',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has('daily',id))EGA.unlock('daily',id)}catch(e){}}
+function pay(n,why,once){try{if(!window.EGS)return;once?EGS.grant(n,why):EGS.earn(n,why)}catch(e){}}
+function reward(r){if(PREVIEW)return;const P=r.paid||(r.paid={}),all=nDone(r)===3;
+  if(r.tell.done&&r.tell.lieOK&&r.tell.solved&&r.tell.guesses.length===1&&!r.tell.hints&&r.tell.cleared==null)ach('sharp');
+  if(all){ach('first');if(GAMES.every(([g])=>r[g].solved)){ach('sweep');if(lvOf(r)==='h')ach('hard')}if(total(r)===800)ach('perfect')}
+  if(r.late){save();return}
+  let n=0;GAMES.forEach(([g])=>{if(r[g].done&&!P[g]){P[g]=1;n+=30}});
+  if(all&&!P.all){P.all=1;n+=100}if(all&&total(r)===800&&!P.perfect){P.perfect=1;n+=150}
+  save();if(n)pay(n,all?'Daily edition':'Daily game');
+  if(all){const c=streak().cur;if(c>=7&&!P.s7&&c%7===0){P.s7=1;save();pay(250,c+'-day streak',1);ach('week')}
+    if(c>=30&&!P.s30&&c%30===0){P.s30=1;save();pay(1000,c+'-day streak',1);ach('month')}if(c>=7)ach('week');if(c>=30)ach('month')}}
 
 /* ================= FRONT PAGE ================= */
 function home(){
@@ -649,6 +684,7 @@ function home(){
     ${isLive()?'':`<div class="arch-bn"><span>Archive edition from ${longDate(d)}. Scores here don't count towards your streak.</span><a href="#today">Today's edition →</a></div>`}
     <div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(d)}</span><span>Three games</span></div>
     <p class="tag">Three games. One daily ritual. How many can you solve?</p></div>
+    ${levelHTML(r)}
     <div class="prog">${GAMES.map(([g,,,c])=>`<i style="--c:${c};--p:${r[g].done?1:r[g].guesses&&r[g].guesses.length||r[g].pick!=null?.35:0}"></i>`).join('')}</div>
     <div class="progtx"><span><b>${nd} of 3</b> solved${isLive()?' today':''}</span><span><b>${tot}</b> / 800</span></div>
     <div class="cards">${GAMES.map(([g,t,tag],i)=>{const s=r[g],st=s.done?(s.solved?`<span class="st done">Solved · ${s.score}</span>`:`<span class="st miss">Not solved · ${s.score}</span>`):(s.ms?'<span class="st">In progress</span>':'<span class="st">About 2 min</span>');
@@ -658,8 +694,11 @@ function home(){
     <a class="arch-lk" href="#archive"><span><b>The archive</b><small>${LIVE>1?`${LIVE-1} earlier edition${LIVE>2?'s':''} to play or replay`:'Earlier editions will appear here'}</small></span><span aria-hidden="true">→</span></a>
     <div class="foot"><span>${PREVIEW?`Goes live in ${Math.ceil((LAUNCH-day0(new Date()))/864e5)} days`:isLive()?`New edition in ${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`:`Today is ${no(LIVE)}`}</span><span>Same puzzles for everyone, every day.</span></div>
   </section>`;
+  V.querySelectorAll('.lvl [data-lv]').forEach(b=>b.onclick=()=>{const r=rec();if(started(r))return;r.lv=b.dataset.lv;save();sfx('tap');home()});
   const rp=$('#resetP');if(rp)rp.onclick=()=>{if(confirm('Clear your preview answers and start again?')){delete DB.ed[ID];save();home()}};
   document.querySelectorAll('.gc').forEach(a=>EGDCOV.mount(a.querySelector('canvas'),a.dataset.cov,a))}
+function levelHTML(r){const lv=lvOf(r),lock=started(r);
+  return `<div class="lvl" role="group" aria-label="Level for this edition"><span class="lk">Level${lock?' · set for this edition':''}</span><span class="seg">${Object.entries(LV).map(([k,[n]])=>`<button data-lv="${k}" aria-pressed="${k===lv}" ${lock?'disabled':''}>${n}</button>`).join('')}</span><p>${LV[lv][1]}</p></div>`}
 function statsHTML(){const eds=Object.values(DB.ed).filter(r=>r&&!String(r.id||'').startsWith('p')),st=streak();
   const full=Object.entries(DB.ed).filter(([k])=>!k.startsWith('p')).map(([,r])=>r).filter(r=>nDone(r)===3);
   const best=full.reduce((a,r)=>Math.max(a,total(r)),0);
@@ -682,29 +721,29 @@ function tell(){
       let stamp='';if(lieDone&&isLie)stamp='<span class="stamp f">FALSE</span>';else if(cl||(lieDone&&picked&&!isLie)||(reveal&&!isLie))stamp='<span class="stamp t">TRUE</span>';
       const note=(lieDone&&isLie)||reveal?`<span class="note">${esc(reveal?f.note:(f.truth||f.note))}${reveal?` <a href="${esc(f.src)}" target="_blank" rel="noopener">Source</a>`:''}</span>`:'';
       return `<button class="exh${cl?' cleared':''}" data-i="${i}" aria-pressed="${picked&&!lieDone}" aria-disabled="${lieDone||cl}"><span class="lb">EXHIBIT ${L[i]}</span><span class="tx">${esc(f.text)}</span>${note}${stamp}</button>`}).join('')}</div>
-    ${!lieDone?`<div class="hints"><button class="chip" id="hClear" ${s.cleared!=null?'disabled':''}>Clear one true statement <small>−50</small></button></div>
+    ${!lieDone?`${LVL()==='h'?'<p class="nohint">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="hClear" ${s.cleared!=null?'disabled':''}>Clear one true statement ${cost(50,LVL()==='e')}</button></div>`}
       <button class="btn" id="accuse" ${s.pick==null?'disabled':''} style="width:100%">That one's the lie</button>`:''}
     ${lieDone?`<div class="subj"><div class="lb">SUBJECT IDENTIFIED AS</div><div class="redact${s.solved?' solved':''}" id="red" aria-label="${s.done?esc(T.subject):'Hidden'}">${[...sub].map(c=>c===' '?'<i class="sp"> </i>':`<i>${esc(c)}</i>`).join('')}</div>
-      ${!s.done?`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Narrower category <small>−30</small></button><button class="chip" id="h2" ${s.hints>=2||s.hints<1?'disabled':''}>First letter <small>−30</small></button></div>
+      ${!s.done?`${LVL()==='h'?'':`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Narrower category ${cost(30,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints>=2||!(s.hints>=1)?'disabled':''}>First letter <small>−30</small></button></div>`}
       ${s.hints>=1?`<p class="msg" style="color:var(--muted)">Clue: ${esc(T.hint)}${s.hints>=2?` · Starts with <b style="color:var(--ink)">${esc(sub[0])}</b>`:''}</p>`:''}
       <form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Who or what is it?" aria-label="Your answer"><button class="btn">Name it</button></form>
-      <div class="msg" id="m">${3-s.guesses.length} ${3-s.guesses.length===1?'guess':'guesses'} left <span class="dots">${[0,1,2].map(i=>`<i class="${i<s.guesses.length?'u':''}"></i>`).join('')}</span></div>`:''}
+      <div class="msg" id="m">${left(s,'guess')}</div>`:''}
       ${s.guesses.length?`<ul class="wrong">${s.guesses.filter(g=>!fuzzyHit(g,T.accept)).map(g=>`<li><s>${esc(g)}</s></li>`).join('')}</ul>`:''}</div>`:''}
     <div id="out"></div></section>`;
   if(!lieDone){
     V.querySelectorAll('.exh').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true')return;s.pick=+b.dataset.i;save();sfx('tap');
       V.querySelectorAll('.exh').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#accuse').disabled=false});
-    $('#hClear').onclick=()=>{const opts=[0,1,2,3].filter(i=>i!==T.lie&&i!==s.pick);s.cleared=opts[(ED*7)%opts.length];if(s.pick===s.cleared)s.pick=null;save();sfx('hint');tell()};
+    const hc=$('#hClear');if(hc)hc.onclick=()=>{const opts=[0,1,2,3].filter(i=>i!==T.lie&&i!==s.pick);s.cleared=opts[(ED*7)%opts.length];if(s.pick===s.cleared)s.pick=null;save();sfx('hint');tell()};
     $('#accuse').onclick=()=>{if(s.pick==null)return;s.lieDone=true;s.lieOK=s.pick===T.lie;save();sfx('drop');
       setTimeout(()=>sfx(s.lieOK?'good':'bad'),220);tell();toast(s.lieOK?'Correct: that was the lie. +150':'Not the lie. The false one is stamped.');
       setTimeout(()=>{const g=$('#g');g&&g.focus({preventScroll:true})},500)};
   }else if(!s.done){
-    const h1=$('#h1'),h2=$('#h2');h1.onclick=()=>{s.hints=1;save();sfx('hint');tell()};h2.onclick=()=>{s.hints=2;save();sfx('hint');tell()};
+    const h1=$('#h1'),h2=$('#h2');if(h1){h1.onclick=()=>{s.hints=1;save();sfx('hint');tell()};h2.onclick=()=>{s.hints=2;save();sfx('hint');tell()}}
     $('#f').onsubmit=e=>{e.preventDefault();const g=$('#g').value.trim();if(!g)return;
       if(s.guesses.some(x=>norm(x)===norm(g))){toast('Already tried that');return}
       s.guesses.push(g);const ok=fuzzyHit(g,T.accept);save();
       if(ok){finish('tell',s,true);unredact(true)}
-      else if(s.guesses.length>=3){finish('tell',s,false);unredact(false)}
+      else if(s.guesses.length>=NG()){finish('tell',s,false);unredact(false)}
       else{sfx('bad');tell();const f=$('#f');f&&f.classList.add('shake');$('#g')&&$('#g').focus({preventScroll:true})}};
   }else showTellEnd();
 }
@@ -728,18 +767,18 @@ function bridge(){
     <p class="lead">Four words. One missing connection.</p><h2 class="ttl">What word links all four?</h2>
     <div class="bwords">${B.clues.map((c,i)=>`<div class="brow" data-i="${i}">${c.side==='before'?`<span class="bl">${blank()}</span><span class="w">${esc(c.word)}</span>`:`<span class="w">${esc(c.word)}</span><span class="bl">${blank()}</span>`}${lastFit&&lastFit[i]?'<span class="fit" title="Your last guess fits here"><i></i></span>':''}</div>`).join('')}</div>
     ${!s.done?`<form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" enterkeyhint="go" placeholder="Type the missing word" aria-label="Missing word"><button class="btn">Connect</button></form>
-      <div class="msg" id="m">${3-s.guesses.length} ${3-s.guesses.length===1?'guess':'guesses'} left <span class="dots">${[0,1,2].map(i=>`<i class="${i<s.guesses.length?'u':''}"></i>`).join('')}</span></div>
-      <div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Word length <small>−20</small></button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>First letter <small>−40</small></button><button class="chip" id="h3" ${s.hints!==2?'disabled':''}>A nudge <small>−60</small></button></div>
+      <div class="msg" id="m">${left(s,'guess')}</div>
+      ${LVL()==='h'?'<p class="nohint" style="text-align:center">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Word length ${cost(20,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>First letter <small>−40</small></button><button class="chip" id="h3" ${s.hints!==2?'disabled':''}>A nudge <small>−60</small></button></div>`}
       ${s.hints>=3?`<p class="msg" style="text-align:center;color:var(--muted)">Nudge: ${esc(B.nudge)}</p>`:''}`:''}
     ${s.guesses.length?`<ul class="wrong">${s.guesses.filter(g=>!exactHit(g,B.accept)).map(g=>{const n=fitsOf(B,g).filter(Boolean).length;return `<li><s>${esc(g.toUpperCase())}</s> · fits ${n} of 4</li>`}).join('')}</ul>`:''}
     <div id="out"></div></section>`;
   if(s.done){bridgeEnd(false);return}
-  ['h1','h2','h3'].forEach((id,k)=>{$('#'+id).onclick=()=>{s.hints=k+1;save();sfx('hint');bridge()}});
+  ['h1','h2','h3'].forEach((id,k)=>{const b=$('#'+id);if(b)b.onclick=()=>{s.hints=k+1;save();sfx('hint');bridge()}});
   $('#f').onsubmit=e=>{e.preventDefault();const g=$('#g').value.trim();if(!g)return;
     if(s.guesses.some(x=>norm(x)===norm(g))){toast('Already tried that');return}
     s.guesses.push(g);save();
     if(exactHit(g,B.accept)){finish('bridge',s,true);bridge();bridgeEnd(true);return}
-    if(s.guesses.length>=3){finish('bridge',s,false);bridge();bridgeEnd(true);return}
+    if(s.guesses.length>=NG()){finish('bridge',s,false);bridge();bridgeEnd(true);return}
     const n=fitsOf(B,g).filter(Boolean).length;sfx(n?'pop':'bad');bridge();
     toast(n?`${g.toUpperCase()} fits ${n} of 4`:`${g.toUpperCase()} doesn't fit any`);
     document.querySelectorAll('.brow .fit').forEach(f=>f.parentNode.classList.add('lit'));$('#g')&&$('#g').focus({preventScroll:true})}}
@@ -767,8 +806,8 @@ function swtch(){
     <div class="qbox"><div class="lab">Your turn</div>${rowHTML(S.question)}<div class="arr" style="margin:6px 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M6 14l6 6 6-6"/></svg>becomes</div>
       <div class="tiles" id="aRow">${[...S.answer].map((c,i)=>`<span class="tl blank${s.done?' ok':''}">${s.done?esc(c):''}</span>`).join('')}</div>
       ${!s.done?`<form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="${S.answer.length+4}" placeholder="Your answer" aria-label="Your answer"><button class="btn">Switch</button></form>
-      <div class="msg" id="m">${3-s.guesses.length} ${3-s.guesses.length===1?'try':'tries'} left <span class="dots">${[0,1,2].map(i=>`<i class="${i<s.guesses.length?'u':''}"></i>`).join('')}</span></div>`:''}</div></div>
-    ${!s.done?`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Rule family <small>−50</small></button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>Worked step <small>−75</small></button><button class="chip" id="replay">Replay examples</button></div>
+      <div class="msg" id="m">${left(s,'try').replace('trys','tries')}</div>`:''}</div></div>
+    ${!s.done?`<div class="hints">${LVL()==='h'?'':`<button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Rule family ${cost(50,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>Worked step <small>−75</small></button>`}<button class="chip" id="replay">Replay examples</button></div>${LVL()==='h'?'<p class="nohint">Hard level · no hints</p>':''}
       ${s.hints>=1?`<p class="msg" style="color:var(--muted)">Family: <b style="color:#fff">${esc(S.family)}</b>${s.hints>=2?`<br>${esc(S.step)}`:''}</p>`:''}`:''}
     ${s.guesses.length?`<ul class="wrong">${s.guesses.filter(g=>!exactHit(g,S.accept)).map(g=>`<li><s>${esc(g.toUpperCase())}</s></li>`).join('')}</ul>`:''}
     <div id="out"></div></section>`;
@@ -776,7 +815,7 @@ function swtch(){
   if(fresh&&!s.done)play();
   if(s.done){switchEnd(false);return}
   $('#replay').onclick=()=>{sfx('tap');play()};
-  ['h1','h2'].forEach((id,k)=>{$('#'+id).onclick=()=>{s.hints=k+1;save();sfx('hint');swtch()}});
+  ['h1','h2'].forEach((id,k)=>{const b=$('#'+id);if(b)b.onclick=()=>{s.hints=k+1;save();sfx('hint');swtch()}});
   const g=$('#g'),aRow=$('#aRow');
   g.oninput=()=>{const v=g.value.toUpperCase().replace(/[^A-Z0-9]/g,'');[...aRow.children].forEach((t,i)=>t.textContent=v[i]||'')};
   aRow.onclick=()=>g.focus();
@@ -784,7 +823,7 @@ function swtch(){
     if(s.guesses.some(x=>norm(x)===norm(v))){toast('Already tried that');return}
     s.guesses.push(v);save();
     if(exactHit(v,S.accept)){finish('switch',s,true);swtch();switchEnd(true);return}
-    if(s.guesses.length>=3){finish('switch',s,false);swtch();switchEnd(true);return}
+    if(s.guesses.length>=NG()){finish('switch',s,false);swtch();switchEnd(true);return}
     sfx('bad');swtch();const r=$('#aRow');r.classList.add('shake');$('#g').focus({preventScroll:true})}}
 function switchEnd(anim){const S=E.switch,s=rec().switch,aRow=$('#aRow');
   if(anim){[...aRow.children].forEach((t,i)=>{t.classList.remove('ok')});const q=aRow.previousElementSibling.previousElementSibling;
@@ -796,14 +835,14 @@ function switchEnd(anim){const S=E.switch,s=rec().switch,aRow=$('#aRow');
 
 /* ================= RESULTS ================= */
 function marks(g,s){if(!s.done)return '·';
-  if(g==='tell')return (s.lieOK?'🟩':'🟥')+(s.solved?'⬛'.repeat(s.guesses.length-1)+'🟩':'⬛⬛⬛')+(s.hints||s.cleared!=null?'💡':'');
-  return (s.solved?'⬛'.repeat(s.guesses.length-1)+'🟩':'⬛⬛⬛')+(s.hints?'💡':'')}
+  if(g==='tell')return (s.lieOK?'🟩':'🟥')+(s.solved?'⬛'.repeat(s.guesses.length-1)+'🟩':'⬛'.repeat(Math.max(3,s.guesses.length)))+(s.hints||s.cleared!=null?'💡':'');
+  return (s.solved?'⬛'.repeat(s.guesses.length-1)+'🟩':'⬛'.repeat(Math.max(3,s.guesses.length)))+(s.hints?'💡':'')}
 function shareText(){const r=rec(),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0),st=streak();
-  return `EveryGame Daily ${no(ED)} · ${total(r)}/800\n`+GAMES.map(([g,t])=>`${t} ${marks(g,r[g])} ${r[g].done?r[g].score:'–'}`).join('\n')+`\n⏱ ${mmss(ms)}${st.cur?` · 🔥 ${st.cur}`:''}\neverygame-offline.vercel.app/daily`}
+  return `EveryGame Daily ${no(ED)} · ${total(r)}/800${lvOf(r)==='n'?'':' · '+LV[lvOf(r)][0]}\n`+GAMES.map(([g,t])=>`${t} ${marks(g,r[g])} ${r[g].done?r[g].score:'–'}`).join('\n')+`\n⏱ ${mmss(ms)}${st.cur?` · 🔥 ${st.cur}`:''}\neverygame-offline.vercel.app/daily`}
 function results(){
   const r=rec(),tot=total(r),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0),nd=nDone(r);
   V.innerHTML=`<section>${strip(-1).replace('00 / 03','Results')}
-    <div class="mast"><div class="r"></div><h1 style="font-size:clamp(30px,9vw,52px)">EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(PREVIEW?dateOf(1):dateOf(ED))}</span></div></div>
+    <div class="mast"><div class="r"></div><h1 style="font-size:clamp(30px,9vw,52px)">EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(PREVIEW?dateOf(1):dateOf(ED))}</span><span>${LV[lvOf(r)][0]}</span></div></div>
     <div class="res">${GAMES.map(([g,t,,c])=>`<div class="ln"><span class="sw" style="background:${c}"></span><span><b>${t}</b><small>${r[g].done?(r[g].solved?'Solved':'Not solved')+` · ${marks(g,r[g])}`:'Not played yet'}</small></span><span class="p">${r[g].done?r[g].score:'–'}<small style="display:inline;color:var(--muted)"> / ${MAX[g]}</small></span></div>`).join('')}
       <div class="tot"><span style="font-weight:800">${nd===3?'Daily 3 complete':nd+' of 3 played'}</span><b>${tot}<small style="font-size:18px;color:var(--muted)"> / 800</small></b></div>
       <div class="bar">${GAMES.map(([g,,,c])=>`<i style="--c:${c};--p:0" data-p="${r[g].done?r[g].score/MAX[g]:0}"></i>`).join('')}</div>
@@ -821,7 +860,7 @@ function shareImage(){const W=1080,H=1350,c=document.createElement('canvas');c.w
   g.fillStyle='#0e0d0f';g.fillRect(0,0,W,H);g.fillStyle='#f1ede6';
   g.fillRect(80,96,W-160,8);g.fillRect(80,112,W-160,2);
   g.textAlign='center';g.font='900 112px Fraunces, Georgia, serif';g.fillText('EVERYGAME',W/2,236);g.font='italic 600 84px Fraunces, Georgia, serif';g.fillText('Daily',W/2,320);
-  g.fillRect(80,352,W-160,2);g.font='600 30px Figtree, sans-serif';g.fillStyle='#9a948a';g.textAlign='left';g.fillText(no(ED).toUpperCase(),80,398);g.textAlign='right';g.fillText(longDate(PREVIEW?dateOf(1):dateOf(ED)).toUpperCase(),W-80,398);
+  g.fillRect(80,352,W-160,2);g.font='600 30px Figtree, sans-serif';g.fillStyle='#9a948a';g.textAlign='left';g.fillText(no(ED).toUpperCase(),80,398);g.textAlign='right';g.fillText(longDate(PREVIEW?dateOf(1):dateOf(ED)).toUpperCase(),W-80,398);if(lvOf(r)!=='n'){g.textAlign='center';g.fillText(LV[lvOf(r)][0].toUpperCase(),W/2,398)}
   GAMES.forEach(([k,t,,col],i)=>{const y=470+i*210,cv=document.createElement('canvas');cv.width=320;cv.height=200;EGDCOV.draw(cv.getContext('2d'),k,320,200,2.2);
     g.save();g.beginPath();g.roundRect(80,y,320,180,14);g.clip();g.drawImage(cv,80,y-10,320,200);g.restore();
     g.textAlign='left';g.fillStyle='#f1ede6';g.font='800 54px Fraunces, Georgia, serif';g.fillText(t,440,y+70);
@@ -854,10 +893,11 @@ function route(){stopClock();const k=location.hash.slice(1);
 $('#helpBtn').onclick=()=>{const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div class="bx" role="dialog" aria-label="How EveryGame Daily works">
   <h3>How EveryGame Daily works</h3><p>Three short games, the same for everyone. A new edition arrives at midnight. Play them in any order. Missed one? Every earlier edition is in the archive.</p>
   <h4>The Tell · up to 300</h4><p>Four statements about a mystery subject. Pick the one that's false (150), then name the subject: 150 on your first guess, 100 on the second, 50 on the third.</p>
-  <h4>The Bridge · up to 200</h4><p>Find the word that goes before or after all four. 200, 140 or 80 depending on the guess. If a guess fits some of the words, you'll see how many.</p>
+  <h4>The Bridge · up to 200</h4><p>Find the word that goes before or after all four. 200, 140 or 80 depending on the guess (50 for a fourth on Easy). If a guess fits some of the words, you'll see how many.</p>
   <h4>The Switch · up to 300</h4><p>Work out the rule from the examples and apply it. 300, 180 or 90 depending on the try.</p>
+  <h4>Levels</h4><p>Pick Easy, Normal or Hard on the front page before your first move; it then stays set for that edition. Easy gives a fourth guess in each game and makes the first hint in each part free. Hard takes the hints away. The top score is the same on every level, and your result shows which one you played.</p>
   <h4>Hints</h4><p>Every hint shows its cost before you use it. Solving always scores something.</p>
-  <h4>Chips</h4><table><tr><td>Each game finished</td><td>30</td></tr><tr><td>All three finished</td><td>+100</td></tr><tr><td>Perfect 800</td><td>+150</td></tr><tr><td>7-day streak</td><td>250</td></tr><tr><td>30-day streak</td><td>1,000</td></tr></table>
+  <h4>Chips</h4><table><tr><td>Each game finished</td><td>30</td></tr><tr><td>All three finished</td><td>+100</td></tr><tr><td>Perfect 800</td><td>+150</td></tr><tr><td>Every 7 days in a row</td><td>250</td></tr><tr><td>Every 30 days in a row</td><td>1,000</td></tr></table>
   <p style="margin-top:12px">Your scores are saved on this device only.</p><button class="btn" style="width:100%;margin-top:6px;background:#f1ede6;color:#111" data-x>Got it</button></div>`;
   document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.hasAttribute('data-x'))d.remove()}};
 addEventListener('hashchange',route);
