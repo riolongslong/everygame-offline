@@ -15,13 +15,13 @@ const KEY='pr1.save';let G=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const g=JSON.parse(localStorage.getItem(KEY));return g&&g.v===1?g:null}catch(e){return null}}
 /* Easy, Normal and Hard: shot window, how long a steal is telegraphed, defender speed, hints a game */
-const LEVEL={easy:{label:'Easy',win:.3,wind:.8,def:.86,hints:99,bonus:.08,lag:.34,note:'A wide green window on the shot meter, slower defenders who telegraph steals for longer, the make chance on the Shoot button, and unlimited hints.'},
-  normal:{label:'Normal',win:.19,wind:.6,def:.96,hints:3,bonus:0,lag:.26,note:'A fair green window, defenders who react quickly, and three hints a game.'},
-  hard:{label:'Hard',win:.12,wind:.45,def:1.06,hints:1,bonus:-.05,lag:.19,note:'A thin green window, quick, tight defence that jumps passing lanes, and one hint a game.'}};
+const LEVEL={easy:{label:'Easy',win:.15,wind:.8,def:.86,hints:99,bonus:.08,lag:.34,note:'A wide green window (shown on the meter), slower defenders who telegraph steals and drives for longer, the make chance on the Shoot button, a guard ring on defence, and unlimited hints.'},
+  normal:{label:'Normal',win:.095,wind:.6,def:.96,hints:3,bonus:0,lag:.26,note:'A fair green window, defenders and ball handlers who react quickly, and three hints a game.'},
+  hard:{label:'Hard',win:.07,wind:.45,def:1.06,hints:1,bonus:-.05,lag:.19,note:'A thin green window, tight defence that jumps passing lanes, drives with no warning arrow, and one hint a game.'}};
 const L=()=>LEVEL[G&&G.lvl||'normal'];
 /* achievements */
 const ACH=[['debut','Tip-off','Play your first game',5],['three','From downtown','Hit a three in a game',10],['dunk','Posterised','Throw down a dunk',15],['cross','Ankle breaker','Beat a steal attempt with a crossover',10],
-  ['twenty','Twenty-piece','Score 20 points in a game',20],['title','Silverware','Win a league title or a playoff final',30],['pro','Going up','Sign for a Challenger League club',20],['elite','Big time','Sign for an Elite League club',40],['ovr80','Franchise player','Reach an overall rating of 80',40]];
+  ['twenty','Twenty-piece','Score 20 points in a game',20],['title','Silverware','Win a league title or a playoff final',30],['pro','Going up','Sign for a Challenger League club',20],['elite','Big time','Sign for an Elite League club',40],['ovr80','Franchise player','Reach an overall rating of 80',40],['green','Green light','Release a jumper perfectly in the green',5],['steal','Pickpocket','Steal the ball on defence',10],['block','Rejected','Block a shot on defence',15],['dbl','Double-double','Score 10 points with 10 rebounds or 10 assists',25]];
 let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('prospect','Prospect',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}EGA.unlock('prospect',id)}catch(e){}}
 function earn(n,why){try{if(window.EGS)EGS.earn(n,why)}catch(e){}}
 const ICON={ball:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5v19M5 5.5c3 3 3 10 0 13M19 5.5c-3 3-3 10 0 13"/></svg>',

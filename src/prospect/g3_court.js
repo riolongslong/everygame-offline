@@ -89,10 +89,11 @@ function drawRim(g,part,net){const n=20,top=rimPts(HOOP.z,RIM,n),sw=net?Math.max
 /* players: legs, shorts, vest with a number, arms and a head. Attackers are seen from behind, defenders face us */
 const SKINS=['#f1c9a5','#e0ac83','#c68a5e','#9a6440','#6e4429','#4b2e1c'],HAIRS=['#1a120c','#2e1d12','#5a3a1f','#c99a52','#0d0d0d','#7a3d1c'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=n>>16,g2=n>>8&255,b=n&255,m=v=>clamp(Math.round(f<0?v*(1+f):v+(255-v)*f),0,255);return`rgb(${m(r)},${m(g2)},${m(b)})`}
-function drawPlayer(g,p,now){const [sx,sy,k]=proj(p.x,p.y,0),z=(p.z||0)*k,fr=p.team==='them',kit=p.kit,trim=p.trim||'#fff',sh=p.stumble>now?Math.sin(now*30)*k*.12:0;
+const u0=k=>k*.6;
+function drawPlayer(g,p,now){const [sx,sy,k]=proj(p.x,p.y,0),z=(p.z||0)*k,fr=p.face!=null?p.face:p.team==='them',kit=p.kit,trim=p.trim||'#fff',sh=p.stumble>now?Math.sin(now*30)*k*.12:0;
   // shadow
   g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(sx,sy,k*(.95-(p.z||0)*.05),k*.36,0,0,7);g.fill();
-  g.save();g.translate(sx+sh,sy-z);const u=k,ph=p.ph||0,mv=Math.min(1,(p.spd||0)/6),crouch=p.def?.35:p.hold?.15:0;
+  g.save();g.translate(sx+sh,sy-z);if(p.fall!=null&&now-p.fall<1.8){const e=now-p.fall,r=Math.min(1,e*6)*(1-clamp((e-1.3)*2,0,1));g.rotate(r*1.15*(p.x<0?-1:1));g.translate(0,r*u0(k))}const u=k,ph=p.ph||0,mv=Math.min(1,(p.spd||0)/6),crouch=p.def?.35:p.hold?.15:0;
   // legs
   const hipY=-(3.1-crouch)*u,legW=Math.max(2,u*.36),wide=p.def?.75:.32;
   for(const s of[-1,1]){const sw=Math.sin(ph+(s>0?Math.PI:0))*mv,fx=s*wide*u+sw*u*.15,fy=-(Math.max(0,sw)*.45)*u*(p.z?0:1),kx=s*(wide*.8)*u;

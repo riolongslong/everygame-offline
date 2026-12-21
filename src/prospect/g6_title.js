@@ -37,7 +37,10 @@ function help(){sheet(`<h2>How to play</h2><ul>
   <li><b>Games:</b> the game runs in the feed. At the big moments the ball is yours: play the possession on the court.</li>
   <li><b>Move:</b> drag the stick (bottom left) to dribble. Push it all the way to drive. On a keyboard, use the arrow keys or WASD, with Shift to drive.</li>
   <li><b>Crossover:</b> when a defender shows a red <b>!</b> he is reaching in. Snap the stick the other way to cross him over.</li>
-  <li><b>Shoot:</b> hold Shoot (or Space) to rise, and let go when the marker is in the green near the top. Close to the hoop you lay it up, or dunk it if you are driving and bouncy enough. Behind the arc is worth three.</li>
+  <li><b>Dribble moves:</b> press Move (F) and the stick picks the move: sideways for a crossover or behind the back, back for a step-back (a wider green window for a moment), towards the hoop for a spin past a defender or a hesitation burst. Spamming moves makes them fail, and a failed spin can get you stripped.</li>
+  <li><b>Shoot:</b> hold Shoot (or Space) and the meter beside you fills white. Let go when it reaches the green notch at the top: a green release <b>always goes in</b>. Early or late shots can still drop. A defender up on you shrinks the green window; Shooting skill and a step-back widen it. Close to the hoop you lay it up, or dunk it if you are driving and bouncy enough. Behind the arc is worth three.</li>
+  <li><b>Defence:</b> some possessions you guard their scorer. Stay between him and the hoop (Easy shows a ring). When the red arrow shows his drive, slide that way. Steal (E) when the ball is near you, but a lunge that misses lets him by and can be a foul. Contest (Space) as he rises to shoot; jump too early and he drives past or pump-fakes you. A steal starts a fast break.</li>
+  <li><b>Box score:</b> every player on both teams is tracked. See it during the game and at full time.</li>
   <li><b>Pass:</b> tap a team-mate, or press Pass (E) to find the most open one. When he has it, get open and press Pass to call for it back.</li>
   <li><b>Hint</b> reads the defence for you. Easy has unlimited hints, Normal three a game, Hard one.</li>
   <li><b>Between games:</b> train (two sessions a week), rest, and spend skill points.</li></ul><button class="gb full" data-x>Got it</button>`)}

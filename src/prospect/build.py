@@ -3,7 +3,7 @@ import os,re,subprocess,sys,tempfile
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE);REPO=os.path.dirname(SRC);J=os.path.join
 rd=lambda p:open(p).read()
 kit=rd(J(SRC,'_shared','kit.html'));kit=kit[:kit.rindex('<script>RG.init(')]+rd(J(HERE,'k0_init.html'))
-files=['g0_util.js','g1_world.js','g2_career.js','g3_court.js','g4_play.js','g5_game.js','g6_title.js']
+files=['g0_util.js','g1_world.js','g2_career.js','g3_court.js','g4_play.js','g4b_def.js','g5_game.js','g6_title.js']
 game='<script>\n/* ===== GAME ===== */\n(()=>{\n'+''.join(rd(J(HERE,f)) for f in files)+'})();\n</script>\n'
 page=rd(J(HERE,'head.html'))+'<style>\n'+rd(J(HERE,'style.css'))+'</style>\n'+rd(J(HERE,'body.html'))+kit+game+'<script src="../shared/eg.js"></script>\n'+rd(J(SRC,'_shared','tail.html'))[1:]
 os.makedirs(J(REPO,'prospect'),exist_ok=True)

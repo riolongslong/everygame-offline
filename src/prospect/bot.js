@@ -11,21 +11,29 @@ await p.goto(`http://localhost:${PORT}/prospect/index.html?prtest`);await p.eval
 await p.click('#newc');await p.fill('#nm','Bot Okafor');await p.click(`#lv [data-v=${LV}]`);await p.click('#go');await p.waitForTimeout(500);const x=await p.$('[data-x]');if(x)await x.click();
 const st=()=>p.evaluate(()=>{const w=window.__pr,S=w.S;if(!S)return{none:1};const me=S.me,c=document.querySelector('#cv').getBoundingClientRect(),z=document.querySelector('#zone')?.getBoundingClientRect();
   const P=(x,y,zz)=>{const q=w.proj(x,y,zz);return[q[0]+c.left,q[1]+c.top]};const d=S.defs.map(d=>({x:d.x,y:d.y,warn:!!d.warn,dist:Math.hypot(d.x-me.x,d.y-me.y)}));
-  return{ph:S.ph,mode:S.mode,me:[me.x,me.y],hold:me.hold,dist:Math.hypot(me.x,me.y-5.25),clock:S.clock,defs:d,meter:S.meter?{T:S.meter.T,c:S.meter.c}:null,zone:z?[z.left,z.top,z.width,z.height]:null,mates:S.mates.map(m=>P(m.x,m.y,3.5))}});
-const log={poss:[],games:[]};let holding=false;
+  const h=S.holder,man=me.man;return{h:h?[h.x,h.y]:null,man:man?[man.x,man.y]:null,dsh:S.ph==='dshot',plan:h&&h.plan?h.plan.k+(h.plan.s||''):null,ph:S.ph,mode:S.mode,me:[me.x,me.y],hold:me.hold,dist:Math.hypot(me.x,me.y-5.25),clock:S.clock,defs:d,meter:S.meter?{T:S.meter.T,c:S.meter.c}:null,zone:z?[z.left,z.top,z.width,z.height]:null,mates:S.mates.map(m=>P(m.x,m.y,3.5))}});
+const log={poss:[],games:[]};let moves=0,contests=0,steals=0,greens=0,shotsT=0;let holding=false;
 async function stickTo(dx,dy,z){const cx=z[0]+z[2]*.4,cy=z[1]+z[3]*.62;if(!holding){await p.mouse.move(cx,cy);await p.mouse.down();holding=true}await p.mouse.move(cx+dx*50,cy+dy*50,{steps:2})}
 async function stickUp(){if(holding){await p.mouse.up();holding=false}}
 async function shootNow(s){await stickUp();const bs=await p.$('#bShoot');if(!bs)return;const r=await bs.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(40);
-  const m=(await st()).meter;if(!globalThis.mShot){globalThis.mShot=1;await p.waitForTimeout(150);await shot('meter')}const hold=m?m.T*m.c*1000+(Math.random()-.5)*160-40:500;await p.waitForTimeout(Math.max(60,hold));await p.mouse.up()}
-async function possession(){let passed=false,called=0,target=null,t0=Date.now();
+  const m=(await st()).meter;if(!globalThis.mShot){globalThis.mShot=1;await p.waitForTimeout(150);await shot('meter')}const hold=m?m.T*m.c*1000+(Math.random()-.5)*(+process.env.JIT||160)-25:500;await p.waitForTimeout(Math.max(60,hold));await p.mouse.up();await p.waitForTimeout(30);const q=await p.evaluate(()=>window.__pr.S&&window.__pr.S.lastQ&&window.__pr.S.lastQ.green);shotsT++;if(q)greens++}
+async function possession(){let react=0,passed=false,called=0,target=null,t0=Date.now();
   while(Date.now()-t0<40000){const s=await st();if(s.none)return;
     if(s.ph==='intro'){await p.click('#intro');continue}
     if(s.ph==='over'){await stickUp();await p.waitForTimeout(200);continue}
     if(s.ph==='live'&&s.hold){const warn=s.defs.find(d=>d.warn&&d.dist<4.8);
+      if(warn&&s.zone&&Math.random()<.5){await stickUp();const mv=await p.$('#bMove');if(mv){await mv.click();moves++}await p.waitForTimeout(150);continue}
       if(warn&&s.zone){const sx=s.me[0]<warn.x?-1:1;await stickTo(sx,-.2,s.zone);await p.waitForTimeout(90);await stickTo(-sx,-.4,s.zone);await p.waitForTimeout(220);continue}
       if(!passed&&Math.random()<.04&&s.mates.length){await stickUp();const m=s.mates[Math.floor(Math.random()*s.mates.length)];await p.mouse.click(m[0],m[1]);passed=true;await p.waitForTimeout(300);continue}
       if(s.dist<(target??(target=8+Math.random()*16))||s.clock<4){await shootNow(s);await p.waitForTimeout(600);continue}
       if(s.zone){const dx=-s.me[0],dy=5.25-s.me[1],l=Math.hypot(dx,dy);const wob=(Math.random()-.5)*.6;await stickTo(dx/l+wob,dy/l,s.zone)}await p.waitForTimeout(110);continue}
+    if(s.mode==='def'){
+      if(s.dsh){if(!react){react=Date.now()+180+Math.random()*200}if(Date.now()>react){await stickUp();const c=await p.$('#bCont');if(c){await c.click();contests++}react=Date.now()+5000}await p.waitForTimeout(60);continue}react=0;
+      const tg=s.man||s.h;if(tg&&s.zone){const l=Math.hypot(tg[0],tg[1]-5.25)||1,gap=l<10?2.2:3.1,gx=tg[0]-tg[0]/l*gap,gy=tg[1]+(5.25-tg[1])/l*gap;let dx=gx-s.me[0],dy=gy-s.me[1];
+        if(s.plan&&s.plan.startsWith('tele')){const sgn=+s.plan.slice(4);dx+=(-(5.25-tg[1])/l)*sgn*2.5;dy+=(tg[0]/l)*sgn*2.5}const d=Math.hypot(dx,dy);
+        if(d>.4){const m=Math.min(1,d/2.5);await stickTo(dx/d*m,dy/d*m,s.zone)}else await stickUp();
+        if(s.h&&Math.hypot(s.h[0]-s.me[0],s.h[1]-s.me[1])<2.8&&Math.random()<.06){const st=await p.$('#bSteal');if(st){await st.click();steals++}}}
+      await p.waitForTimeout(90);continue}
     if(s.ph==='mate'){await stickUp();if(called++%8===0){const bp=await p.$('#bPass');if(bp)await bp.click()}await p.waitForTimeout(150);continue}
     await stickUp();await p.waitForTimeout(120)}}
 for(let g=0;g<N;g++){globalThis.mShot=0;await p.click('#play');let shotTaken=false;
@@ -35,4 +43,4 @@ for(let g=0;g<N;g++){globalThis.mShot=0;await p.click('#play');let shotTaken=fal
     const ff=await p.$('#ffB');if(ff)await ff.click().catch(()=>{});await p.waitForTimeout(120)}
   await shot('hub')}
 const G=await p.evaluate(()=>{const G=window.__pr.G;return{week:G.week,sp:G.sp,energy:Math.round(G.energy),stat:G.stat,tbl:G.table.map(r=>r.w+'-'+r.l).join(' ')}});
-console.log(JSON.stringify({W,LV,...log,G},null,1));console.log('errors',errs);await b.close()})();
+console.log(JSON.stringify({W,LV,...log,G,moves,contests,steals,greens,shotsT},null,1));console.log('errors',errs);await b.close()})();
