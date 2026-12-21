@@ -475,7 +475,7 @@ cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;aim(ptr.ge
 const up=e=>{ptr.delete(e.pointerId)};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function aim(who,p){const m=mal[who];
   // on touch screens lift the mallet a little above the finger so you can see it
-  const lift=matchMedia('(pointer:coarse)').matches?(who===0?-26:26):0;m.tx=p.x;m.ty=p.y+lift}
+  const lift=matchMedia('(pointer:coarse)').matches?(who===0?-26:26):0;m.tx=p.x;m.ty=p.y+lift;if(NH.client&&who===0)NH.aim(m.tx,m.ty)}
 function clampMallet(m,who){
   m.tx=Math.max(M+MR,Math.min(W-M-MR,m.tx));
   if(who===0)m.ty=Math.max(H/2+MR,Math.min(H-M-MR,m.ty));else m.ty=Math.max(M+MR,Math.min(H/2-MR,m.ty));
@@ -544,7 +544,8 @@ function goal(who){
 let last=performance.now();
 function frame(t){
   let dt=Math.min(.05,(t-last)/1000);last=t;
-  if(running&&!paused){
+  if(NH.client&&running){NH.frame(dt)}
+  else if(running&&!paused){
     if(serveT>0)serveT-=dt;
     if(mode==='1p')think(dt);
     const n=Math.ceil(dt/(1/240));for(let i=0;i<n;i++)step(dt/n);
@@ -592,7 +593,8 @@ function pauseMenu(){
 }
 function end(who){
   let t,c;
-  if(mode==='1p'){const won=who===0;rec[level][won?0:1]++;sv('rec',rec);t=won?'YOU WIN':'YOU LOSE';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose')}
+  if(mode==='net'){const won=who===0;t=won?'YOU WIN':'YOU LOSE';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose');if(!NH.client&&NH.D)NH.D.send({k:'end',who})}
+  else if(mode==='1p'){const won=who===0;rec[level][won?0:1]++;sv('rec',rec);t=won?'YOU WIN':'YOU LOSE';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose')}
   else{t=who===0?'RED WINS':'GREEN WINS';c=who===0?COL.red:COL.grn;RG.sfx('fanfare')}
   $('#ov').innerHTML=`<div class="ov"><div class="panel" role="dialog" aria-label="Result" style="border-color:${c};box-shadow:0 0 18px ${c}"><h2 style="color:${c};text-shadow:0 0 10px ${c}">${t}</h2>
   <p style="font:900 28px var(--disp);color:#fff">${score[0]} – ${score[1]}</p>
@@ -601,11 +603,37 @@ function end(who){
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){RG.sfx('click');const v=g.dataset.go;v==='2p'?start('2p'):start('1p',v);return}
   const p=e.target.closest('[data-p]');if(p){RG.sfx('click');const v=p.dataset.p;
-    if(v==='resume'){paused=false;closeOv();last=performance.now()}else if(v==='restart')start(mode,level);else menu()}
+    if(v==='resume'){paused=false;closeOv();last=performance.now()}else if(v==='restart'&&mode==='net'){NH.again()}else if(v==='restart')start(mode,level);else menu()}
 });
 $('#pause').onclick=pauseMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pauseMenu()});
 addEventListener('resize',fit);
+/* ---------- party: two people from a party play each other online ----------
+   The first to arrive hosts and runs the table; the other device sends where its mallet should go and draws what it receives.
+   Each player sees their own mallet at the bottom. */
+const NH={on:false,client:false,D:null,snap:null,lastAim:0,
+  frame(dt){puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;mal.forEach(m=>{m.x+=(m.tx-m.x)*Math.min(1,dt*18);m.y+=(m.ty-m.y)*Math.min(1,dt*18)})},
+  aim(x,y){const now=performance.now();if(now-NH.lastAim<30)return;NH.lastAim=now;NH.D.send({k:'aim',x:W-x,y:H-y})},
+  pack(){return {k:'s',p:[puck.x,puck.y,puck.vx,puck.vy],m:mal.map(m=>[m.x,m.y,m.tx,m.ty]),sc:score,st:serveT}},
+  apply(s){const f=(x,y)=>[W-x,H-y];[puck.x,puck.y]=f(s.p[0],s.p[1]);puck.vx=-s.p[2];puck.vy=-s.p[3];
+    const a=s.m[1],b=s.m[0],me=mal[0],th=mal[1];[me.x,me.y]=f(a[0],a[1]);[th.x,th.y]=f(b[0],b[1]);[th.tx,th.ty]=f(b[2],b[3]);
+    const ns=[s.sc[1],s.sc[0]];if(ns[0]!==score[0]||ns[1]!==score[1]){const who=ns[0]!==score[0]?0:1;score=ns;hud();spark(W/2,who===0?0:H,who===0?COL.red:COL.grn,40,420);RG.sfx('cheer');RG.buzz(40)}serveT=s.st},
+  again(){if(!NH.client)NH.go();else NH.D.send({k:'again'})},
+  go(){NH.D.send({k:'go'});start('net')}};
+(function(){let tries=0,timer=null;
+  function roster(){const ready=NH.D.ready();
+    if(ready&&!NH.on){NH.on=true;NH.client=NH.D.seat()!==0;if(!NH.client){NH.go();timer=setInterval(()=>{if(running&&mode==='net')NH.D.send(NH.pack())},33)}}
+    else if(!ready&&NH.on){NH.on=false;NH.client=false;clearInterval(timer);menu()}}
+  function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
+    NH.D=EGParty.duel();
+    NH.D.on(m=>{if(!m||!NH.on)return;
+      if(m.k==='go'&&NH.client){start('net')}
+      else if(m.k==='s'&&NH.client&&mode==='net')NH.apply(m);
+      else if(m.k==='aim'&&!NH.client&&mode==='net'){mal[1].tx=+m.x;mal[1].ty=+m.y}
+      else if(m.k==='end'&&NH.client){running=false;end(m.who===0?1:0)}
+      else if(m.k==='again'&&!NH.client)NH.go()});
+    NH.D.onRoster(roster);roster()}
+  hook()})();
 fit();menu();requestAnimationFrame(frame);
 </script>
 
