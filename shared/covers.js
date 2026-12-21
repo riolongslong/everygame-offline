@@ -1314,6 +1314,7 @@ COV.boardroom={draw(g,W,H,t,S){
   K.side(g,W,H,.6,'8,14,24')}};
 
 COV.darts=imgCov('darts','#07090f');
+COV.prospect=imgCov('prospect','#1a1430');
 COV.higherlower={draw(g,W,H,t,S){
   K.fill(g,W,H,'#0a0f1f');K.circle(g,0,0,160,K.rad(g,0,0,10,170,['rgba(32,201,151,.25)','rgba(32,201,151,0)']));K.circle(g,W,H,170,K.rad(g,W,H,10,180,['rgba(255,92,122,.25)','rgba(255,92,122,0)']));
   const cyc=5,p=t%cyc,kits=[['#6cabdd','#ffffff','JG','£100m'],['#c8102e','#ffffff','VV','£75m'],['#da291c','#ffffff','PP','£89m']],i=Math.floor(t/cyc)%3,A=kits[i],B=kits[(i+1)%3];
