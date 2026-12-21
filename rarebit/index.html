@@ -810,15 +810,17 @@ function lookup(p,inp){build(p);const k=norm(inp);if(!k)return null;
   return bd<=lim&&!tie?best:null}
 function nearAll(p,inp){build(p);const k=norm(inp);if(k.length<2)return [];const kn=nsp(k),w=k.split(" "),out=new Map();
   const put=(v,score)=>{const o=out.get(v.d);if(o==null||score<o)out.set(v.d,score)};
-  const lim=k.length<=3?1:k.length<=5?2:k.length<=9?3:4;
+  const lim=k.length<=3?1:k.length<=5?2:k.length<=8?3:k.length<=12?4:5;
   for(const key of p.keys){const v=p.m.get(key);
     if(k.length>=3&&key.startsWith(k)&&key!==k){put(v,1+(key.length-k.length)/40);continue}
+    if(k.length>=3&&key.includes(k)&&key!==k)put(v,2+(key.length-k.length)/40);
+    if(k.length>=4&&k.includes(key)&&key.length>=3)put(v,2.2+(k.length-key.length)/20);
     if(Math.abs(key.length-k.length)>lim&&!(w[0].length>=4&&key.startsWith(w[0]+" ")))continue;
     const kw=key.split(" ");
     if(w[0].length>=4&&kw[0]===w[0]&&kw.length>1)put(v,1.5+kw.length/10);
     else if(k.length>=4&&w.length===1&&kw.length>1&&kw.includes(k))put(v,2.5+key.length/40);
     const d=Math.min(lev(k,key,lim),lev(kn,nsp(key),lim));if(d<=lim)put(v,d*0.9+(d/Math.max(1,k.length))*2)}
-  return [...out].sort((a,b)=>a[1]-b[1]).slice(0,3).map(([d])=>({d}))}
+  return [...out].sort((a,b)=>a[1]-b[1]).slice(0,1).map(([d])=>({d}))}
 /* explicit rejections: wrong answers people commonly try, with the reason */
 function rejected(p,inp){const k=norm(inp);for(const x of forms(k))if(p.x&&p.x[x])return p.x[x];return null}
 
@@ -1500,14 +1502,10 @@ function submit(val){
   const hit=why?null:lookup(p,val);
   if(hit)return lock(hit,val);
   if(!why){const ss=nearAll(p,val);
-    if(ss.length){fill=ss[0].d;note={k:"sugg",h:`Close! Did you mean ${ss.map(x=>`<button type="button" class="sugg" data-sugg="${esc(x.d)}">${esc(x.d)}</button>`).join(" ")}? Tap one, or edit and dig. No try used.`};return render()}}
+    if(ss.length){fill=ss[0].d;note={k:"sugg",h:`Close! Did you mean <button type="button" class="sugg" data-sugg="${esc(ss[0].d)}">${esc(ss[0].d)}</button>? Tap it, or edit and dig.`};return render()}}
   game.lastMiss=val;
   const msg=why?`“${esc(val)}” doesn't count: ${esc(why)}.`:`“${esc(val)}” isn't in the answer bank.`;
-  if(game.mode==="daily"){game.rec.strikes++;const left=TRIES-game.rec.strikes;save();
-    if(left<=0)return lock(null,val,why?"Doesn't count":"Out of tries",why);
-    note={k:"err",h:`${msg} ${left} ${left===1?"try":"tries"} left.`};
-  }else{game.lives--;if(game.lives<=0){game.picks.push({q:id,t:null,a:val,why:why?"Doesn't count":"Missed",reason:why||""});return endUnl()}
-    note={k:"err",h:`${msg} Lost a life.`}}
+  note={k:"err",h:`${msg} Keep digging.`};
   render(true);
 }
 function lock(hit,typed,why,reason){
@@ -1574,7 +1572,7 @@ function playView(){
 <div class="ptop"><small>${isD?"Dig site · "+(game.key===TODAY?"today":nice(game.key)):esc(game.pack==="all"?"Practice dig":PACKS[game.pack]||"Practice")}</small><small class="pno">${isD?String(pk.length+1).padStart(2,"0")+" / "+String(PER_DAY).padStart(2,"0"):"#"+String(game.i+1).padStart(2,"0")}</small></div>
 <h1>${esc(p.q)}</h1>
 ${rulesOn&&m.policy?`<p class="rules">${esc(m.policy)}</p>`:""}
-<div class="pbot"><p>▼ rarer answers dig deeper ▼</p>${m.policy?`<button class="link" id="rules">${rulesOn?"Hide rules":"What counts?"}</button>`:""}${isD?`<span class="tries" aria-label="${left} ${left===1?"try":"tries"} left">${Array.from({length:TRIES},(_,k)=>`<i class="${k<left?"on":""}"></i>`).join("")}<b>${left===1?"try":"tries"}</b></span>`:""}</div></div></section>
+<div class="pbot"><p>▼ rarer answers dig deeper ▼</p>${m.policy?`<button class="link" id="rules">${rulesOn?"Hide rules":"What counts?"}</button>`:""}</div></div></section>
   <div class="bar"><div class="bar-in">${n}
     <form class="dig" id="f"><div class="timer" id="tm" aria-label="Time left"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg><b>${SECS}</b></div>
     <input id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="80" placeholder="Type one answer" aria-label="Your answer" value="${esc(fill)}"><button class="btn" type="submit">Dig</button></form>
@@ -1678,7 +1676,7 @@ function archView(){const n=dayNum(TODAY);let items="";
 function packsView(){
   const counts={all:IDX?IDX.questions.length:0};if(IDX)for(const k in PACKS)counts[k]=IDX.questions.filter(m=>inPack(m,k)).length;
   const btn=(k,label)=>`<button class="packbtn ${packPick===k?"on":""}" data-pack="${k}"><b>${esc(label)}</b><span>${counts[k]||0} questions</span></button>`;
-  return `<div class="sheet"><div class="sheet-in"><section class="card"><div class="eyebrow"><span>Practice</span><span>Unlimited, 3 lives</span></div>
+  return `<div class="sheet"><div class="sheet-in"><section class="card"><div class="eyebrow"><span>Practice</span><span>Unlimited guesses, 3 lives</span></div>
   <p class="flav">Pick a pack. Practice rounds skip today's daily questions and avoid ones you've seen recently.</p>
   <div class="packs">${btn("all","Everything")}${Object.entries(PACKS).filter(([k])=>counts[k]).map(([k,l])=>btn(k,l)).join("")}</div>
   <div class="row"><button class="btn" id="startpack">Start digging</button><button class="btn ghost" data-go="title">Surface</button></div></section></div></div>`}
@@ -1687,8 +1685,8 @@ function howView(){const nq=IDX?IDX.questions.length:0,na=IDX?IDX.questions.redu
   <li>Each prompt has a bank of accepted answers${nq?` - ${fmt(nq)} questions and ${fmt(na)} answers in all`:""}. Tap “What counts?” for the exact rules of a question.</li>
   <li>You get ${SECS} seconds to lock in one answer. The rarer it is, the deeper your digger goes. Each prompt starts again from the surface.</li>
   <li>Six tiers: Obvious 10, Fool's Gold 15 (sounds clever, but lots of people say it), Solid 30, Rare 60, Deep Cut 85, and Rarebit 100 - standout answers picked by our editors.</li>
-  <li>Close misspellings get a suggestion and don't use a try. Wordplay questions are stricter about spelling.</li>
-  <li>The daily dig has ${PER_DAY} prompts from different subjects and ${TRIES} tries each. Practice runs until you lose 3 lives, by pack.</li>
+  <li>Guess as many times as you like until the timer runs out. Close misspellings get a suggestion. Wordplay questions are stricter about spelling.</li>
+  <li>The daily dig has ${PER_DAY} prompts from different subjects. Practice runs by pack until the timer beats you 3 times.</li>
   <li>Think a real answer was missed? Tap “Should it count?” to report it. Approved answers go live for everyone.</li>
   <li><b>About the numbers.</b> Until enough people have played a question, its rarity is an estimate from editors' judgement, word frequency and dataset popularity. Once 30 or more answers have been given, real answer counts from earlier days take over. Player counts and the “better than” graph only ever use real players.</li></ol>
   ${tiersHTML()}</section>
