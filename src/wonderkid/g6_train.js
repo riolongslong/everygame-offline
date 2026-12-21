@@ -17,7 +17,7 @@ function drillRound(first){const id=D.id,g=L().gap;if(id==='cones')return coneCo
   fit();bindInput();camTo(0,1);if(!raf)loop();drillHUD();
   setTip(first?(id==='poles'?'Kick the ball between the poles! Pull back, let go, then strike the ball.':'Chip the wall and score! Strike underneath the ball to lift it.'):'');S.keepTip=first}
 /* cone slalom: the same dribbling as in matches, through gates that get tighter on harder levels */
-function coneCourse(){const g=L().gap,gw=clamp(6.2*g,4.6,8.4),n=8,lim=(G.lvl==='easy'?19:G.lvl==='hard'?14:16)*(1-eff('pace')/600);
+function coneCourse(){const g=L().gap,gw=clamp(6.2*g,4.6,8.4),n=8,lim=(G.lvl==='easy'?31:G.lvl==='hard'?23:27)*(1-eff('pace')/600);
   S={mySec:'#f4f4f4',oppSec:'#f4f4f4',mode:'drill',t:0,ph:'aim',ball:{x:55,y:156,z:0,vx:0,vy:0,vz:0},me:person(55,157.5),mates:[],defs:[],kpr:null,myKit:G.table[myIdx()].kit,oppKit:'#1b4fbf',kprKit:'#a6f03a',label:'',kickT:-9,last:'me',
     cones:[...Array(n)].map((_,i)=>({x:55+(i%2?1:-1)*rnd(5,8),y:146-i*13,w:gw})),gi:0,lim,t0:null};
   D.n=n;fit();bindInput();camTo(0,1);if(!raf)loop();drillHUD();coneClock();
@@ -26,7 +26,7 @@ function coneClock(){const e=$('#dtm');if(!e||!S||!S.cones)return;const left=S.t
 function coneTick(){const b=S.ball,c=S.cones[S.gi];if(S.t0==null)S.t0=S.t;coneClock();
   if(S.t-S.t0>S.lim){S.ph='done';call('Time!',1);sfx('miss');return setTimeout(drillOver,1100)}
   for(const q of c?[c]:[]){for(const sx of [-1,1]){if(hyp(b.x-(q.x+sx*q.w/2),b.y-q.y)<.65){S.ph='aim';S.drib=null;S.me.mv=0;D.lives--;drillHUD();call('Hit a cone!',1);sfx('miss');
-    if(D.lives<=0){S.ph='done';return setTimeout(drillOver,1000)}const back=S.gi?S.cones[S.gi-1]:{x:55,y:160};S.me.x=back.x;S.me.y=back.y+3.5;b.x=back.x;b.y=back.y+2;return}}}
+    if(D.lives<=0){S.ph='done';return setTimeout(drillOver,1000)}const back=S.gi?S.cones[S.gi-1]:{x:55,y:160};S.me.x=back.x;S.me.y=back.y+3.5;b.x=back.x;b.y=back.y+2;b.vx=b.vy=0;return}}}
   if(c&&b.y<c.y){if(Math.abs(b.x-c.x)<c.w/2){S.gi++;D.score++;sfx('good');drillHUD();if(S.gi>=S.cones.length){S.ph='done';call('Course complete!',1);D.score+=Math.max(0,Math.floor((S.lim-(S.t-S.t0))/3));return setTimeout(drillOver,1200)}}
     else{S.ph='aim';S.drib=null;S.me.mv=0;D.lives--;drillHUD();call('Missed the gate!',1);sfx('miss');if(D.lives<=0){S.ph='done';return setTimeout(drillOver,1000)}S.me.x=c.x;S.me.y=c.y+5;b.x=c.x;b.y=c.y+3.5}}}
 function drillResolve(spd,py){const b=S.ball,since=S.t-S.kickT;

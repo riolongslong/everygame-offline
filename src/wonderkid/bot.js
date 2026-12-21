@@ -14,12 +14,19 @@ await p.goto('http://localhost:8765/wonderkid/index.html?wktest');await p.evalua
 await p.click('#newc');await p.fill('#nm','Sam Walker');await p.click(`#lv [data-v=${LV}]`);await p.click('#nx');await p.click('#nx');await p.click('#nx');await p.waitForTimeout(300);
 const st=()=>p.evaluate(()=>{const w=window.__wk;const S=w.S,M=w.M;if(!M)return{none:1};if(!S)return{feed:1,fl:!!document.querySelector('#fl')};const r=document.querySelector('#cv')?.getBoundingClientRect();if(!r)return{feed:1};
   const q=(x,y)=>[(x-w.cam.x)*w.sc+w.W/2+r.left,(y-w.cam.y)*w.sc+w.H/2+r.top];
-  return{ph:S.ph,type:S.type,b:[S.ball.x,S.ball.y],bs:q(S.ball.x,S.ball.y),me:[S.me.x,S.me.y],kx:S.kpr.x,defs:S.defs.filter(d=>!d.wall).map(d=>[d.x,d.y,d.wind!=null?1:0]),q:[w.sc,w.cam.x,w.cam.y,w.W,w.H,r.left,r.top],rep:!!S.rep,n:M.n}});
+  return{ph:S.ph,type:S.type,b:[S.ball.x,S.ball.y],bs:q(S.ball.x,S.ball.y),me:[S.me.x,S.me.y],kx:S.kpr.x,defs:S.defs.filter(d=>!d.wall).map(d=>[d.x,d.y,d.wind!=null?1:0]),mates:S.mates.map(m=>[m.x,m.y]),q:[w.sc,w.cam.x,w.cam.y,w.W,w.H,r.left,r.top],rep:!!S.rep,n:M.n}});
 const toS=(s,x,y)=>[(x-s.q[1])*s.q[0]+s.q[3]/2+s.q[5],(y-s.q[2])*s.q[0]+s.q[4]/2+s.q[6]];
 const stats={chances:0,goals:0,ends:{},skills:0,matches:[]};
 async function shoot(s){const tx=s.kx>55?49.5:60.5,dx=tx-s.b[0],dy=0-s.b[1],L=Math.hypot(dx,dy);const pull=Math.min(W*.3,150)*(s.b[1]<14?.75:.95);
   await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.mouse.move(s.bs[0]-dx/L*pull,s.bs[1]-dy/L*pull,{steps:5});await p.mouse.up();await p.waitForTimeout(120);
-  if(await p.$('#skg')){await shot('strike');await p.click('#skg')}}
+  await strikeBall()}
+/* the ball cam: wait a moment, then tap the ball a little above centre (keeps it low) */
+async function strikeBall(){for(let i=0;i<12;i++){await p.waitForTimeout(150);const q=await p.evaluate(()=>{const B=window.__wk.BC;const c=document.querySelector('.bcam canvas');if(!B||!c||B.done)return null;const r=c.getBoundingClientRect();return{x:r.left+B.x,y:r.top+B.y-B.r*.25}});
+    if(!q)return;if(i>=2||Math.random()<.4){await shot('strike');await p.mouse.click(q.x,q.y);await p.waitForTimeout(450);return}}}
+/* corners: float it towards the nearest team-mate and strike under the ball */
+async function cross(s){const m=s.mates.slice().sort((a,c)=>a[1]-c[1])[0]||[55,8],dx=m[0]-s.b[0],dy=m[1]-s.b[1],L=Math.hypot(dx,dy),pull=Math.min(W*.3,150)*Math.min(1,(L+8)/48);
+  await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.mouse.move(s.bs[0]-dx/L*pull,s.bs[1]-dy/L*pull,{steps:5});await p.mouse.up();await p.waitForTimeout(250);
+  const q=await p.evaluate(()=>{const B=window.__wk.BC;const c=document.querySelector('.bcam canvas');if(!B||!c)return null;const r=c.getBoundingClientRect();return{x:r.left+B.x,y:r.top+B.y+B.r*.6}});if(q){await shot('cross');await p.mouse.click(q.x,q.y);await p.waitForTimeout(450)}}
 async function pass(s){// pass forward into space towards goal
   const tx=s.b[0]+(55-s.b[0])*.4,ty=s.b[1]-14,dx=tx-s.b[0],dy=ty-s.b[1],L=Math.hypot(dx,dy);await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.mouse.move(s.bs[0]-dx/L*W*.07,s.bs[1]-dy/L*W*.07,{steps:4});await p.mouse.up()}
 async function dribble(s){await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.waitForTimeout(300);let side=Math.random()<.5?-1:1,lastWind=0;
@@ -40,7 +47,7 @@ for(let mi=0;mi<N;mi++){await p.evaluate(()=>document.querySelectorAll('.ov').fo
     if(s.n!==lastN){lastN=s.n;moves=0;stats.chances++;await shot('start')}
     if(s.ph!=='aim')continue;moves++;if(moves>8){await shoot(s);continue}
     const near=s.b[1]<24&&Math.abs(s.b[0]-55)<20||s.type==='pen'||s.type==='fk'&&s.b[1]<36;
-    if(s.type==='corner'){await shoot({...s,kx:s.kx});continue}
+    if(s.type==='corner'){await cross(s);continue}
     if(near||MODE==='shoot')await shoot(s);else if(MODE==='pass'&&moves<3)await pass(s);else await dribble(s);
     await p.waitForTimeout(150)}
   const ft=await p.evaluate(()=>{const w=window.__wk;return document.querySelector('#app').innerText.replace(/\s+/g,' ').slice(0,200)});

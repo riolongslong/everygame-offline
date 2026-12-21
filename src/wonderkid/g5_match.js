@@ -79,7 +79,7 @@ function pitchHTML(){return `<div id="sbw" style="margin-top:4px">${sbHTML()}</d
     <div class="mfoot"><button class="gb grey" id="hint">Hint · ${M.hints}</button><button class="gb grey" id="skip">Sim to full time</button></div>`}
 function playChance(){if(!M)return;M.n++;A.innerHTML=pitchHTML();
   $('#hint').onclick=hint;$('#skip').onclick=()=>{if(confirm('Skip the rest of your chances and go to full time?')){stopLoop();S=null;M.noMore=1;M.ffAll=1;feedShow();feedRun()}};
-  scrollTo(0,0);const r=Math.random(),type=M.n===1?'open':r<.07?'pen':r<.18?'fk':r<.29?'corner':r<.39?'counter':'open';M.cur={min:M.min,type,r0:M.rating};scene(type)}
+  scrollTo(0,0);const r=Math.random(),type=window.__wkForce||(M.n===1?'open':r<.07?'pen':r<.18?'fk':r<.29?'corner':r<.39?'counter':'open');M.cur={min:M.min,type,r0:M.rating};scene(type)}
 function com(t){const c=$('#com');if(c)c.textContent=t}
 function paint(){feedPaint()}
 function scene(type){const myKit=myKitNow(),oppKit=M.opp.kit===myKit||(M.opp.kit==='#e6e6e6'&&myKit==='#e6e6e6')?'#222':M.opp.kit;
@@ -90,7 +90,7 @@ function scene(type){const myKit=myKitNow(),oppKit=M.opp.kit===myKit||(M.opp.kit
     const a=Math.atan2(0-y,(x<55?52:58)-x),wx=x+Math.cos(a)*15,wy=y+Math.sin(a)*15,px=-Math.sin(a),py=Math.cos(a);
     for(let i=0;i<4;i++){const o=(i-1.5)*1.7;S.defs.push(person(wx+px*o,wy+py*o,{wall:1}))}
     S.defs.push(person(rnd(42,68),rnd(6,12)));S.defs.push(person(rnd(42,68),rnd(8,14)));S.mates.push({...person(rnd(44,66),rnd(8,15)),lane:55,off:-4});S.kpr.x=x<55?57:53}
-  else if(type==='corner'){const sd=pick([-1,1]),cx=sd<0?.9:109.1;S.vw=74;S.ball={...S.ball,x:cx,y:.9};S.me=person(cx-sd*1.2,2.2);S.camFix={x:sd<0?37:73,y:13};
+  else if(type==='corner'){const sd=pick([-1,1]),cx=sd<0?.9:109.1;S.vw=innerWidth<600?62:74;S.ball={...S.ball,x:cx,y:.9};S.me=person(cx-sd*1.2,2.2);S.camFix={x:innerWidth<600?(sd<0?32:78):(sd<0?37:73),y:13};
     const spots=[[rnd(46,52),rnd(5,9)],[rnd(53,58),rnd(9,13)],[rnd(58,64),rnd(5,10)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
     S.defs.push(person(sd<0?50:60,2.5));S.kpr.x=sd<0?53:57}
   else{const counter=type==='counter',y=counter?rnd(74,88):({att:rnd(28,50),def:rnd(50,74),both:rnd(36,64)})[FO()],x=rnd(24,86),side=x<55?1:-1;S.me=person(x-.75,y+1);S.ball={...S.ball,x,y};
@@ -99,17 +99,35 @@ function scene(type){const myKit=myKitNow(),oppKit=M.opp.kit===myKit||(M.opp.kit
     const rp=Math.random();S.pressM=counter?(rp<.5?'mid':'low'):rp<.35?'high':rp<.75?'mid':'low';
     const nd=clamp((counter?3:4)+str+hard,3,6),pd=S.pressM==='high'?rnd(5,7):S.pressM==='mid'?rnd(9,13):rnd(15,19);S.defs.push(person(clamp(x+pick([-1,1])*rnd(2,6),8,102),y-pd));
     for(let i=1;i<nd;i++)S.defs.push(person(clamp(28+(i-1)*(54/Math.max(1,nd-2))+rnd(-5,5),12,98),clamp(rnd(10,y*.55),8,y-9)))}
-  if(!S.pressM)S.pressM='mid';S.mates.forEach(m=>{m.rn=null;m.cmd=null});
+  if(!S.pressM)S.pressM='mid';const pool=SURN.filter(n=>n!==surname());S.mates.forEach((m,i)=>{m.rn=null;m.cmd=null;m.nm=pool.splice(Math.floor(Math.random()*pool.length),1)[0]||'Team-mate'});
   const surn=surname();com(type==='pen'?`${M.min}' Penalty! ${surn} steps up…`:type==='corner'?`${M.min}' Corner. ${surn} to take it.`:type==='fk'?`${M.min}' Free kick in a dangerous spot.`:type==='counter'?`${M.min}' ${surn} breaks from halfway…`:`${M.min}' ${surn} picks it up ${S.ball.y>55?'in midfield':'thirty yards out'}${S.pressM==='high'?'. They press straight away!':S.pressM==='low'?' with time to look up.':'.'}`);
   fit();bindInput();camTo(0,1);loop();
   const first=!G.stat.apps&&M.i===0;
-  setTip(type==='pen'?'Pull back away from your target, then strike the middle of the ball.':type==='fk'?'Pull back to aim, then strike under the ball to lift it over the wall. Hit the side to bend it.':type==='corner'?'Pull back to aim at a team-mate, then strike under the ball to float it in for a header.':first?'Pull back like a catapult to kick. Or hold your finger down to dribble.':'');S.keepTip=type!=='open'||first;
+  setTip(type==='pen'?'Pull back away from your target, then strike the middle of the ball.':type==='fk'?'Pull back to aim, then strike under the ball to lift it over the wall. Hit the side to bend it.':type==='corner'?'Pull back to aim at a team-mate, then strike under the ball to float it in for a header.':first?'Pull back like a catapult to kick. Or tap Dribble to run with the ball.':'');S.keepTip=type!=='open'||first;
   if(type!=='open'&&type!=='counter')call(type==='pen'?'Penalty!':type==='fk'?'Free kick':'Corner',true)}
-function commentary(kind,mine){const n=surname();
-  const T={goal:mine?[`${n} scores! What a finish.`,`GOAL! ${n} buries it.`,`${n} finds the corner!`]:S.fromMyPass?[`Lovely ball from ${n}, and it's in!`]:[`Team-mate finishes it off.`],
-    post:[`${n} hits the post!`],bar:[`Crashes off the bar!`],wide:[`${mine?n:'The shot'} drags it wide.`],over:[`Blazed over the bar.`],out:[`Out of play.`],
-    parry:[`Good save from the keeper.`,`Pushed away by the keeper.`],catch:[`Easy for the keeper.`],blocked:[`Charged down by the wall.`],intercept:[`Read and cut out.`],offside:[`The flag is up. Offside.`],cleared:[`Headed away by the defence.`],tackle:[`${n} loses it.`,`Strong tackle. Chance gone.`],lost:[`Possession lost.`]};
-  return pick(T[kind]||['…'])}
+/* commentary that knows how the chance happened: the kind of finish, the distance, the minute and the score */
+function commentary(kind,mine){const n=surname(),mt=S.shooter&&S.shooter.nm||'his team-mate',f=S.shotFrom||S.ball,yd=Math.max(4,Math.round(hyp(f.x-55,f.y)*.68)),how=mine?S.myShotHow:S.shotHow,mn=M?M.min:0,lead=M?M.us-M.them:0;
+  const late=mn>=85,early=mn<=5,big=yd>=24,close=yd<=9,P2=a=>pick(a.filter(Boolean));
+  const ctx=kind==='goal'?(late&&lead===1?' A late winner!':late&&lead===0?' Level, right at the death!':lead===1&&M.us===1?' The deadlock is broken!':lead>=3?' This is turning into a rout.':lead===0?' All square!':''):'';
+  const T={
+    goal:mine?(how==='chip'?[`${n} spots the keeper off his line and lifts it over him. Sublime.`,`A delicate chip from ${n}. The keeper can only watch it drop in.`]
+      :how==='curl'?[`${n} bends it round everyone and into the corner from ${yd} yards!`,`Curled in by ${n}. The keeper got nowhere near it.`]
+      :big?[`${n} lets fly from ${yd} yards… IT'S IN! What a strike!`,`From ${yd} yards! ${n} has just scored a contender for goal of the season.`]
+      :close?[`${n} keeps his cool from close range and slots it home.`,`Tucked away by ${n}. A poacher's finish.`]
+      :how==='power'?[`${n} leathers it. The net is still shaking!`,`No keeper stops that. ${n} hits it like a train.`]
+      :[`${n} picks his spot from ${yd} yards and finds the corner.`,`GOAL! ${n} with a composed finish.`,`${n} buries it! What a finish.`])
+      :S.fromMyPass?(how==='header'?[`${n} whips it in and ${mt} rises highest to head it home!`,`What a delivery from ${n}! ${mt} gets a head on it and scores.`]:how==='volley'?[`${n}'s cross is met on the volley by ${mt}. Stunning!`]:how==='first'?[`${n} squares it and ${mt} sweeps it in first time.`,`Lovely ball from ${n}, and ${mt} finishes first time.`]:[`Lovely ball from ${n}, and ${mt} makes no mistake.`])
+      :[`${mt} finishes it off.`,`${mt} gets on the scoresheet.`],
+    post:[`${n} hits the post!`],bar:[`Crashes off the bar!`],
+    wide:mine?(big?[`${n} tries his luck from ${yd} yards. Wide.`,`Ambitious from ${n}. It's closer to the corner flag than the goal.`]:[`${n} drags it wide.`,`${n} should have hit the target there.`,`Just wide! ${n} holds his head in his hands.`]):[`${mt} pulls it wide.`,`${mt} can't keep it on target.`],
+    over:mine?[`${n} leans back and blazes it over.`,`Into the stand. ${n} got right under that.`,`${n} skies it.`]:how==='header'?[`${mt} gets above it but heads over.`]:[`${mt} fires over.`],
+    out:[`Out of play.`,`The ball runs out of play.`],
+    parry:mine?(big?[`${n} lets fly from ${yd} yards and the keeper tips it away!`,`Full stretch from the keeper to keep out ${n}'s rocket.`]:[`Brilliant save! The keeper denies ${n}.`,`Pushed away by the keeper. ${n} can't believe it.`,`Strong hands from the keeper to keep out ${n}.`]):how==='header'?[`${mt}'s header is clawed away by the keeper!`]:[`${mt} is denied by the keeper.`],
+    catch:mine?[`Straight at the keeper. ${n} needed more placement.`,`Comfortable for the keeper in the end.`]:how==='header'?[`${mt} gets his head to it, but it's straight at the keeper.`,`${mt}'s header lacks power. Easy save.`]:[`Easy for the keeper.`,`${mt}'s effort is gathered by the keeper.`],
+    blocked:[`Charged down by the wall.`,`Blocked! Brave defending.`],intercept:[`Read and cut out.`,`The pass is cut out. ${n} looked for it a moment too late.`],
+    offside:[`The flag is up. Offside.`,`Mistimed run. The linesman flags for offside.`],cleared:[`${n}'s delivery is headed away.`,`Cleared by the centre-half.`],
+    tackle:[`${n} loses it. Strong challenge.`,`Strong tackle. Chance gone.`,`${n} tries one trick too many and is crowded out.`],lost:[`Possession lost.`,`${mt} gives it away.`]};
+  return P2(T[kind]||['…'])+(early&&kind==='goal'?' And we have barely started!':'')+ctx}
 function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints--;$('#hint').textContent='Hint · '+M.hints;const b=S.ball,k=S.kpr;
   const lane=(ax,ay,bx,by)=>Math.min(99,...S.defs.map(d=>{const t=clamp(((d.x-ax)*(bx-ax)+(d.y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1);return hyp(ax+(bx-ax)*t-d.x,ay+(by-ay)*t-d.y)-(d.wall?1.5:0)}));
   const sx=k.x>55?GL+1.3:GR-1.3,sc=lane(b.x,b.y,sx,0);
@@ -122,7 +140,7 @@ function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints
   else if(b.y<30&&sc>2.4){const v=dir(sx,0);S.ghost={...v,p:b.y<14?.75:.95};setTip(`Shoot! The ${side} side of the goal is open. Pull back opposite the arrow and strike the top of the ball to keep it low.`)}
   else if(b.y<22&&k&&k.y>3.5){const v=dir(55,0);S.ghost={...v,p:.7};setTip('The keeper is off his line: strike under the ball to chip him.')}
   else if(best&&best.c>2.2&&(ahead<7||b.y>45)){const v=dir(best.m.x,best.m.y);S.ghost={...v,p:clamp((v.d+16)/maxV(),.2,1)};S.hintMate=best.m;setTip(ahead<7?'A defender is close. Pass to the flashing team-mate: his lane is open.':'Long way out. Pass forward to the flashing team-mate.')}
-  else if(ahead>=7){const v=dir(clamp(b.x+(55-b.x)*.4,6,104),b.y-10);S.ghost={...v,p:.3};setTip('Space ahead: hold your finger down and dribble at goal. If a red ! appears, cut away sharply.')}
+  else if(ahead>=7){const v=dir(clamp(b.x+(55-b.x)*.4,6,104),b.y-10);S.ghost={...v,p:.3};setTip('Space ahead: tap Dribble and run at goal. If a red ! appears, cut away sharply.')}
   else{const v=dir(clamp(b.x+(55-b.x)*.3,6,104),b.y-12);S.ghost={...v,p:.35};setTip('Crowded here. Knock it into space with a short pull and run onto it.')}
   S.keepTip=true}
 function finishMatch(){stopLoop();S=null;const posB=M.intl||!G.table.some(t=>t.p)?0:sortT(G.table).findIndex(t=>t.mine)+1;

@@ -45,8 +45,8 @@ function picker(title,list,cur,cb){const d=document.createElement('div');d.class
 /* ---------- help ---------- */
 function help(){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="bx"><h3 class="it">How to play</h3>
   <p><b>Kicking.</b> Pull back from the ball like a catapult: the arrow shows where it will go, and pulling further hits it harder. A short pull knocks it a few yards ahead so you can run onto it and go again.</p>
-  <p><b>Dribbling.</b> Hold your finger on the pitch for a moment and your player runs with the ball towards it. Move your finger to steer and let go to stop. When a defender is about to tackle, a red <b>!</b> appears over him: change direction sharply to beat him with a skill move. Push your finger far ahead to sprint: quicker, but the ball runs further from your feet.</p>
-  <p><b>Strike.</b> For passes and shots, a ball appears when you let go. Touch where to strike it: underneath lifts it, the sides bend it, the top keeps it low. The dotted line shows the flight. Chip the keeper when he comes out, and float corners in for headers.</p>
+  <p><b>Dribbling.</b> Tap <b>Dribble</b> (bottom right of the pitch) and then put your finger where you want to go, or just hold your finger on the pitch for a moment. Your player knocks the ball ahead and runs onto it; steer with your finger and let go to stop and look up. When a defender is about to tackle, a red <b>!</b> appears over him: change direction sharply to beat him with a skill move. Push your finger far ahead to sprint: quicker, but the ball runs further from your feet.</p>
+  <p><b>Strike.</b> For passes and shots the view cuts to the ball. Tap where to strike it before the clock runs out: underneath lifts it, the sides bend it, the top keeps it low. Sometimes it sits still, sometimes it rolls, skids past or bounces, so time your tap. Miss it and you scuff the kick; run out of time and you rush it. Chip the keeper when he comes out, and float corners in: team-mates attack the ball and head it or hit it first time.</p>
   <p><b>Team-mates.</b> Pass to a team-mate and they play on: carrying the ball, passing to each other, playing you in or shooting. Some make runs in behind on their own. Wear boots or become captain and you can drag a team-mate to send him on a run, then play the ball into his path.</p>
   <p><b>Offside.</b> A team-mate beyond the second-last defender when the ball is played is offside. The faint dashed line shows where it is (not on Hard).</p>
   <p><b>Matches.</b> You only play your chances. Goals and good passes raise your rating. Losing the ball lowers it.</p>
@@ -62,5 +62,5 @@ function help(){const d=document.createElement('div');d.className='ov';d.innerHT
 $('#helpBtn').onclick=help;
 
 addEventListener('resize',()=>{if(S&&$('#cv')){fit();camTo(0,1);draw()}});
-if(new URLSearchParams(location.search).has('wktest'))window.__wk={get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick};
+if(new URLSearchParams(location.search).has('wktest'))window.__wk={get BC(){return BC},get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick};
 hub();
