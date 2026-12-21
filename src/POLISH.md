@@ -13,6 +13,7 @@ Shared notes for the hourly development rounds. `src/` is not deployed. Each rou
 
 ## Next up
 
+- Dig Drop: still well below its genre's best. Next: more levels (aim for 20+) built round new parts (a valve or switch that opens a rock gate, moss that soaks water, a steam vent), a smoother water look (merged surface instead of beads), and Sprout reacting while it fills. Level 7 on Hard is tight (the bot cleared it with 268 of 265).
 - Head Sports (hockey, tennis, volleyball, noggin): input and font fixes are done (2026-12-18); when each comes up in Rotation, the big gain is a fire meter suited to the sport (basketball has one), small bodies instead of floating heads, and per-sport juice (ice spray, chalk dust, sand puffs).
 
 ## Art requests
@@ -72,7 +73,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] crossbar
 - [x] daily
 - [x] darts
-- [ ] digdrop
+- [x] digdrop
 - [ ] dots
 - [ ] erasiege
 - [ ] findmatch
@@ -158,3 +159,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-21 darts: each throw now flies in from the oche (big and close, arcing, shadow closing in) and lands with a board shudder, dart wobble, sisal dust, a flash of the segment hit and a rising score label (T20, Bull, Miss); new Round the Clock game (1 to 20 then bull, doubles jump two and trebles three, target wedge glows on Easy or after a hint, computer aims trebles on Hard, its own results sheet); seven achievements (Ton up, Maximum, Big finish, Bull finish, First win, Oche master, Clockwork); Undo only against a friend, in practice or on Easy; fixed the computer throwing a stray dart after checking out with its first or second dart (it busted from 0 and could flip the next leg's turn); resuming mid-turn now also rolls back that turn's darts and average.
 - 2026-12-21 wonderkid (owner request): a dribble stick bottom-left of the pitch (push fully to sprint, let go to stop, drag on the pitch with the other thumb to pass or shoot) plus arrow keys or WASD with Shift on desktop; hold-to-dribble still works. Fixed a bug where in matches you moved twice per frame while dribbling (dribTick plus the AI chasing the ball), so you ran at about double speed; your pace is now RUN_ME=.9 and everyone else's RUN=.55 (bot tackle rates similar to before). After the strike the ball now whips away across your body and off the side of the screen with a trail, bend from the spin, and a boot follow-through.
 - 2026-12-21 prospect (new, owner request): a basketball sibling of Wonderkid in src/prospect. Three fictional leagues, seven-game seasons with semi-final and final, training drills, skills, offers and trophies; you play five to eight possessions a game on a perspective half-court with a dribble stick, crossovers against a telegraphed reach, a hold-and-release Shoot meter, layups and dunks, passing and call-backs, team-mates who cut, help defence; Easy, Normal and Hard plus hints; nine achievements. Hub tile, cover and offline cache added.
+- 2026-12-21 digdrop: new weedkiller liquid (violet, bubbling) that flows like water; if any reaches the drain Sprout wilts and the level is lost; water and weedkiller cancel out with a hiss of steam. Four new levels (9 to 12, now 12) that teach it: leave it sealed, flush it away, dig past two pockets. Hint now avoids dirt that holds weedkiller in, and on the flush level shows the dig up to the weedkiller with a "Flush it away first" note. Dig crumbs, drain splashes and steam particles. Fixed water stranding as thin films on ledges (Level 7 on Hard stalled at 88% with no way to win or lose): liquid now heads for the nearest edge. A note now appears when the water has settled with the pot unfilled. A bot cleared all 12 levels on Easy and Hard at 390px and 1280px with no console errors.
