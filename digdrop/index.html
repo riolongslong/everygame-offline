@@ -507,7 +507,8 @@ const RG=(()=>{
 <script>
 /* ===== Dig Drop: dig through the dirt to guide water down to Sprout's pot =====
    Levels are 16 x 24 tiles; each tile is a 3 x 3 block of simulation cells (48 x 72).
-   Legend: # rock, . dirt, space = open air, ~ water, x weedkiller, G drain to the pot, * seed to collect.
+   Legend: # rock, . dirt, space = open air, ~ water, x weedkiller, G drain to the pot, * seed to collect,
+   m moss (soaks up any liquid that touches it, can be dug out), S valve (liquid touching it opens every gate), D wooden sluice gate.
    Weedkiller flows like water; if any reaches the drain Sprout wilts. Water and weedkiller cancel out where they touch. */
 const LEVELS=[
 `################
@@ -797,15 +798,208 @@ const LEVELS=[
 #..............#
 #..............#
 ######GGGG######
+################`,
+`################
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#..............#
+#..............#
+#.*............#
+#..............#
+#.........S....#
+#######DDDD#####
+#..............#
+#..............#
+#.......*......#
+#..............#
+#....######....#
+#..............#
+#..............#
+#..............#
+#..*...........#
+#..............#
+#..............#
+#..............#
+#############GG#
+################`,
+`################
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#..............#
+#.*............#
+#..............#
+#mmmmm...mmmmmm#
+#mmmmm...mmmmmm#
+#..............#
+#..............#
+#.........*....#
+#..............#
+#####mmmm#######
+#..............#
+#..............#
+#..*...........#
+#..............#
+#..............#
+#mmmmmmmmmm....#
+#..............#
+#..............#
+#GG#############
+################`,
+`################
+#~~~~~~~#xxxxxx#
+#~~~~~~~#xxxxxx#
+#~~~~~~~#DDDDDD#
+#.......#mmmmmm#
+#.*.....#mmmmmm#
+#.......#mmmmmm#
+#.......#......#
+#......S#......#
+#.......#......#
+#DDDDDDD#......#
+#..............#
+#.....*........#
+#..............#
+#..............#
+#..............#
+#...........*..#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#......GGGG....#
+################`,
+`################
+#~~~#~~~~~~~~~~#
+#~~~#~~~~~~~~~~#
+#...#~~~~~~~~~~#
+#...#DDDDDDDDDD#
+#...#..........#
+#.*.#..........#
+#...#.....*....#
+#...#..........#
+#...#..........#
+#....S.........#
+#..............#
+#........*.....#
+#..............#
+#..mmm...mmm...#
+#..mmm...mmm...#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#.....GGGG.....#
+################`,
+`################
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#..............#
+#..mm.....mm...#
+#..mm..*..mm...#
+#..............#
+#......mm......#
+#.*....mm....*.#
+#..............#
+#..mm.....mm...#
+#..mm.....mm...#
+#..............#
+#......mm......#
+#......mm......#
+#..............#
+#..mm.....mm...#
+#..mm.....mm...#
+#..............#
+#..............#
+#..............#
+#######GG#######
+################`,
+`################
+#~~~~~~~~~~~~~~#
+#~~~~~~~~~~~~~~#
+#######..#######
+#xxxx#....#xxxx#
+#xxxx#....#xxxx#
+#....#....#....#
+#mmmm#.*..#mmmm#
+#mmmm#....#mmmm#
+#mmmm#....#mmmm#
+#..............#
+#..............#
+#.*..........*.#
+#..............#
+#..............#
+#..............#
+#.....####.....#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#......GG......#
+################`,
+`################
+#~~~#~~~~#~~~~~#
+#~~~#~~~~#~~~~~#
+#...#~~~~#~~~~~#
+#...#DDDD#DDDDD#
+#.*.#....#.....#
+#...#....#.....#
+#...#....#..*..#
+#S..#....#.....#
+#..............#
+#..............#
+#.......*......#
+#..............#
+#..............#
+#...########...#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#..............#
+#GGGG......GGGG#
+################`,
+`################
+#~~~~~~#xxxxxxx#
+#~~~~~~#xxxxxxx#
+#~~~~~~#DDDDDDD#
+#.*....#.......#
+#......#.mmmmm.#
+#......#.mmmmm.#
+#.....S#.......#
+#......#.......#
+#DDDDDD#...*...#
+#..............#
+#..............#
+#..mm......mm..#
+#..mm......mm..#
+#..............#
+#.......*......#
+#..............#
+#..............#
+#....######....#
+#..............#
+#..............#
+#..............#
+#GGG.......GGGG#
 ################`];
 /* levels (0-based) where the weedkiller must be flushed away with water first: its volume is left out of the target */
 const FLUSH={9:1};
 const DIFF={easy:.4,normal:.55,hard:.7};
-const CW=48,CH=72,EMPTY=0,DIRT=1,ROCK=2,WATER=3,GOAL=4,SEED=5,OOZE=6;
+const CW=48,CH=72,EMPTY=0,DIRT=1,ROCK=2,WATER=3,GOAL=4,SEED=5,OOZE=6,MOSS=7,WETMOSS=8,VALVE=9,GATE=10;
+const DIGGABLE=v=>v===DIRT||v===MOSS||v===WETMOSS;
 let S=null;
 const GAME={title:'Dig Drop',hintCount:3,levels:true,
   pitch:'Sprout the seedling is thirsty. Dig through the dirt with your finger so the water flows down the drain to its pot.',
-  tips:['Drag your finger or mouse to dig through brown dirt. Grey rock can\'t be dug.','Water falls and spreads on its own. Fill the bar to win.','Steer the water over the three seeds to collect them.','Open caves soak up water, so steer round them.','Purple weedkiller must never reach the drain. Leave the dirt under it alone, or flush it away: water and weedkiller cancel out where they meet.','Higher difficulties need more water in the pot.','💡 Hint: highlights a route from the water to the drain.'],
+  tips:['Drag your finger or mouse to dig through brown dirt. Grey rock can\'t be dug.','Water falls and spreads on its own. Fill the bar to win.','Steer the water over the three seeds to collect them.','Open caves soak up water, so steer round them.','Green moss soaks up whatever touches it: water or weedkiller. Dig it out first, steer round it, or let it mop up the weedkiller.','A brass valve opens every wooden gate on the level as soon as water touches it.','Purple weedkiller must never reach the drain. Leave the dirt under it alone, or flush it away: water and weedkiller cancel out where they meet.','Higher difficulties need more water in the pot.','💡 Hint: highlights a route from the water to the drain.'],
   menuExtra(d){const done=store.get('done.'+d,{});let h='<div class="lab">LEVELS</div><div class="lvls">';
     const unlocked=Math.max(0,...Object.keys(done).map(Number).map(n=>n+1),0);
     LEVELS.forEach((_,i)=>{const st=done[i];h+=`<button data-lv="${i}" class="${st!=null?'done':''}"${i>unlocked?' disabled':''}>${i+1}${st!=null?`<small>${'★'.repeat(st)}${'☆'.repeat(3-st)}</small>`:''}</button>`});
@@ -816,11 +1010,17 @@ const GAME={title:'Dig Drop',hintCount:3,levels:true,
   reset(d,o){const lv=(o&&o.lv)||0;load(lv,d)},
   resize(){},
   down(x,y){if(!S)return;S.dig=true;dig(x,y)},move(x,y){if(S&&S.dig)dig(x,y)},up(){if(S)S.dig=false},
-  hint(){if(!S||S.over)return false;let p=route(false);
+  hint(){if(!S||S.over)return false;
+    // on gate levels the valve comes first: the gate holds back most of the water
+    if(S.valves.length&&!S.gateOpen){const v=route(false,true);if(v){S.hintCells=v.cells;S.hintT=5;ARC.toast('Get water to the valve<br>to open the gate',2400);return true}}
+    let p=route(false);
     if(!p){const q=route(true);if(q&&q.cut){p=q.cells;ARC.toast('Flush the weedkiller<br>away first',2400)}else p=q?q.cells:[]}
     else p=p.cells;
     if(!p.length){ARC.toast('NO ROUTE NEEDED');return false}S.hintCells=p;S.hintT=5;return true},
-  step(dt){const s=S;if(!s)return;s.t+=dt;if(s.hintT>0)s.hintT-=dt;
+  step(dt){const s=S;if(!s)return;s.t+=dt;if(s.hintT>0)s.hintT-=dt;s.gulp=Math.max(0,s.gulp-dt*4);s.worry=Math.max(0,s.worry-dt*1.5);
+    if(s.gateOpen){s.gateT+=dt;s.spin+=dt*Math.max(1.5,9-s.gateT*6);// the sluice board lifts away a row at a time, from the bottom up
+      const rows=s.gateRows||(s.gateRows=[...new Set(s.gates.map(i=>(i/CW)|0))].sort((a,b)=>b-a));const n=Math.min(rows.length,Math.floor(s.gateT/.08)+1);
+      while(s.gateDone<n){const y=rows[s.gateDone++];for(const i of s.gates)if(((i/CW)|0)===y&&s.g[i]===GATE){s.g[i]=EMPTY;if(s.parts.length<260&&Math.random()<.4)s.parts.push({x:(i%CW)+.5,y:y+.5,vx:(Math.random()-.5)*16,vy:-Math.random()*12,l:.6,k:6})}}}
     s.acc+=dt;let n=0;while(s.acc>1/90&&n<4){s.acc-=1/90;sim();n++}
     for(const p of s.pops){p.l-=dt;p.y-=20*dt}s.pops=s.pops.filter(p=>p.l>0);
     for(const p of s.parts){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.k===1?-4:40)*dt}s.parts=s.parts.filter(p=>p.l>0);
@@ -831,30 +1031,35 @@ const GAME={title:'Dig Drop',hintCount:3,levels:true,
     // lose: not enough water left anywhere to fill the pot
     if(s.t-s.lastCount>.5){s.lastCount=s.t;let w=0;for(let i=0;i<s.g.length;i++)if(s.g[i]===WATER)w++;s.left=w;if(w+s.got<s.target){s.failT=(s.failT||0)+.5;if(s.failT>1.5)lose()}else s.failT=0}},
   draw(c,w,h){scene(c,w,h)}};
-function load(lv,d){const rows=LEVELS[lv].split('\n'),g=new Uint8Array(CW*CH);let water=0,ooze=0;const seeds=[];
-  for(let ty=0;ty<24;ty++)for(let tx=0;tx<16;tx++){const ch=rows[ty][tx]||'#',v=ch==='#'?ROCK:ch==='.'?DIRT:ch==='~'?WATER:ch==='x'?OOZE:ch==='G'?GOAL:ch==='*'?DIRT:EMPTY;
-    for(let y=0;y<3;y++)for(let x=0;x<3;x++){const i=(ty*3+y)*CW+tx*3+x;g[i]=v;if(v===WATER)water++;if(v===OOZE)ooze++}
-    if(ch==='*')seeds.push({x:tx*3+1.5,y:ty*3+1.5,got:false})}
-  S={lv,d,g,stamp:new Uint8Array(CW*CH),tick:0,seedsList:seeds,seeds:0,got:0,target:Math.round((water-(FLUSH[lv]?ooze:0))*DIFF[d]),water,ooze,parts:[],poisoned:false,acc:0,t:0,dig:false,over:false,pops:[],hintCells:[],hintT:0,lastCount:0,left:water,lastDig:null}}
+function load(lv,d){const rows=LEVELS[lv].split('\n'),g=new Uint8Array(CW*CH);let water=0,ooze=0,moss=0;const seeds=[],valves=[],gates=[];
+  const T={'#':ROCK,'.':DIRT,'~':WATER,x:OOZE,G:GOAL,'*':DIRT,m:MOSS,S:VALVE,D:GATE};
+  for(let ty=0;ty<24;ty++)for(let tx=0;tx<16;tx++){const ch=rows[ty][tx]||'#',v=T[ch]??EMPTY;
+    for(let y=0;y<3;y++)for(let x=0;x<3;x++){const i=(ty*3+y)*CW+tx*3+x;g[i]=v;if(v===WATER)water++;if(v===OOZE)ooze++;if(v===MOSS)moss++;if(v===GATE)gates.push(i)}
+    if(ch==='*')seeds.push({x:tx*3+1.5,y:ty*3+1.5,got:false});if(ch==='S')valves.push({x:tx*3+1.5,y:ty*3+1.5})}
+  S={lv,d,g,moss,valves,gates,gateOpen:false,gateT:0,gateDone:0,spin:0,gulp:0,worry:0,soaked:0,stamp:new Uint8Array(CW*CH),tick:0,seedsList:seeds,seeds:0,got:0,target:Math.round((water-(FLUSH[lv]?ooze:0))*DIFF[d]),water,ooze,parts:[],poisoned:false,acc:0,t:0,dig:false,over:false,pops:[],hintCells:[],hintT:0,lastCount:0,left:water,lastDig:null}}
 function geom(){const top=56,bottom=96,cs=Math.floor(Math.min(W/CW,(H-top-bottom)/CH)*100)/100;return{cs,ox:(W-cs*CW)/2,oy:top+Math.max(0,(H-top-bottom-cs*CH)/2)}}
 function dig(x,y){const s=S,{cs,ox,oy}=geom(),cx=(x-ox)/cs,cy=(y-oy)/cs,r=2.4;
   const pts=[[cx,cy]];if(s.lastDig){const [lx,ly]=s.lastDig,d=Math.hypot(cx-lx,cy-ly),n=Math.ceil(d/1);for(let k=1;k<n;k++)pts.push([lx+(cx-lx)*k/n,ly+(cy-ly)*k/n])}
   s.lastDig=[cx,cy];let dug=0;
-  for(const [px,py] of pts)for(let yy=Math.floor(py-r);yy<=py+r;yy++)for(let xx=Math.floor(px-r);xx<=px+r;xx++){if(xx<0||yy<0||xx>=CW||yy>=CH)continue;if((xx-px)**2+(yy-py)**2>r*r)continue;const i=yy*CW+xx;if(s.g[i]===DIRT){s.g[i]=EMPTY;dug++;if(s.parts.length<220&&Math.random()<.35)s.parts.push({x:xx+.5,y:yy+.5,vx:(Math.random()-.5)*14,vy:-Math.random()*10,l:.5+Math.random()*.4,k:0})}}
+  for(const [px,py] of pts)for(let yy=Math.floor(py-r);yy<=py+r;yy++)for(let xx=Math.floor(px-r);xx<=px+r;xx++){if(xx<0||yy<0||xx>=CW||yy>=CH)continue;if((xx-px)**2+(yy-py)**2>r*r)continue;const i=yy*CW+xx,v=s.g[i];if(DIGGABLE(v)){if(v===MOSS)s.moss--;s.g[i]=EMPTY;dug++;if(s.parts.length<220&&Math.random()<.35)s.parts.push({x:xx+.5,y:yy+.5,vx:(Math.random()-.5)*14,vy:-Math.random()*10,l:.5+Math.random()*.4,k:v===DIRT?0:4})}}
   if(dug&&Math.random()<.3)sfx('drop')}
 function drain(L,x,y){const s=S;
   if(L===OOZE){s.ooze--;if(!s.poisoned&&!s.over){s.poisoned=true;s.over=true;s.winT=0;sfx('lose');buzz(80)}
     if(s.parts.length<260)s.parts.push({x:x+.5,y:y+1,vx:(Math.random()-.5)*10,vy:-6-Math.random()*6,l:.6,k:3});return}
-  s.got++;if(s.got%6===0)sfx('drop');if(s.parts.length<260&&Math.random()<.25)s.parts.push({x:x+.5,y:y+1,vx:(Math.random()-.5)*12,vy:-6-Math.random()*8,l:.55,k:2})}
+  s.got++;s.gulp=1;if(s.got%6===0)sfx('drop');if(s.parts.length<260&&Math.random()<.25)s.parts.push({x:x+.5,y:y+1,vx:(Math.random()-.5)*12,vy:-6-Math.random()*8,l:.55,k:2})}
 function sim(){const s=S,g=s.g,st=s.stamp;s.tick=(s.tick+1)&255||1;const T=s.tick;
   for(let y=CH-2;y>=0;y--){const ltr=(y+s.tick)&1;
     for(let k=0;k<CW;k++){const x=ltr?k:CW-1-k,i=y*CW+x,L=g[i];if((L!==WATER&&L!==OOZE)||st[i]===T)continue;
+      if(s.moss>0&&Math.random()<.4){// moss soaks up any liquid that touches it, and wicks it on through the dry moss behind
+        let m=-1;for(const d of[CW,-1,1,-CW]){if((d===-1&&x===0)||(d===1&&x===CW-1))continue;const v=g[i+d];if(v===MOSS){m=i+d;break}if(v===WETMOSS){const n=dryNb(i+d);if(n>=0){m=n;break}}}
+        if(m>=0){g[i]=EMPTY;g[m]=WETMOSS;s.moss--;s.soaked++;if(L===OOZE)s.ooze--;if(s.parts.length<260&&Math.random()<.3)s.parts.push({x:(m%CW)+.5,y:(m/CW|0)+.5,vx:(Math.random()-.5)*4,vy:-3-Math.random()*3,l:.5,k:5});if(s.soaked%20===1)sfx('slide');continue}}
+      if(!s.gateOpen&&s.valves.length){for(const d of[CW,-1,1,-CW])if(g[i+d]===VALVE){openGates();break}}
       if(L===WATER&&s.ooze>0){// water and weedkiller cancel out where they touch, with a hiss of steam
         let o=-1;if(g[i+CW]===OOZE)o=i+CW;else if(x>0&&g[i-1]===OOZE)o=i-1;else if(x<CW-1&&g[i+1]===OOZE)o=i+1;else if(y>0&&g[i-CW]===OOZE)o=i-CW;
         if(o>=0&&Math.random()<.5){g[i]=EMPTY;g[o]=EMPTY;s.ooze--;s.fizz=(s.fizz||0)+1;if(s.parts.length<260)s.parts.push({x:x+.5,y:y,vx:(Math.random()-.5)*6,vy:-8-Math.random()*8,l:.9,k:1});if(s.fizz%14===1)sfx('burn');continue}}
       const b=i+CW;
       if(g[b]===GOAL){g[i]=EMPTY;drain(L,x,y);continue}
-      if(g[b]===EMPTY){g[b]=L;g[i]=EMPTY;st[b]=T;continue}
+      if(g[b]===EMPTY){g[b]=L;g[i]=EMPTY;st[b]=T;if(L===OOZE)s.worry=1;continue}
       const dir=Math.random()<.5?1:-1;let moved=false;
       for(const dx of[dir,-dir]){const nx=x+dx;if(nx<0||nx>=CW)continue;if(g[b+dx]===EMPTY){g[b+dx]=L;g[i]=EMPTY;st[b+dx]=T;moved=true;break}if(g[b+dx]===GOAL){g[i]=EMPTY;drain(L,nx,y);moved=true;break}}
       if(moved)continue;
@@ -865,20 +1070,26 @@ function sim(){const s=S,g=s.g,st=s.stamp;s.tick=(s.tick+1)&255||1;const T=s.tic
   for(const sd of s.seedsList){if(sd.got)continue;const x=Math.floor(sd.x),y=Math.floor(sd.y);let hit=false;
     for(let yy=y-2;yy<=y+2&&!hit;yy++)for(let xx=x-2;xx<=x+2;xx++)if(xx>=0&&yy>=0&&xx<CW&&yy<CH&&g[yy*CW+xx]===WATER){hit=true;break}
     if(hit){sd.got=true;s.seeds++;sfx('coin');const {cs,ox,oy}=geom();s.pops.push({x:ox+sd.x*cs,y:oy+sd.y*cs,l:1,txt:'★'})}}}
+/* the nearest dry moss reachable through soaked moss from cell j, so a clump drinks until it is soaked right through */
+let MV=null,MT=0;
+function dryNb(j){const g=S.g;if(!MV)MV=new Uint32Array(CW*CH);MT++;const q=[j];MV[j]=MT;
+  for(let h=0;h<q.length&&h<400;h++){const i=q[h],x=i%CW;for(const d of[CW,-1,1,-CW]){if((d===-1&&x===0)||(d===1&&x===CW-1))continue;const k=i+d;if(k<0||k>=CW*CH||MV[k]===MT)continue;MV[k]=MT;
+    if(g[k]===MOSS)return k;if(g[k]===WETMOSS)q.push(k)}}return -1}
+function openGates(){const s=S;s.gateOpen=true;s.gateT=0;sfx('merge');buzz(30);if(s.gates.length)setTimeout(()=>sfx('slide'),120);ARC.toast('Gate open!',1100)}
 /* 0-1 search from the water to the drain moving only down, left or right: open cells are free, dirt costs one dig */
-function route(viaOoze){const s=S,g=s.g,N=CW*CH,dist=new Int32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),dq=[];let head=0;
+function route(viaOoze,toValve){const s=S,g=s.g,N=CW*CH,dist=new Int32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),dq=[];let head=0;
   for(let i=0;i<N;i++)if(g[i]===WATER){dist[i]=0;dq.push(i)}
   let goal=-1;const q0=[],q1=[];q0.push(...dq);
   const pop=()=>q0.length?q0.shift():q1.shift();
   while(q0.length||q1.length){const i=pop(),x=i%CW,y=(i/CW)|0;
-    if(g[i]===GOAL){goal=i;break}
-    for(const [dx,dy] of[[0,1],[-1,0],[1,0]]){const nx=x+dx,ny=y+dy;if(nx<0||nx>=CW||ny>=CH)continue;const j=ny*CW+nx,v=g[j];if(v===ROCK||(v===OOZE&&!viaOoze))continue;
-      if(!viaOoze&&v===DIRT&&near(j))continue;
-      const c=v===DIRT?1:0;if(dist[i]+c<dist[j]){dist[j]=dist[i]+c;prev[j]=i;(c?q1:q0).push(j)}}}
+    if(toValve?(g[i+CW]===VALVE||(y>0&&g[i-CW]===VALVE)||(x>0&&g[i-1]===VALVE)||(x<CW-1&&g[i+1]===VALVE)):g[i]===GOAL){goal=i;break}
+    for(const [dx,dy] of[[0,1],[-1,0],[1,0]]){const nx=x+dx,ny=y+dy;if(nx<0||nx>=CW||ny>=CH)continue;const j=ny*CW+nx,v=g[j];if(v===ROCK||v===VALVE||v===GATE||(v===OOZE&&!viaOoze))continue;
+      if(!viaOoze&&DIGGABLE(v)&&near(j))continue;
+      const c=DIGGABLE(v)?1:0;if(dist[i]+c<dist[j]){dist[j]=dist[i]+c;prev[j]=i;(c?q1:q0).push(j)}}}
   if(goal<0)return null;
   // walk back from the drain; when the route crosses weedkiller, only show the digging up to it (from the water side)
   const path=[];for(let i=goal;i>=0;i=prev[i])path.push(i);path.reverse();
-  const k=path.findIndex(i=>g[i]===OOZE),cut=k>=0;const cells=(cut?path.slice(0,k):path).filter(i=>g[i]===DIRT);return{cells,cut}}
+  const k=path.findIndex(i=>g[i]===OOZE),cut=k>=0;const cells=(cut?path.slice(0,k):path).filter(i=>DIGGABLE(g[i]));return{cells,cut}}
 /* a dirt cell that holds up or walls in weedkiller: digging it would let the weedkiller loose */
 function near(j){const g=S.g,x=j%CW;if(S.ooze<=0)return false;for(const d of[-CW,-CW-1,-CW+1,-1,1]){if((d===-CW-1||d===-1)&&x===0)continue;if((d===-CW+1||d===1)&&x===CW-1)continue;if(g[j+d]===OOZE)return true}return false}
 function win(){const s=S,done=store.get('done.'+s.d,{});done[s.lv]=Math.max(done[s.lv]||0,s.seeds);store.set('done.'+s.d,done);
@@ -896,6 +1107,8 @@ function patterns(c){const mk=(f)=>{const o=document.createElement('canvas');o.w
     dug:mk(x=>{x.fillStyle='#5a3218';x.fillRect(0,0,96,96);specks(x,30,['rgba(40,20,8,.5)','rgba(120,70,36,.45)'],2,6);specks(x,30,['rgba(30,14,4,.6)'],.6,1.6)}),
     rock:mk(x=>{x.fillStyle='#8c92a2';x.fillRect(0,0,96,96);specks(x,14,['rgba(110,116,132,.9)','rgba(168,174,190,.8)'],8,16);specks(x,30,['rgba(70,74,88,.6)','rgba(210,214,226,.6)'],1,2.5);
       x.strokeStyle='rgba(60,64,78,.55)';x.lineWidth=1.4;for(let i=0;i<5;i++){const px=R()*96,py=R()*96;wrap(x,()=>{x.beginPath();x.moveTo(px,py);x.lineTo(px+6,py+4);x.lineTo(px+9,py+11);x.stroke()})}}),
+    moss:mk(x=>{x.fillStyle='#4f9a2c';x.fillRect(0,0,96,96);specks(x,40,['rgba(40,96,24,.8)','rgba(140,210,80,.7)'],2,5);specks(x,60,['rgba(200,240,120,.7)','rgba(30,70,16,.6)'],.6,1.4)}),
+    wet:mk(x=>{x.fillStyle='#2a5e40';x.fillRect(0,0,96,96);specks(x,36,['rgba(20,60,40,.8)','rgba(70,140,110,.7)'],2,5);specks(x,40,['rgba(170,240,255,.75)'],.5,1.2)}),
     soil:mk(x=>{x.fillStyle='#6a3c1c';x.fillRect(0,0,96,96);specks(x,26,['rgba(90,52,24,.8)','rgba(130,80,40,.5)'],3,8);specks(x,30,['rgba(40,20,6,.5)'],.8,2)})}}
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
 let BACK=null;
@@ -929,12 +1142,27 @@ function scene(c,w,h){if(!PAT)PAT=patterns(c);
   blob(DIRT,'#4a2610',cs*1.18,cs*.2);blob(DIRT,PAT.dirt,cs*.92);
   c.fillStyle='rgba(255,214,160,.3)';c.beginPath();for(let y=1;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if(g[i]===DIRT&&g[i-CW]!==DIRT&&g[i-CW]!==ROCK){const px=ox+(x+.5)*cs,py=oy+y*cs+cs*.3;c.moveTo(px+cs*.6,py);c.arc(px,py,cs*.6,0,Math.PI*2)}}c.fill();
   c.fillStyle='rgba(225,230,245,.35)';c.beginPath();for(let y=1;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if(g[i]===ROCK&&g[i-CW]!==ROCK){const px=ox+(x+.5)*cs,py=oy+y*cs+cs*.3;c.moveTo(px+cs*.55,py);c.arc(px,py,cs*.55,0,Math.PI*2)}}c.fill();
+  // moss: dry is springy green, soaked turns dark and glossy
+  if(s.moss>0||s.soaked>0){blob(MOSS,'#1f4a14',cs*1.18,cs*.2);blob(MOSS,PAT.moss,cs*.92);blob(WETMOSS,'#0e2e20',cs*1.18,cs*.2);blob(WETMOSS,PAT.wet,cs*.92);
+    c.fillStyle='rgba(200,255,140,.45)';c.beginPath();for(let y=1;y<CH;y++)for(let x=0;x<CW;x+=2){const i=y*CW+x;if(g[i]===MOSS&&g[i-CW]!==MOSS&&g[i-CW]!==WETMOSS){const px=ox+(x+.5)*cs,py=oy+y*cs;c.moveTo(px-cs*.6,py+cs*.4);c.lineTo(px,py-cs*(.6+.4*Math.sin(x*1.7+y)));c.lineTo(px+cs*.6,py+cs*.4)}}c.fill()}
+  // wooden sluice gates: planks with iron straps
+  for(const i of s.gates){if(g[i]!==GATE)continue;const x=i%CW,y=(i/CW)|0,px=ox+x*cs,py=oy+y*cs;
+    c.fillStyle=x%6===1?'#4a4e5a':['#d29a5a','#b07038','#7e4a22'][y%3];c.fillRect(px,py,cs+.6,cs+.6);if(x%6===1&&y%3===1){c.fillStyle='#c8ccd6';c.fillRect(px+cs*.25,py+cs*.25,cs*.5,cs*.5)}}
+  // brass valves: the wheel spins and glows once liquid touches it
+  for(const v of s.valves){const x=ox+v.x*cs,y=oy+v.y*cs,r=cs*1.45;c.save();c.translate(x,y);
+    if(s.gateOpen){const gl=c.createRadialGradient(0,0,0,0,0,r*2.4);gl.addColorStop(0,`rgba(140,255,140,${.55*Math.max(.3,1-s.gateT/3)})`);gl.addColorStop(1,'rgba(140,255,140,0)');c.fillStyle=gl;c.beginPath();c.arc(0,0,r*2.4,0,Math.PI*2);c.fill()}
+    else{const gl=c.createRadialGradient(0,0,0,0,0,r*2);gl.addColorStop(0,`rgba(255,210,90,${.25+.15*Math.sin(s.t*3)})`);gl.addColorStop(1,'rgba(255,210,90,0)');c.fillStyle=gl;c.beginPath();c.arc(0,0,r*2,0,Math.PI*2);c.fill()}
+    c.fillStyle='#3a3e4a';c.beginPath();c.arc(0,0,r*1.05,0,Math.PI*2);c.fill();c.rotate(s.spin);
+    c.strokeStyle='#6a4a10';c.lineWidth=Math.max(2,cs*.55);c.beginPath();c.arc(0,0,r*.78,0,Math.PI*2);c.stroke();c.strokeStyle=s.gateOpen?'#9ff07a':'#f2c84a';c.lineWidth=Math.max(1.2,cs*.32);c.stroke();
+    for(let k=0;k<4;k++){c.rotate(Math.PI/4);c.fillStyle='#6a4a10';c.fillRect(-r*.78,-cs*.22,r*1.56,cs*.44)}c.rotate(-Math.PI);
+    for(let k=0;k<4;k++){c.rotate(Math.PI/4);c.fillStyle=s.gateOpen?'#7ad85a':'#e0b040';c.fillRect(-r*.74,-cs*.12,r*1.48,cs*.24)}
+    c.fillStyle='#c0303a';c.beginPath();c.arc(0,0,r*.28,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(-r*.08,-r*.08,r*.1,0,Math.PI*2);c.fill();c.restore()}
   // drain grate
   for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(g[y*CW+x]===GOAL){c.fillStyle='#1a1c24';c.fillRect(ox+x*cs,oy+y*cs,cs+.6,cs+.6);if(x%2===0){c.fillStyle='#b8c0cc';c.fillRect(ox+x*cs+cs*.2,oy+y*cs,cs*.5,cs+.6)}}
   // water: dark rim, bright body, foamy surface
   blob(WATER,'#0f5aa8',cs*1.02,cs*.15);
   const wg=c.createLinearGradient(0,oy,0,oy+CH*cs);wg.addColorStop(0,'#7fdcff');wg.addColorStop(1,'#2a94ee');blob(WATER,wg,cs*.86);
-  c.fillStyle='rgba(255,255,255,.75)';c.beginPath();for(let y=1;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if(g[i]===WATER&&g[i-CW]===EMPTY){c.rect(ox+x*cs-cs*.3,oy+y*cs,cs*1.6,Math.max(1.4,cs*.32))}}c.fill();
+  c.fillStyle='rgba(255,255,255,.75)';c.beginPath();for(let y=1;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if(g[i]===WATER&&g[i-CW]===EMPTY&&g[i+CW]!==EMPTY){c.rect(ox+x*cs-cs*.3,oy+y*cs,cs*1.6,Math.max(1.4,cs*.32))}}c.fill();
   c.fillStyle='rgba(255,255,255,.18)';c.beginPath();for(let y=0;y<CH;y+=3)for(let x=(y/3)%2;x<CW;x+=4){const i=y*CW+x;if(g[i]===WATER&&Math.sin(s.t*3+x*.7+y)>.6){c.moveTo(ox+x*cs+cs*1.2,oy+y*cs);c.arc(ox+x*cs,oy+y*cs,cs*1.2,0,Math.PI*2)}}c.fill();
   // weedkiller: dark rim, violet body, slow bubbles
   if(s.ooze>0){blob(OOZE,'#3a0f52',cs*1.02,cs*.15);const og=c.createLinearGradient(0,oy,0,oy+CH*cs);og.addColorStop(0,'#d58cff');og.addColorStop(1,'#8a2be2');blob(OOZE,og,cs*.86);
@@ -944,6 +1172,9 @@ function scene(c,w,h){if(!PAT)PAT=patterns(c);
   for(const p of s.parts){const px=ox+p.x*cs,py=oy+p.y*cs;c.globalAlpha=Math.min(1,p.l*2);
     if(p.k===0){c.fillStyle='#8a5228';c.fillRect(px-cs*.5,py-cs*.5,cs,cs)}
     else if(p.k===1){c.fillStyle='rgba(235,240,250,.55)';c.beginPath();c.arc(px,py,cs*(1.6-p.l),0,Math.PI*2);c.fill()}
+    else if(p.k===4){c.fillStyle='#5aa832';c.fillRect(px-cs*.5,py-cs*.5,cs,cs)}
+    else if(p.k===5){c.fillStyle='rgba(190,250,255,.8)';c.beginPath();c.arc(px,py,cs*.35,0,Math.PI*2);c.fill()}
+    else if(p.k===6){c.fillStyle='#b07038';c.fillRect(px-cs*.6,py-cs*.25,cs*1.2,cs*.5)}
     else{c.fillStyle=p.k===3?'#b45cff':'#8fe0ff';c.beginPath();c.arc(px,py,cs*.55,0,Math.PI*2);c.fill()}}
   c.globalAlpha=1;
   // seeds
@@ -951,7 +1182,7 @@ function scene(c,w,h){if(!PAT)PAT=patterns(c);
     const gl=c.createRadialGradient(x,y,0,x,y,r*2.2);gl.addColorStop(0,'rgba(255,230,100,.6)');gl.addColorStop(1,'rgba(255,230,100,0)');c.fillStyle=gl;c.beginPath();c.arc(x,y,r*2.2,0,Math.PI*2);c.fill();
     c.save();c.translate(x,y);c.scale(pul,pul);for(let i=0;i<10;i++){c.rotate(Math.PI/5);c.fillStyle='#7a4a10';c.beginPath();c.ellipse(0,-r*.72,r*.32,r*.56,0,0,Math.PI*2);c.fill();c.fillStyle=i%2?'#ffd84a':'#ffc21a';c.beginPath();c.ellipse(0,-r*.72,r*.24,r*.48,0,0,Math.PI*2);c.fill()}
     c.fillStyle='#6a3a10';c.beginPath();c.arc(0,0,r*.48,0,Math.PI*2);c.fill();c.fillStyle='#8a5420';for(let i=0;i<7;i++){c.beginPath();c.arc(Math.cos(i*2.4)*r*.25,Math.sin(i*2.4)*r*.25,r*.07,0,Math.PI*2);c.fill()}c.restore()}
-  if(s.hintT>0){c.save();c.fillStyle=`rgba(255,240,120,${.35+.25*Math.sin(s.t*8)})`;c.shadowColor='#ffe14a';c.shadowBlur=10;c.beginPath();for(const i of s.hintCells){if(g[i]!==DIRT)continue;const px=ox+((i%CW)+.5)*cs,py=oy+(((i/CW)|0)+.5)*cs;c.moveTo(px+cs*.7,py);c.arc(px,py,cs*.7,0,Math.PI*2)}c.fill();c.restore()}
+  if(s.hintT>0){c.save();c.fillStyle=`rgba(255,240,120,${.35+.25*Math.sin(s.t*8)})`;c.shadowColor='#ffe14a';c.shadowBlur=10;c.beginPath();for(const i of s.hintCells){if(!DIGGABLE(g[i]))continue;const px=ox+((i%CW)+.5)*cs,py=oy+(((i/CW)|0)+.5)*cs;c.moveTo(px+cs*.7,py);c.arc(px,py,cs*.7,0,Math.PI*2)}c.fill();c.restore()}
   // pipe from the drain down to Sprout's pot
   const gx=[];for(let x=0;x<CW;x++)for(let y=0;y<CH;y++)if(g[y*CW+x]===GOAL){gx.push(x);break}
   const mx=gx.length?ox+(gx[0]+gx[gx.length-1]+1)/2*cs:w/2;
@@ -961,14 +1192,16 @@ function scene(c,w,h){if(!PAT)PAT=patterns(c);
   const fill=Math.min(1,s.got/s.target);
   if(s.got>0&&!s.over&&s.t%1<.9){c.fillStyle='#4fb8ff';c.beginPath();c.ellipse(mx,by+36+((s.t*90)%14),2.5,4,0,0,Math.PI*2);c.fill()}
   const k=Math.min(1.1,Math.max(.55,(h-by-8)/110));c.fillStyle='#7a4a22';rr(c,mx-60*k,by+66+24*k,120*k,8*k,3);c.fill();c.fillStyle='#5a3214';c.fillRect(mx-60*k,by+66+30*k,120*k,3*k);
-  sprout(c,mx,by+66,k,s.t,fill,s.poisoned?Math.min(1,s.winT/.8):0);
+  sprout(c,mx,by+66,k,s.t,fill,s.poisoned?Math.min(1,s.winT/.8):0,s.gulp,s.over?0:s.worry,s.over&&!s.poisoned?Math.min(1,s.winT/.5):0);
   // water gauge: a glass tube with a drop on the end
   const bw=Math.min(190,w*.34),bx=mx>w/2?66:w-bw-18,byy=h-30;c.fillStyle='#2a1606';rr(c,bx-5,byy-5,bw+10,20,10);c.fill();c.fillStyle='rgba(255,255,255,.12)';rr(c,bx-2,byy-2,bw+4,14,7);c.fill();
   const fg=c.createLinearGradient(0,byy,0,byy+10);fg.addColorStop(0,'#9fe6ff');fg.addColorStop(1,'#2a94ee');c.fillStyle=fg;rr(c,bx,byy,Math.max(10,bw*fill),10,5);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.fillRect(bx+4,byy+2,Math.max(0,bw*fill-8),2);
   const dx=bx-18,dy=byy+5;c.fillStyle='#0f5aa8';c.beginPath();c.moveTo(dx,dy-13);c.quadraticCurveTo(dx+10,dy,dx,dy+8);c.quadraticCurveTo(dx-10,dy,dx,dy-13);c.fill();c.fillStyle='#5cc8ff';c.beginPath();c.moveTo(dx,dy-10);c.quadraticCurveTo(dx+7,dy,dx,dy+5.5);c.quadraticCurveTo(dx-7,dy,dx,dy-10);c.fill();
   c.font='400 18px "Lilita One",sans-serif';c.textAlign='right';c.lineWidth=4;c.strokeStyle='#2a1606';c.strokeText(Math.round(fill*100)+'%',dx-12,byy+12);c.fillStyle='#fff';c.fillText(Math.round(fill*100)+'%',dx-12,byy+12);
   for(const p of s.pops){c.globalAlpha=Math.max(0,p.l);c.font='34px "Lilita One",sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#7a4a10';c.strokeText('★',p.x,p.y);c.fillStyle='#ffd84a';c.fillText('★',p.x,p.y);c.globalAlpha=1}}
-function sprout(c,x,y,k,t,fill=0,wilt=0){c.save();c.translate(x,y);c.scale(k,k);if(wilt)fill=0;
+function sprout(c,x,y,k,t,fill=0,wilt=0,gulp=0,worry=0,joy=0){c.save();c.translate(x,y);c.scale(k,k);if(wilt)fill=0;
+  // a hop of joy on a win, a squash on every gulp of water
+  if(joy)c.translate(0,-Math.abs(Math.sin(t*9))*10*joy);c.translate(0,22);c.scale(1+gulp*.07,1-gulp*.09);c.translate(0,-22);
   c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(0,24,32,6,0,0,Math.PI*2);c.fill();
   const pg=c.createLinearGradient(-34,0,34,0);pg.addColorStop(0,'#b5532a');pg.addColorStop(.4,'#e98a4c');pg.addColorStop(1,'#a8481f');
   c.fillStyle=pg;c.beginPath();c.moveTo(-32,-18);c.lineTo(32,-18);c.quadraticCurveTo(28,20,22,22);c.lineTo(-22,22);c.quadraticCurveTo(-28,20,-32,-18);c.fill();
@@ -980,10 +1213,15 @@ function sprout(c,x,y,k,t,fill=0,wilt=0){c.save();c.translate(x,y);c.scale(k,k);
   lf(-13*grow,-30*grow,-.5);lf(13*grow,-40*grow,.5);
   if(fill>=1){for(let i=0;i<8;i++){c.fillStyle='#ffd84a';c.beginPath();c.ellipse(Math.cos(i*Math.PI/4)*9,-48*grow+Math.sin(i*Math.PI/4)*9,5,3,i*Math.PI/4,0,Math.PI*2);c.fill()}c.fillStyle='#8a4a1a';c.beginPath();c.arc(0,-48*grow,6,0,Math.PI*2);c.fill()}
   c.restore();
-  c.fillStyle='#fff';c.beginPath();c.arc(-10,-4,6,0,Math.PI*2);c.arc(10,-4,6,0,Math.PI*2);c.fill();c.fillStyle='#2a1a10';c.beginPath();c.arc(-9,-3,3,0,Math.PI*2);c.arc(11,-3,3,0,Math.PI*2);c.fill();
-  c.fillStyle='#fff';c.beginPath();c.arc(-8,-4.5,1,0,Math.PI*2);c.arc(12,-4.5,1,0,Math.PI*2);c.fill();
+  // eyes look up at the drips while water is coming, and blink now and then
+  const ly=gulp>0||fill>0&&fill<1?-1.8:0,blink=!wilt&&(t%4.2)<.12;
+  c.fillStyle='#fff';c.beginPath();c.arc(-10,-4,6,0,Math.PI*2);c.arc(10,-4,6,0,Math.PI*2);c.fill();
+  if(blink){c.strokeStyle='#2a1a10';c.lineWidth=2;c.beginPath();c.moveTo(-15,-4);c.lineTo(-5,-4);c.moveTo(5,-4);c.lineTo(15,-4);c.stroke()}
+  else{c.fillStyle='#2a1a10';c.beginPath();c.arc(-9,-3+ly,3+worry*.8,0,Math.PI*2);c.arc(11,-3+ly,3+worry*.8,0,Math.PI*2);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(-8,-4.5+ly,1,0,Math.PI*2);c.arc(12,-4.5+ly,1,0,Math.PI*2);c.fill()}
+  if(worry>.05||wilt){c.strokeStyle='#5a2a10';c.lineWidth=2;c.globalAlpha=Math.max(worry,wilt);c.beginPath();c.moveTo(-15,-13);c.lineTo(-6,-16);c.moveTo(15,-13);c.lineTo(6,-16);c.stroke();c.globalAlpha=1}
   c.fillStyle='rgba(255,120,120,.5)';c.beginPath();c.arc(-17,4,3.5,0,Math.PI*2);c.arc(17,4,3.5,0,Math.PI*2);c.fill();
-  c.strokeStyle='#5a2a10';c.lineWidth=2.5;c.beginPath();if(wilt){c.moveTo(-6,10);c.lineTo(-2,8);c.lineTo(2,10);c.lineTo(6,8)}else if(fill>.5)c.arc(0,5,6,.15,Math.PI-.15);else if(fill>.1){c.moveTo(-5,9);c.lineTo(5,9)}else c.arc(0,12,5,Math.PI+.3,-.3);c.stroke();c.restore()}
+  c.strokeStyle='#5a2a10';c.lineWidth=2.5;c.beginPath();if(worry>.3&&!wilt){c.fillStyle='#5a2a10';c.ellipse(0,10,3,4,0,0,Math.PI*2);c.fill()}else if(gulp>.4&&!wilt){c.ellipse(0,9,4,2.5,0,0,Math.PI*2)}else if(wilt){c.moveTo(-6,10);c.lineTo(-2,8);c.lineTo(2,10);c.lineTo(6,8)}else if(fill>.5)c.arc(0,5,6,.15,Math.PI-.15);else if(fill>.1){c.moveTo(-5,9);c.lineTo(5,9)}else c.arc(0,12,5,Math.PI+.3,-.3);c.stroke();c.restore()}
 
 boot();
 </script>
