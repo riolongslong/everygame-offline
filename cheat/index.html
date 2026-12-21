@@ -152,6 +152,71 @@ body{background:#0c0a08;background-image:radial-gradient(60% 50% at 50% 30%,rgba
 .pile .empty{border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.55)}
 @media (min-width:900px){:root{--cw:68px}}
 .card.back{background:radial-gradient(circle at 50% 50%,#9a241a 0 30%,transparent 31%),repeating-linear-gradient(45deg,#7a1d16 0 4px,#5d140f 4px 8px);border:3px solid #fffdf7;box-shadow:0 1px 0 var(--card-edge),0 4px 10px rgba(0,0,0,.45)}
+
+/* ===== faces, moods, tells and flying cards ===== */
+.setb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:-3px;display:none}
+@media (max-width:520px){.setb span{display:none}.setb svg{display:inline-block}.setb{padding:.4em .5em!important}}
+.opp{padding:6px 12px 6px 6px;gap:9px}
+.opp .pic{position:relative;width:46px;height:46px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2e5a40,#0d2216);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),0 3px 8px rgba(0,0,0,.4)}
+.opp .face{width:100%;height:100%;border-radius:50%;display:block;overflow:hidden}
+.opp .who{min-width:0}
+.opp .n{display:flex;align-items:center;gap:5px;font-size:18px}
+.opp .n .mc{width:11px;height:15px;border-radius:2px;background:repeating-linear-gradient(45deg,#7a1d16 0 2px,#5d140f 2px 4px);border:1.5px solid #fffdf7;display:inline-block}
+.face .eyes{transform-origin:20px 19.6px;animation:cblink 4.8s infinite}
+.opp:nth-child(2) .face .eyes{animation-delay:-1.6s}.opp:nth-child(3) .face .eyes{animation-delay:-3.2s}.opp:nth-child(4) .face .eyes{animation-delay:-.7s}
+@keyframes cblink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+.face .mouth>*,.face .sweat,.face .blush{display:none}.face .mouth .m0{display:block}
+.face .blush{opacity:0;transition:opacity .3s}
+.face .brows path,.face .pupils{transition:transform .25s}
+/* thinking: eyes up, dots */
+.opp .dots{position:absolute;right:-6px;top:-6px;display:none;gap:2px;background:#fffdf7;border-radius:9px;padding:3px 5px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.opp .dots b{width:4px;height:4px;border-radius:50%;background:#333;animation:cdot 1s infinite}
+.opp .dots b:nth-child(2){animation-delay:.15s}.opp .dots b:nth-child(3){animation-delay:.3s}
+@keyframes cdot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.mood-think .dots{display:flex}.mood-think .face .pupils{transform:translate(.8px,-1px)}
+/* tell: darting eyes, sweat, flush, gulp */
+.mood-tell .face .pupils{animation:cdart .9s ease-in-out infinite}
+@keyframes cdart{0%,100%{transform:translateX(0)}20%,35%{transform:translateX(-1.2px)}60%,75%{transform:translateX(1.2px)}}
+.mood-tell .face .sweat{display:block;animation:csweat 1.3s ease-in infinite}
+@keyframes csweat{0%{transform:translateY(-1px);opacity:0}25%{opacity:1}100%{transform:translateY(4px);opacity:0}}
+.mood-tell .face .blush{display:block;opacity:.45}
+.mood-tell .face .m0{display:none}.mood-tell .face .m2{display:block}
+.mood-tell .face .bl{transform:translateY(-1px) rotate(4deg);transform-origin:16px 16px}.mood-tell .face .br{transform:translateY(-1px) rotate(-4deg);transform-origin:24px 16px}
+.mood-tell .pic{animation:cgulp 1.3s ease-in-out infinite}
+@keyframes cgulp{0%,100%{transform:none}45%{transform:translateY(1px) scale(.97,1.02)}}
+/* poker: a calm little smirk */
+.mood-poker .face .m0{display:none}.mood-poker .face .m4{display:block}
+.mood-poker .face .bl{transform:translateY(-.6px)}
+/* gloat: grin, raised brows, bounce */
+.mood-gloat .face .m0{display:none}.mood-gloat .face .m1{display:block}
+.mood-gloat .face .brows{transform:translateY(-1.2px)}
+.mood-gloat .pic{animation:chop .5s ease-out 2}
+@keyframes chop{40%{transform:translateY(-5px)}}
+/* caught: wince, red flush, shake */
+.mood-caught .face .m0{display:none}.mood-caught .face .m2{display:block}
+.mood-caught .face .blush{display:block;opacity:.8}.mood-caught .face .sweat{display:block}
+.mood-caught .face .bl{transform:rotate(-10deg);transform-origin:16px 16px}.mood-caught .face .br{transform:rotate(10deg);transform-origin:24px 16px}
+.mood-caught .pic{animation:cshake .4s 3;box-shadow:inset 0 0 0 2px #e0382b,0 0 14px rgba(224,56,43,.6)}
+@keyframes cshake{25%{transform:translateX(-3px) rotate(-4deg)}75%{transform:translateX(3px) rotate(4deg)}}
+/* shock: open mouth, raised brows */
+.mood-shock .face .m0{display:none}.mood-shock .face .m3{display:block}
+.mood-shock .face .brows{transform:translateY(-2px)}.mood-shock .face .eyes{animation:none;transform:scale(1.15);transform-origin:20px 19.6px}
+/* sour: picks up the pile */
+.mood-sour .face .m0{display:none}.mood-sour .face .m2{display:block}.mood-sour .face .pupils{transform:translateY(1px)}
+.mood-sour .face .bl{transform:rotate(8deg);transform-origin:16px 16px}.mood-sour .face .br{transform:rotate(-8deg);transform-origin:24px 16px}
+/* shouting Cheat */
+.opp .bub{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%) scale(0);font-style:normal;font-family:var(--display);font-size:15px;color:#fff;background:var(--red);padding:4px 8px 2px;border-radius:8px;white-space:nowrap;z-index:5;box-shadow:0 4px 10px rgba(0,0,0,.4);pointer-events:none}
+.opp .bub::after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--red)}
+.opp.shout .bub{animation:cbub 1.5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes cbub{0%{transform:translateX(-50%) scale(0) rotate(-8deg)}15%{transform:translateX(-50%) scale(1.1) rotate(-4deg)}25%,85%{transform:translateX(-50%) scale(1) rotate(-4deg)}100%{transform:translateX(-50%) scale(0)}}
+.opps{padding-top:8px}
+/* reveal cards turn over one by one; a card that doesn't match the call is ringed */
+.reveal .card.rv{animation:cflip .5s ease-out backwards;transform-origin:50% 50%}
+@keyframes cflip{0%{transform:rotateY(90deg) translateY(-6px);filter:brightness(.6)}100%{transform:none}}
+.reveal .card.rv.bad{box-shadow:0 0 0 2.5px var(--red),0 4px 10px rgba(0,0,0,.45)}
+.reveal .stamp{animation-delay:.35s;animation-fill-mode:backwards}
+.flyer{position:fixed;z-index:15;pointer-events:none;width:var(--cw);height:calc(var(--cw)*1.4);margin:0}
+@media (max-width:420px){.opp{padding:5px 10px 5px 5px;gap:7px}.opp .pic{width:40px;height:40px}.opp b{font-size:13px}}
 </style>
 
 <div id="app"></div>
@@ -700,13 +765,13 @@ function deal(base){
   return G;
 }
 /* Actions return a new state, or null if the move is no longer valid */
-function aPlay(G,p,cards,claim){
+function aPlay(G,p,cards,claim,tell){
   if(G.phase!=='play'||G.turn!==p||G.pendingWin!=null)return null;
   if(!cards.length||!claimOptions(G).includes(claim))return null;
   G=clone(G);const h=G.hands[p];
   for(const c of cards){const i=h.indexOf(c);if(i<0)return null;h.splice(i,1)}
   G.pile.push(...cards);G.step++;G.lastClaim=claim;G.reveal=null;
-  G.last={p,cards,rank:claim,n:cards.length,id:uid6()};
+  G.last={p,cards,rank:claim,n:cards.length,id:uid6(),tell:!!tell};
   log(G,`${nm(G,p)} put down ${say(cards.length,claim)}.`);
   if(!h.length)G.pendingWin=p;
   G.turn=next(G,p);
@@ -775,11 +840,13 @@ let G=null,mode=null,screen='home',me=0,sel=new Set(),nBots=3,localOpts=(()=>{tr
 let db=null,user=null,uid=null,canWrite=null,code=null,unsub=null,writeChain=Promise.resolve();
 let SET=(()=>{try{return{speed:'normal',...JSON.parse(localStorage.getItem('cheat.settings')||'{}')}}catch(e){return{speed:'normal'}}})();
 const SPEED={slow:1.6,normal:1,fast:.45};
+/* chance a computer player shows a tell when it [lies, tells the truth] */
+const TELL={easy:[.8,.06],normal:[.5,.12],hard:[.22,.18]};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function getNick(){try{return localStorage.getItem('cheat.nick')||''}catch(e){return''}}
 function setNick(v){try{localStorage.setItem('cheat.nick',v)}catch(e){}}
-function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2800)}
+function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2800);return t}
 /* pip layouts and court art for full-size cards */
 const PIPS={2:[[50,25],[50,75]],3:[[50,25],[50,50],[50,75]],4:[[37,25],[63,25],[37,75],[63,75]],5:[[37,25],[63,25],[50,50],[37,75],[63,75]],6:[[37,25],[63,25],[37,50],[63,50],[37,75],[63,75]],
   7:[[37,25],[63,25],[50,37],[37,50],[63,50],[37,75],[63,75]],8:[[37,25],[63,25],[50,37],[37,50],[63,50],[50,63],[37,75],[63,75]],9:[[37,24],[63,24],[37,42],[63,42],[50,50],[37,58],[63,58],[37,76],[63,76]],
@@ -805,7 +872,7 @@ function writeErr(e){const c=e&&e.code;return c==='notfound'?'No room with that 
 /* ---------- Dispatch (local or shared) ---------- */
 const ACT={play:aPlay,cheat:aCheat,letgo:aLetGo};
 async function act(name,...args){
-  if(mode==='local'){const n=ACT[name](G,...args);if(n){n.v=(G.v||0)+1;G=n;sel.clear();chosenClaim=null;render();schedule()}return}
+  if(mode==='local'){const n=ACT[name](G,...args);if(n){try{rewards(G,n)}catch(e){}n.v=(G.v||0)+1;G=n;sel.clear();chosenClaim=null;render();schedule()}return}
   try{
     const res=await locked(code,d=>{if(!d)return{};const n=ACT[name](d,...args);if(!n)return{stale:1};n.v=(d.v||0)+1;return{doc:n}});
     if(res&&res.doc&&args[0]===me){sel.clear();chosenClaim=null}
@@ -835,7 +902,7 @@ function schedule(){
     timers.push(setTimeout(()=>{
       if(!G||G.v!==v||G.phase!=='play'||G.turn!==p)return;
       if(G.pendingWin!=null)act('letgo',p);
-      else{const m=botPlay(G,p);act('play',p,m.cards,m.claim)}
+      else{const m=botPlay(G,p),lie=m.cards.some(c=>rk(c)!==m.claim),T=TELL[G.opts.level]||TELL.normal;act('play',p,m.cards,m.claim,Math.random()<(lie?T[0]:T[1]))}
     },(L?2200:1300)*k+Math.random()*500));
   }
 }
@@ -909,6 +976,7 @@ function cheatHint(){
     const k=h.filter(c=>rk(c)===L.rank).length,who=nm(G,L.p);
     if(k+L.n>max)parts.push(`${who} must be lying: you hold ${k} ${k===1?SING[L.rank]:PLUR[L.rank]} yourself. Call Cheat!`);
     else if(!G.hands[L.p].length)parts.push(`${who} just put down their last cards. Let it go and they win.`);
+    else if(L.tell&&G.players[L.p].bot&&G.opts.level!=='hard')parts.push(`${who} looked shifty putting those down${G.opts.level==='easy'?', and on Easy a tell usually means a lie':', which often means a lie'}. You hold ${k}, so ${max-k} are elsewhere.`);
     else parts.push(`You hold ${k} ${k===1?SING[L.rank]:PLUR[L.rank]}, so only ${max-k} are elsewhere. ${L.n>=3?'Three or more is a big claim.':k>=2?'The odds lean towards a lie.':'Could go either way.'}${G.pile.length>12?` The pile is ${G.pile.length} cards, so a wrong call is costly.`:''}`);
   }
   if(G.turn===me&&G.pendingWin==null){
@@ -918,15 +986,120 @@ function cheatHint(){
     parts.push(real.length?`Play your ${real.length===1?SING[m.claim]:say(real.length,m.claim)}. That's the truth.`:`You have no ${PLUR[m.claim]}, so you'll have to bluff. I've picked ${cards.map(c=>lab(rk(c))).join(' and ')}: ranks you won't need again for a while.`);
   }
   if(!parts.length)parts.push(L&&L.p===me?'Fingers crossed nobody calls it.':'Wait for your turn, and watch what the others claim.');
-  render();toast(parts.join(' '),6000);
+  render();if(hintToast)hintToast.remove();hintToast=toast(parts.join(' '),6000);
 }
 
+/* ---------- Chips and achievements (games against the computer) ---------- */
+const ACH=[['win','Clean hands','Win a game of Cheat',20],['hard','Poker face','Win against Hard computer players',40],['catch','Caught red-handed','Call Cheat on a liar',10],
+  ['bluff','Bare-faced','Win with a lie as your last play',30],['big','Landslide','Make someone pick up a pile of 20 or more',20]];
+let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('cheat','Cheat!',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has('cheat',id))EGA.unlock('cheat',id)}catch(e){}}
+function rewards(P,N){
+  const R=N.reveal;
+  if(R&&R!==P.reveal&&N.step===P.step){
+    if(R.by===me&&R.lie)ach('catch');
+    if(R.loser!==me&&(R.by===me||R.of===me)&&R.count>=20)ach('big');
+  }
+  if(N.phase==='over'&&P.phase!=='over'&&N.winner===me){
+    const lv=N.opts.level||'normal';ach('win');if(lv==='hard')ach('hard');
+    const L=P.last;if(L&&L.p===me&&L.cards.some(c=>rk(c)!==L.rank)&&!(R&&R!==P.reveal))ach('bluff');
+    try{window.EGS&&EGS.earn(lv==='hard'?12:lv==='easy'?4:8,'won at Cheat')}catch(e){}
+  }
+}
+/* ---------- Faces, moods and tells ---------- */
+/* each computer player has a drawn face; moods react to the play, and a "tell" (darting eyes, a sweat bead, a flush, a gulp) may give a liar away */
+const LOOKS={Gaz:{sk:'#e9b48e',hair:'buzz',hc:'#3a2a1e',top:'#2f6fb0',stub:1},'Big Sue':{sk:'#f1c6a4',hair:'curls',hc:'#b4432a',top:'#7a3f9a',ear:1},
+  Dev:{sk:'#a8714a',hair:'quiff',hc:'#16120f',top:'#c9822b',tache:1},Moira:{sk:'#f3cfb3',hair:'long',hc:'#8a3b1c',top:'#2b8a6a',specs:1},
+  Tash:{sk:'#7a4d32',hair:'puff',hc:'#1a1310',top:'#d0465a',ear:1},Kev:{sk:'#e2a983',hair:'bald',hc:'#6b4a30',top:'#3d5a2a',beard:1},
+  'Nana Jo':{sk:'#f0cdb6',hair:'bun',hc:'#d9d6d0',top:'#5f6ec0',specs:1,ear:1},Rich:{sk:'#ecc2a0',hair:'slick',hc:'#d8b24a',top:'#1f2a44',specs:2},
+  Bex:{sk:'#c98e66',hair:'bob',hc:'#d44f8c',top:'#e0b13a'}};
+const SKINS=['#f1c6a4','#e2a983','#c98e66','#a8714a','#7a4d32'],HAIRS=['buzz','curls','quiff','long','puff','bun','slick','bob','bald'],HC=['#16120f','#3a2a1e','#8a3b1c','#b4432a','#d8b24a','#6b4a30'],TOPS=['#2f6fb0','#7a3f9a','#c9822b','#2b8a6a','#d0465a','#3d5a2a','#5f6ec0'];
+function lookFor(pl){if(LOOKS[pl.nick]&&pl.bot)return LOOKS[pl.nick];let h=7;for(const c of String(pl.id||pl.nick))h=(h*31+c.charCodeAt(0))>>>0;
+  const pk=(a,k)=>a[(h>>>k)%a.length];return{sk:pk(SKINS,1),hair:pk(HAIRS,4),hc:pk(HC,8),top:pk(TOPS,12),specs:(h>>>16)%5===0?1:0,beard:(h>>>19)%6===0?1:0}}
+function faceSVG(pl){const L=lookFor(pl),sk=L.sk,hc=L.hc;
+  const hairBack={long:`<path d="M9 22Q8 8 20 7.5Q32 8 31 22L32 36H8Z" fill="${hc}"/>`,bob:`<path d="M10 25Q8 8 20 8Q32 8 30 25Q30 29 26 29H14Q10 29 10 25Z" fill="${hc}"/>`,
+    puff:`<circle cx="20" cy="11" r="11" fill="${hc}"/>`,bun:`<circle cx="20" cy="6.5" r="4.6" fill="${hc}"/><path d="M17 6.5h6" stroke="#0003" stroke-width=".8"/>`,curls:`<g fill="${hc}"><circle cx="11" cy="15" r="5"/><circle cx="29" cy="15" r="5"/><circle cx="10.5" cy="22" r="4"/><circle cx="29.5" cy="22" r="4"/></g>`}[L.hair]||'';
+  const hairTop={buzz:`<path d="M11.5 17Q12 9.5 20 9.4Q28 9.5 28.5 17Q27 12.5 20 12.6Q13 12.5 11.5 17Z" fill="${hc}" opacity=".85"/>`,
+    curls:`<g fill="${hc}"><circle cx="14" cy="11" r="4.4"/><circle cx="20" cy="9" r="4.6"/><circle cx="26" cy="11" r="4.4"/><circle cx="11.6" cy="15" r="3"/><circle cx="28.4" cy="15" r="3"/></g>`,
+    quiff:`<path d="M11.4 17Q11 8 21 7Q30 7.5 28.8 16Q27 11.5 22 12Q24 9.5 19 10.5Q14 11.5 11.4 17Z" fill="${hc}"/>`,long:`<path d="M11.2 19Q11 9.5 20 9.3Q29 9.5 28.8 19Q26 13 20.5 12.6Q16 13 11.2 19Z" fill="${hc}"/>`,
+    puff:`<path d="M11.6 16Q13 10.5 20 10.4Q27 10.5 28.4 16Q25 13 20 13Q15 13 11.6 16Z" fill="${hc}"/>`,bun:`<path d="M11.4 17.5Q11.5 9.6 20 9.5Q28.5 9.6 28.6 17.5Q26 12.4 20 12.4Q14 12.4 11.4 17.5Z" fill="${hc}"/>`,
+    slick:`<path d="M11.4 17Q11.5 9 20 9Q28.5 9 28.6 17Q27.5 12 22 11.6Q16 11.4 11.4 17Z" fill="${hc}"/><path d="M15 11.2Q20 9.8 26 11.6" stroke="#fff6" stroke-width=".7" fill="none"/>`,
+    bob:`<path d="M11 19Q11.5 9 20 9Q28.5 9 29 19Q27 13 23.5 12.5Q22 15 13 15Q12 16.5 11 19Z" fill="${hc}"/>`,
+    bald:`<path d="M12 18.5Q11.5 16 12.4 14.5M27.6 14.5Q28.5 16 28 18.5" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="12.4" rx="3" ry="1.3" fill="#fff" opacity=".28"/>`}[L.hair]||'';
+  const specs=L.specs?`<g fill="${L.specs===2?'#0002':'#fff3'}" stroke="${L.specs===2?'#222':'#6b4a2a'}" stroke-width=".9"><rect x="13" y="17.6" width="6" height="4.4" rx="1.6"/><rect x="21" y="17.6" width="6" height="4.4" rx="1.6"/><path d="M19 19.4h2" fill="none"/></g>`:'';
+  const beard=L.beard?`<path d="M12.4 22Q13 31 20 31.6Q27 31 27.6 22Q25 27 20 27Q15 27 12.4 22Z" fill="${hc}"/>`:'';
+  const stub=L.stub?`<path d="M13 23Q14 30 20 30.4Q26 30 27 23Q25 27.5 20 27.6Q15 27.5 13 23Z" fill="${hc}" opacity=".22"/>`:'';
+  const tache=L.tache?`<path d="M16.4 25.2Q20 23.4 23.6 25.2Q20 24.6 16.4 25.2Z" fill="${hc}" stroke="${hc}" stroke-width="1.1" stroke-linejoin="round"/>`:'';
+  const ear=L.ear?`<circle cx="11.3" cy="22.6" r=".9" fill="#f2c94c"/><circle cx="28.7" cy="22.6" r=".9" fill="#f2c94c"/>`:'';
+  return `<svg class="face" viewBox="0 0 40 40" aria-hidden="true">${hairBack}
+    <path d="M4 40Q5 31 20 30.5Q35 31 36 40Z" fill="${L.top}"/><path d="M16 30.4L20 35l4-4.6" fill="none" stroke="#0003" stroke-width="1"/>
+    <path d="M16.6 27h6.8v4.2Q20 33 16.6 31.2Z" fill="${sk}" style="filter:brightness(.86)"/>
+    <ellipse cx="11.6" cy="20.6" rx="1.7" ry="2.4" fill="${sk}"/><ellipse cx="28.4" cy="20.6" rx="1.7" ry="2.4" fill="${sk}"/>
+    <ellipse cx="20" cy="19.6" rx="8.4" ry="9.8" fill="${sk}"/>${stub}${beard}
+    <g class="blush"><ellipse cx="14.6" cy="23.2" rx="2.2" ry="1.2" fill="#ff5a4a"/><ellipse cx="25.4" cy="23.2" rx="2.2" ry="1.2" fill="#ff5a4a"/></g>
+    <g class="brows" stroke="${L.hair==='bald'||L.hair==='buzz'?'#4a3426':hc}" stroke-width="1.1" stroke-linecap="round"><path class="bl" d="M14 16.4Q16 15.4 18 16.2"/><path class="br" d="M22 16.2Q24 15.4 26 16.4"/></g>
+    <g class="eyes"><ellipse cx="16" cy="19.6" rx="1.5" ry="1.7" fill="#fff"/><ellipse cx="24" cy="19.6" rx="1.5" ry="1.7" fill="#fff"/><g class="pupils" fill="#221a14"><circle cx="16" cy="19.8" r=".95"/><circle cx="24" cy="19.8" r=".95"/></g></g>
+    ${specs}<path d="M19.6 20.6Q19 23 20.4 23.2" fill="none" stroke="#0003" stroke-width=".8" stroke-linecap="round"/>
+    <g class="mouth"><path class="m0" d="M17.4 25.6Q20 26.6 22.6 25.6" stroke="#6a2a1e" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <path class="m1" d="M16.6 25Q20 29 23.4 25Z" fill="#5a1a14" stroke="#6a2a1e" stroke-width=".7" stroke-linejoin="round"/>
+      <path class="m2" d="M17 26.6Q18.5 25.2 20 26.4Q21.5 25.2 23 26.6" stroke="#6a2a1e" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <ellipse class="m3" cx="20" cy="26.3" rx="1.6" ry="2" fill="#4a1410"/>
+      <path class="m4" d="M17.2 25.4Q20.5 27 23 24.6" stroke="#6a2a1e" stroke-width="1" fill="none" stroke-linecap="round"/></g>
+    ${tache}${ear}<path class="sweat" d="M28.6 13.2Q30.2 15.8 29.6 17.1Q28.6 18.2 27.6 17.1Q27.1 15.8 28.6 13.2Z" fill="#9fd8ff" stroke="#3f88b8" stroke-width=".5"/></svg>`;
+}
+/* moods: tell, poker, gloat, caught, shock, sour, think (shown via classes on the seat) */
+let moods={},seen=null,hintToast=null;
+function setMood(p,m,ms){moods[p]={m,until:Date.now()+ms};setTimeout(()=>{if(moods[p]&&moods[p].until<=Date.now()+20){delete moods[p];const el=document.querySelector(`.opp[data-p="${p}"]`);if(el)el.className=el.className.replace(/\bmood-\w+/g,'').trim()}},ms)}
+function moodOf(p){const o=moods[p];return o&&o.until>Date.now()?o.m:''}
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function seatRect(p){
+  const el=p===me?document.querySelector('.mine .hand'):document.querySelector(`.opp[data-p="${p}"] .pic`);if(!el)return null;
+  const r=el.getBoundingClientRect();return p===me?{x:r.left+r.width/2,y:r.top+Math.min(40,r.height/2)}:{x:r.left+r.width/2,y:r.top+r.height/2}}
+function pileRect(){const el=document.querySelector('.pile');if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+/* face-down cards fly between a seat and the pile */
+function flyCards(from,to,n,{delay=0,stagger=70,spin=0}={}){
+  if(!from||!to||reduced())return;
+  const cw=parseFloat(getComputedStyle(document.querySelector('.pile')||document.body).getPropertyValue('--cw'))||52;
+  for(let i=0;i<Math.min(n,8);i++){
+    const d=document.createElement('div');d.className='card back flyer';d.style.setProperty('--cw',cw+'px');
+    const w=cw,h=cw*1.4,j=(i-(Math.min(n,8)-1)/2)*8,r0=(Math.random()*30-15),r1=(i*37%11)-5+spin;
+    d.style.cssText+=`;left:${from.x-w/2+j}px;top:${from.y-h/2}px;transform:scale(.7) rotate(${r0}deg);opacity:0`;
+    document.body.appendChild(d);
+    setTimeout(()=>{d.style.opacity='1';d.style.transition='transform .42s cubic-bezier(.3,.7,.3,1),opacity .12s';
+      d.style.transform=`translate(${to.x-from.x-j}px,${to.y-from.y}px) rotate(${r1}deg) scale(1)`;
+      setTimeout(()=>{d.style.transition='opacity .18s';d.style.opacity='0';setTimeout(()=>d.remove(),200)},440)},delay+i*stagger+16);
+  }
+}
+/* compare the new state with the last one drawn: set moods, then animate after the DOM is built */
+function diffState(){
+  if(!G||!G.hands){seen=null;return null}
+  const cur={deal:G.deal,step:G.step,rk:G.reveal?G.reveal.by+':'+G.reveal.of+':'+G.reveal.count+':'+G.step:'',phase:G.phase,lastId:G.last&&G.last.id,v:G.v};
+  const p=seen;seen=cur;
+  if(!p||p.deal!==cur.deal){moods={};return null}
+  if(p.v===cur.v)return null;
+  if(hintToast){hintToast.remove();hintToast=null}
+  const out={};
+  if(cur.step>p.step&&G.last&&G.last.id!==p.lastId){const L=G.last;out.play=L;
+    if(L.p!==me)setMood(L.p,L.tell?'tell':'poker',L.tell?2600:1600)}
+  if(cur.rk&&cur.rk!==p.rk){const R=G.reveal;out.reveal=R;
+    setMood(R.by,R.lie?'gloat':'shock',2200);
+    setMood(R.of,R.lie?'caught':'gloat',2200);
+    if(R.loser!==R.by&&R.loser!==R.of)setMood(R.loser,'sour',2400)}
+  if(cur.phase==='over'&&p.phase!=='over'){out.over=1;G.players.forEach((pl,i)=>setMood(i,i===G.winner?'gloat':'sour',60000))}
+  return out;
+}
+function animate(d){
+  if(!d)return;
+  if(d.play){const L=d.play,to=pileRect();flyCards(seatRect(L.p),to,L.n)}
+  if(d.reveal){const R=d.reveal,from=pileRect();
+    const sh=document.querySelector(`.opp[data-p="${R.by}"]`);if(sh&&R.by!==me){sh.classList.add('shout');setTimeout(()=>sh.classList.remove('shout'),1500)}
+    setTimeout(()=>flyCards(from,seatRect(R.loser),R.count,{delay:0,stagger:45,spin:20}),reduced()?0:900)}
+}
 /* ---------- Render ---------- */
 function savedLocal(){try{const g=JSON.parse(localStorage.getItem('cheat.local')||'null');return g&&g.phase!=='over'?g:null}catch(e){return null}}
 function saveLocal(){try{if(mode==='local'&&G){if(G.phase==='over')localStorage.removeItem('cheat.local');else localStorage.setItem('cheat.local',JSON.stringify(G))}}catch(e){}}
-function render(){saveLocal();
+function render(){saveLocal();const dd=screen==='table'?diffState():(seen=null);
   const h=`<header><div class="wordmark">Cheat!</div><div class="grow">${mode==='online'&&code?`Room ${code}`:mode==='local'?'Vs computer':'Lie with a straight face.'}</div>
-    <button class="ghost" data-act="settings">Settings</button><button class="ghost" data-act="rules">Rules</button><a class="ghost hublink" href="../index.html">All games</a>${mode?'<button class="ghost" data-act="leave">Leave</button>':''}</header>`;
+    <button class="ghost setb" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button><button class="ghost" data-act="rules">Rules</button><a class="ghost hublink" href="../index.html">All games</a>${mode?'<button class="ghost" data-act="leave">Leave</button>':''}</header>`;
   let b='';
   if(screen==='home'||!mode)b=homeHTML();
   else if(!G)b='<p class="muted">Joining room…</p>';
@@ -934,7 +1107,7 @@ function render(){saveLocal();
   else b=tableHTML();
   $('#app').innerHTML=h+b;rgAfter();
   if(screen==='home'){const n=$('#nick');if(n&&!n.value)n.value=getNick()}
-  overlay();
+  overlay();animate(dd);
 }
 function optsHTML(o,editable){
   const seg=(k,list)=>`<div class="seg">${list.map(([v,l])=>`<button ${editable?`data-act="opt" data-k="${k}" data-v="${v}"`:'disabled'} aria-pressed="${String(o[k])===String(v)}">${l}</button>`).join('')}</div>`;
@@ -975,8 +1148,8 @@ function tableHTML(){
   for(let k=1;k<n;k++)others.push((Math.max(me,0)+k)%n);
   if(me<0)others.unshift(0);
   const L=G.last,R=G.reveal;
-  const opp=i=>`<div class="opp${G.phase==='play'&&G.turn===i?' turn':''}${L&&L.p===i?' last':''}"><div class="fan"><i></i><i></i><i></i></div>
-    <div><b>${esc(nm(G,i))}</b><small>${G.pendingWin===i?'Played their last card':G.turn===i&&G.phase==='play'?'Their turn':L&&L.p===i?`Said ${say(L.n,L.rank)}`:''}</small></div><span class="n">${G.hands[i].length}</span></div>`;
+  const opp=i=>{const md=moodOf(i),think=G.phase==='play'&&G.turn===i&&!md;return `<div class="opp${G.phase==='play'&&G.turn===i?' turn':''}${L&&L.p===i?' last':''}${md?' mood-'+md:''}${think?' mood-think':''}" data-p="${i}"><span class="pic">${faceSVG(G.players[i])}<i class="bub">Cheat!</i><i class="dots"><b></b><b></b><b></b></i></span>
+    <div class="who"><b>${esc(nm(G,i))}</b><small>${G.pendingWin===i?'Played their last card':G.turn===i&&G.phase==='play'?'Their turn':L&&L.p===i?`Said ${say(L.n,L.rank)}`:''}</small></div><span class="n" title="Cards in hand"><i class="mc"></i>${G.hands[i].length}</span></div>`};
   const backs=Math.min(G.pile.length,5);
   const pile=G.pile.length?Array.from({length:backs},(_,k)=>cardHTML('',{back:1,attrs:` style="transform:translate(${(k-backs+1)*3}px,${(k-backs+1)*-3}px) rotate(${(k*37%11)-5}deg)"`})).join('')+`<span class="cnt">${G.pile.length}</span>`:'<div class="empty">Empty</div>';
   const opts=claimOptions(G);
@@ -985,14 +1158,14 @@ function tableHTML(){
   const lastLine=L?`<div class="lastplay"><b>${L.p===me?'You':esc(nm(G,L.p))}</b> put down <b>${say(L.n,L.rank)}</b>.</div>`:'';
   const rev=R?`<div class="reveal"><span class="stamp ${R.lie?'lie':'true'}">${R.lie?'Caught':'True'}</span>
     <div class="label">${esc(R.by===me?'You':nm(G,R.by))} called Cheat on ${esc(R.of===me?'you':nm(G,R.of))}</div>
-    <div class="cards">${R.cards.map(c=>cardHTML(c,{mini:1})).join('')}</div>
+    <div class="cards">${R.cards.map((c,k)=>cardHTML(c,{cls:'rv'+(rk(c)!==R.rank?' bad':''),attrs:` style="--cw:40px;animation-delay:${k*.12}s"`})).join('')}</div>
     <div>They said ${say(R.n,R.rank)}. ${R.lie?'It was a lie.':'It was the truth.'} <b>${esc(R.loser===me?'You pick':nm(G,R.loser)+' picks')} up ${R.count}.</b></div></div>`:'';
   return `<section class="table">
     <div class="opps">${others.map(opp).join('')}</div>
     <div class="centre"><div class="pile">${pile}</div>
       <div><div class="label">${G.pendingWin!=null?'Last cards played':'Next call'}</div><div class="call">${callText}</div>${lastLine}
       ${canCheat?`<button class="cheatbtn" data-act="cheat">Cheat!</button>`:''}
-      <ul class="log">${G.log.slice(0,2).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div></div>
+      <ul class="log">${G.log.slice(0,2).map(l=>`<li>${esc(l).replace(/(\w) You\b/g,'$1 you')}</li>`).join('')}</ul></div></div>
     ${rev}
     ${me>=0?mineHTML():'<p class="muted">You\'re watching this game.</p>'}
   </section>`;
@@ -1027,6 +1200,8 @@ function overlay(){
     <li>Anyone can call Cheat before the next player puts their cards down. The cards are turned over: if any don't match the call, the player who put them down picks up the whole pile. If they all match, the person who called Cheat picks it up.</li>
     <li>Play carries on with the player after the one who was challenged.</li>
     <li>Put down your last cards and survive any challenge, and you win.</li></ol>
+    <div class="label">Reading the computer</div>
+    <p class="note" style="color:inherit">Watch their faces as they put cards down. Darting eyes, a sweat bead, a flush or a gulp is a tell. On Easy a tell nearly always means a lie; on Normal it often does; on Hard they keep a poker face and a tell might be a bluff of its own.</p>
     <div class="label">Table options</div>
     <ul><li>Rank order can run down instead: A, K, Q, J, 10…</li><li>"One above or below": call the rank one either side of the last call.</li><li>Two decks for big groups.</li></ul>
     <button class="btn" data-act="close">Got it</button></div></div>`;
@@ -1034,7 +1209,7 @@ function overlay(){
     const can=mode==='local'||G.host===uid;
     const rank=G.players.map((p,i)=>i).sort((a,b)=>G.hands[a].length-G.hands[b].length);
     h=`<div class="overlay"><div class="sheet"><h2>${G.winner===me?'You won':`${esc(nm(G,G.winner))} wins`}</h2>
-      <ol>${rank.map(i=>`<li>${esc(nm(G,i))}${i===me?' (you)':''} <span class="muted">· ${G.hands[i].length} cards left</span></li>`).join('')}</ol>
+      <ol>${rank.map(i=>`<li>${esc(nm(G,i))}${i===me&&nm(G,i)!=='You'?' (you)':''} <span class="muted">· ${G.hands[i].length} cards left</span></li>`).join('')}</ol>
       <div class="actions">${can?'<button class="btn" data-act="again">Deal again</button>':'<p class="note">Waiting for the host to deal again.</p>'}<button class="ghost" data-act="leave">Leave</button></div></div></div>`;
   }
   $('#ov').innerHTML=h;
