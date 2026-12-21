@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAl
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};const nf=n=>Math.floor(n).toLocaleString('en-GB');
 const SAVEB='eg.erasiege.battle',METAK='eg.erasiege.meta';let G=null,META={wins:{},best:{},played:0,diff:'normal',speed:1};
-const UI={tab:'units',cam:0,s:3,W:0,H:0,d:1,paused:false,acc:0,last:0,raf:0,land:null,landKey:'',fx:[],shake:0,banner:null,drag:null,saveT:0,sfxT:{}};
+const UI={tab:'units',cam:0,s:3,W:0,H:0,d:1,paused:false,acc:0,last:0,raf:0,land:null,landKey:'',fx:[],shake:0,banner:null,drag:null,follow:true,saveT:0,sfxT:{}};
 try{Object.assign(META,JSON.parse(localStorage.getItem(METAK)||'{}'))}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem(METAK,JSON.stringify(META))}catch(e){}};
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -18,7 +18,7 @@ function titleV(){$('#game').hidden=true;$('#app').hidden=false;document.body.cl
    <button class="${has?'alt':'big'}" id="tN">New battle</button><div class="two"><button class="alt" id="tH">How to play</button><button class="alt" id="tR">Records</button></div></div>`;
   if(has)$('#tC').onclick=()=>{try{G=JSON.parse(localStorage.getItem(SAVEB));UID=1+Math.max(0,...G.units.map(u=>u.id));G.fx=[];startGame()}catch(e){toast('That battle could not be loaded.')}};
   $$('[data-d]').forEach(b=>b.onclick=()=>{META.diff=b.dataset.d;saveMeta();sfx('tap');titleV()});
-  $('#tN').onclick=()=>{sfx('tap');G=newBattle(META.diff);META.played++;saveMeta();startGame();setTimeout(()=>{if(G&&G.t<1)toast('Train a Club Warrior to begin. Tap ▶ or drag to look around.')},600)};
+  $('#tN').onclick=()=>{sfx('tap');G=newBattle(META.diff);META.played++;saveMeta();startGame();setTimeout(()=>{if(G&&G.t<1)toast('Train a Club Warrior to begin. The camera follows the fighting; drag to look around.')},600)};
   $('#tH').onclick=howTo;$('#tR').onclick=records;
   requestAnimationFrame(()=>{const c=$('#heroC');if(!c)return;paintEsHero(c,c.getBoundingClientRect(),Math.min(2,devicePixelRatio||1));const h=$('.hero');if(h)esTitle(h)})}
 function paintEsHero(c,r,d){c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');const s=r.height/170;
@@ -31,21 +31,26 @@ function howTo(){modal(`<h2>How to play</h2><ul class="tips">
  <li><b>Evolve</b> when the experience bar fills: new troops, new turrets, a stronger base. The enemy is evolving too.</li>
  <li><b>Turrets</b> sit on your walls and shoot anything that comes close. Buy more slots for more turrets. Sell old ones for half price.</li>
  <li><b>Special attack</b>: call down meteors, arrows, fire, artillery or bombers on the enemy. It recharges.</li>
- <li><b>Look around</b> by dragging the battlefield, with the arrows at the sides, or by tapping the map strip at the top.</li>
- <li><b>Keys</b>: 1 2 3 train · Space special · E evolve · ← → look · P pause.</li></ul><button class="big" data-x>To battle</button>`);$('#ov [data-x]').onclick=closeModal}
+ <li><b>The camera</b> follows the fighting. Drag the battlefield, use the side arrows or tap the map strip to look around yourself, then tap <b>Follow the battle</b> to hand the camera back.</li>
+ <li><b>Keys</b>: 1 2 3 train · Space special · E evolve · ← → look · F follow · P pause.</li></ul><button class="big" data-x>To battle</button>`);$('#ov [data-x]').onclick=closeModal}
 function records(){const ws=META.wins||{},bs=META.best||{};modal(`<h2>Records</h2><div class="kv"><span>Battles started</span><b>${META.played||0}</b>${['easy','normal','hard'].map(d=>`<span>Wins on ${d}</span><b>${ws[d]||0}${bs[d]?` · best ${fmtT(bs[d])}`:''}</b>`).join('')}</div>
   <h3>Trophies</h3><div class="achs">${ACH.map(a=>{let got=false;try{got=window.EGA&&EGA.has('erasiege',a[0])}catch(e){}return`<div class="${got?'':'no'}"><span>${got?'🏆':'🔒'}</span><b>${a[1]}</b><small>${a[2]}</small></div>`}).join('')}</div><button class="big" data-x>Close</button>`);$('#ov [data-x]').onclick=closeModal}
 /* ---------- the battle screen ---------- */
-function startGame(){$('#app').hidden=true;$('#game').hidden=false;document.body.classList.add('ingame');UI.paused=false;UI.fx=[];UI.landKey='';closeModal();sizeStage();UI.cam=BASE_X[0]-40;clampCam();hud();buildDock();if(!UI.raf){UI.last=0;UI.raf=requestAnimationFrame(loop)}sfx('whistle')}
+function startGame(){$('#app').hidden=true;$('#game').hidden=false;document.body.classList.add('ingame');UI.paused=false;UI.fx=[];UI.landKey='';closeModal();sizeStage();UI.cam=BASE_X[0]-40;clampCam();UI.follow=true;hud();buildDock();if(!UI.raf){UI.last=0;UI.raf=requestAnimationFrame(loop)}sfx('whistle')}
 function sizeStage(){const c=$('#cv'),r=c.parentElement.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;if(UI.W===r.width&&UI.H===r.height&&UI.d===d)return;UI.W=r.width;UI.H=r.height;UI.d=d;c.width=r.width*d;c.height=r.height*d;
   UI.s=r.width<700?Math.max(1.6,Math.min(r.height/230,r.width/170)):Math.max(1.3,Math.min(r.height/255,r.width/260));SC=()=>UI.s;UI.landKey='';clampCam();const m=$('#mini'),mr=m.getBoundingClientRect();m.width=mr.width*d;m.height=mr.height*d}
 const viewW=()=>UI.W/UI.s;function clampCam(){UI.cam=Math.max(-70,Math.min(WORLD+70-viewW(),UI.cam))}
+/* the camera follows the fighting: the clash between the two front lines, or the enemy nearest your gate */
+function followTarget(){let mf=null,ef=null;for(const u of G.units){if(u.hp<=0)continue;if(u.side===0){if(mf==null||u.x>mf)mf=u.x}else if(ef==null||u.x<ef)ef=u.x}
+  let f=mf==null?BASE_X[0]+40:mf+50;if(ef!=null)f=mf==null?Math.max(f,Math.min(ef+20,BASE_X[0]+420)):Math.min(f,ef+20);return f-viewW()*(UI.W<700?.62:.58)}
+function setFollow(on){if(UI.follow===on)return;UI.follow=on;const fb=$('#fol');if(fb)fb.hidden=on}
 const toX=x=>(x-UI.cam)*UI.s,toY=y=>GROUND_Y(UI.H)+y*UI.s;
 function landFor(era){const k=[era,UI.s,UI.H,UI.d].join(':');if(UI.landKey!==k){UI.landKey=k;UI.land=paintLand(era,UI.s,UI.H,UI.d)}return UI.land}
 function loop(now){UI.raf=requestAnimationFrame(loop);if($('#game').hidden||!G){UI.last=now;return}const dt=Math.min(.1,(now-(UI.last||now))/1000);UI.last=now;sizeStage();
   if(!UI.paused&&!G.over){UI.acc+=dt*(META.speed||1);let n=0;while(UI.acc>=1/60&&n<8){step(G,1/60);UI.acc-=1/60;n++}consumeFx();if(G.over)gameOver()}
   UI.saveT-=dt;if(UI.saveT<=0&&!G.over){UI.saveT=5;try{const o=Object.assign({},G,{fx:[]});localStorage.setItem(SAVEB,JSON.stringify(o))}catch(e){}}
-  if(UI.panV){UI.cam+=UI.panV*dt*viewW()*.9;clampCam()}
+  if(UI.panV){UI.cam+=UI.panV*dt*viewW()*.9;clampCam()}else if(UI.follow&&!UI.drag){const k=Math.min(1,dt*2.2);UI.cam+=(followTarget()-UI.cam)*k;clampCam()}
+  const fb=$('#fol');if(fb&&fb.hidden!==!!UI.follow)fb.hidden=!!UI.follow
   draw(dt);hudTick()}
 /* ---------- drawing the field ---------- */
 function draw(dt){const c=$('#cv'),g=c.getContext('2d'),d=UI.d,s=UI.s,W=UI.W,H=UI.H,t=G.t;g.setTransform(d,0,0,d,0,0);
@@ -74,7 +79,7 @@ function draw(dt){const c=$('#cv'),g=c.getContext('2d'),d=UI.d,s=UI.s,W=UI.W,H=U
   UI.fx=UI.fx.filter(f=>f.a<f.life);
   g.restore();
   // banner
-  if(UI.banner){UI.banner.a+=dt;const b=UI.banner,k=b.a/2.6;if(k>=1)UI.banner=null;else{g.globalAlpha=k<.15?k/.15:k>.8?(1-k)/.2:1;g.fillStyle='rgba(20,12,6,.75)';g.fillRect(0,H*.32,W,H*.16);g.font=`900 ${Math.min(40,W/14)}px ${getComputedStyle(document.body).getPropertyValue('--disp')}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=b.c||'#ffd977';g.fillText(b.t,W/2,H*.38);g.font='700 14px Karla, sans-serif';g.fillStyle='#f4ecd8';g.fillText(b.sub||'',W/2,H*.44);g.globalAlpha=1;g.textBaseline='alphabetic'}}
+  if(UI.banner){UI.banner.a+=dt;const b=UI.banner,k=b.a/2.6;if(k>=1)UI.banner=null;else{g.globalAlpha=k<.15?k/.15:k>.8?(1-k)/.2:1;g.fillStyle='rgba(20,12,6,.75)';g.fillRect(0,H*.32,W,H*.16);const bf=getComputedStyle(document.body).getPropertyValue('--disp');let bs=Math.min(40,W/14);g.font=`900 ${bs}px ${bf}`;const bw0=g.measureText(b.t).width;if(bw0>W-28){bs*=(W-28)/bw0;g.font=`900 ${bs}px ${bf}`}g.textAlign='center';g.textBaseline='middle';g.fillStyle=b.c||'#ffd977';g.fillText(b.t,W/2,H*.38);g.font='700 14px Karla, sans-serif';g.fillStyle='#f4ecd8';g.fillText(b.sub||'',W/2,H*.44);g.globalAlpha=1;g.textBaseline='alphabetic'}}
   drawMini()}
 function drawMini(){const c=$('#mini'),d=UI.d,W=c.width/d,H=c.height/d;if(!W)return;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);g.fillStyle='rgba(20,12,6,.6)';g.fillRect(0,0,W,H);const X=x=>(x+70)/(WORLD+140)*W;
   g.fillStyle='rgba(120,160,80,.5)';g.fillRect(0,H*.7,W,H*.3);g.fillStyle='#3a8ad0';g.fillRect(X(BASE_X[0])-5,H*.25,10,H*.6);g.fillStyle='#c0392b';g.fillRect(X(BASE_X[1])-5,H*.25,10,H*.6);
@@ -107,7 +112,7 @@ function buildDock(){if(!G)return;const S=G.sides[0],E=ERAS[S.era];
 function doTrain(i){if(!G||G.over)return;if(train(G,0,i)){sfx('click')}else{sfx('error');toast(G.sides[0].queue.length>=QMAX?'The queue is full.':'Not enough gold.')}}
 function doSpecial(){if(!G||G.over)return;if(special(G,0)){ach('special')}else{sfx('error');toast(`Recharging: ${Math.ceil(G.sides[0].spec)}s`)}}
 function doEvolve(){if(!G||G.over)return;if(evolve(G,0)){}else sfx('error')}
-function hud(){$('#hud').innerHTML=`<button class="hb" id="hP" aria-label="Pause">⏸</button><div class="gold" aria-label="Gold"><span class="au" id="hG"></span></div>
+function hud(){$('#hud').innerHTML=`<button class="hb" id="hP" aria-label="Pause"><i class="pz" aria-hidden="true"></i></button><div class="gold" aria-label="Gold"><span class="au" id="hG"></span></div>
   <div class="xp"><div class="xpl"><b id="hE"></b><small id="hX"></small></div><div class="xpb"><i id="hXB"></i></div></div><button class="evo" id="hEv" hidden>Evolve!</button>
   <span class="tm" id="hT"></span><button class="hb" id="hS" aria-label="Game speed">×1</button><button class="hb" id="hH" aria-label="Hint">?</button><span id="snd"></span>`;
   try{$('#snd').appendChild(RG.button())}catch(e){}$('#hP').onclick=pause;$('#hEv').onclick=doEvolve;$('#hS').onclick=()=>{META.speed=META.speed===2?1:2;saveMeta();sfx('tap');hudTick(true)};$('#hH').onclick=hint}
@@ -132,14 +137,14 @@ function gameOver(){if(UI.ended===G)return;UI.ended=G;UI.paused=true;try{localSt
     <div class="kv"><span>Troops trained</span><b>${S.stats.spawned}</b><span>Enemies killed</span><b>${S.stats.kills}</b><span>Troops lost</span><b>${S.stats.lost}</b><span>Specials used</span><b>${S.stats.specials}</b>${chips?`<span>Chips</span><b>+${chips}</b>`:''}</div>
     <div class="row2"><button class="alt" id="oM">Menu</button><button class="big" id="oA">Play again</button></div>`);$('#oM').onclick=()=>{closeModal();G=null;titleV()};$('#oA').onclick=()=>{closeModal();G=newBattle(d);META.played++;saveMeta();startGame()}},win?1200:900)}
 /* ---------- input ---------- */
-function bindInput(){const st=$('#stage');
+function bindInput(){const st=$('#stage');const fb=document.createElement('button');fb.id='fol';fb.className='fol';fb.hidden=true;fb.innerHTML='<i aria-hidden="true"></i>Follow the battle';fb.onclick=()=>{setFollow(true);sfx('tap')};st.appendChild(fb);
   st.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;UI.drag={x:e.clientX,cam:UI.cam,moved:0};st.setPointerCapture(e.pointerId)});
-  st.addEventListener('pointermove',e=>{if(!UI.drag)return;const dx=e.clientX-UI.drag.x;if(Math.abs(dx)>4)UI.drag.moved=1;UI.cam=UI.drag.cam-dx/UI.s;clampCam()});
+  st.addEventListener('pointermove',e=>{if(!UI.drag)return;const dx=e.clientX-UI.drag.x;if(Math.abs(dx)>4){UI.drag.moved=1;setFollow(false)}UI.cam=UI.drag.cam-dx/UI.s;clampCam()});
   st.addEventListener('pointerup',()=>{UI.drag=null});st.addEventListener('pointercancel',()=>{UI.drag=null});
-  st.addEventListener('wheel',e=>{UI.cam+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/UI.s;clampCam();e.preventDefault()},{passive:false});
-  const mini=$('#mini');mini.addEventListener('pointerdown',e=>{const r=mini.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;UI.cam=f*(WORLD+140)-70-viewW()/2;clampCam();sfx('tap')});
-  for(const[id,v]of[['#pL',-1],['#pR',1]]){const b=$(id);const on=()=>{UI.panV=v},off=()=>{UI.panV=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)}
-  addEventListener('keydown',e=>{if($('#game').hidden||!G||!$('#ov').hidden)return;const k=e.key.toLowerCase();if(k==='1'||k==='2'||k==='3')doTrain(+k-1);else if(k===' '){doSpecial();e.preventDefault()}else if(k==='e')doEvolve();else if(k==='p')pause();else if(k==='arrowleft'||k==='a')UI.panV=-1;else if(k==='arrowright'||k==='d')UI.panV=1});
+  st.addEventListener('wheel',e=>{setFollow(false);UI.cam+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/UI.s;clampCam();e.preventDefault()},{passive:false});
+  const mini=$('#mini');mini.addEventListener('pointerdown',e=>{const r=mini.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;UI.cam=f*(WORLD+140)-70-viewW()/2;clampCam();setFollow(false);sfx('tap')});
+  for(const[id,v]of[['#pL',-1],['#pR',1]]){const b=$(id);const on=()=>{UI.panV=v;setFollow(false)},off=()=>{UI.panV=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)}
+  addEventListener('keydown',e=>{if($('#game').hidden||!G||!$('#ov').hidden)return;const k=e.key.toLowerCase();if(k==='1'||k==='2'||k==='3')doTrain(+k-1);else if(k===' '){doSpecial();e.preventDefault()}else if(k==='e')doEvolve();else if(k==='p')pause();else if(k==='arrowleft'||k==='a'){UI.panV=-1;setFollow(false)}else if(k==='arrowright'||k==='d'){UI.panV=1;setFollow(false)}else if(k==='f'){setFollow(!UI.follow);sfx('tap')}});
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','a','d'].includes(k))UI.panV=0});
   addEventListener('resize',()=>{UI.W=0;if(G)buildDock()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over&&$('#ov').hidden&&!$('#game').hidden)pause()})}
