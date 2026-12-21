@@ -178,19 +178,40 @@ function flashTip(t,ms){setTip(t);S.keepTip=true;clearTimeout(S.tipT);S.tipT=set
 function setTip(t){const e=$('#tip');if(e){e.textContent=t||'';e.style.display=t?'':'none'}}
 function call(t,small){const st=$('#stage');if(!st)return;$$('.call',st).forEach(c=>c.remove());const d=document.createElement('div');d.className='call'+(small?' small':'');d.textContent=t;st.appendChild(d);setTimeout(()=>d.remove(),1400)}
 
+function stopDrib(){if(!S||S.ph!=='drib')return;S.ph='aim';S.drib=null;S.stk=null;if(S.me)S.me.mv=0;S.sprint=false;S.defs.forEach(q=>{q.wind=null;const dx=q.x-S.me.x,dy=q.y-S.me.y,dd=hyp(dx,dy)||1;if(!q.wall&&dd<2.6){q.x=S.me.x+dx/dd*2.6;q.y=S.me.y+dy/dd*2.6}});if(S.keepTip){S.keepTip=false;setTip('')}}
+function startDrib(){if(!S||S.ph!=='aim'||!S.me)return false;S.drag=null;clearTimeout(S.holdT);S.drib={x:S.me.x,y:S.me.y};S.ph='drib';S.last='me';S.kind='dribble';S.kickT=S.t;S.passTo=null;sfx('tap');return true}
+/* the dribble stick: open play and cone drills only (not penalties, free kicks or corners) */
+const stickOK=()=>!!(S&&(S.mode==='match'||S.cones)&&!S.pen&&S.type!=='fk'&&S.type!=='corner'&&(S.ph==='aim'||S.ph==='drib')&&S.canKick!==false);
+function stickSync(){const k=$('#stick');if(!k)return;const on=stickOK();if(k._on!==on){k._on=on;k.classList.toggle('on',on)}if(!S||!S.stk){if(k._kx!==0){k._kx=0;k.firstElementChild.style.transform='';k.classList.remove('hot','fast')}}}
 /* input: drag in the direction you want to kick; flick straight after to chip (up) or bend (sideways) */
 function bindInput(){const st=$('#stage');if(!st||st.dataset.b)return;st.dataset.b=1;
+  if(!$('#stick',st)){st.insertAdjacentHTML('beforeend','<div class="stick" id="stick" aria-label="Dribble stick: drag to run with the ball"><i></i><b>Dribble</b></div>')}
+  const stk=$('#stick',st);
+  const stkSet=e=>{const r=stk.getBoundingClientRect(),R0=r.width/2;let x=(e.clientX-r.left-R0)/R0,y=(e.clientY-r.top-R0)/R0;const l=hyp(x,y);if(l>1){x/=l;y/=l}S.stk={x,y};stk._kx=1;stk.firstElementChild.style.transform=`translate(${x*R0*.62}px,${y*R0*.62}px)`;stk.classList.toggle('fast',hyp(x,y)>.8)};
+  stk.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!stickOK())return;if(S.ph==='aim'&&!startDrib())return;stk.setPointerCapture(e.pointerId);stk._pid=e.pointerId;stk.classList.add('hot');stkSet(e);
+    if(!G.tips.stick){G.tips.stick=1;flashTip('Push the stick to run with the ball; push it all the way to sprint. Let go to stop, or drag on the pitch with your other thumb to pass or shoot.',4200)}});
+  stk.addEventListener('pointermove',e=>{e.stopPropagation();if(S&&S.ph==='drib'&&S.stk&&e.pointerId===stk._pid)stkSet(e)});
+  const stkUp=e=>{e.stopPropagation();if(e.pointerId!==stk._pid)return;stk._pid=null;if(S&&S.stk){S.stk=null;stopDrib()}stickSync()};
+  stk.addEventListener('pointerup',stkUp);stk.addEventListener('pointercancel',stkUp);
+  // keyboard: arrows or WASD dribble, Shift sprints
+  const keys=new Set(),KD={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+  const keyStk=sh=>{let x=0,y=0;keys.forEach(k=>{x+=KD[k][0];y+=KD[k][1]});const l=hyp(x,y);if(!l){if(S&&S.stk&&S.stk.key){S.stk=null;stopDrib()}return}const m=sh?1:.62;S.stk={x:x/l*m,y:y/l*m,key:1}};
+  const onKey=e=>{if(!$('#stick'))return;if(!(e.key in KD)&&e.key!=='Shift')return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+    if(e.type==='keydown'){if(e.key in KD){if(!stickOK())return;e.preventDefault();keys.add(e.key);if(S.ph==='aim')startDrib()}}else keys.delete(e.key);
+    if(S&&(S.ph==='drib'||!keys.size))keyStk(e.shiftKey)};
+  if(!window.__wkKeys){window.__wkKeys=1;addEventListener('keydown',onKey);addEventListener('keyup',onKey);addEventListener('blur',()=>{keys.clear();if(S&&S.stk&&S.stk.key){S.stk=null;stopDrib()}})}
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
   const world=p=>({x:(p.x-W/2)/s+cam.x,y:(p.y-H/2)/s+cam.y});
   st.addEventListener('pointerdown',e=>{if(!S)return;if(S.repGo){S.rep=null;S.repStart=0;finishReplay();return}const p=pos(e);
+    if(S.ph==='drib'&&S.stk){S.stk=null;stopDrib();stickSync()}
     if(S.ph==='aim'&&S.mode==='match'&&!S.pen){const w=world(p),m=S.mates.find(m=>hyp(m.x-w.x,m.y-w.y)<3.2);
       if(m){if(canRuns()){S.cmdDrag={m,x:w.x,y:w.y};st.setPointerCapture(e.pointerId);return}if(!S.runHint){S.runHint=1;setTip('Wear boots or become captain to send team-mates on runs.');S.keepTip=true}}}
     if(S.ph==='aim'&&S.canKick!==false){S.drag={x0:p.x,y0:p.y,x:p.x,y:p.y};S.ghost=null;st.setPointerCapture(e.pointerId);if(!S.keepTip)setTip('');
       clearTimeout(S.holdT);if((S.mode==='match'||S.cones)&&!S.pen&&S.type!=='fk'&&S.type!=='corner')S.holdT=setTimeout(()=>{if(S&&S.ph==='aim'&&S.drag&&hyp(S.drag.x-S.drag.x0,S.drag.y-S.drag.y0)<12){const w=world({x:S.drag.x,y:S.drag.y});S.drag=null;S.drib={x:w.x,y:w.y};S.ph='drib';S.last='me';S.kind='dribble';S.kickT=S.t;S.passTo=null;sfx('tap');if(!G.tips.drib||G.tips.drib<3){G.tips.drib=(G.tips.drib||0)+1;S.dribTold=1;setTip('Dribbling! Steer with your finger. Let go to stop and look up.');S.keepTip=true;clearTimeout(S.tipT);S.tipT=setTimeout(()=>{if(S&&S.keepTip){S.keepTip=false;setTip('')}},2600)}}},230)}});
   st.addEventListener('pointermove',e=>{if(!S)return;const p=pos(e);if(S.ph==='drib'&&S.drib){const w=world(p);S.drib.x=w.x;S.drib.y=w.y;return}if(S.drag&&hyp(p.x-S.drag.x0,p.y-S.drag.y0)>=12)clearTimeout(S.holdT);if(S.cmdDrag){const w=world(p);S.cmdDrag.x=w.x;S.cmdDrag.y=w.y;return}if(S.ph==='aim'&&S.drag){S.drag.x=p.x;S.drag.y=p.y}});
-  const up=e=>{if(!S)return;clearTimeout(S.holdT);if(S.ph==='drib'){S.ph='aim';S.drib=null;S.me.mv=0;S.sprint=false;S.defs.forEach(q=>{q.wind=null;const dx=q.x-S.me.x,dy=q.y-S.me.y,dd=hyp(dx,dy)||1;if(!q.wall&&dd<2.6){q.x=S.me.x+dx/dd*2.6;q.y=S.me.y+dy/dd*2.6}});if(S.keepTip){S.keepTip=false;setTip('')}return}
+  const up=e=>{if(!S)return;clearTimeout(S.holdT);if(S.ph==='drib'){if(S.stk)return;stopDrib();return}
     if(S.cmdDrag){const c=S.cmdDrag,m=c.m;S.cmdDrag=null;if(hyp(c.x-m.x,c.y-m.y)>2){m.cmd={x:clamp(c.x,4,106),y:clamp(c.y,3,170)};sfx('tap');setTip('Run set. Play the ball into his path.');S.keepTip=true}else m.cmd=null;return}
-    if(S.ph==='aim'&&S.drag&&S.cones){S.drag=null;setTip('Hold your finger down to dribble through the gates.');S.keepTip=true;return}
+    if(S.ph==='aim'&&S.drag&&S.cones){S.drag=null;setTip('Use the stick, or hold your finger down, to dribble through the gates.');S.keepTip=true;return}
     if(S.ph==='aim'&&S.drag){const a=aim();S.drag=null;if(a.p<.06){if(S.mode==='match')setTip('Pull back further to kick it.');return}
       if(a.p<.3&&!S.pen&&S.type!=='fk'&&S.type!=='corner'&&S.mode==='match')return kick(a.ux,a.uy,a.p,0,0);strikePick(a)}};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',()=>{if(S){S.drag=null;clearTimeout(S.holdT);if(S.ph==='drib'){S.ph='aim';S.drib=null;S.defs.forEach(q=>q.wind=null)}}})}
@@ -227,7 +248,7 @@ function strikePick(a){S.ph='strike';S.pend=a;S.cpt={x:0,y:0};const st=$('#stage
   d.innerHTML=`<canvas class="svc"></canvas><div class="sv-top"><b class="it">${what}</b><span>Power ${Math.round(a.p*100)}%</span></div><div class="sv-h it" id="svh">Touch the ball where you want to strike it</div><div class="sv-r"><button class="gb grey" id="skc">Re-aim</button><button class="gb" id="skg">Strike</button></div>`;
   st.appendChild(d);const c=$('.svc',d),r0=st.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1),Wv=r0.width,Hv=r0.height;c.width=Wv*dp;c.height=Hv*dp;const g=c.getContext('2d');g.scale(dp,dp);
   const R=Math.min(Wv*.34,Hv*.25),bx=Wv/2,by=Hv*.56,bootC=G.boots&&G.boots.left>0&&G.boots.c?G.boots.c[0]:'#b8f03c';let m=[[1,0,0],[0,1,0],[0,0,1]];m=rotM(m,[1,.4,.2],.7);
-  let down=false,live=true,kickT=null,last=performance.now(),idleA=0;
+  let down=false,live=true,kickT=null,last=performance.now(),idleA=0;const trail=[];
   const label=()=>{const {x,y}=S.cpt,t=[];if(y>.25)t.push(y>.6?'Big lift':'Lift');else if(y<-.25)t.push('Low and driven');if(Math.abs(x)>.25)t.push(`curls ${x>0?'left':'right'}`);$('#svh',d).textContent=t.length?t.join(', ').replace(/^./,ch=>ch.toUpperCase()):'Through the middle: straight and true'};
   const setP=e=>{const r=c.getBoundingClientRect();let x=(e.clientX-r.left-bx)/R,y=(e.clientY-r.top-by)/R;const l=hyp(x,y);if(l>.9){x*=.9/l;y*=.9/l}S.cpt={x,y};label()};
   const onBall=e=>{const r=c.getBoundingClientRect();return hyp(e.clientX-r.left-bx,e.clientY-r.top-by)<R*1.15};
@@ -241,17 +262,24 @@ function strikePick(a){S.ph='strike';S.pend=a;S.cpt={x:0,y:0};const st=$('#stage
     if(cv){const iw=Math.min(Wv*.36,150),ih=iw*cv.height/cv.width*.62,ix=Wv-iw-10,iy=46;g.save();g.beginPath();g.roundRect(ix,iy,iw,ih,10);g.clip();const sy=Math.max(0,cv.height*.08);g.drawImage(cv,0,sy,cv.width,cv.height*.62,ix,iy,iw,ih);g.restore();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;g.beginPath();g.roundRect(ix,iy,iw,ih,10);g.stroke()}
     // spin from the contact point; idle wobble otherwise
     const {x,y}=S.cpt;let spin=0,ax=[1,.3,0];
-    if(kickT!=null){const kt=(now-kickT)/1000;spin=26;ax=[-y||.001,x,0];if(kt>.62){live=false;d.remove();const A2=S.pend;kick(A2.ux,A2.uy,A2.p,S.cpt.x,S.cpt.y);return}}
+    if(kickT!=null){const kt=(now-kickT)/1000;spin=26;ax=[-y||.001,x,0];if(kt>.95){live=false;d.remove();const A2=S.pend;kick(A2.ux,A2.uy,A2.p,S.cpt.x,S.cpt.y);return}}
     else if(hyp(x,y)>.08){spin=hyp(x,y)*4;ax=[-y,x,0]}else{idleA+=dt;spin=.5;ax=[Math.sin(idleA*.7),1,.3]}
     m=rotM(m,ax,spin*dt);
     // shadow, power ring, ball and boot
     let cx=bx,cy=by,RR=R,sq=null;
-    if(kickT!=null){const kt=(now-kickT)/1000;if(kt>.16&&kt<.24)sq={a:Math.atan2(-y,-x)||-Math.PI/2,k:.12};if(kt>=.2){const f=Math.min(1,(kt-.2)/.42),dir=Math.atan2(S.pend.uy,S.pend.ux);cx=bx+Math.cos(dir)*f*Wv*.25;cy=by-f*(Hv*.5)+Math.sin(dir)*f*20-(y>0?f*f*Hv*.12:0);RR=R*(1-f*.85)}}
-    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(bx+R*.1,by+R*1.02,R*(kickT!=null?.6:1),R*.16,0,0,7);g.fill();
+    // after contact the ball whips away across your body and off the screen, bending with the spin
+    const hS=S.pend.ux>.25?1:-1;
+    if(kickT!=null){const kt=(now-kickT)/1000;if(kt>.16&&kt<.24)sq={a:Math.atan2(-y,-x)||-Math.PI/2,k:.14};if(kt>=.2){const f=Math.min(1,(kt-.2)/.7),e=1-Math.pow(1-f,1.35);
+      cx=bx+hS*e*(Wv*.5+R*.75);cy=by-e*Hv*(.16+S.pend.p*.1)-Math.sin(f*Math.PI)*Hv*(.05+Math.max(0,y)*.24)+(-x*hS)*f*f*Hv*.16+(y<-.25?f*Hv*.05:0);RR=R*(1-e*.42);
+      trail.push([cx,cy,RR]);if(trail.length>14)trail.shift()}}
+    for(let i=0;i<trail.length;i++){const [tx2,ty2,tr]=trail[i],k=(i+1)/trail.length;g.fillStyle=`rgba(255,255,255,${k*.22})`;g.beginPath();g.arc(tx2,ty2,tr*(.55+k*.4),0,7);g.fill()}
+    if(trail.length>2){const [ax2,ay2]=trail[0],[bx2,by2]=trail[trail.length-1];g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(const o of [-.5,0,.5]){g.beginPath();g.moveTo(ax2,ay2+o*RR);g.lineTo(bx2-hS*RR*1.2,by2+o*RR);g.stroke()}}
+    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse((kickT!=null?cx:bx)+R*.1,by+R*1.02,RR*(kickT!=null?.6:1),R*.16,0,0,7);g.fill();
     if(kickT==null){g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=7;g.beginPath();g.arc(bx,by,R*1.12,-Math.PI/2,Math.PI*1.5);g.stroke();g.strokeStyle=a.p>.85?'#ff8a3c':'#b8f03c';g.beginPath();g.arc(bx,by,R*1.12,-Math.PI/2,-Math.PI/2+Math.PI*2*a.p);g.stroke()}
     drawBigBall(g,cx,cy,RR,m,sq);
-    if(kickT==null||(now-kickT)/1000<.4){const kt=kickT==null?0:(now-kickT)/1000,sw=kickT==null?0:Math.min(1,kt/.18),tx=bx+x*R*.9,ty=by+y*R*.9,rx=bx+R*1.05,ry=by+R*.95;
-      const px=rx+(tx+R*.78-rx)*sw,py=ry+(ty+R*.12-ry)*sw;drawBoot(g,px,py,R/150,.3-sw*.2,bootC)}
+    if(kickT==null||(now-kickT)/1000<.5){const kt=kickT==null?0:(now-kickT)/1000,sw=kickT==null?0:Math.min(1,kt/.18),ft=kickT==null?0:clamp((kt-.18)/.3,0,1),tx=bx+x*R*.9,ty=by+y*R*.9,rx=bx+R*1.05,ry=by+R*.95;
+      // the swing, then a follow-through that carries on across the body
+      const px=rx+(tx+R*.78-rx)*sw+hS*ft*R*1.5,py=ry+(ty+R*.12-ry)*sw-ft*R*.55;g.globalAlpha=1-ft*.7;drawBoot(g,px,py,R/150,.3-sw*.2-hS*ft*.35,bootC);g.globalAlpha=1}
     if(kickT==null){const tx=bx+x*R,ty=by+y*R;g.strokeStyle='rgba(255,60,50,.9)';g.lineWidth=2;g.beginPath();g.moveTo(bx-R*.9,by);g.lineTo(bx+R*.9,by);g.moveTo(bx,by-R*.9);g.lineTo(bx,by+R*.9);g.globalAlpha=.35;g.stroke();g.globalAlpha=1;
       g.fillStyle='rgba(255,60,50,.35)';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(tx,ty,Math.max(12,R*.11),0,7);g.fill();g.stroke();g.fillStyle='#ff3c32';g.beginPath();g.arc(tx,ty,4,0,7);g.fill()}
     requestAnimationFrame(frame)};
@@ -297,7 +325,7 @@ function finishReplay(){const go=S&&S.repGo;if(!go)return;S.repGo=null;S.rep=nul
 function update(dt){
   if(S.rep){const R1=S.rep;R1.clock+=dt;const rt=R1.t0+R1.clock*.5;let f=R1.fr[0];for(const q of R1.fr){if(q.t<=rt)f=q;else break}applyFrame(f);S.t=f.t;camTo(dt*1.4);if(rt>=R1.t1)finishReplay();return}
   if(S.repGo&&S.repStart&&S.t>=S.repStart&&!S.rep){S.repStart=0;startReplay();return}
-  S.t+=dt;recFrame();const b=S.ball;
+  stickSync();S.t+=dt;recFrame();const b=S.ball;
   if(S.inNet){b.x=clamp(b.x+b.vx*dt,GL+.5,GR-.5);b.y+=b.vy*dt;b.z+=b.vz*dt;b.vz-=GRAV*dt;b.vx*=Math.exp(-.6*dt);b.spin=(b.spin||0)+hyp(b.vx,b.vy)*dt*.35;
     if(b.y<-GD+.45&&b.vy<0){if(!S.net){S.net={x:b.x,v:Math.max(.4,b.z),t:S.t,f:'back',a:clamp(-b.vy*.05,.5,1.7)};sfx('tap')}b.y=-GD+.45;b.vy=-b.vy*.12;b.vx*=.4}
     const top=BAR+(GHB-BAR)*clamp(-b.y/GD,0,1)-.35;if(b.z>top){b.z=top;if(b.vz>0){if(!S.net)S.net={x:b.x,v:-b.y,t:S.t,f:'roof',a:.9};b.vz=-b.vz*.25}}
@@ -310,10 +338,12 @@ function update(dt){
   if(S.mode==='match')resolve(spd,py);else drillResolve(spd,py);
   camTo(dt)}
 
-const mySpeed=()=>(9.6+eff('pace')*.065)*(.75+.25*G.energy/100);
-function ai(dt,spd){const b=S.ball,Lv=L(),meSp=mySpeed(),since=S.t-S.kickT,db=3-G.div,mSp=10.6+db*.7,line=offLine(),H0=S.ph==='mate'?S.holder:null;
+/* the owner found the pace far too quick on a phone: you run at RUN_ME, everyone else at RUN */
+const RUN_ME=.9,RUN=.55,mySpeed=()=>(9.6+eff('pace')*.065)*RUN_ME*(.75+.25*G.energy/100);
+function ai(dt,spd){const b=S.ball,Lv=L(),meSp=mySpeed(),since=S.t-S.kickT,db=3-G.div,mSp=(10.6+db*.7)*RUN,line=offLine(),H0=S.ph==='mate'?S.holder:null;
   // you
-  if(S.me){if(H0){const ty=Math.max(line+.8,6,Math.min(S.me.y,H0.y-5));stepTo(S.me,clamp(S.me.x+(55-S.me.x)*.25,6,104),ty,meSp*.8,dt)}
+  // (while you dribble, dribTick alone moves you: chasing the ball here as well used to double your speed)
+  if(S.me&&S.ph!=='drib'){if(H0){const ty=Math.max(line+.8,6,Math.min(S.me.y,H0.y-5));stepTo(S.me,clamp(S.me.x+(55-S.me.x)*.25,6,104),ty,meSp*.8,dt)}
     else if(S.passTo)stepTo(S.me,clamp(S.me.x+(55-S.me.x)*.35,6,104),Math.max(6,line+.8,S.me.y-14),meSp*.85,dt);
     else{const t=intercept(S.me,meSp);stepTo(S.me,t.x,t.y,meSp,dt)}}
   // the team reacts to where the ball actually goes: the quickest team-mate attacks it
@@ -336,7 +366,7 @@ function ai(dt,spd){const b=S.ball,Lv=L(),meSp=mySpeed(),since=S.t-S.kickT,db=3-
       if(!S.runTold&&S.mode==='match'&&m.rn&&role!=='support'){S.runTold=1;com('Team-mates make runs: play the ball into their path.')}}});
   // defenders: how hard they press changes from chance to chance; quicker in higher leagues
   if(S.react>S.t)return keeper(dt,spd,since);
-  const free=S.defs.filter(d=>!d.wall),byD=[...free].sort((a,c)=>hyp(a.x-b.x,a.y-b.y)-hyp(c.x-b.x,c.y-b.y)),dSp=Lv.def*(1+db*.08)*(S.pressM==='high'?1.12:1),nP=S.pressM==='low'?1:2;
+  const free=S.defs.filter(d=>!d.wall),byD=[...free].sort((a,c)=>hyp(a.x-b.x,a.y-b.y)-hyp(c.x-b.x,c.y-b.y)),dSp=Lv.def*RUN*(1+db*.08)*(S.pressM==='high'?1.12:1),nP=S.pressM==='low'?1:2;
   const dr=S.ph==='drib'&&S.drib&&S.me;let lx=0,ly=0;if(dr){const ex=S.drib.x-S.me.x,ey=S.drib.y-S.me.y,el=hyp(ex,ey)||1;lx=ex/el;ly=ey/el}
   byD.forEach((d,i)=>{const dist=hyp(d.x-b.x,d.y-b.y);if(dr&&d.wind!=null){d.mv=0;return}const slow=d.cool>S.t&&d.down&&S.t-d.down<1.1?.35:1;if(dr&&(i<2||dist<9)){const lead=Math.min(3,dist*.25);stepTo(d,b.x+lx*lead,b.y+ly*lead,dSp*(i?.92:1.05)*slow,dt)}
     else if(i<nP&&(S.pressM!=='low'||dist<10)){const t=intercept(d,dSp);stepTo(d,t.x,t.y,dSp*(i?.85:1),dt)}
@@ -390,6 +420,7 @@ function resolve(spd,py){const b=S.ball,since=S.t-S.kickT,low=b.z<1.7,Lv=L();
       S.ph='mate';S.holder=m;m.rn=null;S.offSet=null;b.vx=b.vy=b.vz=0;b.z=0;b.x=m.x;b.y=m.y-1.2;S.wait=rnd(.35,.7);S.dribT=0;S.passTo=null;sfx('tap');return}}
   if(since>9)return end('lost')}
 function dribTick(dt){const m=S.me,b=S.ball,d=S.drib;if(!m||!d)return;const base=mySpeed()*.86,Lv=L();
+  if(S.stk){const l=hyp(S.stk.x,S.stk.y),k=l<.18?0:(l-.18)/.82*14;d.x=m.x+(l?S.stk.x/l:0)*k;d.y=m.y+(l?S.stk.y/l:0)*k;if(k&&k<1.2){d.x=m.x+S.stk.x/l*1.2;d.y=m.y+S.stk.y/l*1.2}}
   const tx=clamp(d.x,2,108),ty=clamp(d.y,1,175),dx=tx-m.x,dy=ty-m.y,dd=hyp(dx,dy);
   const sprint=dd>11&&G.energy>8;if(sprint&&!S.sprint&&!G.tips.sprint){G.tips.sprint=1;flashTip('Sprinting! Pushing your finger far ahead knocks the ball further: quicker, but easier to tackle.',3600)}S.sprint=sprint;
   if(dd>.8){const sp=base*(sprint?1.3:1);stepTo(m,tx,ty,sp,dt);const ux=dx/dd,uy=dy/dd,ang=Math.atan2(uy,ux);

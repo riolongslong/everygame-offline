@@ -21,7 +21,7 @@ function coneCourse(){const g=L().gap,gw=clamp(6.2*g,4.6,8.4),n=8,lim=(G.lvl==='
   S={mySec:'#f4f4f4',oppSec:'#f4f4f4',mode:'drill',t:0,ph:'aim',ball:{x:55,y:156,z:0,vx:0,vy:0,vz:0},me:person(55,157.5),mates:[],defs:[],kpr:null,myKit:G.table[myIdx()].kit,oppKit:'#1b4fbf',kprKit:'#a6f03a',label:'',kickT:-9,last:'me',
     cones:[...Array(n)].map((_,i)=>({x:55+(i%2?1:-1)*rnd(5,8),y:146-i*13,w:gw})),gi:0,lim,t0:null};
   D.n=n;fit();bindInput();camTo(0,1);if(!raf)loop();drillHUD();coneClock();
-  setTip('Hold your finger down to dribble. Steer through every gate in order before the clock runs out.');S.keepTip=true}
+  setTip('Use the stick (or hold your finger down) to dribble. Steer through every gate in order before the clock runs out.');S.keepTip=true}
 function coneClock(){const e=$('#dtm');if(!e||!S||!S.cones)return;const left=S.t0==null?S.lim:Math.max(0,S.lim-(S.t-S.t0));e.textContent=left.toFixed(1)+'s';e.style.color=left<4?'#ff7a6a':'#fff'}
 function coneTick(){const b=S.ball,c=S.cones[S.gi];if(S.t0==null)S.t0=S.t;coneClock();
   if(S.t-S.t0>S.lim){S.ph='done';call('Time!',1);sfx('miss');return setTimeout(drillOver,1100)}

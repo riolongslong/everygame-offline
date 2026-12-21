@@ -123,7 +123,7 @@ function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints
   else if(b.y<30&&sc>2.4){const v=dir(sx,0);S.ghost={...v,p:b.y<14?.75:.95};setTip(`Shoot! The ${side} side of the goal is open. Pull back opposite the arrow and strike the top of the ball to keep it low.`)}
   else if(b.y<22&&k&&k.y>3.5){const v=dir(55,0);S.ghost={...v,p:.7};setTip('The keeper is off his line: strike under the ball to chip him.')}
   else if(best&&best.c>2.2&&(ahead<7||b.y>45)){const v=dir(best.m.x,best.m.y);S.ghost={...v,p:clamp((v.d+16)/maxV(),.2,1)};S.hintMate=best.m;setTip(ahead<7?'A defender is close. Pass to the flashing team-mate: his lane is open.':'Long way out. Pass forward to the flashing team-mate.')}
-  else if(ahead>=7){const v=dir(clamp(b.x+(55-b.x)*.4,6,104),b.y-10);S.ghost={...v,p:.3};setTip('Space ahead: hold your finger down and dribble at goal. If a red ! appears, cut away sharply.')}
+  else if(ahead>=7){const v=dir(clamp(b.x+(55-b.x)*.4,6,104),b.y-10);S.ghost={...v,p:.3};setTip('Space ahead: push the stick (or hold your finger down) and dribble at goal. If a red ! appears, cut away sharply.')}
   else{const v=dir(clamp(b.x+(55-b.x)*.3,6,104),b.y-12);S.ghost={...v,p:.35};setTip('Crowded here. Knock it into space with a short pull and run onto it.')}
   S.keepTip=true}
 function finishMatch(){stopLoop();S=null;const posB=M.intl||M.comp||!G.table.some(t=>t.p)?0:sortT(G.table).findIndex(t=>t.mine)+1;
