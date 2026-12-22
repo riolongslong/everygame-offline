@@ -15,9 +15,9 @@
   var COLS=['#ff9ecf','#7cf0c5','#ffd23f','#9fb4ff','#ffb07a','#c9a7ff','#8fe388','#ff7a7a','#6fe3ff','#f3ead8'];
   var ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
   var me=ls.get('eg.pid'),name=ls.get('eg.name')||'Player',saved=ls.get('eg.party');
-  var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[];
+  var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[],startFns=[],kind='';
   var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
-    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,seeded:seeded,open:function(){openUI=true;paint()}};
+    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()}};
   window.EGParty=api;
   if(!me||!saved||!saved.code)return;
   api.active=true;
@@ -36,7 +36,7 @@
       p.on('open',function(){ok=true;status='';push()});
       p.on('connection',function(c){c.on('data',function(d){hear(c,d)});c.on('close',function(){for(var id in conns)if(conns[id]===c){delete conns[id];var m=find(id);if(m){m.away=true;push()}}})});
       p.on('disconnected',function(){try{p.reconnect()}catch(e){}});
-      p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<10){status='Reopening the party…';paint();setTimeout(attempt,1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
+      p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<40){status='Reopening the party…';paint();setTimeout(attempt,1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   function hear(c,d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){if(c)conns[id]=c;m=find(id);if(!m){if(S.members.length>=10){c&&c.send({t:'full'});return}m={id:id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}
@@ -98,8 +98,8 @@
   /* ---------- two-player games ---------- */
   function duelPlayers(){return api.members().filter(function(m){return m.at===game}).sort(function(a,b){return (a.id===S.leader?-1:0)-(b.id===S.leader?-1:0)})}
   function duelKey(){if(!S)return '';return duelPlayers().map(function(m){return m.id}).join(',')}
-  function duel(){var ch='duel:'+game;
-    var d={
+  function duel(){var ch='duel:'+game;kind=kind||'duel';
+    var d={onStart:function(fn){startFns.push(fn)},
       ready:function(){return !!S&&duelPlayers().length>=2},
       seat:function(){var p=duelPlayers();for(var i=0;i<p.length&&i<2;i++)if(p[i].id===me)return i;return -1},
       names:function(){return duelPlayers().slice(0,2).map(function(m){return m.name})},
@@ -141,8 +141,53 @@
         return '<div class="r"><i style="--c:'+r.m.col+'">'+esc((r.m.name||'?')[0])+'</i><span class="n">'+esc(r.m.id===me?'You':r.m.name)+'</span><span class="bar"><s style="width:'+pct+'%"></s></span><span class="v">'+(d?(d.ok===false?'out':(all&&i===0?'🏆 ':'')+(d.label||'done')):esc(r.b.label||pct+'%'))+'</span></div>'}).join('')+
         (all&&isHost()?'<button type="button">New race</button>':all?'<small>The first player in starts the next race.</small>':'');
       var bt=e.querySelector('button');if(bt)bt.onclick=function(){host()}}
+    kind='race';startFns.push(function(){if(isHost())host()});
     RACE=R;setTimeout(function(){if(S&&racers().length>=2&&!cur){if(isHost())autoT=setTimeout(host,2500);else relay(ch,{k:'hello'})}},1200);
     return R}
+
+  /* ---------- Start with party: one button in every game ----------
+     Anyone in the game presses it; every device counts down 3-2-1 together, then the game starts.
+     Party-wired games restart their online match or race (EGParty.onStart / duel().onStart).
+     Every other game presses its own start button on each device at the same moment, with the
+     same random seed, so puzzles, decks and boards come out the same where the game allows. */
+  var START={'2048':['#newBtn'],bannerwar:['#mSk','#skGo'],blobfeast:['#play'],boardroom:['#startB'],crossbar:['text:Daily grid','text:Play today'],darts:['#newB','text:Game on'],
+    digdrop:['text:1'],erasiege:['#tN'],findmatch:['text:Deal'],geogrid:['#playDaily'],gotcha:['#tPlay'],grainfall:['#tCh'],higherlower:['#goB'],
+    hotspot:['text:Start playing'],inklegion:['#tSk','text:To battle'],jetdash:['#playBtn'],memory:['text:New game'],mugshots:['#play'],ninenations:['#dailyB'],
+    noggin:['text:Quick match'],numbermatch:['#restart','[data-a=restart]'],perfectseason:['text:Daily challenge'],poppatrol:['text:Play'],prospect:['#newc'],
+    quackers:['#playBtn'],railrush:['#play'],rarebit:['text:Start today'],sandsteel:['#tN'],skywaddle:['#play'],slicerush:['#playBtn'],
+    soccer:['text:Kick off'],solitaire:['#newBtn','.lv3 button.on'],spinshot:['#play'],spinxi:['#newBtn'],startingxi:['text:Kick off'],stowaway:['#play'],
+    wayfarer:['#tNew'],wonderkid:['#newc']};
+  var NOCARD={hub:1,shop:1,shed:1,cheat:1,wildtrumps:1};
+  var cardOff=false,lastStart=0,cdS=null;
+  function here(){return S?duelPlayers():[]}
+  function connected(){return !!S&&(api.isLeader()?!!(peer&&peer.open):!!(host&&host.open))}
+  function canStart(){return connected()&&here().length>=2&&!NOCARD[game]}
+  api.on('party:start',function(m,from){beginStart(m,from)});
+  function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
+  function beginStart(m,from){if(!m||m.id===lastStart)return;lastStart=m.id;cardOff=true;openUI=false;paint();
+    var t0=Date.now(),who=from===me?'':(String(m.by||'Someone').slice(0,16)+' pressed start. ');clearInterval(cdS);
+    (function tick(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0){banner(who+gname(game)+' starts in '+left+'…');return}
+      clearInterval(cdS);banner(null);runStart(m)})();cdS=setInterval(function(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0)banner(who+gname(game)+' starts in '+left+'…');else{clearInterval(cdS);banner(null);runStart(m)}},200)}
+  function findStep(sel){if(sel.indexOf('text:')!==0)return document.querySelector(sel);var t=sel.slice(5).toLowerCase(),best=null;
+    var all=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<all.length;i++){var e=all[i];if(e.closest('.egp,.egp-card,.egp-chip'))continue;
+      if((e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase().indexOf(t)===0){if(e.getClientRects().length)return e;best=best||e}}return best}
+  function runStart(m){var seed=m.seed|0;
+    if(startFns.length){startFns.forEach(function(fn){try{seeded(seed,function(){fn({seed:seed,by:m.by})})}catch(e){console.error(e)}});
+      toast(kind==='race'?'Race on!':'Go! Good luck.');return}
+    var steps=START[game]||[];var i=0;(function next(){if(i>=steps.length){toast(steps.length?'Go! Everyone started together.':'Go! Everyone\'s playing now.');return}
+      var e=findStep(steps[i]);if(e){try{seeded(seed+i,function(){e.click()})}catch(x){console.error(x)}}i++;setTimeout(next,350)})()}
+  function paintCard(){var c=document.getElementById('egpCard');
+    if(!api.active||NOCARD[game]||cardOff||openUI||document.getElementById('egpBan')){c&&c.remove();return}
+    c=el('egpCard','div','egp-card');c.setAttribute('role','region');c.setAttribute('aria-label','Play with your party');
+    var h=here(),ids=h.map(function(m){return m.id}),ms=S?api.members():[],ok=canStart();
+    var away=ms.filter(function(m){return ids.indexOf(m.id)<0});
+    var note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
+      kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':
+      'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
+    c.innerHTML='<div class="t"><b>Play '+esc(gname(game))+' with your party</b><button type="button" class="x" aria-label="Hide">✕</button></div>'+
+      '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
+      '<button type="button" class="go"'+(ok?'':' disabled')+'>▶ Start with party</button><small>'+esc(note)+'</small>';
+    c.querySelector('.x').onclick=function(){cardOff=true;paint()};c.querySelector('.go').onclick=pressStart}
 
   /* ---------- UI: a small party chip, a sheet, a countdown banner and toasts ---------- */
   var openUI=false;
@@ -163,6 +208,13 @@
 .egp-race i{width:16px;height:16px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 10px/16px system-ui;text-align:center;font-style:normal;flex:none}.egp-race .n{width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 .egp-race .bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.egp-race .bar s{display:block;height:100%;background:#7cf0c5;text-decoration:none}.egp-race .v{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}\
 .egp-race button{all:unset;cursor:pointer;display:block;text-align:center;margin-top:6px;padding:6px;border-radius:8px;background:#ff5fa2;color:#1a0b14;font-weight:900}.egp-race small{display:block;margin-top:4px;color:#b9a9cc;font-weight:600}\
+.egp-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);z-index:2147482998;width:min(360px,calc(100vw - 20px));box-sizing:border-box;background:rgba(23,17,31,.96);color:#f3eef8;border-radius:16px;padding:12px 14px;font:14px/1.35 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 32px rgba(0,0,0,.45)}\
+.egp-card .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.egp-card .t b{font-size:15px}.egp-card .x{all:unset;cursor:pointer;padding:2px 8px;border-radius:8px;color:#b9a9cc}\
+.egp-card .who{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 2px;font-weight:700;font-size:13px}.egp-card .who span{display:flex;align-items:center;gap:5px}.egp-card .who span.off{opacity:.5}\
+.egp-card .who i{width:20px;height:20px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 11px/20px system-ui;text-align:center;font-style:normal}\
+.egp-card .go{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:9px;padding:12px;border-radius:12px;background:#ff5fa2;color:#1a0b14;font-weight:900;font-size:16px}\
+.egp-card .go:disabled{background:rgba(255,255,255,.14);color:rgba(255,255,255,.55);cursor:default}.egp-card .go:focus-visible,.egp-card .x:focus-visible{outline:3px solid #fff;outline-offset:2px}\
+.egp-card small{display:block;margin-top:6px;color:#b9a9cc;font-size:12px}\
 .egp-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:2147483002;background:rgba(20,12,28,.94);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;padding:9px 14px;border-radius:12px;max-width:90vw;text-align:center;pointer-events:none}';
   (document.head||document.documentElement).appendChild(css);
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -174,24 +226,26 @@
     if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(S&&(api.isLeader()?peer&&peer.open:host&&host.open)?'':' off');
     chip.innerHTML='<i></i>👥 '+(S?n:'…');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
-    var ov=document.getElementById('egpOv');if(!openUI){ov&&ov.remove();return}
+    var ov=document.getElementById('egpOv');paintCard();if(!openUI){ov&&ov.remove();return}
     if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
     var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
     var feed=S&&S.feed&&S.feed.length?'<h3>Latest</h3><ul>'+S.feed.slice(-4).reverse().map(function(f){return '<li><i style="--c:'+f.c+'">'+esc((f.n||'?')[0])+'</i>'+esc(f.n)+' '+(f.r==='won'?'won':'lost')+' at '+esc(gname(f.g))+'</li>'}).join('')+'</ul>':'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
       (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
-      (S&&game!=='hub'&&others?'<button class="b" data-a="here">Bring everyone to '+esc(gname(game))+'</button>':'')+
+      (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
+      (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">Bring everyone to '+esc(gname(game))+'</button>':'')+
       (S?'<button class="b alt" data-a="hub">Back to the home screen together</button>':'')+
       '<button class="b alt" data-a="leave">'+(api.isLeader()?'End the party':'Leave the party')+'</button>'+
       '<p class="note">Anyone can pick a game from the home screen and the whole party goes with them. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
     ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
       if(a==='x'){openUI=false;paint()}
+      else if(a==='start'){openUI=false;pressStart();paint()}
       else if(a==='here'){if(others)requestGo(game);openUI=false;paint()}
       else if(a==='hub'){requestGo('hub');openUI=false;paint()}
       else if(a==='leave'){if(api.isLeader()){for(var k in conns)try{conns[k].send({t:'state',S:Object.assign({},S,{members:[]})})}catch(e){}}else send({t:'bye'});
         close();S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}})}
-  function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){b&&b.remove();return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');
+  function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){if(b){b.remove();paintCard()}return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');
     b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})}}
   var toastT;function toast(t){if(!document.body)return;var o=el('egpToast','div','egp-toast');o.setAttribute('role','status');o.textContent=t;o.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){o.remove()},3600)}
   addEventListener('pagehide',function(){try{peer&&peer.destroy()}catch(e){}});

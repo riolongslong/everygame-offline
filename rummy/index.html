@@ -610,7 +610,7 @@ function render(){if(!G)return;const W=Math.min($('#app').clientWidth-20,740);
     if(gi>=0)el.insertAdjacentHTML('beforeend',`<i class="m" style="background:${cols[gi%4]}"></i>`);
     el.onclick=()=>tapCard(c);hd.appendChild(el);x+=step});
   const r=best(h);$('#dw').innerHTML=G.phase==='discard'&&G.turn===0?`Best deadwood after discarding: <b>${bestDiscard(h,G.tookDisc>=0?h.find(x=>cid(x)===G.tookDisc):null).dw}</b>`:`Deadwood <b>${r.dw}</b> · ${r.melds.length} meld${r.melds.length===1?'':'s'}`;
-  if(G.phase!=='over'){if(G.turn===0)setStatus(G.phase==='draw'?'Your turn: take a card':'Now pick a card to discard',G.phase==='draw'?'From the deck, or the discard pile':(sel?'Tap it again to discard':''));else setStatus('Computer is thinking…')}
+  if(G.phase!=='over'){if(G.turn===0)setStatus(G.phase==='draw'?'Your turn: take a card':'Now pick a card to discard',G.phase==='draw'?'From the deck, or the discard pile':(sel?'Tap it again to discard':''));else setStatus(G.online?`${PT.opp()} to play`:'Computer is thinking…')}
   updActs()}
 function updActs(){const a=$('#acts');const myD=G.turn===0&&G.phase==='discard'&&!busy;let html='';
   if(myD&&sel){const after=best(G.hand[0].filter(x=>x!==sel)).dw;html+=`<button class="gold" id="dis">Discard ${name(sel)}</button>`;if(after<=10)html+=`<button class="grn" id="knk">${after===0?'Gin! 🎉':'Knock ('+after+')'}</button>`}
@@ -643,7 +643,7 @@ function onlineMatch(){G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:
       else if(m.k==='disc')oppDiscard(m.id|0,!!m.knock);
       else if(m.k==='next'&&PT.seat()===0&&G.phase==='over'){closeOv();newRound()}
       else if(m.k==='match'&&PT.seat()===0){closeOv();onlineMatch()}});
-    PT.D.onRoster(roster);roster()}
+    PT.D.onRoster(roster);PT.D.onStart(()=>{const s=stash;PT.on=false;roster();stash=s});roster()}
   hook()})();
 if(st.cur&&st.cur.hand){G=st.cur;G.hints=G.hints??3;busy=false;if(G.phase==='over')newRound();else{sortHand();render();if(G.turn===1)setTimeout(ai,700)}}else{newMatch(st.lvl);setTimeout(rules,300)}
 </script>

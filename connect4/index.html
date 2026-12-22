@@ -713,7 +713,7 @@ function play(c){if(!canHuman())return;if(rowFor(B,c)<0){RG.sfx('error');setMsg(
     PT.D.on(m=>{if(!m||cfg.mode!=='online')return;
       if(m.k==='new'){startTurn=m.start===2?2:1;ov=null;overlay();over=null;releaseThen(newGame)}
       else if(m.k==='drop'){const go=()=>{if(over||cfg.mode!=='online')return;if(busy||release){setTimeout(go,60);return}if(turn!==PT.seat()+1)drop(m.c|0)};go()}});
-    PT.D.onRoster(roster);roster()}
+    PT.D.onRoster(roster);PT.D.onStart(()=>{const p=prev;cfg.mode=p||'cpu';roster()});roster()}
   hook()})();
 function undo(){
   if(busy||release||!hist.length||cfg.mode==='online')return;clearTimeout(cpuTimer);
