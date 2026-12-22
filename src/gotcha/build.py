@@ -26,6 +26,6 @@ page=head+kit+"\n<script>\n/* ===== GOTCHA ===== */\n"+game+"\ntry{document.getE
 os.makedirs(J(REPO,'gotcha'),exist_ok=True)
 open(J(REPO,'gotcha','index.html'),'w').write(page)
 for i,m in enumerate(re.findall(r'<script>(.*?)</script>',page,re.S)):
-    open(J(tempfile.gettempdir(),'gqx.js'),'w').write(m);r=subprocess.run(['node','--check',J(tempfile.gettempdir(),'ilx.js')],capture_output=True,text=True)
+    open(J(tempfile.gettempdir(),'gqx.js'),'w').write(m);r=subprocess.run(['node','--check',J(tempfile.gettempdir(),'gqx.js')],capture_output=True,text=True)
     if r.returncode:print('SCRIPT',i,r.stderr[:800]);sys.exit(1)
 print('built',len(page)//1024,'KB')

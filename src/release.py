@@ -2,12 +2,13 @@
 
 Run from anywhere:  python3 src/release.py            (all games)
                     python3 src/release.py gotcha      (one or more games)
+                    python3 src/release.py --stamp     (only a new VERSION, for games edited directly)
 Each game's build.py writes <game>/index.html at the repo root and checks every
 script with `node --check`, so Node must be installed.
 """
 import hashlib, os, re, subprocess, sys
 SRC = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(SRC)
-games = sys.argv[1:] or sorted(d for d in os.listdir(SRC) if os.path.isfile(os.path.join(SRC, d, 'build.py')))
+games = [] if sys.argv[1:] == ['--stamp'] else sys.argv[1:] or sorted(d for d in os.listdir(SRC) if os.path.isfile(os.path.join(SRC, d, 'build.py')))
 for g in games:
     r = subprocess.run([sys.executable, os.path.join(SRC, g, 'build.py')], capture_output=True, text=True)
     print(g, (r.stdout.strip().splitlines() or ['?'])[-1] if r.returncode == 0 else 'FAILED\n' + r.stdout + r.stderr)
