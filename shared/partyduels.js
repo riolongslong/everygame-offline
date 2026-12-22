@@ -200,9 +200,12 @@
           cpuTrack=function(dt){cpu.x+=(cpu.tx-cpu.x)*Math.min(1,dt*14)};
           newMatch=function(){if(N.on&&!N.starting)return N.again();g0();M.first=M.server=N.first?0:1;M.games=1;readyServe()}});
         newMatch()},
-      ready:function(m){return m.s?M.state==='serve':M.state==='play'},
-      act:function(m){if(m.c){M.s=[+m.c[0]||0,+m.c[1]||0];if(m.s)M.server=1;sb()}/* the score travels with the ball, so a slip corrects itself */if(m.b){var b=ball,a=m.b;b.x=a[0];b.y=a[1];b.z=a[2];b.vx=a[3];b.vy=a[4];b.vz=a[5];b.spin=a[6];b.side=a[7];b.serve=!!a[8];b.last=1;b.bounces=0;b.live=true;b.trail=[];M.rally=m.r|0;M.state='play';cpu.x=cpu.tx=a[0];cpu.swing=1;tipT('');sfx('hit')}
+      ready:function(m){return m.re?true:m.s?M.state!=='pt'&&!M.over:M.state==='play'},
+      act:function(m){this.at=performance.now();if(m.re){if(!M.over&&M.state!=='pt')readyServe();return}
+        if(m.s&&M.state==='play'&&N.seat===0)return;/* both served at once: the first player's serve counts */
+        if(m.c){M.s=[+m.c[0]||0,+m.c[1]||0];if(m.s)M.server=1;sb()}/* the score travels with the ball, so a slip corrects itself */if(m.b){var b=ball,a=m.b;b.x=a[0];b.y=a[1];b.z=a[2];b.vx=a[3];b.vy=a[4];b.vz=a[5];b.spin=a[6];b.side=a[7];b.serve=!!a[8];b.last=1;b.bounces=0;b.live=true;b.trail=[];M.rally=m.r|0;M.state='play';cpu.x=cpu.tx=a[0];cpu.swing=1;tipT('');sfx('hit')}
         else{this.p0(m.pt,m.why==='Too good'?'Unreturnable':m.why)}},
-      tick:function(){N.fast({x:Math.round(me.x)})},fast:function(d){cpu.tx=-(+d.x||0)}}
+      /* a rally that has gone quiet (a lost ball, a sleeping phone) is served again */
+      tick:function(){N.fast({x:Math.round(me.x)});var t=performance.now();if(!M||M.state!=='play'||ball.last!==0){this.at=t}else if(t-(this.at||t)>7000&&N.seat===0){this.at=t;N.act({re:1});readyServe()}},fast:function(d){cpu.tx=-(+d.x||0)}}
   };
 })();

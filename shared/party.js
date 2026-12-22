@@ -283,7 +283,7 @@
      Every other game presses its own start button on each device at the same moment, with the
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
   var START={boardroom:['#startB'],grainfall:['#tCh'],prospect:['#newc'],
-    sandsteel:['#tN'],stowaway:['#play'],
+    sandsteel:['#tN'],
     wayfarer:['#tNew'],wonderkid:['#newc']};
   var NOCARD={hub:1,shop:1,shed:1,cheat:1,wildtrumps:1};
   var cardOff=false,lastStart=0,cdS=null;

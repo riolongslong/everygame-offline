@@ -1,4 +1,5 @@
-<!doctype html><html lang="en-GB" data-game="stowaway"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#03050c"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#03050c}</style></head><body>
+<!doctype html><html lang="en-GB" data-game="stowaway"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#03050c"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#03050c}.say{display:flex;gap:6px;margin:6px 0}.say input{flex:1;min-width:0;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font:600 16px 'Chakra Petch',sans-serif}.say button{width:auto;margin:0;padding:8px 14px}.chat .hum{background:rgba(255,255,255,.08);border-radius:8px}
+</style></head><body>
 <title>Stowaway</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
@@ -560,12 +561,12 @@ function step(dt){const L=LV[diff];G.t+=dt;
   if(joy&&joy.on){mx=joy.dx;my=joy.dy}const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
   if(me.alive||true)move(me,mx*230,my*230,dt,!me.alive);
   // bots
-  for(const p of G.ppl){if(p.me)continue;if(!p.alive){ghostTasks(p,dt);continue}if(p.imp)impBot(p,dt);else crewBot(p,dt)}
+  for(const p of G.ppl){if(p.me||p.rem)continue;if(!p.alive){ghostTasks(p,dt);continue}if(p.imp)impBot(p,dt);else crewBot(p,dt)}
   // memories: who saw whom, where
   if(Math.floor(G.t*2)!==Math.floor((G.t-dt)*2))for(const p of alive())for(const q of alive()){if(p===q)continue;if(dist(p.x,p.y,q.x,q.y)<L.botSee)p.memory.push([G.t,q.i,roomAt(q.x,q.y)]);if(p.memory.length>80)p.memory.splice(0,20)}
   for(const p of G.ppl)p.kcd=Math.max(0,p.kcd-dt);
   // bots find bodies
-  for(const p of alive()){if(p.me||p.imp&&Math.random()<.97)continue;for(const b of G.bodies){if(!b.found&&dist(p.x,p.y,b.x,b.y)<170&&lineOK(p.x,p.y,b.x,b.y)){return meeting(p,b)}}}
+  for(const p of alive()){if(p.me||p.rem||p.imp&&Math.random()<.97)continue;for(const b of G.bodies){if(!b.found&&dist(p.x,p.y,b.x,b.y)<170&&lineOK(p.x,p.y,b.x,b.y)){return meeting(p,b)}}}
   checkEnd();updateHUD()}
 function move(p,vx,vy,dt,ghost){const nx=p.x+vx*dt,ny=p.y+vy*dt;if(ghost||walk(nx,p.y))p.x=nx;if(ghost||walk(p.x,ny))p.y=ny;if(Math.abs(vx)+Math.abs(vy)>1){p.walk+=dt*10;if(vx)p.face=vx>0?1:-1}else p.walk=0}
 function follow(p,dt,sp){if(!p.path.length)return true;const [tx,ty]=p.path[0],d=dist(p.x,p.y,tx,ty);if(d<8){p.path.shift();return!p.path.length}move(p,(tx-p.x)/d*sp,(ty-p.y)/d*sp,dt,false);
@@ -577,7 +578,7 @@ function ghostTasks(p,dt){if(p.imp)return;if(Math.random()<dt/9){const t=p.tasks
 function impBot(p,dt){const L=LV[diff];
   if(p.flee>0){p.flee-=dt;follow(p,dt,190);return}
   // hunt: someone alone, with nobody else nearby to see
-  const targets=crewAlive().filter(q=>{const near=alive().filter(o=>o!==q&&o!==p&&!(o.imp)&&dist(o.x,o.y,q.x,q.y)<L.botSee*1.05);const meSees=G.me.alive&&!G.me.imp&&dist(G.me.x,G.me.y,q.x,q.y)<LV[diff].vis*(diff==='easy'?.7:1.05);return!near.length&&!(meSees&&G.me!==q)});
+  const targets=crewAlive().filter(q=>{const near=alive().filter(o=>o!==q&&o!==p&&!(o.imp)&&dist(o.x,o.y,q.x,q.y)<L.botSee*1.05);const meSees=G.ppl.some(h=>(h.me||h.rem)&&h!==q&&h.alive&&!h.imp&&dist(h.x,h.y,q.x,q.y)<LV[diff].vis*(diff==='easy'?.7:1.05));return!near.length&&!meSees});
   if(p.kcd<=0&&targets.length&&G.t-G.lastMeet>8){const q=targets.sort((a,b)=>dist(p.x,p.y,a.x,a.y)-dist(p.x,p.y,b.x,b.y))[0];
     const witnesses=alive().filter(o=>o!==q&&o!==p&&!o.imp&&dist(o.x,o.y,p.x,p.y)<L.botSee&&(!o.me||lineOK(o.x,o.y,p.x,p.y)));
     if(dist(p.x,p.y,q.x,q.y)<44&&!witnesses.length){kill(p,q);p.flee=6;const s=pick(STATIONS);p.path=route(p.x,p.y,s[2],s[3]);return}
@@ -598,7 +599,7 @@ function meeting(rep,body){if(G.meeting||G.over)return;G.meeting=true;G.lastMeet
   const say=(p,txt)=>lines.push([p,txt]);
   if(body)say(rep,`I found ${name(body.i).n}'s body in ${body.room}!`);else say(rep,'Emergency meeting! Something isn\'t right.');
   const recentKills=G.kills.filter(k=>k.t>G.lastMeetPrev-1||!G.lastMeetPrev);
-  const speakers=alive().filter(p=>!p.me).sort(()=>Math.random()-.5);
+  const speakers=alive().filter(p=>!p.me&&!p.rem).sort(()=>Math.random()-.5);
   for(const p of speakers){if(p.imp){// lie: point at someone it saw, or claim an alibi
       const others=alive().filter(o=>!o.imp&&o!==p);if(Math.random()<.55&&others.length){const v=pick(others);say(p,`${v.n} was acting sus near ${roomAt(v.x,v.y)}.`);sus[v.i]+=1.2}else say(p,`I was in ${pick(ROOMS)[0]} doing tasks.`);continue}
     const saw=recentKills.find(k=>k.wit.includes(p.i)&&G.ppl[k.k].alive);
@@ -617,7 +618,7 @@ function showMeeting(){const el=openOv(`<div class="meet"><div class="tab-h"><sp
 function tally(){if(G.votes)return;clearInterval(G.mtI);const L=LV[diff],votes={};const al=alive();
   const cast=(i,v)=>{votes[v]=(votes[v]||0)+1;const b=$$('#vt button')[i];};
   if(G.me.alive&&G.vote!=null)cast(G.me.i,G.vote);
-  for(const p of al){if(p.me)continue;let v=-1;
+  for(const p of al){if(p.me)continue;if(p.rem){cast(p.i,p.vote??-1);continue}let v=-1;
     if(p.imp){// back up the loudest accusation that isn't an impostor
       const c=al.filter(o=>!o.imp).sort((a,b)=>G.sus[b.i]-G.sus[a.i])[0];v=c&&G.sus[c.i]>=1.2?c.i:(Math.random()<.4&&G.vote>=0&&!G.ppl[G.vote].imp?G.vote:-1)}
     else{const c=al.filter(o=>o!==p).sort((a,b)=>G.sus[b.i]-G.sus[a.i])[0];v=c&&G.sus[c.i]>=(diff==="hard"?2.5:3)?c.i:-1;
@@ -626,13 +627,16 @@ function tally(){if(G.votes)return;clearInterval(G.mtI);const L=LV[diff],votes={
     cast(p.i,v)}
   G.votes=votes;const arr=Object.entries(votes).sort((a,b)=>b[1]-a[1]);let out=-1;
   if(arr.length&&+arr[0][0]>=0&&(!arr[1]||arr[1][1]<arr[0][1])&&arr[0][1]>(votes[-1]||0))out=+arr[0][0];
+  if(SP.host)SP.PT.send({k:'res',votes,out});showVotes(votes,out)}
+/* the count, the result and back to work: also runs on friends' devices */
+function showVotes(votes,out){clearInterval(G.mtI);
   $$('#vt button').forEach((b,i)=>{const s=b.querySelector('small');s.innerHTML=votes[G.ppl[i].i]?'<i></i>'.repeat(votes[G.ppl[i].i]):''});
   setTimeout(()=>{let msg;if(out<0)msg='No one was thrown off.';else{const p=G.ppl[out];p.alive=false;msg=`${p.n} was thrown off. ${p.imp?'They were a stowaway!':'They were not a stowaway.'}`;sfx(p.imp?'good':'bad')}
     G.meeting=false;G.lastMeetPrev=G.t;G.bodies=G.bodies.filter(b=>!b.found);
     // everyone goes back to the cafeteria table
     alive().forEach((p,k)=>{p.x=1200+Math.cos(k/8*TAU)*120;p.y=290+Math.sin(k/8*TAU)*100;p.path=[];p.task=null;p.wait=0;p.flee=0;p.kcd=Math.max(p.kcd,LV[diff].kcd*.5)});
     closeOv();$('#ov').classList.remove('tablet');const ip=impAlive().length;const em=out<0?(Object.keys(votes).length?'No one was thrown off. (Tie or skipped)':'No one was thrown off.'):`${G.ppl[out].n} was ${G.ppl[out].imp?'':'not '}the stowaway.`;
-    cine('eject',{p:out>=0?G.ppl[out]:null,msg:em,left:`${ip} stowaway${ip===1?'':'s'} remain${ip===1?'s':''}.`},4,()=>{paused=false;if(out>=0&&G.ppl[out].me)end(false,'You were thrown off the ship.');else checkEnd()})},1400)}
+    cine('eject',{p:out>=0?G.ppl[out]:null,msg:em,left:`${ip} stowaway${ip===1?'':'s'} remain${ip===1?'s':''}.`},4,()=>{paused=false;if(SP.on){if(out>=0&&G.ppl[out].me)toast('You are a ghost now. You can still do your tasks.',3500);if(SP.host)checkEnd();return}if(out>=0&&G.ppl[out].me)end(false,'You were thrown off the ship.');else checkEnd()})},1400)}
 function end(won,why){if(G.over)return;G.over=true;won?stats.w++:stats.l++;SAVE.set('stats',stats);sfx(won?'fanfare':'lose');const winImp=(won&&G.me.imp)||(!won&&!G.me.imp);
   setTimeout(()=>cine('end',{won,why,team:G.ppl.filter(p=>winImp?p.imp:!p.imp)},3.4,()=>showEnd(won,why)),600)}
 function showEnd(won,why){
@@ -838,7 +842,7 @@ function draw(){const g=V.ctx,W=V.W,H=V.H,now=performance.now()/1000;
   const vr=(me.imp?LV[diff].vis*1.25:LV[diff].vis);const seen=p=>!me.alive||p===me||(dist(p.x,p.y,me.x,me.y)<vr&&lineOK(me.x,me.y,p.x,p.y));
   for(const b of G.bodies)if(seen(b))crew(g,b.x,b.y,b.c,{dead:true,skin:SKIN[b.i]});
   const ppl=G.ppl.filter(p=>p.alive||p.me).sort((a,b)=>a.y-b.y);
-  for(const p of ppl){if(!seen(p))continue;crew(g,p.x,p.y,p.c,{face:p.face,walk:p.moving?p.walk:0,ghost:!p.alive,skin:SKIN[p.i],imp:p.imp&&me.imp,hair:p.hair});label(g,p.n,p.x,p.y-64,p.imp&&me.imp?'#ff5a6a':'#fff')}
+  for(const p of ppl){if(!seen(p))continue;crew(g,p.x,p.y,p.c,{face:p.face,walk:p.walk,ghost:!p.alive,skin:SKIN[p.i],imp:p.imp&&me.imp,hair:p.hair});label(g,p.n,p.x,p.y-64,p.imp&&me.imp?'#ff5a6a':'#fff')}
   g.restore();
   // line-of-sight darkness
   if(me.alive){const s=.5;if(!SHADE||SHADE.width!==Math.ceil(W*s)||SHADE.height!==Math.ceil(H*s)){SHADE=document.createElement('canvas');SHADE.width=Math.ceil(W*s);SHADE.height=Math.ceil(H*s)}
@@ -904,14 +908,82 @@ function help(){openOv(`<h2>How to play</h2><ul><li><b>Move</b>: drag anywhere (
   <li><b>Crewmate</b>: walk to your yellow task boxes and press <b>Use</b> to play each little job. Find a body? Press <b>Report</b>. The red button in the Cafeteria calls an emergency meeting once.</li>
   <li><b>Meetings</b>: read what everyone says, then vote. Crew who saw something will say so; the stowaway lies.</li>
   <li><b>Stowaway</b>: press <b>Kill</b> next to a crewmate when no one else can see, and use <b>Vent</b> to slip between rooms. If someone sees you, they'll tell the meeting.</li>
-  <li>Crew win by finishing all tasks or voting out every stowaway. Stowaways win when they match the crew in number.</li></ul><button class="go" id="bk">Got it</button>`);$('#bk').onclick=()=>{sfx('tap');G&&!G.over?(paused=false,closeOv()):menu()}}
+  <li><b>With your party</b>, friends share the ship under their party names and the computer fills the empty places. Meetings have a chat, and everyone alive votes.</li><li>Crew win by finishing all tasks or voting out every stowaway. Stowaways win when they match the crew in number.</li></ul><button class="go" id="bk">Got it</button>`);$('#bk').onclick=()=>{sfx('tap');G&&!G.over?(paused=false,closeOv()):menu()}}
 $('#menuB').onclick=()=>{sfx('tap');menu()};
 $('#hintB').onclick=()=>{if(!G||G.over)return;if(!G.hints)return toast('No hints left this game.');G.hints--;sfx('hint');
   if(G.me.imp){const lone=crewAlive().filter(q=>!alive().some(o=>o!==q&&!o.imp&&dist(o.x,o.y,q.x,q.y)<300));toast(lone.length?`${lone[0].n} is alone in ${roomAt(lone[0].x,lone[0].y)}.`:'Everyone is in pairs right now. Wait, or vent somewhere quiet.',3500)}
   else{// point to the most suspicious crewmate from the body record
     const k=G.kills[G.kills.length-1];if(k&&G.ppl[k.k].alive){const sus=G.ppl[k.k],r=roomAt(G.bodies.find(b=>b.i===k.v)?.x||sus.x,G.bodies.find(b=>b.i===k.v)?.y||sus.y);toast(Math.random()<.65?`Keep an eye on ${sus.n}.`:`Someone has been near ${r} a lot…`,3500)}
     else{const t=G.me.tasks.find(t=>!t.done);toast(t?`Your next task: ${STATIONS[t.s][0]} in ${STATIONS[t.s][1]}.`:'All your tasks are done — watch the others.',3500)}}};
-newGame();G.cine=null;$('#app').classList.remove('cine');paused=true;G.over=true;menu();
+/* ================= PARTY: friends aboard the same ship =================
+   The first party player's device runs the ship: crew, stowaway, bodies, meetings and the count. Everyone moves their own
+   character and sends where they are; kills, reports, tasks and votes go to the host. Empty places are filled by computer crew,
+   and a friend who leaves is replaced by one. Messages: new, w (the ship), p (me), t (my tasks), kill, rep, meet, vote, say, res, end. */
+const SP={on:false,host:false,PT:null,hid:null,last:0,sent:0,done:'',pr:0,g:0};
+const spHere=()=>SP.PT?SP.PT.here():[],spP=id=>G.ppl.find(p=>p.rem===id);
+function spFresh(){Object.assign(SP,{last:performance.now(),sent:0,done:'',pr:0});paused=false;$('#ov').classList.remove('tablet')}
+function spHost(g){const h=spHere().slice(0,8);SP.on=SP.host=true;SP.g=g;SP.hid=SP.PT.me;spFresh();_new();
+  G.ppl.forEach((p,i)=>{p.imp=false;if(h[i]){p.n=String(h[i].name).slice(0,12);if(h[i].id!==SP.PT.me)p.rem=h[i].id}});
+  // most of the time a friend is the stowaway; otherwise one of the computer crew
+  const n=LV[diff].imp,hum=h.map((_,i)=>i),bots=[0,1,2,3,4,5,6,7].filter(i=>i>=h.length);for(let k=0;k<n;k++){const from=(Math.random()<.75||!bots.length)&&hum.length>1?hum:bots.length?bots:hum;const i=from.splice(irand(0,from.length-1),1)[0];G.ppl[i].imp=true}
+  G.ppl.forEach(p=>{p.kcd=LV[diff].kcd*.6});SP.PT.send({k:'new',g,d:diff,p:G.ppl.map(p=>({n:p.n,c:p.c,h:p.hair,m:p.imp?1:0,t:p.tasks.map(t=>t.s),id:p.me?SP.PT.me:p.rem||null}))});spReveal()}
+function spGuest(m,from){const k=m.p.findIndex(p=>p.id===SP.PT.me);if(k<0){toast('The ship is full. You are in the next one.',4000);return}
+  SP.on=true;SP.host=false;SP.g=m.g;SP.hid=from;spFresh();if(LV[m.d])diff=m.d;_new();
+  G.ppl=m.p.map((q,i)=>Object.assign(G.ppl[i],{n:String(q.n).slice(0,12),c:/^#[0-9a-f]{6}$/i.test(q.c)?q.c:'#888888',hair:q.h,imp:!!q.m,me:i===k,rem:i===k?null:q.id||null,tasks:q.t.map(s=>({s:clamp(s|0,0,STATIONS.length-1),done:false})),kcd:LV[diff].kcd*.6}));G.me=G.ppl[k];spReveal()}
+function spReveal(){const imps=G.ppl.filter(p=>p.imp),fr=G.ppl.filter(p=>p.rem).map(p=>p.n);closeOv();G.cine=null;
+  cine('reveal',{sub:G.me.imp?(imps.length>1?'Your partner is '+imps.filter(p=>!p.me).map(p=>p.n).join(', ')+'.':'Pick them off. Don\'t get caught.'):`Aboard with you: ${fr.join(', ')}`},3.4,()=>{paused=false});sfx('reveal');updateHUD()}
+const _new=newGame,_kill=kill,_meet=meeting,_tally=tally,_end=end,_check=checkEnd,_prog=taskProgress,_loop=loop,_show=showMeeting,_menu=menu;
+newGame=function(){if(SP.on){if(SP.PT.can())SP.PT.start();else toast('Waiting for your party to reconnect…');return}_new()};
+kill=function(k,v){if(!SP.on||SP.host)return _kill(k,v);SP.PT.send({k:'kill',v:v.i});k.kcd=LV[diff].kcd};
+meeting=function(who,body){if(!SP.on)return _meet(who,body);if(!SP.host){SP.PT.send({k:'rep',b:body?body.i:null});return}if(G.meeting||G.over)return;
+  G.ppl.forEach(p=>p.vote=null);_meet(who,body);SP.PT.send({k:'meet',w:who.i,b:body?body.i:null,l:G.lines.map(([p,t])=>[p.i,t]),mt:G.mt});clearTimeout(SP.force);const g=G,t=G.t;SP.force=setTimeout(()=>{if(G===g&&G.meeting&&!G.votes&&G.t===t){if(G.vote==null)G.vote=-1;_tally()}},(G.mt+7)*1000)};
+/* a vote: friends send theirs to the host, who counts when everyone alive has voted */
+tally=function(){if(!SP.on)return _tally();if(!SP.host){if(SP.voted!==G.lines&&G.vote!=null){SP.voted=G.lines;SP.PT.send({k:'vote',v:G.vote});spWait()}return}spWait();spCount()};
+function spWait(){const b=$('#skipV');if(b&&G.me.alive){b.textContent='Waiting for the others…';b.disabled=true}}
+function spCount(){if(!G.meeting||G.votes||G.cine)return;if(G.me.alive&&G.vote==null)return;if(G.ppl.some(p=>p.rem&&p.alive&&p.vote==null))return;_tally()}
+showMeeting=function(){_show();if(!SP.on)return;if(G.me.alive){const f=document.createElement('form');f.className='say';f.innerHTML='<input maxlength="90" placeholder="Say something to the crew" aria-label="Say something to the crew" autocomplete="off"><button class="go2">Say</button>';$('#chat').after(f);
+    f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim();if(!t)return;i.value='';SP.PT.send({k:'say',t});spSay(G.me,t)}}if(SP.host)spCount()};
+function spSay(p,t){const c=$('#chat');if(!c||!G.meeting)return;c.insertAdjacentHTML('beforeend',`<p class="hum"><i style="background:${p.c}"></i><span><b style="color:${p.c}">${esc(p.n)}</b>${esc(t)}</span></p>`);c.scrollTop=c.scrollHeight;sfx('tick')}
+checkEnd=function(){if(!SP.on||SP.host)_check()};taskProgress=function(){return SP.on&&!SP.host?SP.pr:_prog()};
+end=function(won,why){if(SP.on&&SP.host&&!G.over)SP.PT.send({k:'end',i:won===G.me.imp?1:0,why});_end(won,why)};
+menu=function(){if(!SP.on||!G||G.over&&!SP.on)return _menu();openOv(`<h2>Party game</h2><p>You are aboard with ${esc(G.ppl.filter(p=>p.rem).map(p=>p.n).join(', ')||'the crew')}. The ship carries on while this is open.</p><button class="go" id="spB">${G.over?'Play again together':'Back to the ship'}</button><button class="go2" id="spL">Leave the game</button>`);
+  $('#spB').onclick=()=>{sfx('tap');if(G.over)newGame();else{closeOv();if(G.meeting&&!G.cine)showMeeting()}};$('#spL').onclick=()=>{sfx('tap');spLeave('')}};
+function spLeave(t){if(SP.on)SP.PT.send({k:'bye'});SP.on=SP.host=false;clearInterval(G.mtI);clearTimeout(SP.force);G.over=true;G.cine=null;G.meeting=false;$('#app').classList.remove('cine');$('#ov').classList.remove('tablet');_menu();if(t)toast(t,4000)}
+function spGone(p){toast(p.n+' has left. The computer takes over.',3000);p.rem=null;p.path=[];p.task=null;p.wait=0;if(G.meeting)spCount()}
+/* friends' devices: move yourself, glide the others, keep the buttons right */
+function spFollow(dt){G.t+=dt;const me=G.me;let mx=0,my=0;if($('#ov').hidden){mx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);my=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);if(joy&&joy.on){mx=joy.dx;my=joy.dy}const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}}
+  move(me,mx*230,my*230,dt,!me.alive);me.kcd=Math.max(0,me.kcd-dt);const k=1-Math.exp(-12*dt);for(const p of G.ppl){if(p.me||p.tx==null)continue;const far=dist(p.x,p.y,p.tx,p.ty);if(far>220){p.x=p.tx;p.y=p.ty}else{p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}p.moving=p.mv;if(p.mv)p.walk+=dt*10;else p.walk=0}updateHUD()}
+function spTick(dt){const now=performance.now();
+  if(SP.host){const ids=spHere().map(m=>m.id);for(const p of G.ppl)if(p.rem){if(ids.includes(p.rem))p.off=0;else if((p.off=(p.off||0)+dt)>4)spGone(p)}
+    if(now-SP.sent>75){SP.sent=now;SP.PT.send({k:'w',g:SP.g,p:G.ppl.map(p=>[Math.round(p.x),Math.round(p.y),p.face<0?-1:1,p.walk>0?1:0,p.alive?1:0,Math.round(p.kcd*10)/10]),b:G.bodies.map(b=>[Math.round(b.x),Math.round(b.y),b.i,b.found?1:0]),r:Math.round(_prog()*1000)/1000})}return}
+  if(now-SP.sent>75){SP.sent=now;const m=G.me;SP.PT.send({k:'p',x:Math.round(m.x),y:Math.round(m.y),f:m.face<0?-1:1,w:m.walk>0?1:0});const d=m.tasks.map(t=>t.done?1:0).join('');if(d!==SP.done&&/1/.test(d)){SP.done=d;SP.PT.sure({k:'t',d})}}
+  if(now-SP.last>9000&&!G.over&&!spHere().some(m=>m.id===SP.hid))spLeave('The player running the ship has left, so the game ended.')}
+loop=function(now){if(!SP.on)return _loop(now);const dt=Math.min(.05,(now-last)/1000);last=now;if(G&&!G.over){if(!G.meeting&&!G.cine){if(SP.host)step(dt);else spFollow(dt)}spTick(dt)}draw();requestAnimationFrame(loop)};
+function spMsg(m,from){if(!m||from===SP.PT.me)return;
+  if(m.k==='new'){if(m.g===SP.g&&SP.on)return;spGuest(m,from);return}
+  if(!SP.on||!G)return;
+  if(SP.host){const p=spP(from);if(!p)return;
+    if(m.k==='p'){if(!G.meeting&&!G.cine){const x=clamp(+m.x||0,60,2380),y=clamp(+m.y||0,60,1400);p.walk=m.w?p.walk+.8:0;p.moving=!!m.w;p.face=m.f<0?-1:1;p.x=x;p.y=y}}
+    else if(m.k==='t')p.tasks.forEach((t,i)=>{if(String(m.d)[i]==='1')t.done=true});
+    else if(m.k==='kill'){const v=G.ppl[m.v|0];if(v&&p.imp&&p.alive&&v.alive&&!v.imp&&p.kcd<=1&&dist(p.x,p.y,v.x,v.y)<150)_kill(p,v)}
+    else if(m.k==='rep'){if(p.alive&&!G.meeting&&!G.cine&&!G.over){const b=m.b==null?null:G.bodies.find(b=>b.i===m.b&&!b.found);if(m.b==null||b)meeting(p,b)}}
+    else if(m.k==='vote'){if(G.meeting&&p.alive){p.vote=m.v|0;spCount()}}
+    else if(m.k==='say'){if(p.alive)spSay(p,String(m.t).slice(0,90))}
+    else if(m.k==='bye')spGone(p);return}
+  if(m.k==='say'){const p=spP(from);if(p&&p.alive)spSay(p,String(m.t).slice(0,90));return}
+  if(from!==SP.hid)return;SP.last=performance.now();
+  if(m.k==='w'&&m.g===SP.g){m.p.forEach((q,i)=>{const p=G.ppl[i];if(!p)return;if(!p.me){p.tx=q[0];p.ty=q[1];p.face=q[2];p.mv=!!q[3]}else if(G.meeting||G.cine)G.snap=1;
+        if(p.alive&&!q[4]&&!G.meeting){p.alive=false;if(p.me){sfx('boom');buzz(80);closeOv();banner('You were caught!','Keep doing tasks as a ghost',2200)}else if(dist(G.me.x,G.me.y,p.x,p.y)<LV[diff].vis&&G.me.alive)sfx('bad')}if(p.me&&Math.abs(p.kcd-q[5])>1.5)p.kcd=q[5]});
+      G.bodies=m.b.map(b=>({x:b[0],y:b[1],i:b[2],c:G.ppl[b[2]].c,found:!!b[3],room:roomAt(b[0],b[1])}));SP.pr=m.r}
+  else if(m.k==='meet'){const who=G.ppl[m.w|0],b=m.b==null?null:G.ppl[m.b];closeOv();G.meeting=true;G.vote=null;G.votes=null;G.mt=m.mt|0;G.lines=m.l.map(([i,t])=>[G.ppl[i],String(t)]);sfx('buzzer');buzz([80,60,80]);cine('meeting',{who,body:b?{c:b.c,i:b.i}:null},1.9,showMeeting)}
+  else if(m.k==='res'){if(G.cine)cineEnd();G.votes=m.votes;showVotes(m.votes,m.out|0)}
+  else if(m.k==='end')_end((G.me.imp?1:0)===m.i,String(m.why));
+  else if(m.k==='bye')spLeave('The player running the ship has left, so the game ended.')}
+setInterval(()=>{if(SP.PT||!window.EGParty||!EGParty.arena||!EGParty.active)return;const A=EGParty.arena('Everyone aboard the same ship. One of you may be the stowaway.');
+  // the ship and positions may be lost now and then; everything else must arrive
+  SP.PT={me:A.me,here:A.here,can:A.can,start:A.start,sure:m=>EGParty.sure('ship',m),send:m=>m.k==='w'||m.k==='p'?A.send(m):EGParty.sure('ship',m)};
+  A.on(spMsg);EGParty.onSure('ship',spMsg);A.onStart(m=>{const h=spHere();if(h[0]&&h[0].id===A.me)spHost(m.seed||1)})},300);
+_new();G.cine=null;$('#app').classList.remove('cine');paused=true;G.over=true;menu();
 </script>
 
 
