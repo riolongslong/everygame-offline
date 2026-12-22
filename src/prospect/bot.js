@@ -47,5 +47,5 @@ for(let g=0;g<N;g++){globalThis.mShot=0;await p.click('#play');let shotTaken=fal
     if(await p.$('#cont')){await shot('final');const t=await p.evaluate(()=>document.querySelector('#app').innerText.replace(/\s+/g,' ').slice(0,160));log.games.push(t);await p.click('#cont');await p.waitForTimeout(300);break}
     const ff=await p.$('#ffB');if(ff)await ff.click().catch(()=>{});await p.waitForTimeout(120)}
   await shot('hub')}
-const G=await p.evaluate(()=>{const G=window.__pr.G;return{week:G.week,sp:G.sp,energy:Math.round(G.energy),stat:G.stat,tbl:G.table.map(r=>r.w+'-'+r.l).join(' ')}});
+const G=await p.evaluate(()=>{const G=window.__pr.G;return{sp:G.sp,energy:Math.round(G.energy),stat:G.stat,me:(w=>{const p=w.W().P[w.W().me];return p.S})(window.__pr)}});
 console.log(JSON.stringify({W,LV,...log,G,moves,contests,steals,greens,shotsT,replays},null,1));console.log('errors',errs);await b.close()})();

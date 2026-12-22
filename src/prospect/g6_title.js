@@ -1,9 +1,9 @@
 /* =================== TITLE, NEW CAREER, HELP =================== */
-function title(){document.body.classList.remove('wide');const has=!!loadSave();
-  A.innerHTML=`<div class="titl"><canvas id="tcv"></canvas><div class="tw"><div class="logo">PROS<b>PECT</b></div><div class="sub it">From academy kid to the Elite League</div></div>
+function title(){document.body.classList.remove('wide');const has=hasSave();
+  A.innerHTML=`<div class="titl"><canvas id="tcv"></canvas><div class="tw"><div class="logo">PROS<b>PECT</b></div><div class="sub it">Academy. College. The pros.</div></div>
     <div class="tb">${has?'<button class="gb full" id="cont" style="min-height:58px;font-size:26px">Continue career</button>':''}<button class="gb ${has?'grey':''} full" id="newc" style="min-height:${has?50:62}px;font-size:${has?22:28}px">New career</button></div></div>`;
   const c=$('#tcv'),r=c.getBoundingClientRect();drawTitle(c,r.width,r.height);
-  $('#newc').onclick=()=>{sfx('tap');if(has&&!confirm('Start a new career? Your saved one will be replaced.'))return;setup()};if(has)$('#cont').onclick=()=>{sfx('tap');G=loadSave();hub()}}
+  $('#newc').onclick=()=>{sfx('tap');if(has&&!confirm('Start a new career? Your saved one will be replaced.'))return;setup()};if(has)$('#cont').onclick=()=>{sfx('tap');if(loadSave())hub();else toast('That save could not be opened.')}}
 /* a posed moment on the 3D court, copied into a flat picture: the title screen and the hub cover use it */
 function sceneShot(c,w,h,o){const k=o.dpr||Math.min(2,devicePixelRatio||1);c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');if(!init3D()){g.fillStyle='#1a1430';g.fillRect(0,0,c.width,c.height);return}
   const keep=[S,W,H,GFX.q,GFX.mode];freeFigs();GFX.q=2;applyGfx();W=w;H=h;R3.setPixelRatio(k);R3.setSize(w,h,false);cam.aspect=w/h;AR.rt.setSize(w*k*.5|0,h*k*.5|0);AR.floorU.uRes.value.set(w*k,h*k);
@@ -30,17 +30,21 @@ function setup(){draft=draft||{name:(localStorage.getItem('eg.name')||'').slice(
     <label class="k">Position</label><div class="poscard" id="ps">${Object.entries(POS).map(([k,v])=>`<button data-v="${k}" aria-pressed="${draft.pos===k}"><b>${k}</b>${v.n}<br><small>${v.d}</small></button>`).join('')}</div>
     <label class="k">Look</label><div class="lookw"><img id="pv" alt="Your player" src="${portraitOf({skin:draft.skin,hair:draft.hair,band:draft.band,style:draft.style??1},'#ff7a1a','PRO',7,draft.pos,1)||''}"><div><div class="row" style="flex-wrap:wrap;gap:6px" id="lk">${SKINS.map(c=>`<button class="hb" data-s="${c}" aria-label="Skin tone" aria-pressed="${draft.skin===c}" style="background:${c};width:36px;${draft.skin===c?'border-color:#ff8a2a':''}"></button>`).join('')}<span style="width:8px"></span>${HAIRS.map(c=>`<button class="hb" data-h="${c}" aria-label="Hair colour" style="background:${c};width:36px;${draft.hair===c?'border-color:#ff8a2a':''}"></button>`).join('')}<button class="hb" id="band" aria-pressed="${!!draft.band}" style="${draft.band?'border-color:#ff8a2a':''}">Headband</button></div>
     <div id="hs">${STYLES.map((n,i)=>`<button class="gb sm ${(draft.style??1)===i?'':'dk'}" data-hs="${i}">${n}</button>`).join('')}</div></div></div>
+    <label class="k" for="acd">Academy</label><select id="acd">${NAMES.teams[0].map((t,i)=>`<option value="${i}" ${draft.club===i?'selected':''}>${esc(t[1])} · ${t[5]>=47?'title contender':t[5]>=43?'solid side':'more minutes for you'}</option>`).join('')}</select>
     <label class="k">Difficulty</label><div class="seg" id="lv">${Object.entries(LEVEL).map(([k,v])=>`<button class="gb ${draft.lvl===k?'':'dk'}" data-v="${k}">${v.label}</button>`).join('')}</div>
     <p class="mut" id="lvn" style="margin:2px 0 6px">${LEVEL[draft.lvl].note}</p>
     <button class="gb full" id="go" style="min-height:58px;font-size:26px">Sign academy forms</button><button class="gb grey sm" id="bk">Back</button></div>`;
-  $('#nm').oninput=e=>draft.name=e.target.value;
+  $('#nm').oninput=e=>draft.name=e.target.value;draft.club=draft.club??NAMES.teams[0].reduce((b,t,i,a)=>t[5]<a[b][5]?i:b,0);$('#acd').value=draft.club;$('#acd').onchange=e=>draft.club=+e.target.value;
   $$('#ps [data-v]').forEach(b=>b.onclick=()=>{draft.pos=b.dataset.v;sfx('tap');setup()});
   $$('[data-s]').forEach(b=>b.onclick=()=>{draft.skin=b.dataset.s;sfx('tap');setup()});$$('[data-h]').forEach(b=>b.onclick=()=>{draft.hair=b.dataset.h;sfx('tap');setup()});$('#band').onclick=()=>{draft.band=draft.band?'':'#ff8a2a';sfx('tap');setup()};
   $$('#lv [data-v]').forEach(b=>b.onclick=()=>{draft.lvl=b.dataset.v;sfx('tap');setup()});
   $$('[data-hs]').forEach(b=>b.onclick=()=>{draft.style=+b.dataset.hs;sfx('tap');setup()});$('#bk').onclick=()=>{sfx('tap');title()};
-  $('#go').onclick=()=>{draft.name=$('#nm').value.trim();if(!draft.name){toast('Enter your name first.');$('#nm').focus();return}sfx('whistle');newCareer(draft);G.look={skin:draft.skin,hair:draft.hair,band:draft.band,style:draft.style??1,shoe:'#111'};G.num=ri(2,35);save();draft=null;hub();setTimeout(help,300)}}
+  $('#go').onclick=()=>{draft.name=$('#nm').value.trim();if(!draft.name){toast('Enter your name first.');$('#nm').focus();return}sfx('whistle');draft.look={skin:draft.skin,hair:draft.hair,band:draft.band,style:draft.style??1,shoe:'#111'};newCareer(draft);draft=null;hub();setTimeout(help,300)}}
 function help(){sheet(`<h2>How to play</h2><ul>
-  <li><b>Your career:</b> start at 16 in the Academy League. Seven games a season, then the top four play off. Do well and clubs in the Challenger League, then the Elite League, will come calling.</li>
+  <li><b>Your career:</b> start at 16 in the academy league, pick a college, then declare for the draft. Every team and every player in all three leagues plays a full season alongside you.</li>
+  <li><b>Playing or simming:</b> play a game, sim one, or sim ahead to the cup, all-star weekend or the end of the season. You keep training while time runs on.</li>
+  <li><b>Stats:</b> sort any table by tapping a heading. Switch between basic, shooting and advanced numbers, per game or totals, and filter by conference, position or rookies. Tap any player or team for their page.</li>
+  <li><b>Awards:</b> the Awards screen shows the top five in every race, with votes. All-star voting is under All-stars.</li>
   <li><b>Camera:</b> TV is the sideline broadcast view, Behind follows over your shoulder, High shows the whole half court. Change it with the button at the top right, or in the menu beside it, where you can also switch replays off or pick Light graphics for an older phone. Turn your phone sideways for the full TV picture.</li>
   <li><b>Games:</b> the game runs in the feed. At the big moments the ball is yours: play the possession on the court.</li>
   <li><b>Move:</b> drag the stick (bottom left) the way you want to go on the screen. Push it all the way to drive. On a keyboard, use the arrow keys or WASD, with Shift to drive.</li>
@@ -53,13 +57,13 @@ function help(){sheet(`<h2>How to play</h2><ul>
   <li><b>Hint</b> reads the defence for you. Easy has unlimited hints, Normal three a game, Hard one.</li>
   <li><b>Between games:</b> train (two sessions a week), rest, and spend skill points.</li></ul><button class="gb full" data-x>Got it</button>`)}
 $('#helpBtn').onclick=()=>{sfx('tap');help()};
-G=loadSave();if(G)hub();else title();
+loadSave();if(G)hub();else title();
 /* the hub cover, 1280×780: the scene on the left, the logo on the right */
 function coverArt(){const c=document.createElement('canvas');sceneShot(c,1280,780,{dpr:1,p:[-9.5,3,19],l:[6.6,6.7,6.5],f:39});const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);
   const sh=g.createLinearGradient(640,0,1280,0);sh.addColorStop(0,'rgba(10,8,20,0)');sh.addColorStop(.3,'rgba(10,8,20,.6)');sh.addColorStop(1,'rgba(10,8,20,.82)');g.fillStyle=sh;g.fillRect(0,0,1280,780);
   g.save();g.translate(955,350);g.transform(1,0,-.12,1,0,0);g.textAlign='center';g.textBaseline='alphabetic';g.font='italic 900 138px "Barlow Condensed",sans-serif';g.lineJoin='round';
   const t1='PROS',t2='PECT',w1=g.measureText(t1).width,w2=g.measureText(t2).width,x0=-(w1+w2)/2;g.textAlign='left';
   g.fillStyle='#5a2600';g.fillText(t1,x0,10);g.fillText(t2,x0+w1,10);g.fillStyle='#fff';g.fillText(t1,x0,0);const gr=g.createLinearGradient(0,-150,0,0);gr.addColorStop(0,'#ffc070');gr.addColorStop(1,'#ff7a12');g.fillStyle=gr;g.fillText(t2,x0+w1,0);g.restore();
-  g.fillStyle='#ff8a2a';g.fillRect(745,378,440,9);g.font='italic 800 38px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('FROM ACADEMY KID TO THE ELITE LEAGUE',965,438);
+  g.fillStyle='#ff8a2a';g.fillRect(745,378,440,9);g.font='italic 800 38px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('ACADEMY · COLLEGE · THE PROS',965,438);
   g.font='700 24px Barlow,sans-serif';g.fillStyle='#d8c9ff';g.fillText('Basketball career · play the big possessions',965,480);return c.toDataURL('image/webp',.9)}
-if(new URLSearchParams(location.search).has('prtest'))window.__pr={dev:{startPoss,begin,pressShoot,releaseShoot,doMove,contest,reachSteal,tapPass,bestMate,halt(){stopLoop()},tick(dt){S.wall=performance.now();faceTick(dt);update(dt)},step(dt){S.wall=performance.now();if(!S.rep){faceTick(dt);update(dt)}if(S)draw(dt)},person,figOf,posePlayer,freeFigs,toWorld,shotBall,dunkBall,AR:()=>AR,init3D,dressArena,sizeGL,set S(v){S=v},SKINS,HAIRS,blobs,scene:()=>scene,sz(w,h){W=w;H=h;sizeGL(w,h)}},coverArt,get S(){return S},get M(){return M},get G(){return G},proj,hub,startGame,crossover,end,camVec,OPT,GFX,portrait,simRest(){finish({kind:'skip',pts:0,sim:true})},step3D:draw,get CV(){return CV},set noRep(v){NOREP=v},get R3(){return R3},setCam3,render3D};
+if(new URLSearchParams(location.search).has('prtest'))window.__pr={dev:{startPoss,begin,pressShoot,releaseShoot,doMove,contest,reachSteal,tapPass,bestMate,halt(){stopLoop()},tick(dt){S.wall=performance.now();faceTick(dt);update(dt)},step(dt){S.wall=performance.now();if(!S.rep){faceTick(dt);update(dt)}if(S)draw(dt)},person,figOf,posePlayer,freeFigs,toWorld,shotBall,dunkBall,AR:()=>AR,init3D,dressArena,sizeGL,set S(v){S=v},SKINS,HAIRS,blobs,scene:()=>scene,sz(w,h){W=w;H=h;sizeGL(w,h)}},coverArt,W:()=>WD,agenda,simDays,centre,weekend,playDay,catchUp,review,VW,save,nextSeason,syncMe,playThree,playDunk,playerPage,LG,get S(){return S},get M(){return M},get G(){return G},proj,hub,startGame,crossover,end,camVec,OPT,GFX,portrait,simRest(){finish({kind:'skip',pts:0,sim:true})},step3D:draw,get CV(){return CV},set noRep(v){NOREP=v},get R3(){return R3},setCam3,render3D};

@@ -20,6 +20,7 @@ function startPoss(o,done){stopLoop();closeSheet();if(!init3D()){toast('This dev
   const sk=G.sk;S={mode:o.mode,t:0,ph:'intro',done,home:o.home,clock:o.mode==='handle'?20:o.mode==='shoot'?99:14,pops:[],st:{pts:0,fga:0,fgm:0,tpa:0,tpm:0,ast:0,to:0,dunk:0,cross:0},
     mates:[],defs:[],hand:1,dph:0,dir:null,xoCd:0,hints:o.hints??L().hints,oppStr:o.oppStr||50,shots:0,made:0,lives:3,beats:0,net:-9,tipsSeen:{}};
   const me=person(o.mode==='shoot'?DRILL_SPOTS[0][0]:rnd(-9,9),o.mode==='shoot'?DRILL_SPOTS[0][1]:rnd(27,30),{team:'us',kit:us.kit,trim:us.trim,isMe:true,num:G.num,skin:G.look.skin,hair:G.look.hair,band:G.look.band,shoe:G.look.shoe,pos:G.pos,nm:surname(),code:o.us.code});
+  S.con=!!o.con;S.dkc=o.dunkc||null;S.score=0;S.tries=0;if(S.con){S.clock=70;S.secs=true}if(S.dkc){me.x=6;me.y=30}
   S.me=me;S.ball={x:me.x,y:me.y,z:2,vx:0,vy:0,vz:0,spin:0,own:me};me.hold=true;
   const R=o.roster||{};
   if(o.mode==='game'){const sp=[...SPOTS_FOR(me)];for(let i=0;i<4;i++){const [x,y]=sp[i];S.mates.push(person(x,y,{team:'us',kit:us.kit,trim:us.trim,code:o.us.code,spot:[x,y],cutT:rnd(2,6),rid:R.us?R.us[i]:null,num:R.unums?R.unums[i]:ri(0,45),...lineLook(R.uL&&R.uL[i])}))}
@@ -28,7 +29,7 @@ function startPoss(o,done){stopLoop();closeSheet();if(!init3D()){toast('This dev
   if(o.mode==='handle'){S.defs.push(person(me.x,me.y-4,{team:'them',kit:'#3a3f55',trim:'#ffb347',man:me,def:true,cool:1}))}
   const B=o.bug,rb=o.mode==='def'?'<div class="rcol"><button class="rb pass" id="bSteal">Steal</button></div><button class="rb shoot" id="bCont">Contest</button>':o.mode==='game'?'<div class="rcol"><button class="rb mv" id="bMove">Move<small id="mvn"></small></button><button class="rb pass" id="bPass">Pass</button></div><button class="rb shoot" id="bShoot">Shoot<small id="pct"></small></button>':o.mode==='handle'?'':'<button class="rb shoot" id="bShoot">Shoot<small id="pct"></small></button>';
   A.innerHTML=`<div class="stage" id="stage"><canvas id="cv"></canvas><div class="shade"></div><div class="zone" id="zone" aria-label="Movement stick"></div><div class="stick" id="stick"><em>Move</em><i></i></div>
-      <div class="bug">${B?`<div class="tm" style="--k:${B.us.kit}"><b>${esc(B.us.code)}</b><i>${B.us.pts}</i></div><div class="tm" style="--k:${B.them.kit}"><b>${esc(B.them.code)}</b><i>${B.them.pts}</i></div><div class="qt" id="ptl">${esc(B.clock)}</div>`:`<div class="qt ttl" id="ptl">${esc(o.title)}</div>`}<div class="ck" id="ck" aria-label="${o.mode==='shoot'?'Shots left':'Shot clock'}">${o.mode==='shoot'?'5':S.clock}</div></div>
+      <div class="bug">${B?`<div class="tm" style="--k:${B.us.kit}"><b>${esc(B.us.code)}</b><i>${B.us.pts}</i></div><div class="tm" style="--k:${B.them.kit}"><b>${esc(B.them.code)}</b><i>${B.them.pts}</i></div><div class="qt" id="ptl">${esc(B.clock)}</div>`:`<div class="qt ttl" id="ptl">${esc(o.title)}</div>`}<div class="ck" id="ck" aria-label="${o.mode==='shoot'?'Shots left':'Shot clock'}">${o.con?'70':o.dunkc?'1/3':o.mode==='shoot'?'5':S.clock}</div>${o.con?'<div class="qt" id="csc">0 pts</div>':''}</div>
       <div class="tools"><button class="tb1" id="hintB">${hintLabel()}</button><button class="tb1" id="camB" aria-label="Change camera">${CAMS[OPT.cam]}</button><button class="tb1" id="menuB" aria-label="Menu">☰</button></div>
       <div class="rbs">${rb}</div><div class="tip" id="tip"></div>
       <div class="intro" id="intro"><div><b>${esc(o.head||'Your ball')}</b><p>${esc(o.sub||'')}</p><small>Tap to start</small></div></div></div>`;
@@ -47,7 +48,8 @@ const hintLabel=()=>S.hints>50?'Hint':`Hint · ${S.hints}`;
 function SPOTS_FOR(me){const all=[[-20.5,5.5],[20.5,5.5],[-17,20],[17,20],[0,27.5]];return all.sort((a,b)=>hyp(b[0]-me.x,b[1]-me.y)-hyp(a[0]-me.x,a[1]-me.y)).slice(0,4)}
 function begin(){if(!S||S.ph!=='intro')return;const i=$('#intro');i&&i.remove();S.ph=S.mode==='def'?'dlive':'live';sfx('whistle');
   if(S.mode==='def'){if(!G.tips.def){G.tips.def=1;setTip('Defence! Stay between your man and the hoop. Steal when the ball is on your side, Contest when he rises to shoot.',4600)}return}
-  if(S.mode==='shoot')setTip('Hold Shoot, let go in the green at the top of the meter.',3200);
+  if(S.dkc){const b=$('#bShoot');if(b)b.firstChild.textContent='Dunk';setTip('Drive at the rim, then hold Dunk near the hoop and let go in the green.',3600)}
+  else if(S.mode==='shoot')setTip('Hold Shoot, let go in the green at the top of the meter.',3200);
   else if(S.mode==='handle')setTip('He keeps reaching in. When you see the red !, snap the stick the other way.',3600);
   else if(!G.tips.move){G.tips.move=1;setTip('Drag the stick to dribble. Push it all the way to drive. Hold Shoot and let go in the green.',4200)}}
 /* ---------- input ---------- */
@@ -88,6 +90,7 @@ function update(dt){const me=S.me,b=S.ball;S.t+=dt;if(S.mode==='def'&&S.ph!=='in
   if(S.ph==='over'){coast(dt);stepBall(dt);S.defs.forEach(d=>{d.warn=false;d.reach=null});return}
   if(['live','mate','pass'].includes(S.ph)&&S.mode!=='shoot'){S.clock-=dt;const ck=$('#ck');if(ck){ck.textContent=Math.max(0,Math.ceil(S.clock));ck.classList.toggle('lo',S.clock<=5)}
     if(S.clock<=0){if(S.mode==='handle')return endDrill();sfx('buzzer');return end('clock')}}
+  if(S.con&&S.ph!=='over'){S.clock-=dt;const ck=$('#ck');if(ck){ck.textContent=Math.max(0,Math.ceil(S.clock));ck.classList.toggle('lo',S.clock<=10)}if(S.clock<=0&&S.ph==='live'&&!S.meter){sfx('buzzer');return endDrill()}}
   // you: the stick sets direction and pace, full push is a burst
   const v=stickVec(),canMove=!S.meter&&S.ph!=='shot'&&S.ph!=='dunk'&&!S.anim;let sp=mySpeed()*(v.m>.92?1.36:Math.max(.35,v.m))*(S.dipT>S.t?.7:1)*(S.burstT>S.t?1.3:1);
   if(S.anim)animTick(dt);
@@ -157,7 +160,7 @@ function defTick(dt){const Lv=L(),dSp=(6.9+S.oppStr*.034)*Lv.def,me=S.me,bh=S.ph
   if(S.meter){const n=nearestDef(me);if(n.d&&n.dist<6&&!(n.d.stumble>S.t)){n.d.contest=true;seek(n.d,me.x,me.y-1,dSp*1.1,30,dt);n.d.z=Math.max(n.d.z,2.1*Math.sin(seg((S.t-S.meter.t0)/S.meter.T,.5,1)*Math.PI*.5))}}
   for(const d of S.defs){if(!d.contest&&d.z>0)d.z=Math.max(0,d.z-dt*6)}}
 /* ---------- shooting ---------- */
-function shotKind(p){const d=toHoop(p);if(p.isMe&&d<5.8&&p.spd>4.2&&(G.sk.ath>=50||G.sk.ath/100>(S.dunkRoll??(S.dunkRoll=Math.random()))))return'dunk';return d<8.5?'lay':'jump'}
+function shotKind(p){const d=toHoop(p);if(S.dkc&&p.isMe)return'dunk';if(p.isMe&&d<5.8&&p.spd>4.2&&(G.sk.ath>=50||G.sk.ath/100>(S.dunkRoll??(S.dunkRoll=Math.random()))))return'dunk';return d<8.5?'lay':'jump'}
 const isThree=p=>toHoop(p)>=ARC-.05||(Math.abs(p.x)>=CORNER_X&&p.y<=CORNER_Y);
 function makeChance(p,kind,q){const d=toHoop(p),sk=G.sk;let c;
   if(kind==='dunk')c=.9;else if(kind==='lay')c=.62+((sk.ath+sk.hnd)/2-50)*.004;else{c=d<12?.5:d<18?.45:d<22.5?.42:isThree(p)?.38-Math.max(0,d-25)*.045:.4;c+=(sk.sht-50)*.0055}
@@ -170,8 +173,8 @@ function greenWin(kind){const sk=G.sk,n=nearestDef(S.me),cd=n.d&&!(n.d.stumble>S
   w*=cd<2?.42:cd<3.5?.66:cd>6?1.15:1;w*=1-G.tier*.15;if(S.sbT>S.t)w*=1.3;if(S.mode==='shoot')w*=1.15;return{w:clamp(w,.025,.4),cd}}
 /* the exact moment of a press, between frames: green windows are too fine to round to the last frame */
 const nowT=()=>S.t+clamp((performance.now()-(S.wall||performance.now()))/1000,0,.12);
-function pressShoot(){if(!S||S.ph!=='live'||S.meter||!S.me.hold||S.anim)return;const kind=shotKind(S.me),gw=greenWin(kind);
-  S.meter={t0:nowT(),kind,T:kind==='jump'?.9:kind==='lay'?.7:.55,win:gw.w,cd:gw.cd,c:1};if(kind==='dunk'){S.ph='dunk';S.dunk={t0:S.t,x0:S.me.x,y0:S.me.y}}sfx('tap')}
+function pressShoot(){if(!S||S.ph!=="live"||S.meter||!S.me.hold||S.anim||S.con&&S.clock<=0)return;if(S.dkc&&(toHoop(S.me)>11||S.me.spd<3.5)){setTip(S.me.spd<3.5?'You need a run-up: push the stick all the way.':'Get closer before you take off.',1600);return}const kind=shotKind(S.me),gw=greenWin(kind);
+  S.meter={t0:nowT(),kind,T:S.con?.72:S.dkc?.82:kind==='jump'?.9:kind==='lay'?.7:.55,win:S.dkc?gw.w*S.dkc.w*.8:gw.w,cd:gw.cd,c:1};if(kind==='dunk'){S.ph='dunk';S.dunk={t0:S.t,x0:S.me.x,y0:S.me.y}}sfx('tap')}
 function meterTick(){const m=S.meter,f=(S.t-m.t0)/m.T;S.me.shoot=clamp(f,0,1);S.me.shotK=m.kind;if(m.kind==='jump')S.me.z=2.2*Math.sin(seg(f,.5,1)*Math.PI*.5);else if(m.kind==='lay')S.me.z=1.9*Math.sin(seg(f,.25,1)*Math.PI*.5);if(f>=1.3)releaseShoot()}
 /* q is 1 for a green release; outside the window it falls away with the miss in timing */
 function releaseShoot(){if(!S||!S.meter)return;const m=S.meter,f=Math.min(1.32,(nowT()-m.t0)/m.T),off=f-m.c,ao=Math.abs(off),green=ao<=m.win/2;S.meter=null;S.lastM=m;
@@ -180,15 +183,16 @@ function releaseShoot(){if(!S||!S.meter)return;const m=S.meter,f=Math.min(1.32,(
   if(green){sfx('good');vib(25)}
   if(m.kind==='dunk'){S.dunk.q=q;S.dunk.green=green;return}shoot(S.me,m.kind,q,green)}
 /* take off, wind up, throw it down. Three finishes: two hands, tomahawk, windmill */
-function dunkTick(dt){const me=S.me,D=S.dunk,e=S.t-D.t0,f=Math.min(1,e/.6);if(D.ty==null){D.ty=G.sk.ath>70&&Math.random()<.35?2:Math.random()<.5?1:0;D.a=Math.atan2(D.x0-HOOP.x,Math.max(.8,D.y0-HOOP.y))}
-  const tx=HOOP.x+Math.sin(D.a)*1.25,ty=HOOP.y+Math.cos(D.a)*1.25;me.x=lerp(D.x0,tx,f);me.y=lerp(D.y0,ty,f);me.vx=me.vy=0;me.spd=3;me.z=3*Math.sin(Math.min(1,f*1.15)*Math.PI*.5);me.shoot=Math.max(.01,f);me.shotK='dunk';me.dunkTy=D.ty;Object.assign(S.ball,toWorld(me,dunkBall(D.ty,f)));
-  if(S.meter&&e>.62)releaseShoot();if(e>=.6&&D.q!=null){S.ph='shot';shoot(me,'dunk',D.q,D.green)}else if(e>=.95){S.meter=null;S.ph='shot';shoot(me,'dunk',-.5)}}
+function dunkTick(dt){const me=S.me,D=S.dunk,TT=S.dkc?.9:.6,e=S.t-D.t0,f=Math.min(1,e/TT);if(D.ty==null){D.ty=S.dkc?S.dkc.id:G.sk.ath>70&&Math.random()<.35?2:Math.random()<.5?1:0;D.a=Math.atan2(D.x0-HOOP.x,Math.max(.8,D.y0-HOOP.y))}
+  const tx=HOOP.x+Math.sin(D.a)*1.25,ty=HOOP.y+Math.cos(D.a)*1.25;me.x=lerp(D.x0,tx,f);me.y=lerp(D.y0,ty,f);me.vx=me.vy=0;me.spd=3;me.z=(S.dkc?3.7:3)*Math.sin(Math.min(1,f*1.15)*Math.PI*.5);if(D.ty===3||D.ty===5){const h=angTo(me,HOOP.x,HOOP.y);me.yaw=h+(D.ty===3?Math.PI*2*ez(f):Math.PI*.96*ez(seg(f,.1,.7)))};me.shoot=Math.max(.01,f);me.shotK='dunk';me.dunkTy=D.ty;Object.assign(S.ball,toWorld(me,dunkBall(D.ty,f)));
+  if(S.meter&&e>TT+.02)releaseShoot();if(e>=TT&&D.q!=null){S.ph='shot';shoot(me,'dunk',D.q,D.green)}else if(e>=TT+.35){S.meter=null;S.ph='shot';shoot(me,'dunk',-.5)}}
 function shoot(p,kind,q,green){const me=S.me,mine=p===me,b=S.ball;S.meter=null;p.hold=false;p.twoH=false;p.shoot=0;p.relT=S.t;p.relK=kind;b.own=null;S.ph='shot';S.shooter=p;
   const three=isThree(p)&&kind==='jump',pts=three?3:2,n=nearestDef(p),cd=n.d&&!(n.d.stumble>S.t)?n.dist:99;
   let chance=mine?makeChance(p,kind,q):clamp(.36+(nearestDef(p).dist>5?.1:0)+(S.oppStr<0?0:(60-S.oppStr)*.003)+(toHoop(p)<8?.18:0)+L().bonus*.5,.15,.8);
   if(mine){S.st.fga++;if(three)S.st.tpa++}
   const blk=cd<2.2&&kind!=='dunk'?(kind==='jump'?.1:.2)*(2.2-cd)/2.2*(q<0?1.6:1)*(1-G.sk.ath/260):kind==='dunk'&&cd<1.6?.12*(1-G.sk.ath/150):0;
   if(S.mode!=='shoot'&&!green&&Math.random()<blk){S.res={kind:'block'};b.x=p.x;b.y=p.y-.6;b.z=8.5;b.vx=rnd(-12,12);b.vy=rnd(6,14);b.vz=rnd(2,6);b.fl=null;n.d.z=2.4;bxe(n.d,'blk');if(mine)S.st.fga++;call('Blocked!','bad');sfx('hit');S.ph='loose';S.looseT=S.t;S.looseKind='block';p.z=0;return}
+  if(S.dkc)chance=q>=.3?1:q>=0?.62:.05;
   const make=green||Math.random()<chance,and1=make&&cd<1.9&&S.mode==='game'&&Math.random()<.22,swish=make&&(green||Math.random()<.4)&&kind==='jump';
   S.shot={mine,pts,three,make,and1,kind,q,green,swish,t:S.t,assist:!mine&&S.lastPasser===me};
   if(kind==='dunk'){b.fl=null;p.z=0;if(make){p.hang=S.t+(S.dunk&&S.dunk.ty===0?.75:.3);b.x=HOOP.x;b.y=HOOP.y;b.z=HOOP.z+.3;b.vx=0;b.vy=0;b.vz=-14;b.inNet=true;S.net=S.t;S.rimShake=S.t;sfx('hit');scored()}else{b.x=HOOP.x;b.y=HOOP.y+.6;b.z=HOOP.z+.2;b.vx=rnd(-8,8);b.vy=rnd(6,11);b.vz=rnd(6,9);sfx('rim');S.rimShake=S.t;S.ph='loose';S.looseT=S.t;call('Rimmed out!','bad')}return}
@@ -202,7 +206,8 @@ function scored(){const s=S.shot;if(s.def)return dScored();if(!s.mine&&S.shooter
   if(s.mine&&S.lastPasser&&S.lastPasser!==S.me&&S.lastPasser.rid!=null)bxe(S.lastPasser,'ast');if(s.mine){S.st.pts+=s.pts;S.st.fgm++;if(s.three)S.st.tpm++;if(s.kind==='dunk'){S.st.dunk++;ach('dunk')}if(s.three)ach('three')}else if(s.assist)S.st.ast++;
   pop('+'+s.pts,s.three?'#ffd23f':'#fff');sfx('cheer');vib(30);
   const words=s.kind==='dunk'?['Slam!','Posterised!','Throw it down!']:s.three?(s.swish?['Splash!','Swish!','From downtown!']:['Three!','Bang!']):s.kind==='lay'?['And it rolls in!','Laid in!','Finger roll!']:s.swish?['Swish!','Nothing but net!','Cash!']:['Bucket!','Good!','In and out… no, in!'];
-  if(S.mode==='shoot'){S.made++;call(pick(words),'small');S.ph='wait';return nextDrillShot()}
+  if(S.dkc){S.tries++;S.made=1;S.dq=[s.q,s.green];call(s.green?'What a dunk!':'Slam!');S.hl={k:'dunk',t:S.t,who:S.me};return endDunk(false)}
+  if(S.mode==='shoot'){S.made++;if(S.con){const v=S.shots%5===4?2:1;S.score+=v;const c=$('#csc');if(c)c.textContent=S.score+' pts'}call(pick(words),'small');S.ph='wait';return nextDrillShot()}
   if(s.and1){const ft=Math.random()<.55+G.sk.sht*.004;S.ft=ft;if(s.mine){S.st.fta=1;S.st.ftm=ft?1:0}if(ft&&s.mine)S.st.pts++;setTimeout(()=>call(ft?'And one!':'And one… missed the free throw','small'),650)}
   call(s.mine?pick(words):s.assist?'Assist!':'Bucket!');end(s.mine?'make':s.assist?'assist':'matemake',true)}
 function stepBall(dt){const b=S.ball;if(b.own){carry(b.own);return}
@@ -221,9 +226,10 @@ function stepBall(dt){const b=S.ball;if(b.own){carry(b.own);return}
   if(!b.inNet&&b.y<BOARD_Y+.25&&b.y>BOARD_Y-.6&&b.z>8.9&&b.z<12.4&&Math.abs(b.x)<3&&b.vy<0){b.vy=Math.abs(b.vy)*.55;sfx('clack')}
   if(b.z<.4&&b.vz<0){b.z=.4;b.vz=Math.abs(b.vz)>4?-b.vz*.58:0;b.vx*=.8;b.vy*=.8;if(Math.abs(b.vz)>1)sfx('bounce')}
   if(S.ph==='loose'&&S.t-S.looseT>.95)rebound()}
-function missed(t){const s=S.shot;if(s&&s.def)dMissed();else if(s&&!s.mine&&S.shooter&&S.shooter.rid!=null){bxe(S.shooter,'fga');if(s.three)bxe(S.shooter,'tpa')}S.ph='loose';S.looseT=S.t;if(S.mode==='shoot'){call(t,'small bad');return}call(t,'small bad');sfx('miss')}
+function missed(t){const s=S.shot;if(s&&s.def)dMissed();else if(s&&!s.mine&&S.shooter&&S.shooter.rid!=null){bxe(S.shooter,'fga');if(s.three)bxe(S.shooter,'tpa')}S.ph='loose';S.looseT=S.t;if(S.con){S.ph='wait';call(t,'small bad');return nextDrillShot()}if(S.mode==='shoot'){call(t,'small bad');return}call(t,'small bad');sfx('miss')}
 /* who gets the rebound: usually the defence */
 function rebound(){const b=S.ball;if(S.mode==='def'||S.looseKind==='dblock')return dRebound();S.ph='loose';const off=S.mode!=='shoot'&&Math.random()<.24+G.sk.ath/500;
+  if(S.dkc){S.ph='wait';S.tries++;if(S.tries>=3)return endDunk(true);const ck=$('#ck');if(ck)ck.textContent=(S.tries+1)+'/3';return later(()=>{if(!S)return;const me=S.me;me.x=S.tries%2?-6:6;me.y=30;me.vx=me.vy=0;me.z=0;me.hang=0;me.hold=true;S.ball.own=me;S.ball.fl=null;S.ball.inNet=false;S.ph='live';S.dunk=null;S.shot=null;S.dir=null},500)}
   if(S.mode==='shoot'){S.ph='wait';return nextDrillShot()}
   const side=off?[S.me,...S.mates]:S.defs,who=side.sort((a,c)=>near(a,b)-near(c,b))[0];
   if(!off){who.hold=true;b.own=who;b.fl=null;bxe(who,'reb');return end(S.looseKind==='block'?'block':S.shot&&S.shot.mine?'miss':'matemiss')}
@@ -260,8 +266,10 @@ function end(kind,keepCall){if(S.ph==='over')return;S.ph='over';S.meter=null;S.m
   if(!keepCall){const msg={steal:'Stolen!',clock:'Shot clock!',miss:'Defensive rebound',matemiss:'They rebound',block:'Their ball'}[kind];if(msg)setTimeout(()=>call(msg,'small bad'),kind==='steal'||kind==='clock'?0:450)}
   const r=S.res;wrapUp(r,1900)}
 function finish(res){const done=S&&S.done;if(res&&S){res.hintsLeft=S.hints;res.ev=S.ev||[]}stopLoop();removeEventListener('resize',onResize);S=null;freeFigs();keys.clear();document.body.classList.remove('wide','oncourt');done&&done(res)}
-function nextDrillShot(){later(()=>{if(!S)return;S.shots++;const ck=$('#ck');if(ck)ck.textContent=5-S.shots;if(S.shots>=5)return endDrill();const [x,y]=DRILL_SPOTS[S.shots];const me=S.me;me.x=x;me.y=y;me.vx=me.vy=0;me.z=0;me.hold=true;S.ball.own=me;S.ball.inNet=false;S.ph='live';S.dir=null;S.shot=null},700)}
-function endDrill(){if(S.ph==='over')return;S.ph='over';const r=S.mode==='shoot'?{kind:'drill',made:S.made}:{kind:'drill',beats:S.beats,lives:S.lives};S.res=r;call(S.mode==='shoot'?`${S.made} of 5`:`${S.beats} crossovers`);later(()=>{if(S&&S.res===r)finish(r)},1500)}
+function endDunk(miss){S.ph='over';const r={kind:'drill',miss,tries:Math.max(1,S.tries),q:S.dq?S.dq[0]:-1,green:S.dq?S.dq[1]:false};S.res=r;if(miss)call('Out of tries','bad');wrapUp(r,1800)}
+/* contest balls come quickly: the next one is ready as soon as the last has landed */
+function nextDrillShot(){later(()=>{if(!S||S.ph==='over')return;S.shots++;const ck=$('#ck');if(ck&&!S.con)ck.textContent=5-S.shots;if(S.shots>=(S.con?25:5)||S.con&&S.clock<=0)return endDrill();const [x,y]=DRILL_SPOTS[S.con?Math.floor(S.shots/5):S.shots];if(S.con&&S.shots%5===4)pop('Money ball','#ffd23f');const me=S.me;me.x=x;me.y=y;me.vx=me.vy=0;me.z=0;me.hold=true;S.ball.own=me;S.ball.inNet=false;S.ph='live';S.dir=null;S.shot=null},S.con?(S.shots%5===4?420:60):700)}
+function endDrill(){if(S.ph==='over')return;S.ph='over';const r=S.mode==='shoot'?{kind:'drill',made:S.made,score:S.score}:{kind:'drill',beats:S.beats,lives:S.lives};S.res=r;call(S.con?`${S.score} points`:S.mode==='shoot'?`${S.made} of 5`:`${S.beats} crossovers`);later(()=>{if(S&&S.res===r)finish(r)},1500)}
 /* ---------- hints ---------- */
 function hint(){if(!S||S.ph==='intro'||S.ph==='over')return;if(S.hints<=0){toast('No hints left this game.');return}
   const me=S.me;let t;

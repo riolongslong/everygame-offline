@@ -24,6 +24,10 @@ function faceTick(dt){for(const p of allPl()){
 function shotBall(kind,f){if(kind==='lay')return[-.3-.1*f,lerp(3.7,7.35,ez(f)),lerp(.75,.95,f)];
   const u=ez(seg(f,0,.42)),v=ez(seg(f,.5,1));return[lerp(-.35,-.2,u),lerp(lerp(3.35,6.15,u),7.3,v),lerp(lerp(.95,.55,u),.78,v)]}
 function dunkBall(ty,e){const a=ez(seg(e,0,.45)),b=ez(seg(e,.62,1));if(ty===2){const w=lerp(.2,3.7,ez(seg(e,.08,1)));return[-.55,5.3-Math.cos(w)*2.1,.2-Math.sin(w)*1.2]}
+  // reverse: his back is to the rim by the end, so the ball goes up and over behind him
+  if(ty===5){const u=ez(seg(e,.3,.95));return[-.25,lerp(3.9,7.5,ez(seg(e,.05,.7))),lerp(.8,-1.05,u)]}
+  // between the legs: down under the lifted knee, across, then up to the rim
+  if(ty===4){const d=ez(seg(e,.05,.38)),x=ez(seg(e,.38,.58)),u=ez(seg(e,.58,.94));return[lerp(lerp(lerp(-.5,.15,d),.75,x),-.4,u),lerp(lerp(3.8,2.1,d),7.4,u),lerp(lerp(.8,.55,d),1.05,u)]}
   const back=ty===1?-.75:-.25;return[lerp(-.35,ty===0?0:-.4,a),lerp(lerp(3.8,7.35,a),7.45,b),lerp(lerp(.8,back,a),1.15,b)]}
 
 /* two-bone reach: shoulder/hip s to target t, bending towards pole */
@@ -71,7 +75,8 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   // ----- shots
   const me=p.isMe,ft=now-(p.relT??-9);
   if(p.shoot>0&&p.shotK==='dunk'){const e=p.shoot,ty=p.dunkTy|0,q=dunkBall(ty,e),k=ez(seg(e,.62,1));if(ty===0)two(q[0],q[1],q[2],.3);else{setV(P,PZ.rx,q[0]-.02,q[1]-.38,q[2]-.2);setV(P,PZ.hdR,0,1-k*1.5,.35+k);setV(P,PZ.pnR,.2,-.2,1);setV(P,PZ.lx,.95,4.6,.4)}
-    P[PZ.pit]=lerp(-.28,.42,k);setV(P,PZ.fl,.4,lerp(1.5,.9,k),lerp(-.75,.35,k));setV(P,PZ.fr,-.4,lerp(1.15,1.2,k),lerp(-.4,.6,k));P[PZ.lp]=.9;P[PZ.rp]=.8;P[PZ.hp]=0}
+    if(ty===4){if(e>.36&&e<.62){setV(P,PZ.lx,q[0]+.05,q[1]-.3,q[2]);setV(P,PZ.hdL,0,-.4,.9)}}
+    P[PZ.pit]=lerp(-.28,.42,k);setV(P,PZ.fl,.4,lerp(1.5,.9,k),lerp(-.75,.35,k));setV(P,PZ.fr,-.4,lerp(1.15,1.2,k),lerp(-.4,.6,k));P[PZ.lp]=.9;P[PZ.rp]=.8;P[PZ.hp]=0;if(ty===4){const up=ez(seg(e,.08,.34))*(1-ez(seg(e,.62,.9)));setV(P,PZ.fr,-.35,lerp(1.2,2.3,up),lerp(-.4,1.5,up));P[PZ.pit]+=.3*up}}
   else if(p.hang>now){for(const L of[1,0]){const sg=L?1:-1;setV(P,L?PZ.lx:PZ.rx,sg*.5,7.2,.55);setV(P,L?PZ.hdL:PZ.hdR,0,.8,.6);setV(P,L?PZ.pnL:PZ.pnR,0,-.4,1)}const w=Math.sin((p.hang-now)*7)*.35;setV(P,PZ.fl,.42,1.35,.25+w);setV(P,PZ.fr,-.42,1.1,.45+w);P[PZ.pit]=.1;P[PZ.lp]=P[PZ.rp]=.6}
   else if(p.shoot>0){const e=p.shoot,lay=p.shotK==='lay',q=shotBall(p.shotK,e),v=ez(seg(e,.5,1));
     if(lay){setV(P,PZ.rx,q[0]-.03,q[1]-.42,q[2]-.12);setV(P,PZ.hdR,.05,.55,.8);setV(P,PZ.pnR,.1,.9,-.3);setV(P,PZ.lx,lerp(.3,.95,e),lerp(3.9,4.9,e),lerp(.8,.75,e));setV(P,PZ.fr,-.34,lerp(.4,2.0,ez(e)),lerp(-.1,.7,e));P[PZ.rp]=.5;setV(P,PZ.fl,.32,.45,lerp(.3,-.45,e));P[PZ.lp]=.75;P[PZ.pit]=lerp(.25,-.02,e);P[PZ.rol]=.1*e}

@@ -59,4 +59,4 @@ function overlay(g,now,all){const txt=(t,x,y,s,c,al,st)=>{g.font=`${st||'italic 
   S.shouts=(S.shouts||[]).filter(s=>now-s.at<1.4);for(const s of S.shouts){const p=proj(s.p.x,s.p.y,8.2),f=clamp(p[2]*.8,12,20);g.font=`800 ${f}px Barlow,sans-serif`;const w=g.measureText(s.t).width+14;g.fillStyle='rgba(255,255,255,.94)';g.beginPath();g.roundRect(p[0]-w/2,p[1]-f*.8,w,f*1.6,7);g.fill();g.fillStyle='#111';g.textAlign='center';g.textBaseline='middle';g.fillText(s.t,p[0],p[1])}
   S.pops=S.pops.filter(q=>now-q.t<1.2);for(const q of S.pops){const e=now-q.t,p=proj(HOOP.x,HOOP.y,HOOP.z+2+e*3);g.globalAlpha=Math.min(1,(1.2-e)*2);txt(q.txt,p[0],p[1],clamp(p[2]*2.2,26,56),q.col);g.globalAlpha=1}
   if(S.mode==='handle')txt(`Crossovers ${S.beats}   Lives ${'●'.repeat(Math.max(0,S.lives))}`,W/2,74,18,'#fff','center','800');
-  if(S.mode==='shoot')txt(`Made ${S.made} of ${S.shots+(S.ph==='live'||S.ph==='intro'?0:1)}`,W/2,74,18,'#fff','center','800')}
+  if(S.mode==='shoot'&&!S.dkc)txt(S.con?`Rack ${Math.min(5,Math.floor(S.shots/5)+1)} of 5${S.shots%5===4?' · Money ball':''}`:`Made ${S.made} of ${S.shots+(S.ph==='live'||S.ph==='intro'?0:1)}`,W/2,74,18,'#fff','center','800')}
