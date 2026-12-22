@@ -22,6 +22,10 @@
   if(!me||!saved||!saved.code)return;
   api.active=true;
 
+  var NS=16;function pid(code,s){return PFX+code+(s?'-'+s:'')}
+  function lastSlot(code){var x=ls.get('eg.party.slot');return x&&x.c===code?x.s|0:-1}
+  /* the leader's next address first, then the one it had, then the rest */
+  function slotOrder(k){if(k<0){var a=[];for(var j=0;j<NS;j++)a.push(j);return a}var o=[(k+1)%NS,(k+1)%NS,(k+1)%NS,k%NS];for(var i=2;i<NS;i++)o.push((k+i)%NS);return o}
   function online(){return typeof Peer==='function'&&navigator.onLine!==false}
   function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
   if(typeof Peer==='function')start();
@@ -31,12 +35,14 @@
   function hostParty(){var st=ls.get('eg.party');S=(st&&st.S)||null;
     if(!S){ls.set('eg.party',null);api.active=false;return}
     S.members.forEach(function(m){if(m.id!==me)m.away=true});var mm=find(me);if(mm){mm.away=false;mm.at=game}
-    var tries=0;(function attempt(){if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
-      var p=peer=new Peer(PFX+S.code,{debug:0,config:ICE.config}),ok=false;
-      p.on('open',function(){ok=true;status='';push()});
+    /* The page we just left may still hold its party address on the PeerJS server for up to a minute,
+       so each page load takes the next of NS numbered addresses; members try them in turn. */
+    var tries=0,slot=((S.slot|0)+1)%NS;(function attempt(){if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
+      var p=peer=new Peer(pid(S.code,slot),{debug:0,config:ICE.config}),ok=false;
+      p.on('open',function(){ok=true;status='';S.slot=slot;push()});
       p.on('connection',function(c){c.on('data',function(d){hear(c,d)});c.on('close',function(){for(var id in conns)if(conns[id]===c){delete conns[id];var m=find(id);if(m){m.away=true;push()}}})});
       p.on('disconnected',function(){try{p.reconnect()}catch(e){}});
-      p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<40){status='Reopening the party…';paint();setTimeout(attempt,1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
+      p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<NS*90){slot=(slot+1)%NS;if(tries>=NS){status='Reopening the party…';paint()}setTimeout(attempt,tries%NS?120:1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   function hear(c,d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){if(c)conns[id]=c;m=find(id);if(!m){if(S.members.length>=10){c&&c.send({t:'full'});return}m={id:id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}
@@ -58,15 +64,20 @@
   var joinTries=0;
   function joinParty(){close();joinTries++;if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
     var p=peer=new Peer(undefined,{debug:0,config:ICE.config}),opened=false;
-    var giveUp=setTimeout(function(){if(opened||peer!==p)return;close();status='Looking for the party leader…';paint();retry(3500)},10000);
-    p.on('open',function(){var c=host=p.connect(PFX+saved.code,{reliable:true});c.on('error',function(){});
-      c.on('open',function(){opened=true;clearTimeout(giveUp);joinTries=0;status='';c.send({t:'hi',id:me,name:name,at:game})});
-      c.on('data',function(d){if(!d)return;
-        if(d.t==='state'){S=d.S;if(!find(me)){status=S.members.length?'You were removed from the party.':'The leader ended the party.';S=null;ls.set('eg.party',null);api.active=false;close()}changed()}
+    var giveUp=setTimeout(function(){if(opened||peer!==p)return;close();status='Looking for the party leader…';paint();retry(2500)},NS*2400+4000);
+    var order=slotOrder(lastSlot(saved.code)),oi=0,cur=null,tm=null;
+    function next(){if(peer!==p||opened)return;clearTimeout(tm);if(oi>=order.length){clearTimeout(giveUp);status='Waiting for the party leader…';paint();retry(joinTries>6?4000:1500);return}
+      var s0=order[oi++],again=oi>1&&order[oi-2]===s0;if(again){setTimeout(function(){go(s0)},700);return}go(s0)}
+    function go(s0){if(peer!==p||opened)return;
+      var c=cur=p.connect(pid(saved.code,s0),{reliable:true});c.on('error',function(){});tm=setTimeout(function(){if(cur===c&&!opened){try{c.close()}catch(e){}next()}},2200);
+      c.on('open',function(){if(cur!==c||opened)return;clearTimeout(tm);opened=true;host=c;clearTimeout(giveUp);joinTries=0;status='';c.send({t:'hi',id:me,name:name,at:game})});
+      c.on('data',function(d){if(!d||host!==c)return;
+        if(d.t==='state'){S=d.S;if(S&&S.code)ls.set('eg.party.slot',{c:S.code,s:S.slot|0});if(!find(me)){status=S.members.length?'You were removed from the party.':'The leader ended the party.';S=null;ls.set('eg.party',null);api.active=false;close()}changed()}
         else if(d.t==='relay')deliver(d);
         else if(d.t==='full'){status='That party is full.';close();ls.set('eg.party',null);api.active=false;paint()}});
-      c.on('close',function(){if(api.active){status='Lost the party leader. Reconnecting…';paint();retry(3000)}})});
-    p.on('error',function(e){clearTimeout(giveUp);if(peer!==p)return;status=e&&e.type==='peer-unavailable'?'Waiting for the party leader…':'Connection dropped. Trying again…';paint();retry(joinTries>6?6000:3000)})}
+      c.on('close',function(){if(host!==c)return;host=null;if(api.active){status='Lost the party leader. Reconnecting…';paint();retry(1200)}})}
+    p.on('open',next);
+    p.on('error',function(e){if(peer!==p)return;if(e&&e.type==='peer-unavailable'&&!opened){next();return}clearTimeout(giveUp);status=e&&e.type==='peer-unavailable'?'Waiting for the party leader…':'Connection dropped. Trying again…';paint();retry(joinTries>6?6000:3000)})}
   function retry(ms){clearTimeout(retryT);retryT=setTimeout(function(){api.active&&joinParty()},ms)}
   function close(){clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;host=null;conns={}}
   function send(m){m.id=me;if(api.isLeader())hear(null,m);else if(host&&host.open)try{host.send(m)}catch(e){}}
