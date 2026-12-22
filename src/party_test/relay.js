@@ -12,4 +12,6 @@ module.exports=async function wire(ctxs,ZOMBIE){ZOMBIE=ZOMBIE==null?+(process.en
       if(m.op==='data'){const c=conns.get(m.cid);if(!c)return;deliver(c.a===page?c.b:c.a,m);return}
       if(m.op==='close'){const c=conns.get(m.cid);if(!c)return;conns.delete(m.cid);deliver(c.a===page?c.b:c.a,{op:'close',cid:m.cid})}});
     ctx.on('page',pg=>{pg.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===pg.mainFrame())cleanup(pg)});pg.on('close',()=>cleanup(pg))})}
-  return{reg,conns}};
+  /* drops every connection of a page, as a phone does when it goes to the background */
+  const kill=page=>{for(const [cid,c] of conns)if(c.a===page||c.b===page){conns.delete(cid);deliver(c.a,{op:'close',cid});deliver(c.b,{op:'close',cid})}};
+  return{reg,conns,kill}};

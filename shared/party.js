@@ -28,37 +28,50 @@
   function slotOrder(k){if(k<0){var a=[];for(var j=0;j<NS;j++)a.push(j);return a}var o=[(k+1)%NS,(k+1)%NS,(k+1)%NS,k%NS];for(var i=2;i<NS;i++)o.push((k+i)%NS);return o}
   function online(){return typeof Peer==='function'&&navigator.onLine!==false}
   function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
-  if(typeof Peer==='function')start();
+  var UIQ=[];function ui(fn){if(window.EGPartyUI)fn();else UIQ.push(fn)}
+  (function(){if(window.EGPartyUI)return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyui.js');
+    u.onload=function(){var q=UIQ;UIQ=[];q.forEach(function(f){try{f()}catch(e){console.error(e)}});paint()};(document.head||document.documentElement).appendChild(u)})();
+  /* wait for the rest of this file to run first: pages with their own PeerJS (Shed, Cheat, Wild Trumps) have Peer ready at once */
+  if(typeof Peer==='function')setTimeout(start,0);
   else{var sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=start;sc.onerror=function(){status='Party needs an internet connection.';paint()};(document.head||document.documentElement).appendChild(sc)}
 
   /* ---------- leader ---------- */
   function hostParty(){var st=ls.get('eg.party');S=(st&&st.S)||null;
     if(!S){ls.set('eg.party',null);api.active=false;return}
-    S.members.forEach(function(m){if(m.id!==me)m.away=true});var mm=find(me);if(mm){mm.away=false;mm.at=game}
+    S.members.forEach(function(m){if(m.id!==me&&!m.away)m.re=Date.now()});var mm=find(me);if(mm){mm.away=false;mm.at=game}
     /* The page we just left may still hold its party address on the PeerJS server for up to a minute,
        so each page load takes the next of NS numbered addresses; members try them in turn. */
     var tries=0,slot=((S.slot|0)+1)%NS;(function attempt(){if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
       var p=peer=new Peer(pid(S.code,slot),{debug:0,config:ICE.config}),ok=false;
       p.on('open',function(){ok=true;status='';S.slot=slot;push()});
-      p.on('connection',function(c){c.on('data',function(d){hear(c,d)});c.on('close',function(){for(var id in conns)if(conns[id]===c){delete conns[id];var m=find(id);if(m){m.away=true;push()}}})});
+      p.on('connection',function(c){c.on('data',function(d){hear(c,d)});c.on('close',function(){for(var id in conns)if(conns[id]===c){delete conns[id];var m=find(id);if(m){m.re=Date.now();push()}}})});
       p.on('disconnected',function(){try{p.reconnect()}catch(e){}});
       p.on('error',function(e){if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'&&++tries<NS*90){slot=(slot+1)%NS;if(tries>=NS){status='Reopening the party…';paint()}setTimeout(attempt,tries%NS?120:1500)}else{status='Couldn\'t reopen the party. Check your connection.';paint()}})})()}
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   function hear(c,d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){if(c)conns[id]=c;m=find(id);if(!m){if(S.members.length>=10){c&&c.send({t:'full'});return}m={id:id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);m.away=false;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      m.name=String(d.name||'Player').slice(0,16);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
     else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
     else if(d.t==='res'){m=find(id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||'').slice(0,24),r:d.r==='won'?'won':'lost',at:Date.now(),id:id}]).slice(-8);push()}}
     else if(d.t==='relay'){var out={t:'relay',ch:String(d.ch||'').slice(0,40),d:d.d,from:id};for(var k in conns)if(k!==id)try{conns[k].open&&conns[k].send(out)}catch(e){}if(id!==me)deliver(out)}
-    else if(d.t==='vote'){if(S.mode==='vote'){if(d.g)S.votes[id]=d.g;else delete S.votes[id];push()}}
+    else if(d.t==='vote'){if(S.mode==='vote')ui(function(){if(d.g&&!EGPartyUI.has(d.g))return;EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()})}
     else if(d.t==='bye'){S.members=S.members.filter(function(x){return x.id!==id});delete S.votes[id];delete conns[id];push()}}
   function push(){ls.set('eg.party',{code:S.code,role:'leader',S:S});for(var k in conns)try{conns[k].open&&conns[k].send({t:'state',S:S})}catch(e){}changed()}
   function launch(g,by){if(!g)return;var room=null;
     if(g==='shed'||g==='cheat')room=Array.from({length:4},function(){return L4[Math.random()*L4.length|0]}).join('');
     else if(g==='wildtrumps')room=Array.from({length:5},function(){return A[Math.random()*A.length|0]}).join('');
-    S.launch={g:g,room:room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:''};S.votes={};push()}
+    S.launch={g:g,room:room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:''};S.votes={};S.poll=null;push()}
+
+  function live(){return S?S.members.filter(function(m){return !m.away&&!m.re}):[]}
+  /* a vote closes when everyone connected has voted or after 30 seconds; the winner starts for everyone */
+  function pollTick(){if(!api.isLeader()||!S||!S.poll||!window.EGPartyUI)return;var r=EGPartyUI.lead.check(S,live().map(function(m){return m.id}),me);if(!r)return;
+    if(r.winner)launch(r.winner,{name:'The vote'});else{push();toast('Nobody voted, so the vote closed.')}}
+  function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
+  setInterval(function(){if(!S)return;var now=Date.now();
+    if(api.isLeader()){var ch=false;S.members.forEach(function(m){if(m.re&&now-m.re>45000){delete m.re;m.away=true;ch=true}});if(ch)push();pollTick()}
+    var sp=document.querySelector('#egpPoll .egk-ph2 span');if(sp&&S.poll)sp.textContent=Math.max(0,Math.ceil((S.poll.ends-now)/1000))+'s'},1000);
 
   /* ---------- member ---------- */
   var joinTries=0;
@@ -90,11 +103,31 @@
   var lastFeed=0,lastRoster='';
   function changed(){
     var L=S&&S.launch;
-    if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);
+    if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);pullOff();
       if(L.g!==game||L.room)countdown(L)}
+    else maybePull();
     if(S&&S.feed){for(var i=0;i<S.feed.length;i++){var f=S.feed[i];if(f.at>lastFeed){if(lastFeed&&f.id!==me)toast(f.n+(f.r==='won'?' won at ':' lost at ')+gname(f.g)+(f.r==='won'?' 🎉':''));lastFeed=f.at}}if(!lastFeed)lastFeed=1}
     var r=duelKey();if(r!==lastRoster){lastRoster=r;rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}})}
     paint()}
+  /* someone who arrives late (or wanders off) while the party is in a game is taken there, unless they say not now */
+  var pull=null,pullT=null;
+  function pullOff(){pull=null;clearInterval(pullT);var b=document.getElementById('egpPull');b&&b.remove()}
+  function maybePull(){if(!S||api.isLeader()||pull||S.poll)return;var L=S.launch;if(!L||L.g==='hub'||L.g===game)return;
+    var ld=find(S.leader);if(!ld||ld.away||ld.at!==L.g)return;var dec=0;try{dec=+sessionStorage.getItem('eg.party.decl')||0}catch(e){}if(dec===L.seq)return;
+    pull={L:L,at:Date.now()+5000};clearInterval(pullT);
+    var tick=function(){var L1=S&&find(S.leader);if(!pull||!S||!S.launch||S.launch.seq!==L.seq||!L1||L1.at!==L.g||S.poll){pullOff();return}
+      var left=Math.ceil((pull.at-Date.now())/1000);if(left<=0){pullOff();go(L);return}
+      var b=el('egpPull','div','egp-pull');b.innerHTML='<b>The party is playing '+esc(gname(L.g))+'</b><span>Taking you there in '+left+'…</span><div><button type="button" data-p="go">Go now</button><button type="button" data-p="no" class="alt">Not now</button></div>';
+      b.querySelector('[data-p=go]').onclick=function(){pullOff();go(L)};b.querySelector('[data-p=no]').onclick=function(){try{sessionStorage.setItem('eg.party.decl',L.seq)}catch(e){}pullOff()}};
+    tick();pullT=setInterval(tick,300)}
+  /* the vote pops up wherever you are */
+  var skipPoll=0;
+  function paintPoll(){var box=document.getElementById('egpPoll');
+    if(!S||!S.poll||S.mode!=='vote'||S.poll.id===skipPoll||!window.EGPartyUI||!document.body){box&&box.remove();return}
+    if(!box){box=el('egpPoll','div','egp-poll');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Vote for the next game')}
+    var inner=box.firstChild;if(!inner){inner=document.createElement('div');inner.className='egp-pollc';box.appendChild(inner)}
+    EGPartyUI.poll(inner,{id:'gpoll',S:S,me:me,base:'../',present:api.members(),leader:S.leader,canEnd:api.isLeader(),onVote:function(g){send({t:'vote',g:g})},onEnd:endPoll,
+      onClose:function(){skipPoll=S.poll.id;paintPoll()},onBlocked:toast})}
   var cdT=null;
   function countdown(L){clearInterval(cdT);var by=L.by?L.by+' picked ':'Going to ';
     cdT=setInterval(function(){var left=Math.ceil((L.at-Date.now())/1000);
@@ -226,18 +259,23 @@
 .egp-card .go{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:9px;padding:12px;border-radius:12px;background:#ff5fa2;color:#1a0b14;font-weight:900;font-size:16px}\
 .egp-card .go:disabled{background:rgba(255,255,255,.14);color:rgba(255,255,255,.55);cursor:default}.egp-card .go:focus-visible,.egp-card .x:focus-visible{outline:3px solid #fff;outline-offset:2px}\
 .egp-card small{display:block;margin-top:6px;color:#b9a9cc;font-size:12px}\
+.egp-pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:2147483003;width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:linear-gradient(135deg,#ff5fa2,#ff9e6b);color:#1a0b14;border-radius:16px;padding:12px 14px;font:14px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.45);display:grid;gap:4px}\
+.egp-pull b{font-size:16px;font-weight:900}.egp-pull span{font-weight:700}.egp-pull div{display:flex;gap:8px;margin-top:6px}.egp-pull button{all:unset;cursor:pointer;flex:1;text-align:center;padding:9px;border-radius:10px;background:#1a0b14;color:#fff;font-weight:800}.egp-pull button.alt{background:transparent;color:#1a0b14;box-shadow:inset 0 0 0 1.5px rgba(26,11,20,.5)}.egp-pull button:focus-visible{outline:3px solid #fff}\
+.egp-poll{position:fixed;inset:0;z-index:2147483002;background:rgba(6,3,10,.62);display:flex;align-items:flex-end;justify-content:center;font:14px/1.35 system-ui,-apple-system,sans-serif}\
+.egp-pollc{width:min(460px,100%);max-height:88vh;overflow:auto;box-sizing:border-box;background:#17111f;color:#f3eef8;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.5);animation:egp-up .28s ease}\
+@keyframes egp-up{from{transform:translateY(40px);opacity:0}}@media (min-width:700px){.egp-poll{align-items:center}.egp-pollc{border-radius:20px}}\
 .egp-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:2147483002;background:rgba(20,12,28,.94);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;padding:9px 14px;border-radius:12px;max-width:90vw;text-align:center;pointer-events:none}';
   (document.head||document.documentElement).appendChild(css);
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function gname(g){if(g==='hub')return 'the home screen';var N=NAMES;if(N[g])return N[g];return g.charAt(0).toUpperCase()+g.slice(1)}
-  function where(m){if(m.away)return 'away';if(!m.at||m.at==='hub')return 'on the home screen';return m.at===game?'here':'in '+gname(m.at)}
+  function where(m){if(m.away)return 'away';if(m.re)return 'reconnecting…';if(!m.at||m.at==='hub')return 'on the home screen';return m.at===game?'here':'in '+gname(m.at)}
   function el(id,tag,cls){var e=document.getElementById(id);if(!e){e=document.createElement(tag);e.id=id;if(cls)e.className=cls;document.body.appendChild(e)}return e}
   function paint(){if(!document.body){addEventListener('DOMContentLoaded',paint);return}
     var chip=el('egpChip','button','egp-chip');
     if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(S&&(api.isLeader()?peer&&peer.open:host&&host.open)?'':' off');
     chip.innerHTML='<i></i>👥 '+(S?n:'…');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
-    var ov=document.getElementById('egpOv');paintCard();if(!openUI){ov&&ov.remove();return}
+    var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){ov&&ov.remove();return}
     if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
     var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
     var feed=S&&S.feed&&S.feed.length?'<h3>Latest</h3><ul>'+S.feed.slice(-4).reverse().map(function(f){return '<li><i style="--c:'+f.c+'">'+esc((f.n||'?')[0])+'</i>'+esc(f.n)+' '+(f.r==='won'?'won':'lost')+' at '+esc(gname(f.g))+'</li>'}).join('')+'</ul>':'';
@@ -245,14 +283,17 @@
       (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
       (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
-      (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">Bring everyone to '+esc(gname(game))+'</button>':'')+
+      (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):'Bring everyone to '+esc(gname(game)))+'</button>':'')+
+      (S&&(S.mode==='vote'||api.isLeader())?'<h3>'+(S.mode==='vote'?'Vote for another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
       (S?'<button class="b alt" data-a="hub">Back to the home screen together</button>':'')+
       '<button class="b alt" data-a="leave">'+(api.isLeader()?'End the party':'Leave the party')+'</button>'+
       '<p class="note">Anyone can pick a game from the home screen and the whole party goes with them. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
+    var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:api.members().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
+      onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else requestGo(g);paint()},onBlocked:toast})});
     ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
       if(a==='x'){openUI=false;paint()}
       else if(a==='start'){openUI=false;pressStart();paint()}
-      else if(a==='here'){if(others)requestGo(game);openUI=false;paint()}
+      else if(a==='here'){if(others){if(S.mode==='vote')send({t:'vote',g:game});else requestGo(game)}openUI=false;paint()}
       else if(a==='hub'){requestGo('hub');openUI=false;paint()}
       else if(a==='leave'){if(api.isLeader()){for(var k in conns)try{conns[k].send({t:'state',S:Object.assign({},S,{members:[]})})}catch(e){}}else send({t:'bye'});
         close();S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}})}
@@ -260,4 +301,9 @@
     b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})}}
   var toastT;function toast(t){if(!document.body)return;var o=el('egpToast','div','egp-toast');o.setAttribute('role','status');o.textContent=t;o.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){o.remove()},3600)}
   addEventListener('pagehide',function(){try{peer&&peer.destroy()}catch(e){}});
+  /* phones drop the connection in the background: reconnect the moment the page is back on screen */
+  function wake(){if(document.hidden||!api.active||!saved)return;
+    if(saved.role==='leader'){if(!peer||peer.destroyed)hostParty();else if(peer.disconnected)try{peer.reconnect()}catch(e){}}
+    else if(!host||!host.open){clearTimeout(retryT);joinParty()}}
+  document.addEventListener('visibilitychange',wake);addEventListener('online',wake);addEventListener('pageshow',function(e){if(e.persisted)wake()});
 })();

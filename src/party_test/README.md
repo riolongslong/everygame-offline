@@ -12,3 +12,10 @@ Serve the repo (`python3 -m http.server 8790` from the root), then:
     ZOMBIE=0 node src/party_test/moves.js connect4,hub
 
 Each move should print `connected` in about 4 seconds (the 3-2-1 countdown plus loading).
+
+`flows.js` plays the whole party story with two devices and prints PASS or FAIL for each step: the leader picks a game from the picker, a vote pops up in a member's game, a vote closes itself after 30 seconds, a dropped member shows as reconnecting and comes back, a member who wanders off is pulled back (and "Not now" works), the shop keeps the party, the in-game picker starts a vote, and Shed launches from the picker.
+
+    node src/party_test/flows.js 1280 390 /tmp/shots
+    node src/party_test/flows.js 390 1280 /tmp/shots
+
+The fake doesn't do everything Shed's own room join needs, so the Shed step only checks that both devices arrive and the leader hosts a room.
