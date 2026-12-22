@@ -31,28 +31,28 @@ async function rStop(){RS.want=0;while(RS.vel>3)await rWait(60)}
 async function rGo(){if(!RD.paused)RS.want=spd()[3]*RS.s}
 async function approach(a,target){a.fixed=1;RS.want=Math.max(RS.want,spd()[3]*RS.s);while(a.x>target+12)await rWait(40);await rStop()}
 async function arriveAll(list){for(let i=0;i<120&&list.some(a=>a.to!=null);i++)await rWait(50)}
-async function stageEnc(e){const F=frontOf(S.ride);RS.acts=RS.acts.filter(x=>!x.gone||x.x>-30&&x.x<F+40&&!x.fixed);const n=e.k==='bandits'?foeCount(e.str):e.k==='wolves'?clampN(Math.round(e.str/5),2,7):0;const cast=[];
+async function stageEnc(e){const F=frontOf(S.ride);RS.acts=RS.acts.filter(x=>!x.gone||x.x>-30&&x.x<F+40&&!x.fixed);const n=e.k==='bandits'?foeCount(e.str):e.k==='wolves'?clampN(Math.round(e.str/5),2,7):0;const cast=[];if(e.k!=='storm'&&!n)RS.camT=Math.max(0,F+44-(RS.W*.58-X0b())/RS.s);
   switch(e.k){
-  case'bandits':await rStop();for(let i=0;i<n;i++)cast.push(actAdd({id:'f'+i,k:'bandit',L:banditLook(i+(S.day%5)),w:['sword','axe','club','spear'][(i+S.day)%4],x:F+90+i*14,to:F+34+i*Math.min(11,34/Math.max(1,n-1)),y:(i%2?-3:3),face:-1}));sfx('buzzer');await arriveAll(cast);break;
-  case'wolves':await rStop();for(let i=0;i<n;i++)cast.push(actAdd({id:'f'+i,k:'wolf',c:['#6a6a6a','#7a7064','#5a5a5e'][i%3],x:F+80+i*12,to:F+30+i*Math.min(10,32/Math.max(1,n-1)),y:(i%2?-3:3),face:-1}));sfx('buzzer');await arriveAll(cast);break;
+  case'bandits':await rStop();for(let i=0;i<n;i++)cast.push(actAdd({id:'f'+i,k:'bandit',L:banditLook(i+(S.day%5)),w:['knife','axe','sword','club','spear'][(i+(S.day%5))%5],x:F+96+i*16,to:F+44+i*Math.min(15,46/Math.max(1,n-1)),y:(i%2?-4:3),face:-1}));sfx('buzzer');await arriveAll(cast);break;
+  case'wolves':await rStop();for(let i=0;i<n;i++)cast.push(actAdd({id:'f'+i,k:'wolf',c:['#6a6a6a','#7a7064','#5a5a5e'][i%3],x:F+90+i*14,to:F+46+i*Math.min(14,46/Math.max(1,n-1)),y:(i%2?-5:4),face:-1}));sfx('buzzer');await arriveAll(cast);break;
   case'storm':RS.rain=1.2;sfx('reveal');break;
-  case'traveller':await rStop();cast.push(actAdd({k:'pilgrim',L:{skin:'#d09a72',hair:'#c8c8c8',beard:'#c8c8c8',robe:'#c8b890',tunic:'#c8b890',arms:'#c8b890',legs:'#8a7a5a',boots:'#4a3a2a',belt:'#6a4a2a',helm:'hood',hood:'#a89870'},x:F+80,to:F+20,face:-1}));await arriveAll(cast);break;
-  case'peddler':await rStop();cast.push(actAdd({k:'peddler',L:{skin:'#e6b58e',hair:'#4a3220',tunic:'#6a8a4a',arms:'#6a8a4a',legs:'#5a4a3a',boots:'#3b2c20',belt:'#4a3220',skirt:'#e8dcc0',skirtLen:7,helm:'hair',hat:1},x:F+80,to:F+26,face:-1}));await arriveAll(cast);break;
-  case'patrol':await rStop();for(let i=0;i<2;i++)cast.push(actAdd({id:'p'+i,k:'rider',L:Object.assign(guardLook(true,i),{cape:'#2a4f9a',capeLen:12,skirt:null}),x:F+90+i*30,to:F+24+i*24,face:-1}));await arriveAll(cast);break;
-  case'merchant':case'caravan':await rStop();cast.push(actAdd({k:'merchant',L:{skin:'#d09a72',hair:'#2a1a10',tunic:'#6a3a6a',arms:'#6a3a6a',legs:'#4a3a2a',boots:'#2a2018',belt:'#e0b04a',skirt:'#4a2a4a',skirtLen:6,helm:'hair',hat:1,beard:'#2a1a10'},x:F+110,to:F+48,face:-1}));await arriveAll(cast);break;
-  case'toll':{const gt=actAdd({k:'toll',x:110,fixed:1,mode:'idle',face:1});const kp=actAdd({k:'keeper',L:guardLook(false,2),x:100,fixed:1,mode:'idle',face:-1});cast.push(gt,kp);await approach(gt,F+24);break}
-  case'crates':case'shrine':case'herbs':{const p=actAdd({k:e.k,x:110,fixed:1,mode:'idle',face:1,y:e.k==='shrine'?-6:4});cast.push(p);await approach(p,F+16);break}
-  case'ruins':{const p=actAdd({k:'ruins',x:130,fixed:1,mode:'idle',face:1});cast.push(p);await approach(p,F+40);break}
-  case'ford':{const p=actAdd({k:'ford',x:120,fixed:1,mode:'idle'});cast.push(p);const kp=actAdd({k:'keeper',L:{skin:'#b57a52',hair:'#9a9a9a',tunic:'#4a5a6a',arms:'#4a5a6a',legs:'#3a3028',boots:'#2a2018',belt:'#2a1a10',helm:'hat',hat:1,beard:'#9a9a9a'},x:150,fixed:1,mode:'idle',face:-1});cast.push(kp);await approach(p,F+30);break}
+  case'traveller':await rStop();cast.push(actAdd({k:'pilgrim',L:{skin:'#d09a72',hair:'#c8c8c8',beard:'#c8c8c8',robe:'#c8b890',tunic:'#c8b890',arms:'#c8b890',skirt:'#c8b890',skirtLen:14,beardLen:4,legs:'#8a7a5a',boots:'#4a3a2a',belt:'#6a4a2a',helm:'hood',hood:'#a89870'},x:F+80,to:F+24,face:-1}));await arriveAll(cast);break;
+  case'peddler':await rStop();cast.push(actAdd({k:'peddler',L:{skin:'#e6b58e',hair:'#4a3220',tunic:'#6a8a4a',arms:'#6a8a4a',legs:'#5a4a3a',boots:'#3b2c20',belt:'#4a3220',skirt:'#e8dcc0',skirtLen:7,helm:'wide',hood:'#6a4a2a'},x:F+110,to:F+56,face:-1}));await arriveAll(cast);break;
+  case'patrol':await rStop();for(let i=0;i<2;i++)cast.push(actAdd({id:'p'+i,k:'rider',L:Object.assign(guardLook(true,i),{cape:'#2a4f9a',capeLen:12,skirt:null}),x:F+90+i*34,to:F+32+i*30,face:-1}));await arriveAll(cast);break;
+  case'merchant':case'caravan':await rStop();cast.push(actAdd({k:'merchant',L:{skin:'#d09a72',hair:'#2a1a10',tunic:'#6a3a6a',arms:'#6a3a6a',legs:'#4a3a2a',boots:'#2a2018',belt:'#e0b04a',skirt:'#4a2a4a',skirtLen:6,helm:'wide',hood:'#6a4a2a',beard:'#2a1a10'},x:F+190,to:F+78,face:-1}));RS.camT=Math.max(0,(F+52)-(RS.W*.5-X0b())/RS.s);await arriveAll(cast);break;
+  case'toll':{const gt=actAdd({k:'toll',x:110,fixed:1,mode:'idle',face:1});const kp=actAdd({k:'keeper',L:guardLook(false,2),x:100,fixed:1,mode:'idle',face:-1});cast.push(gt,kp);await approach(gt,F+56);break}
+  case'crates':case'shrine':case'herbs':{const p=actAdd({k:e.k,x:110,fixed:1,mode:'idle',face:1,y:e.k==='shrine'?-6:4});cast.push(p);await approach(p,F+(e.k==='shrine'?26:46));break}
+  case'ruins':{const p=actAdd({k:'ruins',x:130,fixed:1,mode:'idle',face:1});cast.push(p);await approach(p,F+50);break}
+  case'ford':{const p=actAdd({k:'ford',x:120,fixed:1,mode:'idle'});cast.push(p);const kp=actAdd({k:'keeper',L:{skin:'#b57a52',hair:'#9a9a9a',tunic:'#4a5a6a',arms:'#4a5a6a',legs:'#3a3028',boots:'#2a2018',belt:'#2a1a10',helm:'wide',hood:'#4a4438',beard:'#9a9a9a'},x:150,fixed:1,mode:'idle',face:-1});cast.push(kp);await approach(p,F+46);break}
   default:await rStop()}
   return cast}
-async function exitCast(cast,how){if(how==='stay')return;for(const a of cast){if(a.down)continue;
+async function exitCast(cast,how){if(!RS.battle)RS.camT=0;if(how==='stay')return;for(const a of cast){if(a.down)continue;
   if(how==='leave'){if(a.k==='bandit'||a.k==='wolf'){a.to=260;a.gone=1;a.run=1}else if(a.k==='merchant'||a.k==='pilgrim'||a.k==='peddler'||a.k==='rider'){a.fixed=1;a.mode='walk';a.to=-200;a.gone=1}else{a.fixed=1;a.gone=1}}
   else if(how==='behind'){a.fixed=1;a.gone=1;if(a.k!=='bandit'&&a.k!=='wolf')a.mode='idle'}}
   const tg=cast.find(a=>a.k==='toll');if(tg)tg.open=1}
 /* ---------- a blow-by-blow fight ---------- */
 async function runBattle(B){RS.battle=B;const hs=RS.hero||(RS.hero={mode:'idle',t:0});hs.mode='idle';hs.t=0;hs.bx=16;
-  const F=frontOf(S.ride);hs.bx=F+16;RS.party.forEach((gd,i)=>{gd.x=F+7-Math.floor(i/2)*7;gd.y=i%2?-5:3;gd.mode='idle';gd.t=0});RS.camT=Math.max(0,(F+34)-(RS.W*.5-X0b())/RS.s);
+  const F=frontOf(S.ride);hs.bx=F+16;RS.party.forEach((gd,i)=>{gd.x=F+4-Math.floor(i/2)*11;gd.y=i%2?-5:3;gd.mode='idle';gd.t=0});RS.camT=Math.max(0,(F+34)-(RS.W*.5-X0b())/RS.s);
   const foeA=id=>actBy('f'+id),ourA=id=>id==='you'?hs:RS.party.find(x=>x.id===id);const ux=a=>a===hs?hs.bx:a.x;
   rLog(B.wolves?'The wolves close in.':'Steel is drawn.','bad');let how=null;
   const ctl=document.createElement('div');ctl.className='rq';ctl.innerHTML=`<b>${B.wolves?'Wolves!':'Battle!'}</b><p id="bInfo"></p><div class="ropts two"><button data-b="flee"><b>Flee</b><small>Break and run for it</small></button>${B.wolves?'':'<button data-b="surrender"><b>Surrender</b><small>Throw down your weapon</small></button>'}</div>`;
@@ -102,7 +102,7 @@ async function travel(to){UI.panX=null;const e=startTrip(S,to);if(e){sfx('error'
   if(end==='end'||S.ending){save();return render()}
   if(end==='woke'){sfx('lose');UI.sel=null;render();return}
   const lines=arrive(S);UI.sel=null;UI.panX=null;const T=TOWNS[S.at];
-  if(!lines.length){toast(`You arrive in ${T.n}.`)}else{modal(`<h2>${esc(T.n)}</h2><p class="mut">${dateStr(S.day)}</p><div class="res">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div><button class="big" data-x>To the market</button>`);$('#ov [data-x]').onclick=()=>{closeModal();setTab('market')};sfx('coin')}
+  if(!lines.length){toast(`You arrive in ${T.n}.`)}else{modal(`<div class="scn"><img src="${townScene(S.at)}" alt=""><h2>${esc(T.n)}</h2></div><p class="mut">${dateStr(S.day)}</p><div class="res">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div><button class="big" data-x>To the market</button>`);$('#ov [data-x]').onclick=()=>{closeModal();setTab('market')};sfx('coin')}
   if(heroOf(S).pts)toast(`You have ${heroOf(S).pts} skill point${heroOf(S).pts>1?'s':''} to spend in your journal.`);
   UI.tab='market';if(window.innerWidth<900)UI.mtab='market';render()}
 /* ---------- the hero ---------- */
@@ -123,13 +123,22 @@ function createHero(diff){return new Promise(done=>{const pts0={easy:8,normal:6,
   const draw=()=>{$('#cv_coat').textContent=LOOKS.coat[st.look.coat][0];$('#cv_hat').textContent=LOOKS.hat[st.look.hat][0];$('#cLeft').textContent=left();
     for(const[k]of SKILLS){$('#cb_'+k).innerHTML=[...Array(SKMAX)].map((_,i)=>`<i class="${i<st.sk[k]?'on':''}"></i>`).join('');$(`[data-m="${k}"]`).disabled=!st.sk[k];$(`[data-p="${k}"]`).disabled=!left()||st.sk[k]>=SKMAX}
     $$('[data-skin]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.skin===st.look.skin));$$('[data-hair]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hair===st.look.hair));$('#cBeard').setAttribute('aria-pressed',!!st.look.beard);
-    const c=$('#cPrev'),r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
-    const sky=g.createLinearGradient(0,0,0,r.height);sky.addColorStop(0,'#9ac4e0');sky.addColorStop(.7,'#e8eef0');g.fillStyle=sky;g.fillRect(0,0,r.width,r.height);g.fillStyle='#9a6a5a';g.beginPath();g.moveTo(0,r.height*.7);g.quadraticCurveTo(r.width*.3,r.height*.55,r.width*.6,r.height*.68);g.quadraticCurveTo(r.width*.85,r.height*.6,r.width,r.height*.66);g.lineTo(r.width,r.height);g.lineTo(0,r.height);g.fill();
-    g.fillStyle='#b88a6a';g.fillRect(0,r.height*.8,r.width,r.height*.2);const s=r.height/58;g.setTransform(d*s,0,0,d*s,d*r.width/2,d*r.height*.9);const fake={hero:{name:'',look:st.look,sk:st.sk}};person(g,{L:heroLook(fake),mode:'idle',w:'staff',pack:2})};
+    };
+  // the traveller strolls through the country while you dress them
+  const PV={t:0,last:0,L:null};const stroll=now=>{const c=$('#cPrev');if(!c)return;requestAnimationFrame(stroll);const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;const W=Math.round(r.width),H=Math.round(r.height);if(!PV.L||PV.W!==W){PV.W=W;PV.L=['far','mid','back','near'].map(k=>paintLayer(k,'road',false,W,H,d))}if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+    PV.t+=PV.last?Math.min(.05,(now-PV.last)/1000):0;PV.last=now;const g=c.getContext('2d'),s=H/62;g.setTransform(d,0,0,d,0,0);SK.sky(g,W,H*.8,['#5f9cd4','#b4d8ec','#fbeecb']);PV.L.forEach((Q,i)=>{const o=(PV.t*17*s*[.08,.3,.7,1][i]+W*2)%Q.TW;g.drawImage(Q.c,-o,0,Q.TW,H);g.drawImage(Q.c,Q.TW-o,0,Q.TW,H)});
+    g.fillStyle='rgba(30,20,10,.28)';g.beginPath();g.ellipse(W/2,H*.865,11*s,2.4*s,0,0,TAU);g.fill();g.setTransform(d*s,0,0,d*s,d*W/2,d*H*.86);RS.d=d;person(g,{L:heroLook({hero:{name:'',look:st.look,sk:st.sk}}),mode:'walk',p:PV.t*.95,w:'staff',pack:2})};requestAnimationFrame(stroll);
   $$('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a,n=LOOKS[k].length;st.look[k]=(st.look[k]+ +b.dataset.d+n)%n;sfx('tap');draw()});
   $$('[data-skin]').forEach(b=>b.onclick=()=>{st.look.skin=b.dataset.skin;sfx('tap');draw()});$$('[data-hair]').forEach(b=>b.onclick=()=>{st.look.hair=b.dataset.hair;sfx('tap');draw()});
   $('#cBeard').onclick=()=>{st.look.beard=st.look.beard?0:1;sfx('tap');draw()};$('#cRand').onclick=()=>{rnd1();sfx('dice');draw()};
   $$('[data-p]').forEach(b=>b.onclick=()=>{if(left()>0&&st.sk[b.dataset.p]<SKMAX){st.sk[b.dataset.p]++;sfx('click');draw()}});$$('[data-m]').forEach(b=>b.onclick=()=>{if(st.sk[b.dataset.m]>0){st.sk[b.dataset.m]--;sfx('click');draw()}});
   $('#cGo').onclick=()=>{if(left()>0&&!$('#cGo').dataset.ok){$('#cGo').dataset.ok=1;toast(`You still have ${left()} point${left()>1?'s':''} to place. Tap again to keep them for later.`);return}
     sfx('fanfare');const H=newHero({name:($('#cName').value||'').trim()||pickOne(['Wren','Tamsin','Edric','Mabel','Osric','Hollis','Bryony','Corin']),look:st.look,sk:st.sk});H.pts=left();done(H)};
-  requestAnimationFrame(()=>{const c=$('#tmap');if(c){const r=c.parentElement.getBoundingClientRect(),W=Math.max(r.width,r.height*MW/MH),H=W*MH/MW,d=Math.min(2,devicePixelRatio||1);c.style.width=W+'px';c.style.height=H+'px';const m=paintMap(W,H,d);c.width=m.width;c.height=m.height;c.getContext('2d').drawImage(m,0,0)}draw()})})}
+  requestAnimationFrame(()=>{titleScene();draw()})})}
+
+/* ---------- the title: a caravan on the evening road ---------- */
+const titleParty=()=>({ride:'wagon',guards:2,vets:1,day:40,trip:null,cargo:{cloth:24,wine:24,spices:12},hero:newHero({look:{skin:LOOKS.skin[1],hair:LOOKS.hair[2],coat:0,hat:3,beard:0}})});
+function titleSetup(W,H,d,s,hour){const T=titleParty();Object.assign(RS,{terr:'road',winter:false,acts:[],fx:[],dust:[],mode:'travel',rain:0,snow:0,lkey:'',ride:'wagon',battle:null,cam:0,camT:0,hero:{mode:'walk',t:0},W,H,d,s,hour,frac:0,party:[]});for(let i=0;i<2;i++)RS.party.push({id:'g'+i,vet:i<1,L:guardLook(i<1,i),x:guardX(i,'wagon'),mode:'walk',t:0});return T}
+let titleRaf=0;function titleScene(){cancelAnimationFrame(titleRaf);let T=null,last=0,w=0,h=0;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const f=now=>{const c=$('#tmap');if(!c||$('#title').hidden||!$('#road').hidden)return;titleRaf=requestAnimationFrame(f);if(c.style.visibility==='hidden')return;const r=c.parentElement.getBoundingClientRect();if(!r.width)return;
+  if(!T||w!==r.width||h!==r.height){w=r.width;h=r.height;const d=Math.min(w*h>900000?1.25:2,devicePixelRatio||1);c.style.width=w+'px';c.style.height=h+'px';c.width=w*d;c.height=h*d;T=titleSetup(w,h,d,Math.max(1.5,Math.min(h*.0062,w>999?w/262:w/190)),17.6);RS.wx=900;last=0}
+  const dt=last?Math.min(.05,(now-last)/1000):.016;if(still&&last)return;last=now;RS.want=still?0:13*RS.s;roadFrame(c.getContext('2d'),T,dt)};titleRaf=requestAnimationFrame(f)}

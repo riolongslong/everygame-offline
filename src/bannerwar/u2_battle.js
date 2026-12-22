@@ -1,7 +1,7 @@
 /* ===================== BANNER WAR: the battle screen ===================== */
 const BV={dpr:Math.min(2,window.devicePixelRatio||1),B:null,mode:null,sel:null,tgt:null,hover:-1,paused:false,raf:0,last:0,W:0,H:0,bg:null,CI:[null,null],acc:0,hud:0,snd:{},coachT:0,stats:null};
 const MINE=0;
-function startBattle(cfg,mode){const B=newBattle(cfg);BV.B=B;BV.mode=mode;BV.shown=false;BV.out=[];BV.sel=null;BV.tgt=null;BV.hover=-1;BV.paused=false;BV.snd={};BV.coach=SV.seen.tut?0:1;BV.tut2=!SV.seen.tut2&&mode.kind==='camp';BV.braces=0;BV.peak=0;BV.hint=null;BV.hT=0;BV.danger=[];BV.gs=0;BV.gn=0;BV.abUsed=0;BV.foeDep={};BV.lostL=Array(NL).fill(0);
+function startBattle(cfg,mode){const B=newBattle(cfg);BV.B=B;BV.bodies=[];BV.stuck=[];BV.mode=mode;BV.shown=false;BV.out=[];BV.sel=null;BV.tgt=null;BV.hover=-1;BV.paused=false;BV.snd={};BV.coach=SV.seen.tut?0:1;BV.tut2=!SV.seen.tut2&&mode.kind==='camp';BV.braces=0;BV.peak=0;BV.hint=null;BV.hT=0;BV.danger=[];BV.gs=0;BV.gn=0;BV.abUsed=0;BV.foeDep={};BV.lostL=Array(NL).fill(0);
   PARTS.length=0;document.body.classList.add('inb');$('#home').hidden=true;$('#battle').hidden=false;closeSheet();
   const F=FAC[cfg.me.fac],E=FAC[cfg.foe.fac];$('#bnm0').textContent=F.short||F.n;$('#bnm1').textContent=E.short||E.n;
   buildDock();resizeBattle(true);$('#hintB').onclick=()=>{SV.hints=hintsOn()?0:1;saveNow();sfx('tap');toast(SV.hints?'Hints on: the glowing card and lane are a good move':'Hints off');BV.hT=0};warm2(B);BV.last=performance.now();cancelAnimationFrame(BV.raf);BV.raf=requestAnimationFrame(loop);
@@ -56,7 +56,7 @@ function objLine(B){const O=B.obj;if(O.k==='hold'){const need=B.need||Math.ceil(
 /* ---------- sizing ---------- */
 function resizeBattle(force){const cv=$('#bcv'),r=cv.parentElement.getBoundingClientRect(),W=Math.round(r.width),H=Math.round(r.height);BV.dpr=Math.min(W*H>420000?1.5:2,window.devicePixelRatio||1);if(!force&&W===BV.W&&H===BV.H)return;BV.W=W;BV.H=H;const d=DPR();cv.width=W*d;cv.height=H*d;
   LAY.W=0;layout(W,H);const B=BV.B;if(!B)return;BV.bg=paintField(TERRK(B),B.lanes);BV.fg=paintFG();BV.CI=[paintCastle2(B.s[0].fac),paintCastle2(B.s[1].fac)];
-  for(const k in FR2)delete FR2[k];warm2(B);$$('.lc').forEach(b=>{const l=+b.dataset.l;b.style.top=(LY(l,0)-15)+'px';b.hidden=!passable(B,l)})}
+  for(const k in FR2)delete FR2[k];if(BV.stuck)BV.stuck=[];warm2(B);$$('.lc').forEach(b=>{const l=+b.dataset.l;b.style.top=(LY(l,0)-15)+'px';b.hidden=!passable(B,l)})}
 const TERRK=B=>FAC[B.s[1].fac].terr||'meadow';
 /* ---------- the loop ---------- */
 function loop(now){BV.raf=requestAnimationFrame(loop);const B=BV.B;if(!B)return;let dt=Math.min(.1,(now-BV.last)/1000);BV.last=now;resizeBattle();
@@ -108,6 +108,7 @@ function draw(B,dt){const cv=$('#bcv'),g=cv.getContext('2d'),d=DPR(),W=BV.W,H=BV
   // lane control flags
   for(let l=0;l<NL;l++){const c=B.lanes[l].ctl;if(c<0||!passable(B,l))continue;const s=SCL(l),x=SX(500,l,-.95),y=LY(l,-.95);g.fillStyle='#4a3018';g.fillRect(x-.8*s,y-22*s,1.6*s,22*s);const S=B.s[c];bannerCloth(g,x,y-22*s,9*s,S.ban||S.F.col,S.F.col2,B.t*1.5+l,s*.7)}
   drawCastle(g,B.s[0],0,B,BV.CI[0]);drawCastle(g,B.s[1],1,B,BV.CI[1]);
+  drawBodies(g,B);drawSentries(g,B,0,BV.CI[0]);drawSentries(g,B,1,BV.CI[1]);warmStep(3);
   const us=B.u.slice().sort((a,b)=>(a.dead?0:1)-(b.dead?0:1)||(a.onWall?1:0)-(b.onWall?1:0)||LY(a.lane,a.y)-LY(b.lane,b.y));for(const u of us)drawUnit(g,u,B,MINE);
   for(const p of B.shots){if(!p._s&&p.t>=0){p._s=1;if(p.k==='stone')snd('boom',.6);else snd(p.k==='spear'?'bounce':'swish',.07)}drawShot(g,p,B,BV.CI)}
   drawParts(g);drawFx(g,B,BV.CI);try{ambient(g,TERRK(B),dt,B.t)}catch(e){}

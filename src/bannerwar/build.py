@@ -30,7 +30,7 @@ head='''<!doctype html><html lang="en-GB" data-game="bannerwar"><head><meta char
 <div class="ov" id="ov" hidden><div class="sh"></div></div>
 '''
 shell=open(R+'k1_shell.js').read().replace('function seg(','function segUI(')
-files=['../_shared/brand_kit.js','d1_data.js','d2_engine.js','d3_ai.js','a0_paint.js','a1_bg.js','a2_castle.js','a3_parts.js','a4_body.js','a5_oldroster.js','r1_art.js','r2_roster.js','u0_camp.js','u1_core.js','u2_battle.js','u3_screens.js','u9_brand.js']
+files=['../_shared/brand_kit.js','d1_data.js','d2_engine.js','d3_ai.js','a0_paint.js','a1_bg.js','a2_castle.js','a3_parts.js','../_shared/figure_kit.js','../_shared/scene_kit.js','r1_art.js','r2_roster.js','u0_camp.js','u1_core.js','u2_battle.js','u3_screens.js','u9_brand.js']
 game="const GAME='bannerwar';\n"+shell+'\n'+'\n'.join(open(R+f).read() for f in files)
 page=head+kit+"\n<script>\n/* ===== BANNER WAR ===== */\n"+game+"\nboot();\n</script>\n<script src=\"../shared/eg.js\"></script>\n"+tail
 open(J(REPO,'bannerwar','index.html'),'w').write(page)

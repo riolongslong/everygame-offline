@@ -47,7 +47,7 @@ function drawArena(g,w,h,seed){let R=seed||7;const rn=()=>(R=(R*16807)%214748364
 /* a figure lit from behind: dark silhouette with a warm rim */
 function rimGlad(g,d,x,y,s,face,gl,mode,t,body,rim){const W=g.canvas.width,H=g.canvas.height,o=mkC(W,H),q=o.getContext('2d');q.setTransform(d*s*face,0,0,d*s,d*x,d*y);drawGlad(q,gl,0,{mode,t});q.setTransform(1,0,0,1,0,0);
   const rimC=mkC(W,H),r=rimC.getContext('2d');r.drawImage(o,0,0);r.globalCompositeOperation='source-in';r.fillStyle=rim;r.fillRect(0,0,W,H);
-  q.globalCompositeOperation='source-in';q.fillStyle=body;q.fillRect(0,0,W,H);g.save();g.setTransform(1,0,0,1,0,0);
+  q.globalCompositeOperation='source-atop';q.globalAlpha=.34;q.fillStyle=body;q.fillRect(0,0,W,H);q.globalAlpha=1;g.save();g.setTransform(1,0,0,1,0,0);
   g.fillStyle='rgba(40,10,4,.45)';g.beginPath();g.ellipse(d*x,d*y+d*2,d*s*14,d*s*2.5,0,0,Math.PI*2);g.fill();
   for(const[dx,dy]of[[-2,-1],[2,-1],[0,-2]])g.drawImage(rimC,dx*d*.9,dy*d*.9);g.drawImage(o,0,0);g.restore()}
 function heroGlads(){const A=genFoe(9,'pit',{w:'sword',t:3,s:'round'}),B=genFoe(9,'pit',{w:'axe',t:3,s:'scutum'});for(const k of AK){A.gear[k]=3;B.gear[k]=2}A.gear.helm=4;B.gear.helm=3;return[A,B]}
@@ -57,7 +57,7 @@ function drawTitleArt(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePi
   g.setTransform(d,0,0,d,0,0);const lw=mob?w*.86:Math.min(w*.6,720);drawLogo(g,w/2,mob?h*.2:h*.3,lw)}
 /* hub cover: the same art, framed for 1280×780 */
 function drawCover(g,w,h){drawArena(g,w,h,23);const[A,B]=heroGlads();
-  rimGlad(g,1,w*.12,h*.99,h/120,1,B,'atk',.2,'#170d2e','#ffb35a');
+  rimGlad(g,1,w*.17,h*.99,h/120,1,B,'atk',.2,'#170d2e','#ffb35a');
   g.setTransform(1,0,0,1,0,0);const hero=genFoe(10,'pit',{w:'sword',t:4,s:'round'});for(const k of AK)hero.gear[k]=4;
   g.save();g.fillStyle='rgba(40,10,4,.45)';g.beginPath();g.ellipse(w*.8,h*1.02,h*.16,h*.03,0,0,Math.PI*2);g.fill();g.translate(w*.8,h*1.03);g.scale(-h/88,h/88);drawGlad(g,hero,0,{mode:'win',t:0});g.restore();
   drawLogo(g,w*.43,h*.36,w*.7)}

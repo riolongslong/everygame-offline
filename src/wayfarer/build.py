@@ -27,9 +27,9 @@ head='''<!doctype html><html lang="en-GB" data-game="wayfarer"><head><meta chars
  <div class="rlow"><div class="rinfo"><div id="rhead"></div><div id="rstat"></div></div><div id="rlog" role="log" aria-live="polite"></div><div id="ract"></div></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>
 '''
-lib=open(J(SRC,'sandsteel','g0_lib.js')).read().replace(',dist=(a,b,c,d)=>Math.hypot(c-a,d-b)','')
+lib=open(J(SRC,'sandsteel','g0_lib.js')).read().replace(',dist=(a,b,c,d)=>Math.hypot(c-a,d-b)','')+'\n'+open(J(SRC,'_shared','figure_kit.js')).read()+'\n'+open(J(SRC,'_shared','scene_kit.js')).read()
 assert 'dist=' not in lib.split('\n')[2]
-game=open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['e1_world.js','e2_engine.js','e3_road.js'])+lib+'\n'+''.join(open(R+f).read()+'\n' for f in ['a1_art.js','a2_road.js','u1_ui.js','u2_road.js','u9_brand.js'])
+game=open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['e1_world.js','e2_engine.js','e3_road.js'])+lib+'\n'+''.join(open(R+f).read()+'\n' for f in ['a0_land.js','a1_art.js','a2_road.js','u1_ui.js','u2_road.js','u9_brand.js'])
 page=head+kit+"\n<script>\n/* ===== WAYFARER ===== */\n"+game+"\ntry{document.getElementById('snd').appendChild(RG.button())}catch(e){}\nboot();\n</script>\n<script src=\"../shared/eg.js\"></script>\n"+tail
 os.makedirs(J(REPO,'wayfarer'),exist_ok=True)
 open(J(REPO,'wayfarer','index.html'),'w').write(page)

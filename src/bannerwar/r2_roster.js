@@ -1,92 +1,241 @@
-/* ===================== BANNER WAR: the soldiers of five armies ===================== */
-LOOK.norse={skin:'#efc6a0',hair:'#c98a3a',beard:'#b5782e',tunic:'#a83226',skirt:'#7a2a20',legs:'#6b5a48',boots:'#3b2c20',arms:'#efc6a0',belt:'#4a3220',metal:'#8f969e',trim:'#f2ead8'};
-LOOK.wraith={skin:'#9aa0a8',helm:'hood',hood:'#1e1a2a',robe:'#241e34',tunic:'#241e34',arms:'#241e34',legs:'#241e34',boots:'#15121c',faceShadow:1,eyeGlow:'#7dffb0'};
+/* ===================== BANNER WAR: five armies. Each has its own dress, step, blows, way of waiting and way of falling ===================== */
+/* sprite frames: walk 0-11 · wait 12-17 · blow A 18-25 · blow B 26-33 · fall A 34-39 · fall B 40-45 */
+const NWF=12,NIF=6,NAF=8,NDF=6,OI=12,OA=18,OB=26,OD=34,OE=40,NF2=46;
+const AK=[0,.13,.21,.3,.41,.54,.72,.9];// when in the blow each frame is taken; the hit lands between the third and fourth
+const OUT8=[[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71]];
+LOOK.norse={skin:'#efc6a0',hair:'#c98a3a',beard:'#b5782e',beardLen:1.4,tunic:'#a83226',skirt:'#7a2a20',legs:'#6b5a48',boots:'#5a3e28',arms:'#efc6a0',belt:'#4a3220',metal:'#8f969e',trim:'#f2ead8',cuff:'#c8b08a',bulk:1.08,wraps:'#c8b89a'};
+LOOK.wraith={skin:'#9aa0a8',helm:'hood',hood:'#2a2440',robe:'#2e2646',tunic:'#2e2646',arms:'#2e2646',legs:'#241e34',boots:'#15121c',faceShadow:1,eyeGlow:'#7dffb0',hem:'#7dffb0',cape:'#1e1a2e',capeLen:20};
+const IR='#2f5fb8',IRd='#2a54a4',GD='#f2c230',ST='#aab6c4';
 /* per faction, per unit: how they look */
 const LK={
- iron:{swords:L_.footman,spear:L_.pikeman,archer:L_.bowman,shield:lk('human',{helm:'kettle',chest:'#9aa4b0',tunic:'#2a54a4'}),xbow:lk('human',{helm:'kettle',tunic:'#36508a',skirt:'#2a54a4',bracers:'#6b4a2e'}),
-   cav:L_.rider,heavy:lk('human',{helm:'great',plume:null,tunic:'#9aa4b0',chest:'#cfd6de',arms:'#9aa4b0',legs:'#9aa4b0',greaves:'#cfd6de',gloves:'#8a939c',pauldron:'#cfd6de',skirt:'#2a54a4',emblem:'#f2c230'}),knight:L_.knight},
- clans:{swords:lk('norse',{helm:'nasal',chest:null}),spear:lk('norse',{helm:'hair',tunic:'#6a2a20'}),archer:lk('norse',{helm:'hood',hood:'#7a6a52',tunic:'#5a4a38',cape:'#6a5a44',capeLen:12}),
-   berserker:lk('norse',{helm:'mohawk',tunic:'#efc6a0',chest:null,skirt:'#5a3c22',sash:'#a83226',cape:'#6a5038',capeLen:10}),shield:lk('norse',{helm:'long',hair:'#e0c070',beard:null,tunic:'#2a5a8a',skirt:'#1f4a72'}),
-   cav:lk('norse',{helm:'nasal',skirt:null}),heavy:lk('norse',{helm:'horned',chest:'#7a8088',pauldron:'#8a9098',cape:'#5a4a38',capeLen:14}),assassin:lk('norse',{helm:'hood',hood:'#6b6b6b',tunic:'#4a4a4a',skirt:'#3a3a3a',cape:'#7a7a7a',capeLen:12,beard:null}),
-   knight:lk('norse',{helm:'horned',chest:'#9aa0a8',pauldron:'#a8aeb6',cape:'#a83226'})},
- elves:{swords:L_.dancer,archer:lk('elf',{helm:'long',tunic:'#3c6a3a',arms:'#3c6a3a',bracers:'#6b4a2e'}),spear:lk('elf',{helm:'crown',hair:'#e6cf7a',chest:'#c8d4c0',tunic:'#2f7a4e'}),longbow:L_.longbow,
-   shield:lk('elf',{helm:'kettle',metal:'#d8d2b8',chest:'#c8c0a0',tunic:'#2f7a4e'}),cav:lk('elf',{helm:'long',tunic:'#2f7a4e',skirt:null}),assassin:lk('elf',{helm:'hood',hood:'#1c3a2a',tunic:'#1c3a2a',arms:'#1c3a2a',skirt:'#16301f',faceShadow:1,eyeGlow:'#c8ff9a'}),
-   xbow:lk('elf',{helm:'hair',tunic:'#4a6a3a',arms:'#4a6a3a'}),knight:lk('elf',{helm:'great',metal:'#e8ecf0',plume:'#e8c75a',tunic:'#d8dee4',chest:'#eef2f6',arms:'#d8dee4',legs:'#d8dee4',greaves:'#eef2f6',gloves:'#c8ced4',pauldron:'#eef2f6',skirt:'#2f7a4e',cape:'#2f7a4e'})},
- legion:{swords:L_.skeleton,archer:L_.bonearcher,spear:lk('skel',{helm:'kettle',metal:'#5a5664'}),shield:lk('skel',{helm:'nasal',metal:'#4a4656'}),xbow:lk('skel',{helm:'hood',hood:'#2e2440'}),
-   heavy:L_.deathknight,cav:lk('skel',{helm:'nasal',metal:'#4a4656',skirt:null}),assassin:LOOK.wraith,knight:L_.deathknight},
- horde:{swords:L_.grunt,berserker:L_.berserker,archer:L_.thrower,spear:lk('orc',{helm:'hair',tunic:'#7a5a34'}),shield:lk('orc',{helm:'horned',chest:'#6b6f74'}),heavy:L_.warrior,cav:lk('orc',{helm:'mohawk',skirt:null}),knight:lk('orc',{helm:'horned',chest:'#6b6f74',pauldron:'#7a7f86'})}};
-const FCOL={iron:['#2f5fb8','#f2c230','#c4ccd6'],clans:['#a83226','#f2ead8','#c8a470'],elves:['#2f7a4e','#e8c75a','#d8d2b8'],legion:['#3a2c52','#7dffb0','#4a4656'],horde:['#8a3a22','#e8dcc0','#7a5532']};
-const WOLF={len:24,body:9,leg:13,neck:7,head:4.6,stride:7,lift:4.5,coat:'#6a6460',mane:'#3a3632',tail:'#4a4642',tl:9,hoof:'#2a2624',cloth:'#8a3a22',trim:'#e8dcc0'};
-const NIGHT={...HORSE,coat:'#1e1a24',mane:'#7dffb0',tail:'#7dffb0',cloth:'#3a2c52',trim:'#7dffb0'};
-const WARHORSE=c=>({...HORSE,len:28,body:11.5,coat:'#5a4a40',cloth:c[0],trim:c[1],barded:1});
-const MOUNT={iron:{cav:{...HORSE},knight:WARHORSE(FCOL.iron)},clans:{cav:{...HORSE,coat:'#8a6a48',cloth:'#a83226',trim:'#f2ead8'},knight:{...WARHORSE(FCOL.clans),coat:'#3a3028'}},
-  elves:{cav:{...STAG},knight:{...WARHORSE(FCOL.elves),coat:'#e8e4dc',mane:'#d8c890',tail:'#d8c890'}},legion:{cav:NIGHT,knight:{...NIGHT,len:28,body:11.5,cloth:'#2a2236'}},horde:{cav:WOLF,knight:{...WOLF,len:30,body:12,leg:15,head:5.6,coat:'#4a4440'}}};
-/* ---------- shared kit ---------- */
-function xbowItem(g,h,draw){g.save();g.translate(h[0],h[1]);g.fillStyle='#6b4a2a';g.fillRect(-4,-.9,14,1.8);g.strokeStyle='#4a4f56';g.lineWidth=1.2;g.beginPath();g.moveTo(8.5,-6);g.quadraticCurveTo(10.5,0,8.5,6);g.stroke();
-  g.strokeStyle='rgba(235,230,215,.9)';g.lineWidth=.35;g.beginPath();g.moveTo(8.5,-6);g.lineTo(8.5-draw*6,0);g.lineTo(8.5,6);g.stroke();if(draw>.5)poly(g,[[3,-.5],[9.5,-.4],[9.5,.4],[3,.5]],'#3a2a18');g.restore()}
-function dagger(g,h,ang,c='#dfe5ea'){g.save();g.translate(h[0],h[1]);g.rotate(ang);g.fillStyle='#2a1e16';g.fillRect(-1.8,-.5,1.8,1);g.fillStyle=c;g.beginPath();g.moveTo(.4,-.8);g.lineTo(6.2,0);g.lineTo(.4,.8);g.fill();g.restore()}
-function glaive(g,h,ang){shaft(g,h,ang,8,24,0,'#d8c27a');g.save();g.translate(h[0],h[1]);g.rotate(ang);g.fillStyle=grad(g,24,-2,24,2,'#e8eef0',1.3,.6);g.beginPath();g.moveTo(23,-1);g.quadraticCurveTo(28,-4,31,-.5);g.lineTo(23,1.2);g.fill();g.restore()}
-function bigShield(g,P,c,c2,kind,fw){const x=P.sh[0]+6.4+(fw||0),y=P.sh[1]+6;shield(g,x,y,kind||'tower',c,c2,1.25)}
-/* ---------- unit builders: one per unit type, dressed by faction ---------- */
-const melee1b=(P,a,sh)=>{const t=a,ang=P.walk||!a?-.9+P.sw*.12:swingAng(t,-2.5,.35),reach=P.walk||!a?9:13;const nh=fromSh(P,ang*.42+.95,reach*.9);return{nh,fh:sh?[P.sh[0]+5.8,P.sh[1]+6.4]:fromSh(P,1.6-P.sw*.5,12.5),sw:ang}};
-const wpnFor=f=>({iron:'sword',clans:'axe',elves:'twin',legion:'bone',horde:'axe'}[f]);
-const shKind=f=>({iron:'kite',clans:'round',elves:'kite',legion:'round',horde:'round'}[f]);
+ iron:{swords:lk('human',{helm:'nasal',plume:IR,chest:ST,plate:'mail',skirt:IRd,skirtLen:7.4,hem:GD,emblem:GD,greaves:'#8d98a6'}),
+   spear:lk('human',{helm:'kettle',chest:'#9aa4b0',plate:'lamellar',beard:'#4a3220',tunic:IRd,skirt:IRd,hem:'#e8e2d0',gloves:'#6b4a2e',sash:GD}),
+   archer:lk('human',{helm:'hood',hood:IRd,tunic:'#5a6a44',skirt:'#4c5a38',arms:'#5a6a44',bracers:'#6b4a2e',quiver:'#6b4a2e',mood:'focus',pouch:1,hem:GD}),
+   shield:lk('human',{helm:'kettle',chest:ST,plate:'scale',tunic:IRd,skirt:IRd,skirtLen:8,greaves:ST,gloves:'#8d98a6',bulk:1.08,scarf:GD}),
+   xbow:lk('human',{helm:'cap',chest:'#7a5a3a',plate:'leather',tunic:IR,skirt:IRd,bracers:'#6b4a2e',beard:'#7a4a24',pouch:1,mood:'focus'}),
+   cav:lk('human',{helm:'nasal',plume:GD,chest:ST,plate:'mail',skirt:null,cape:IR,capeLen:12,greaves:'#8d98a6'}),
+   heavy:lk('human',{helm:'great',plume:GD,tunic:'#9aa4b0',chest:'#d3dae2',arms:'#9aa4b0',legs:'#9aa4b0',greaves:'#d3dae2',gloves:'#8a939c',pauldron:'#d3dae2',skirt:IRd,skirtLen:8,emblem:GD,tight:1,bulk:1.12}),
+   knight:lk('human',{helm:'great',plume:IR,metal:'#dfe5ec',tunic:'#b9c2cc',chest:'#dfe5ec',arms:'#b9c2cc',legs:'#b9c2cc',greaves:'#dfe5ec',gloves:'#9aa4b0',pauldron:'#dfe5ec',skirt:IRd,emblem:GD,cape:'#2a4f9a',tight:1})},
+ clans:{swords:lk('norse',{helm:'nasal',tunic:'#a83226',fur:'#8a6a48',chest:null}),spear:lk('norse',{helm:'braids',tunic:'#6a5a3a',skirt:'#5a4a30',hair:'#d89a3a',cape:'#7a5a3a',capeLen:12,fur:'#a08058'}),
+   archer:lk('norse',{helm:'hood',hood:'#7a6a52',tunic:'#6a5a44',skirt:'#5a4a38',arms:'#6a5a44',cape:'#6a5a44',capeLen:12,quiver:'#8a3226',bracers:'#4a3220',mood:'focus',beardLen:.8,bulk:.98}),
+   berserker:lk('norse',{helm:'skullcap',tunic:'#efc6a0',skirt:'#5a3c22',strips:'#7a5236',cape:'#5a4028',capeLen:15,fur:'#6a4c30',paint:'#3a5a9a',mood:'angry',bulk:1.2,scar:1}),
+   shield:lk('norse',{helm:'braids',hair:'#eacb72',beard:null,chest:'#9a8a70',plate:'scale',tunic:'#2a5a8a',skirt:'#1f4a72',hem:'#f2ead8',bracers:'#8a5a30',bulk:.96}),
+   cav:lk('norse',{helm:'nasal',skirt:null,fur:'#8a6a48',cape:'#a83226',capeLen:11}),
+   heavy:lk('norse',{helm:'horned',chest:'#8a9098',plate:'mail',pauldron:'#8a9098',cape:'#4a3a2c',capeLen:17,fur:'#7a6248',bulk:1.26,beardLen:2.4,beard:'#c25a24',hair:'#c25a24'}),
+   assassin:lk('norse',{helm:'skullcap',hair:'#8a8478',tunic:'#6a665e',skirt:'#4a4640',arms:'#efc6a0',cape:'#8a857a',capeLen:16,fur:'#a8a296',beard:null,paint:'#a83226',mood:'angry',bulk:1}),
+   knight:lk('norse',{helm:'horned',hornC:'#f2dc90',chest:'#b0a070',plate:'scale',pauldron:'#a8aeb6',cape:'#a83226',fur:'#e8e0d0',beard:'#e0d8c8',hair:'#e0d8c8',beardLen:2.6,bulk:1.16})},
+ elves:{swords:lk('elf',{helm:'long',tunic:'#f0e9d2',arms:'#f2d6bc',skirt:'#2f8a58',skirtLen:8.6,sash:'#2f8a58',hem:'#e8c75a',bracers:'#e8c75a',mood:'calm'}),
+   archer:lk('elf',{helm:'circlet',hair:'#a85a2a',tunic:'#3c7a4a',arms:'#3c7a4a',skirt:'#2f6a40',bracers:'#c8a04a',quiver:'#8a6a3a',cape:'#2a5e3a',capeLen:12,mood:'focus'}),
+   spear:lk('elf',{helm:'crown',hair:'#f0dc98',chest:'#d8c88a',plate:'scale',tunic:'#2f7a5e',arms:'#2f7a5e',skirt:'#256650',skirtLen:9.6,hem:'#e8c75a',mood:'calm'}),
+   longbow:lk('elf',{helm:'hood',hood:'#26583a',tunic:'#4a7a3a',arms:'#4a7a3a',skirt:'#355e33',cape:'#26583a',capeLen:18,quiver:'#c8a04a',bracers:'#8a6a3a',mood:'focus'}),
+   shield:lk('elf',{helm:'bronze',metal:'#e8dcb0',plume:'#2f8a58',chest:'#d8cca0',tunic:'#2f7a4e',skirt:'#276644',skirtLen:8,hem:'#e8c75a',greaves:'#d8cca0',bulk:1}),
+   cav:lk('elf',{helm:'long',hair:'#c86a3a',tunic:'#2f7a4e',skirt:null,cape:'#3a8a5a',capeLen:12,bracers:'#c8a04a',antl:1}),
+   assassin:lk('elf',{helm:'hood',hood:'#1c3a32',tunic:'#1c3a32',arms:'#1c3a32',skirt:'#16302a',scarf:'#2f9a7a',faceShadow:1,eyeGlow:'#c8ff9a',cape:'#142a24',capeLen:14}),
+   xbow:lk('elf',{helm:'tail',hair:'#3a2418',tunic:'#7a6a3a',arms:'#7a6a3a',skirt:'#5a5230',chest:'#8a6a3a',plate:'leather',bracers:'#6b4a2e',mood:'focus'}),
+   knight:lk('elf',{helm:'great',metal:'#f2f6fa',plume:'#e8c75a',tunic:'#dfe6ec',chest:'#f4f8fb',arms:'#dfe6ec',legs:'#dfe6ec',greaves:'#f4f8fb',gloves:'#c8ced4',pauldron:'#f4f8fb',skirt:'#2f7a4e',cape:'#2f9a6a',tight:1})},
+ legion:{swords:lk('skel',{skirt:'#4a3a6a',strips:'#4a3a6a'}),archer:lk('skel',{helm:'hood',hood:'#3a2e58',quiver:'#3a2e48',cape:'#3a2e58',capeLen:11}),
+   spear:lk('skel',{helm:'bronze',metal:'#6a6a58',plume:'#5a3a8a',chest:'#6a6a58'}),shield:lk('skel',{helm:'nasal',metal:'#565264',chest:'#565264',plate:'mail',skirt:'#3a2c52',skirtLen:7}),
+   xbow:lk('skel',{helm:'wide',hood:'#2a2436',scarf:'#5a3a8a',skirt:'#2e2440',skirtLen:6}),
+   heavy:lk('human',{helm:'great',horns:'#d8d0b8',metal:'#3e3e4c',tunic:'#2a2a34',chest:'#4c4c5c',arms:'#2a2a34',legs:'#2a2a34',greaves:'#4c4c5c',gloves:'#2a2a34',pauldron:'#4c4c5c',skirt:'#4a3a72',skirtLen:8,cape:'#3a2c5a',emblem:'#7dffb0',eyeGlow:'#7dffb0',tight:1,bulk:1.18,spikes:1}),
+   cav:lk('skel',{helm:'nasal',metal:'#4a4656',skirt:null,cape:'#4a3a72',capeLen:12}),assassin:LOOK.wraith,
+   knight:lk('human',{helm:'great',horns:'#7dffb0',metal:'#2e2e3a',tunic:'#22222c',chest:'#3a3a48',arms:'#22222c',legs:'#22222c',greaves:'#3a3a48',gloves:'#22222c',pauldron:'#3a3a48',skirt:'#3a2c52',cape:'#5a3a9a',capeLen:14,emblem:'#7dffb0',eyeGlow:'#7dffb0',tight:1,bulk:1.14,spikes:1})},
+ horde:{swords:lk('orc',{helm:'mohawk',tunic:'#6e9440',strips:'#6b4a2e',sash:'#6b4a2e',belly:.8,bracers:'#5a3c22'}),berserker:lk('orc',{skin:'#86963a',arms:'#86963a',tunic:'#86963a',helm:'mohawk',hair:'#d0401c',skirt:'#5a3c22',strips:'#7a3a22',paint:'#d0401c',mood:'angry',bulk:1.2,scar:1}),
+   archer:lk('orc',{skin:'#5a8a4a',arms:'#5a8a4a',helm:'skullcap',tunic:'#7a5a34',sash:'#8a3a22',bulk:.98,quiver:'#4a3220',strips:'#6a5a34'}),
+   spear:lk('orc',{skin:'#7a8a4a',arms:'#7a8a4a',helm:'tail',tunic:'#7a4a2a',fur:'#5a4a3a',skirt:'#5a3a22',belly:.5}),shield:lk('orc',{helm:'cap',metal:'#6b6f74',chest:'#5c6066',plate:'leather',pauldron:'#6b6f74',spikes:1,bulk:1.24,belly:1}),
+   heavy:lk('orc',{skin:'#4f7a3a',arms:'#4f7a3a',helm:'horned',chest:'#5c6066',plate:'lamellar',pauldron:'#7a5a3a',spikes:1,bulk:1.36,skirt:'#8a3a22',skirtLen:7.5,bracers:'#5c6066',belly:.6}),
+   cav:lk('orc',{helm:'mohawk',hair:'#1c1c1c',skirt:null,sash:'#8a3a22',tunic:'#6e9440',bracers:'#5a3c22'}),knight:lk('orc',{helm:'horned',hornC:'#e8c860',chest:'#6b6f74',pauldron:'#a8321e',spikes:1,cape:'#8a3a22',bulk:1.3,paint:'#d0401c'})}};
+const FCOL={iron:['#2f5fb8','#f2c230','#c4ccd6'],clans:['#a83226','#f2ead8','#c8a470'],elves:['#2f7a4e','#e8c75a','#d8d2b8'],legion:['#4a3a72','#7dffb0','#5a5668'],horde:['#8a3a22','#e8dcc0','#7a5532']};
+const WOODS={iron:'#8a6238',clans:'#7a5432',elves:'#b08c54',legion:'#4c4258',horde:'#6a4626'};
+/* ---------- mounts ---------- */
+const WOLF={len:25,body:9.6,leg:13,neck:7,head:4.8,stride:7.6,lift:5,coat:'#7a7068',mane:'#3a3632',tail:'#5a524a',tl:10,hoof:'#2a2624',cloth:'#8a3a22',trim:'#e8dcc0'};
+const NIGHT={...HORSE,coat:'#2a2436',mane:'#7dffb0',tail:'#7dffb0',cloth:'#4a3a72',trim:'#7dffb0',hoof:'#7dffb0',blaze:'#d8d0b8',tl:14};
+const WARHORSE=c=>({...HORSE,len:28,body:12,neck:12,coat:'#5a4a40',cloth:c[0],trim:c[1],barded:1,feather:'#e8e0d0'});
+/* the warboss's giant boar */
+function boar(g,p,a,M){const ph=p*TAU,gal=M.gallop,bob=gal?-Math.abs(Math.sin(ph))*2+1:0,c='#6a4a38',cd='#432c20',cl='#8a6448',rock=gal?Math.sin(ph)*.06:0;
+  const lg=(lx,o,far)=>{const q=((p+o)%1+1)%1;let fx=lx,fy=0;if(gal){if(q<.45)fx=lx+lerp(6,-6,q/.45);else{const w=(q-.45)/.55;fx=lx+lerp(-6,6,w);fy=-Math.sin(w*Math.PI)*4.5}}const cc=far?cd:c,k=[(lx+fx)/2+(lx>0?-1:1.5),-6+fy*.6];limb(g,[lx,-14+bob],k,[[0,4,4.2],[1,2.2,2.3]],cc,1);limb(g,k,[fx,fy-1.6],[[0,2.2,2.3],[1,1.5,1.6]],cc,1);poly(g,[[fx-1.7,fy-2.2],[fx+1.7,fy-2.2],[fx+2.2,fy],[fx-1.8,fy]],'#241a14')};
+  lg(-11,0,1);lg(12,.5,1);g.save();g.translate(0,bob);g.rotate(rock);
+  ink(g,g=>{g.moveTo(-17,-20);g.quadraticCurveTo(-22,-24,-20,-28+Math.sin(ph)*2)},cd,1.2);
+  shp(g,g=>curve(g,[[-18,-18],[-15,-26],[-4,-28],[8,-32],[17,-29],[21,-20],[17,-10],[4,-7],[-12,-8]]),c);dab(g,g=>curve(g,[[-17,-14],[-4,-13],[16,-13],[14,-8],[2,-7.4],[-12,-8.6]]),cd);
+  dab(g,g=>{g.moveTo(-6,-27);for(let i=0;i<9;i++){g.lineTo(-4+i*2.6,-28.4-i*.45);g.lineTo(-4.6+i*2.6,-32.6-i*.7)}g.lineTo(20,-27);g.lineTo(8,-29)},'#241812');ink(g,g=>{for(let i=0;i<9;i++){const x=-13+i*3.6,y=-19+Math.sin(i*2)*3;g.moveTo(x,y);g.lineTo(x-1.6,y+3.4)}},cl,.7);
+  // head: a long snout, curling tusks and an iron brow plate
+  g.save();g.translate(18,-19);g.rotate(.3+(a?Math.sin(Math.min(1,a*2)*Math.PI)*-.5:Math.sin(ph)*.06));shp(g,g=>curve(g,[[-6,-7],[1,-8.4],[8,-4.6],[15,-2.6],[16,2.4],[8,4.6],[0,6],[-6,4]]),c);dab(g,g=>curve(g,[[-5,2],[4,1.6],[14,1.6],[8,4.2],[0,5.6]]),cd);shp(g,g=>g.ellipse(15.6,-.1,1.7,2.9,.1,0,TAU),'#b07a68');dab(g,g=>{g.arc(15.9,-1.1,.5,0,TAU);g.arc(15.9,1,.5,0,TAU)},'#241812');
+  for(const q of[-1,1])shp(g,g=>{g.moveTo(8+q,3);g.quadraticCurveTo(13+q,4,13.4+q*1.2,-4.4);g.quadraticCurveTo(10.6+q,-.6,7+q,1);g.closePath()},q<0?'#cabf9c':'#f4ecd2');shp(g,g=>curve(g,[[-4,-6.6],[-6.6,-12],[-1,-10],[0,-7]]),cd);dab(g,g=>g.ellipse(4.6,-3.4,1,.8,0,0,TAU),'#ffb030');dab(g,g=>g.arc(4.9,-3.3,.4,0,TAU),'#1a0a04');shp(g,g=>curve(g,[[-2,-8.4],[4,-7.6],[11,-4.2],[10,-2.8],[4,-5],[-2,-5.6]]),'#7a7f86');poly(g,[[1.4,-7.6],[2.6,-12.4],[4,-7.2]],'#d8d0bc');g.restore();
+  shp(g,g=>curve(g,[[-9,-27.4],[5,-30],[6,-14],[-1,-11],[-10,-14]]),M.cloth);ink(g,g=>{g.moveTo(-9.4,-16);g.quadraticCurveTo(-2,-12.6,5.6,-16)},M.trim,1.1);skull(g,-1.6,-20,2);shp(g,g=>curve(g,[[-8,-27],[-7,-32],[-3,-29.6],[2,-30.6],[4,-34],[6,-29]]),'#4a2c18');g.restore();lg(-14,.5,0);lg(9,0,0);
+  return[-2,-31+bob]}
+const MOUNT={iron:{cav:{...HORSE},knight:WARHORSE(FCOL.iron)},clans:{cav:{...HORSE,coat:'#a8865a',mane:'#e8d8b0',tail:'#e8d8b0',cloth:'#a83226',trim:'#f2ead8',feather:'#e8d8b0',leg:13.6,len:25},knight:{...WARHORSE(FCOL.clans),coat:'#3a3028',barded:0,mane:'#8a5a2a',tail:'#8a5a2a'}},
+  elves:{cav:{...STAG},knight:{...WARHORSE(FCOL.elves),coat:'#f0ece4',mane:'#e0d0a0',tail:'#e0d0a0',uni:1,barded:'#f0e2a8'}},legion:{cav:NIGHT,knight:{...NIGHT,len:29,body:12,coat:'#1c1826',cloth:'#2a2236',barded:'#4a4656'}},horde:{cav:WOLF,knight:{gallop:1,beast:boar,cloth:'#8a3a22',trim:'#e8dcc0',len:36,stride:9}}};
+/* ---------- weapons these armies carry ---------- */
+function xbowItem(g,h,ang,draw,c){kitAt(g,h,ang,g=>{shp(g,g=>curve(g,[[-6,-.8],[-6,1.8],[-2,1.2],[11,.9],[11,-.9],[-2,-1]]),c||'#7a4a2a');ink(g,g=>{g.moveTo(8.6,-6.6);g.quadraticCurveTo(11,0,8.6,6.6)},'#5a6068',1.7);ink(g,g=>{g.moveTo(8.6,-6.6);g.lineTo(8.6-draw*6.4,0);g.lineTo(8.6,6.6)},'rgba(245,238,220,.95)',.45);if(draw>.6)arrow(g,2,-.8,0,8)})}
+function dagger(g,h,ang,c='#dfe5ea',l=7.6){smear(g,h,ang,l);kitAt(g,h,ang,g=>{seg(g,-2.2,0,.4,0,1.2,1.2,'#2a1e16');poly(g,[[.4,-1],[l*.7,-1.1],[l,.2],[.4,1]],c);ink(g,g=>{g.moveTo(1,-.4);g.lineTo(l-1.4,-.3)},'rgba(255,255,255,.7)',.35)})}
+function curved(g,h,ang,l,c){smear(g,h,ang,l,'#d8ffe8');kitAt(g,h,ang,g=>{seg(g,-3,0,.6,0,1.1,1.1,'#6a4a2a');shp(g,g=>{g.moveTo(.6,-.8);g.quadraticCurveTo(l*.55,-3.4,l,-1.4);g.quadraticCurveTo(l*.5,-.6,.6,1);g.closePath()},c||'#eef4f0');ink(g,g=>{g.moveTo(1,-.6);g.quadraticCurveTo(l*.55,-2.8,l-1,-1.4)},'#fff',.35);ell(g,.4,0,1,1.5,'#e8c75a')})}
+function cleaver(g,h,ang,l){smear(g,h,ang,l+1);kitAt(g,h,ang,g=>{seg(g,-3.6,0,2,0,1.5,1.4,'#4a3018');shp(g,g=>{g.moveTo(1.4,-1.2);g.lineTo(l*.5,-2.6);g.lineTo(l,-4.4);g.lineTo(l+1.4,-.6);g.lineTo(l*.8,1.6);g.lineTo(1.4,1.2);g.closePath()},'#8a9098');dab(g,g=>{g.moveTo(1.4,.2);g.lineTo(l+1.2,-.4);g.lineTo(l*.8,1.5);g.lineTo(1.4,1.1)},'#5a5f66');ink(g,g=>{g.moveTo(l*.5,-2.4);g.lineTo(l,-4);g.lineTo(l+1.1,-.8)},'#d8dee4',.6);dab(g,g=>{g.arc(l*.55,-1.2,.6,0,TAU)},'#3a3632')})}
+function maul(g,h,ang,l){smear(g,h,ang,l+4,'#ffd8a0');kitAt(g,h,ang,g=>{seg(g,-6,0,l,0,1.7,1.6,'#5a3a20');shp(g,g=>g.roundRect(l-2.4,-6.4,7.4,12.8,1.6),'#6b6f76');dab(g,g=>g.rect(l-2,-6,2.4,12),'#4a4e54');dab(g,g=>g.rect(l+2.8,-5.6,1.2,11.2),'#a0a6ae');for(const s of[-1,1])for(const o of[0,3.6])poly(g,[[l-1.4+o,s*6.2],[l+o,s*10],[l+1.2+o,s*6.2]],'#d8d0bc')})}
+function scythe(g,h,ang,l){smear(g,h,ang,l,'#7dffb0');kitAt(g,h,ang,g=>{seg(g,-9,0,l,0,1.4,1.3,'#3a3040');shp(g,g=>{g.moveTo(l-1.6,-.8);g.quadraticCurveTo(l+3,2,l+1.6,8);g.quadraticCurveTo(l-1,14,l-8,15.6);g.quadraticCurveTo(l-2,10,l-2.6,4);g.closePath()},'#a8b4b8');ink(g,g=>{g.moveTo(l+1.4,3);g.quadraticCurveTo(l+2,11,l-7,15.2)},'#c8ffe0',.8);ell(g,l-.4,0,1.6,1.6,'#e6dfca')})}
+function glaive(g,h,ang){shaft(g,h,ang,11,20,0,'#d8c27a');smear(g,h,ang,29,'#e8ffe8');kitAt(g,h,ang,g=>{shp(g,g=>{g.moveTo(19,-1);g.quadraticCurveTo(25,-5.6,32,-1.6);g.quadraticCurveTo(26,.4,19,1.4);g.closePath()},'#eaf2f2');dab(g,g=>{g.moveTo(19,.2);g.quadraticCurveTo(26,-1,31,-1.5);g.quadraticCurveTo(26,.3,19,1.3)},'#9ab0b0');ell(g,18.6,0,1.2,1.7,'#e8c75a');dab(g,g=>{g.moveTo(17,.6);g.quadraticCurveTo(14,4,12,3.4);g.lineTo(17.6,1.4)},'#2f9a6a')})}
+function boarSpear(g,h,ang){shaft(g,h,ang,11,20,7,'#5a3a20');kitAt(g,h,ang,g=>{for(const s of[-1,1])poly(g,[[17,0],[21,s*4.4],[18.8,s*.6]],'#d8d0bc');ink(g,g=>{for(let i=0;i<3;i++){g.moveTo(14+i,-1);g.lineTo(14.6+i,1)}},'#c8402a',.6)})}
+function boneSpear(g,h,ang){shaft(g,h,ang,12,19,0,'#d8d0b8');kitAt(g,h,ang,g=>{for(let i=0;i<4;i++)ell(g,-8+i*7,0,.8,1.2,'#e6dfca');shp(g,g=>{g.moveTo(18,-1.6);g.quadraticCurveTo(24,-2.4,29,-.2);g.quadraticCurveTo(24,1.6,18,1.6);g.closePath()},'#8fa8a0');ell(g,18,0,1.7,2,'#e6dfca');dab(g,g=>g.arc(18.6,-.4,.6,0,TAU),'#1a1410')})}
+function lance(g,h,ang,c,c2,l){kitAt(g,h,ang,g=>{seg(g,-9,0,l,0,2.1,1.1,'#ece4cc');if(STY.px>1.4)ink(g,g=>{for(let i=0;i<Math.floor(l/4);i++){g.moveTo(3+i*4,-.8);g.lineTo(5+i*4,.8)}},c,.9);poly(g,[[l,-1.2],[l+4.4,0],[l,1.2]],'#d8dee6');shp(g,g=>curve(g,[[-1.2,-2.4],[1.6,-1.4],[1.6,1.4],[-1.2,2.4]]),'#c8ced6');poly(g,[[l-2,0],[l-9,-4.6],[l-8,-1.4],[l-11,-.2]],c);dab(g,g=>g.arc(l-6.6,-1.8,.8,0,TAU),c2)})}
+/* the hand weapon of each people */
+const ARM1={iron:(g,h,a)=>sword(g,h,a,13,'#e2e9f0',1.05),clans:(g,h,a)=>axe(g,h,a,11,0,'#a8b0b8'),elves:(g,h,a)=>curved(g,h,a,13),legion:(g,h,a)=>sword(g,h,a,12,'#8f9a94',1),horde:(g,h,a)=>cleaver(g,h,a,11)};
+const BIGSH={iron:['kite',1.2],clans:['round',1.18],elves:['kite',1.1],legion:['round',1.05],horde:['round',1.12]};
+/* ---------- how they move: gaits per army ---------- */
+const GT={iron:{line:'march',rng:'walk',fast:'run',big:'march'},clans:{line:'swagger',rng:'trudge',fast:'sprint',big:'lumber'},elves:{line:'strut',rng:'strut',fast:'sprint',big:'strut'},legion:{line:'stagger',rng:'shuffle',fast:'glide',big:'trudge'},horde:{line:'lumber',rng:'waddle',fast:'run',big:'lumber'}};
+const gaitOf=(f,t)=>f==='horde'&&t==='swords'?'run':GT[f][{swords:'line',spear:'line',shield:'line',archer:'rng',xbow:'rng',longbow:'rng',heavy:'big',berserker:'fast',assassin:'fast'}[t]||'line'];
+/* distance covered on the ground by one walk cycle, in sprite units, so feet do not slide */
+const CYCF=(f,t)=>{const c=UT[t].cls;if(c==='cav')return 30;if(c==='sie')return t==='catapult'&&f==='horde'?24:26;if(f==='elves'&&t==='heavy')return 20;const G=GAIT[gaitOf(f,t)];return 2*G.st/(1-G.air)};
+/* the waiting stance: shield-bangers, stompers, swayers and statues */
+const waitP=(f,k)=>{const s=Math.sin(k*TAU),c=Math.cos(k*TAU);return f==='clans'?{lean:.1+s*.03,low:1.2+s*.4,wide:1.6}:f==='horde'?{lean:.18,low:1.6+Math.abs(s)*1.8,wide:2.2}:f==='legion'?{lean:.16+s*.1,low:.6,nod:c*.22}:f==='elves'?{lean:-.02,low:.2,wide:-.4,nod:s*.03}:{lean:.03,low:.8+s*.25,wide:1}};
+/* ---------- how they fall ---------- */
+function fallen(g,k,v){const q=k*k*(3-2*k);if(v===0){g.translate(-6*q,-1.5*q);g.rotate(-1.5*Math.min(1,k*1.15))}else if(v===1){const a=clamp((k-.45)/.55,0,1);g.translate(5*a,-1.4*a);g.rotate(1.52*a*a)}else if(v===2){g.translate(-20*q,-Math.sin(k*Math.PI)*13-1.6*q);g.rotate(-1.57*q-(k<1?Math.sin(k*Math.PI)*.8:0))}else{g.translate(-4*q,-1.5*q);g.scale(k<.75?Math.cos(k/.75*TAU)||.01:1,1);g.rotate(-1.52*clamp((k-.5)/.5,0,1))}}
+const dying=(k,v)=>v===1?pose(0,false,{low:KF(k,[[0,0],[.4,8],[1,7]]),lean:.3,wide:1}):v===3?pose(0,false,{low:k*3,lean:-.1,wide:1.4}):pose(0,false,{low:k*2,lean:-.14*k,wide:1+k*2});
+const FALLS={iron:[0,1],clans:[2,1],elves:[3,1],legion:[0,1],horde:[1,2]};
+function fallMan(g,L,f,k,v,drop){if(L.bones){bonesFall(g,L,k,v,drop);return}const w=FALLS[f][v];if(drop&&k>.35){g.save();g.translate(w===1?-5:9,-1);drop(g);g.restore()}g.save();fallen(g,k,w);const P=dying(k,w);figure(g,P,L,{nh:w===1?fromSh(P,1.2-k*.8,11.4):fromSh(P,-.6-k*.9,12),fh:w===1?fromSh(P,1.5-k*.6,11.4):fromSh(P,2.2+k*.6,12),mood:k<.7?'pain':'dead',nearItem:drop&&k<=.35?g=>{g.save();g.translate(...fromSh(P,-.6-k*.9,12));g.rotate(-1);drop(g);g.restore()}:null});g.restore()}
+/* a skeleton comes apart: every bone drops on its own and the skull rolls */
+function bonesFall(g,L,k,v,drop){const c=L.skin,b=(x0,y0,a0,x1,a1,dl,fn)=>{const t=clamp((k-dl)/(1-dl),0,1),bo=t<.7?(t/.7)**2:1-Math.sin((t-.7)/.3*Math.PI)*.1;g.save();g.translate(lerp(x0,x1,t),lerp(y0,-1.2,bo));g.rotate(lerp(a0,a1,t));fn();g.restore()},bone=l=>()=>{seg(g,-l/2,0,l/2,0,1.3,1.1,c);ell(g,-l/2,-.5,1,1,c);ell(g,-l/2,.5,1,1,c);ell(g,l/2,0,1.1,1.1,c)};
+  if(drop)b(6,-20,-1,12,.05,.1,()=>drop(g));b(-3,-10,1.6,-11,.2,.25,bone(9));b(3,-10,1.5,8,-.2,.3,bone(9));b(-2,-4,1.6,-6,.05,.3,bone(8));b(4,-4,1.5,3,3,.35,bone(8));b(5,-26,.6,14,.3,.05,bone(7));b(-4,-26,1.2,-9,2.9,.1,bone(7));
+  b(0,-26,0,-2,v?1.35:-1.2,.18,()=>{for(let i=0;i<5;i++)ink(g,g=>{g.moveTo(-1.6,-5+i*2.1);g.quadraticCurveTo(1.6,-3.6+i*2.1,3.4,-5.4+i*2.1)},c,1.1);seg(g,-1.2,-6,-1.2,5,1.4,1.3,c)});if(L.skirt)b(0,-16,0,-1,.1,.2,()=>shp(g,g=>curve(g,[[-4,-1],[4,-1],[6,2],[-6,2]]),L.skirt));
+  if(L.chest)b(0,-26,0,-3,-.4,.2,()=>shp(g,g=>curve(g,[[-3.4,-5],[3.6,-5],[3.4,2],[-3,3]]),L.chest));
+  b(1,-36,0,v?17:6,v?7.2:1,v?0:.32,()=>{g.translate(0,-2);shp(g,g=>curve(g,[[-.3,-3.6],[-3,-2.4],[-3,.4],[-1.4,1.7],[1.8,1.9],[2.9,1.3],[3,-1.5],[1.6,-3.4]]),c);dab(g,g=>g.ellipse(1,-.5,.95,1.1,0,0,TAU),'#1a1410');dab(g,g=>g.ellipse(2.5,-.5,.5,.9,0,0,TAU),'#1a1410');if(L.eyeGlow&&k<.8)dab(g,g=>g.arc(1,-.4,.45,0,TAU),L.eyeGlow);if(L.helm==='nasal'||L.helm==='bronze')shp(g,g=>curve(g,[[-3.6,-1],[-3,-4],[0,-5],[3,-3.8],[3.4,-1.4]]),L.metal||'#666');if(L.helm==='hood'||L.helm==='wide')shp(g,g=>curve(g,[[-3.8,1.6],[-4,-2.6],[-1,-5],[2,-4],[.6,-2.2],[-1.4,-.6]]),L.hood)})}
+/* ---------- the soldiers: fn(g, mode, k, variant), mode w walk · i wait · a blow · d fall ---------- */
+const man=(f,L,drop,fn)=>(g,m,k,v)=>{if(m==='d')return fallMan(g,L,f,k,v,drop);const[P,K]=fn(m,k,v);if(K.spin!=null){g.save();g.scale(K.spin,1);figure(g,P,L,K);g.restore()}else if(K.hop){g.save();g.translate(K.dx||0,-K.hop);figure(g,P,L,K);g.restore()}else figure(g,P,L,K)};
+const flat=fn=>g=>fn(g,[0,-.6],.05);
+const swingP=(k,o)=>pose(0,false,{lean:KF(k,[[0,.05],[.2,-(o&&o.back||.16)],[.41,(o&&o.fwd||.34)],[1,.06]]),low:KF(k,[[0,.6],[.2,-.6],[.41,o&&o.low||2.6],[1,.6]]),wide:2.4});
 const SPRB={
- swords(f){if(f==='elves')return SPR.dancer;if(f==='legion')return SPR.skeleton;if(f==='horde')return SPR.grunt;if(f==='iron')return SPR.footman;
-  const L=LK[f].swords,[c1,c2,c3]=FCOL[f];return(g,p,a,u,w)=>{const P=pose(p,w,{lean:.08}),K=melee1b(P,a,1);figure(g,P,L,{...K,shield:(g)=>shield(g,K.fh[0]+.6,K.fh[1]-.8,'round',c1,c2),nearItem:(g)=>axe(g,K.nh,K.sw,9,0)})}},
- spear(f){if(f==='iron')return SPR.pikeman;const L=LK[f].spear,[c1,c2,c3]=FCOL[f];
-  return(g,p,a,u,w)=>{const P=pose(p,w,{}),th=a?thrust(a):0,lv=w&&!a;const ang=lv?-1.05:-.06,base=fromSh(P,.9,8);const nh=[base[0]+th*.8-2,base[1]+1],fh=[nh[0]+Math.cos(ang)*7,nh[1]+Math.sin(ang)*7];
-   figure(g,P,L,{fh,nh,shield:f==='clans'||f==='horde'?(g)=>shield(g,P.sh[0]+3.6,P.sh[1]+6.6,'round',c1,c2,.95):null,nearItem:(g)=>f==='elves'?glaive(g,nh,ang):shaft(g,nh,ang,9,28,4,f==='legion'?'#d8d0b8':'#7a5632')})}},
- shield(f){const L=LK[f].shield,[c1,c2,c3]=FCOL[f],kind=f==='iron'||f==='elves'||f==='legion'?'tower':'round';
-  return(g,p,a,u,w)=>{const P=pose(p,w,{stride:3.2,lean:.12}),t=a,push=a?Math.sin(Math.min(1,t*2.4)*Math.PI)*2.4:0,ang=w||!a?-.6:swingAng(t,-1.4,.5);const nh=fromSh(P,ang*.35+1.1,10);
-   figure(g,P,L,{nh,fh:[P.sh[0]+6,P.sh[1]+5.6],nearBack:(g)=>{},shield:(g)=>bigShield(g,P,kind==='tower'?c1:c1,c2,kind,push),nearItem:(g)=>sword(g,nh,ang,8,f==='legion'?'#9aa0a6':'#d6dde4')})}},
- heavy(f){if(f==='elves')return SPR.treant;if(f==='legion')return SPR.deathknight;if(f==='horde')return SPR.warrior;const L=LK[f].heavy;
-  return(g,p,a,u,w)=>{const P=pose(p,w,{stride:3.4}),t=a,ang=w||!a?-1.2:swingAng(t,-2.9,.55);const nh=fromSh(P,w||!a?.95:ang*.4+.95,w||!a?9:12.8),fh=[nh[0]-Math.cos(ang)*3.6,nh[1]-Math.sin(ang)*3.6];
-   figure(g,P,L,{nh,fh,nearItem:(g)=>f==='clans'?axe(g,[nh[0]-Math.cos(ang)*4,nh[1]-Math.sin(ang)*4],ang,18,1):sword(g,[nh[0]-Math.cos(ang)*3.5,nh[1]-Math.sin(ang)*3.5],ang,19,'#e0e6ec',1.4)})}},
- archer(f){if(f==='iron')return SPR.bowman;if(f==='legion')return SPR.bonearcher;if(f==='horde')return SPR.thrower;const L=LK[f].archer,bc=f==='elves'?'#d8c27a':'#7a4a24';
-  return(g,p,a,u,w)=>{const P=pose(p,w,{});const K=w&&!a?{fh:fromSh(P,1.1-P.sw*.4,12.5),nh:fromSh(P,1.5+P.sw*.5,12.6),drawn:0}:ARCH(P,a);
-   figure(g,P,L,{...K,farItem:(g)=>w&&!a?bow(g,K.fh,.4,19,0,bc):bow(g,K.fh,0,19,K.drawn,bc),nearItem:(g)=>{if(K.drawn>.05)arrow(g,K.nh[0],K.nh[1],-.04,12)}})}},
- longbow(f){return SPR.longbow},
- xbow(f){const L=LK[f].xbow||LK[f].archer;return(g,p,a,u,w)=>{const P=pose(p,w,{});const draw=a?(a<.5?1-a*2:Math.min(1,(a-.5)*2)):1;const nh=fromSh(P,w&&!a?1.25:.05,w&&!a?11:10.5),fh=[nh[0]+6,nh[1]+.4];
-   figure(g,P,L,{nh,fh,nearItem:(g)=>{if(w&&!a){g.save();g.translate(nh[0],nh[1]);g.rotate(-1.2);xbowItem(g,[0,0],1);g.restore()}else xbowItem(g,[nh[0]-2,nh[1]],draw)}})}},
- cav(f){const L=LK[f].cav||LK[f].swords,M=MOUNT[f].cav,[c1,c2]=FCOL[f];
-  return(g,p,a,u,w)=>rider(g,w||!a?p:.25,a,L,{...M,gallop:w},(P,a)=>{const th=a?thrust(a)*1.2:0,ang=a?-.05:-.28;const nh=fromSh(P,.75,9.5);nh[0]+=th;
-   return{nh,fh:[P.sh[0]+5,P.sh[1]+6],shield:(g)=>shield(g,P.sh[0]+4.6,P.sh[1]+5.6,f==='iron'?'kite':'round',c1,c2,.9),nearItem:(g)=>{if(f==='horde'||f==='clans')axe(g,nh,a?swingAng(a,-2.4,.4):-.9,9,0);else{shaft(g,nh,ang,12,22,3,f==='legion'?'#d8d0b8':'#d8c8a8');g.save();g.translate(nh[0],nh[1]);g.rotate(ang);poly(g,[[1,0],[6,-1.8],[6,1.8]],c1);g.restore()}}}})},
- knight(f){const L=LK[f].knight,M=MOUNT[f].knight,[c1,c2]=FCOL[f];
-  return(g,p,a,u,w)=>{g.save();g.scale(1.12,1.12);rider(g,w||!a?p:.25,a,L,{...M,gallop:w},(P,a)=>{const th=a?thrust(a)*1.4:0,ang=a?-.04:-.22;const nh=fromSh(P,.7,9.5);nh[0]+=th;
-   return{nh,fh:[P.sh[0]+5,P.sh[1]+6],shield:(g)=>shield(g,P.sh[0]+4.8,P.sh[1]+5.4,'kite',c1,c2,1),nearItem:(g)=>{shaft(g,nh,ang,13,27,4,'#e8e0c8');g.save();g.translate(nh[0],nh[1]);g.rotate(ang);poly(g,[[2,0],[8,-2],[8,2]],c1);g.restore()}}});
-   if(M.barded){}g.restore()}},
- assassin(f){const L=LK[f].assassin||LOOK.wraith;return(g,p,a,u,w)=>{const P=pose(p,w,{stride:5,lift:2.6,lean:.22}),t=a;const A1=w||!a?-.3+P.sw*.3:swingAng(t,-2.2,.6),A2=w||!a?.3-P.sw*.3:swingAng((t+.4)%1,-2,.5);
-   const nh=fromSh(P,A1*.4+.9,10.5),fh=fromSh(P,A2*.4+1.1,10.5);g.save();if(u&&u.stealth)g.globalAlpha=.42;figure(g,P,L,{nh,fh,farItem:(g)=>dagger(g,fh,A2),nearItem:(g)=>dagger(g,nh,A1)});g.restore()}},
- berserker(f){if(f==='horde')return SPR.berserker;const L=LK[f].berserker;return(g,p,a,u,w,v)=>{const P=pose(p,w,{lean:.22,stride:5}),t=a;const A1=w||!a?-.7+P.sw*.3:swingAng(t,-2.6,.6),A2=w||!a?-.5-P.sw*.3:swingAng((t+.45)%1,-2.4,.5);
-   const nh=fromSh(P,A1*.4+.9,11),fh=fromSh(P,A2*.4+1,11);figure(g,P,v==='r'?{...L,skin:'#f0a088'}:L,{nh,fh,farItem:(g)=>axe(g,fh,A2,9,0),nearItem:(g)=>axe(g,nh,A1,9,0)})}},
- catapult(f){const [c1,c2,c3]=FCOL[f],wood=f==='legion'?'#4a4050':f==='elves'?'#8a6a3a':'#7a5432';return(g,p,a,u,w)=>engine(g,p,a,w,'catapult',wood,c1,c2,f)},
- ballista(f){const [c1,c2]=FCOL[f],wood=f==='legion'?'#4a4050':f==='elves'?'#a08050':'#7a5432';return(g,p,a,u,w)=>engine(g,p,a,w,'ballista',wood,c1,c2,f)},
- ram(f){const [c1,c2]=FCOL[f],wood=f==='legion'?'#3e3646':'#6e4a2a';return(g,p,a,u,w)=>engine(g,p,a,w,'ram',wood,c1,c2,f)},
- tower(f){const [c1,c2]=FCOL[f],wood=f==='legion'?'#3e3646':'#7a5432';return(g,p,a,u,w)=>engine(g,p,a,w,'tower',wood,c1,c2,f)}};
-/* ---------- siege engines: drawn as machines with a crew ---------- */
-function wheel(g,x,y,r,rot,wood){circle(g,x,y,r,shade(wood,.55));circle(g,x,y,r*.78,wood);g.strokeStyle=shade(wood,.5);g.lineWidth=r*.18;for(let i=0;i<4;i++){const an=rot+i*Math.PI/4;g.beginPath();g.moveTo(x+Math.cos(an)*r*.75,y+Math.sin(an)*r*.75);g.lineTo(x-Math.cos(an)*r*.75,y-Math.sin(an)*r*.75);g.stroke()}circle(g,x,y,r*.2,'#5a5550')}
-function plank(g,x0,y0,x1,y1,w,c){seg(g,x0,y0,x1,y1,w,w,c)}
-function crew(g,x,p,w,f,a,pushing){const L=LK[f]&&(LK[f].swords)||LOOK.human,P=pose(p,w,{lean:pushing?.45:.08,stride:3});P.hip[0]+=x;P.nk[0]+=x;P.hd[0]+=x;P.sh[0]+=x;P.F=P.F.map(q=>[q[0]+x,q[1]]);
-  const nh=pushing?[P.sh[0]+7,P.sh[1]+3]:fromSh(P,1.3,11);figure(g,P,L,{nh,fh:[nh[0]-1,nh[1]+1]})}
-function engine(g,p,a,w,k,wood,c1,c2,f){const rot=p*TAU*(w?1:0);
-  if(k==='catapult'){crew(g,-16,p,w,f,a,1);const by=-6;plank(g,-14,by,14,by,3.4,shade(wood,.85));plank(g,-10,by,-2,by-14,2.4,wood);plank(g,10,by,2,by-14,2.4,wood);
-    const arm=a?(a<.35?lerp(.15,-.15,a/.35):a<.55?lerp(-.15,-1.55,(a-.35)/.2):lerp(-1.55,.15,(a-.55)/.45)):.15;g.save();g.translate(0,by-13);g.rotate(arm-.2);plank(g,-4,0,20,0,2.4,shade(wood,1.1));
-    g.fillStyle=shade(wood,.6);g.beginPath();g.ellipse(20,-1.5,3.6,2.2,0,0,TAU);g.fill();if(!a||a<.45||a>.9){circle(g,20,-3,2.6,f==='legion'?'#6a8a60':'#8a8278');if(f==='legion')circle(g,20,-3,4,'rgba(125,255,176,.25)')}g.restore();
-    g.fillStyle=c1;g.fillRect(-12,by-4,6,4);wheel(g,-10,-3.4,3.6,rot,wood);wheel(g,10,-3.4,3.6,rot,wood);return}
-  if(k==='ballista'){crew(g,-14,p,w,f,a,1);const by=-8;plank(g,-10,by+2,10,by+2,3,shade(wood,.8));plank(g,-6,by+2,-2,-2,2,wood);plank(g,6,by+2,2,-2,2,wood);
-    g.save();g.translate(0,by-2);const draw=a?(a<.15?lerp(1,0,a/.15):Math.min(1,(a-.15)*1.6)):1;plank(g,-10,0,16,0,2.6,wood);
-    g.strokeStyle=shade(wood,.6);g.lineWidth=2;g.beginPath();g.moveTo(10,-9);g.quadraticCurveTo(15,0,10,9);g.stroke();g.strokeStyle='rgba(235,230,215,.9)';g.lineWidth=.5;g.beginPath();g.moveTo(10,-9);g.lineTo(10-draw*12,0);g.lineTo(10,9);g.stroke();
-    if(draw>.3){plank(g,10-draw*12,0,22,0,1.2,'#5a3c20');poly(g,[[22,-1.6],[26,0],[22,1.6]],'#c8ced6')}g.fillStyle=c1;g.fillRect(-8,-3,5,2.2);g.restore();wheel(g,-8,-3.2,3.2,rot,wood);wheel(g,8,-3.2,3.2,rot,wood);return}
-  if(k==='ram'){const sw=a?Math.sin(Math.min(1,a*1.6)*Math.PI)*4:0;for(let i=0;i<3;i++){g.save();g.translate(-10+i*10,0);const P=pose((p+i*.33)%1,w,{stride:3});leg(g,P,P.F[0],LOOK.human,1);leg(g,P,P.F[1],LOOK.human,0);g.restore()}
-    g.save();g.translate(sw,0);plank(g,-20,-16,24,-16,4.2,'#6b4a2a');circle(g,25,-16,3,'#5a5550');poly(g,[[22,-19],[28,-16],[22,-13]],'#3a3632');g.restore();
-    poly(g,[[-22,-12],[18,-12],[12,-27],[-16,-27]],grad(g,0,-27,0,-12,wood,1.25,.7));g.strokeStyle=shade(wood,.55);g.lineWidth=.8;for(let i=1;i<6;i++){g.beginPath();g.moveTo(-22+i*6.7,-12);g.lineTo(-16+i*4.7,-27);g.stroke()}
-    poly(g,[[-17,-27],[13,-27],[0,-33]],shade(wood,1.15));g.fillStyle=c1;g.fillRect(-8,-24,10,6);circle(g,-3,-21,1.6,c2);wheel(g,-14,-3.4,3.4,rot,wood);wheel(g,12,-3.4,3.4,rot,wood);return}
-  if(k==='tower'){const docked=a>=0&&a!==0&&false;poly(g,[[-13,-4],[13,-4],[10,-58],[-10,-58]],grad(g,-13,-58,13,-4,wood,1.2,.7));g.strokeStyle=shade(wood,.5);g.lineWidth=.8;for(let i=1;i<7;i++){const y=-4-i*7.7;g.beginPath();g.moveTo(-13+i*.43,y);g.lineTo(13-i*.43,y);g.stroke()}
-    g.fillStyle='#8a7a5a';for(let i=0;i<5;i++)g.fillRect(-11+i*.3,-48+i*8,22-i*.6,3);
-    for(let i=0;i<4;i++){g.fillStyle=shade(wood,1.15);g.fillRect(-10+i*5.5,-64,3.4,6)}g.fillStyle=c1;g.fillRect(-12,-36,24,8);circle(g,0,-32,2.6,c2);
-    g.save();g.translate(10,-56);g.rotate(-1.2+(a?Math.min(1,a)*1.2:0));plank(g,0,0,16,0,2.2,shade(wood,1.1));g.restore();
-    bannerCloth(g,-8,-64,14,c1,c2,p*3,1);wheel(g,-9,-3.6,3.8,rot,wood);wheel(g,9,-3.6,3.8,rot,wood);return}}
+ swords(f){const L=LK[f].swords,[c1,c2]=FCOL[f],W=ARM1[f],[sk,ss]=BIGSH[f];if(f==='elves')return dancer(L);
+  return man(f,L,flat(W),(m,k,v)=>{const sh=(P,x,y)=>g=>shield(g,P.sh[0]+(x||6),P.sh[1]+(y||6.8),sk,c1,c2,ss);
+   if(m==='w'){const P=pose(k,true,{gait:gaitOf(f,'swords')}),h=f==='horde'?fromSh(P,-1.1+P.sw*.25,11):fromSh(P,1.05-P.sw*.45,11.2);return[P,{nh:h,fh:[P.sh[0]+5.4,P.sh[1]+5.6],mood:f==='horde'?'angry':null,shield:sh(P,5.4,6.6+P.sw*.5),nearItem:g=>W(g,h,f==='horde'?-2+P.sw*.2:f==='iron'?-1.45:-1.15+P.sw*.15)}]}
+   if(m==='i'){const P=pose(0,false,waitP(f,k)),b=Math.max(0,Math.sin(k*TAU));let h,a;if(f==='clans'){h=[P.sh[0]+4+b*3,P.sh[1]-1+b*5];a=-1.2+b*1.5}else if(f==='horde'){h=fromSh(P,-1.2-b*.3,12);a=-1.7+b*.5}else if(f==='legion'){h=fromSh(P,1.5+Math.sin(k*TAU)*.2,11.5);a=.9}else{h=[P.sh[0]+1.4,P.sh[1]+4.4];a=-1.1}return[P,{nh:h,fh:[P.sh[0]+6,P.sh[1]+6],mood:f==='clans'||f==='horde'?'angry':null,shield:sh(P,6.4,7),nearItem:g=>W(g,h,a)}]}
+   if(f==='iron'&&v){// shield bash, then the point
+    const b=KF(k,[[0,0],[.2,6],[.32,1],[1,0]]),th=thrust(k)*1.5,P=pose(0,false,{lean:.1+Math.max(0,th)*.04,low:2,wide:2.8}),h=[P.sh[0]+2+th*1.3,P.sh[1]+3];return[P,{nh:h,fh:[P.sh[0]+7+b*.4,P.sh[1]+6],mood:'angry',shield:sh(P,6.6+b,6.4),nearItem:g=>W(g,h,-.05)}]}
+   if(f==='horde'&&v){// a boot to the belly and a low chop
+    const ki=KF(k,[[0,0],[.2,1],[.4,.4],[.6,0]]),a=swingAng(k,-2.2,1.1),P=pose(0,false,{lean:-.25*ki+.2,low:1.6});P.F[1]=[P.F[1][0]+ki*9,-ki*11,-.5*ki];const h=fromSh(P,a*.45+.7,11.6);return[P,{nh:h,fh:fromSh(P,.6,11),mood:'angry',shield:sh(P,5,8),nearItem:g=>W(g,h,a)}]}
+   const[up,dn]=f==='clans'?(v?[1.7,-1.3]:[-2.9,.8]):f==='legion'?(v?[-1.5,.9]:[-2.7,.5]):[-2.6,.65],a=swingAng(k,up,dn),P=swingP(k,{fwd:f==='legion'?.6:f==='clans'?.46:.34,back:.22,low:3}),h=fromSh(P,a*.5+.55,12);const hop=f==='clans'&&!v||f==='horde'?KF(k,[[0,0],[.18,5],[.36,1],[.45,0]]):0;
+   return[P,{hop,nh:h,fh:f==='clans'?fromSh(P,2.2-k*.8,11):[P.sh[0]+5.4,P.sh[1]+7],mood:'angry',shield:f==='clans'&&hop>1?null:sh(P,f==='legion'?3.6:5.6,7.6),nearItem:g=>W(g,h,a)}]})},
+ spear(f){const L=LK[f].spear,[c1,c2]=FCOL[f],W={iron:(g,h,a)=>{shaft(g,h,a,14,28,5,'#9a7446')},clans:(g,h,a)=>shaft(g,h,a,12,18,5,'#7a5632'),elves:glaive,legion:boneSpear,horde:boarSpear}[f],sh=f==='clans'||f==='legion';
+  return man(f,L,flat((g,h,a)=>W(g,[-6,h[1]],a)),(m,k,v)=>{const S=(P,x,y)=>sh?g=>shield(g,P.sh[0]+(x||4),P.sh[1]+(y||7),'round',c1,c2,1.05):null;
+   if(m==='w'){const P=pose(k,true,{gait:gaitOf(f,'spear')}),a=f==='iron'?-1.42:f==='horde'?-.5+P.sw*.08:-1.2,h=[P.sh[0]+4,P.sh[1]+6+P.sw*.5];return[P,{nh:h,fh:sh?[P.sh[0]+5,P.sh[1]+6]:[h[0]+Math.cos(a)*7,h[1]+Math.sin(a)*7],shield:S(P),nearItem:g=>W(g,h,a)}]}
+   if(m==='i'){const P=pose(0,false,waitP(f,k)),s=Math.sin(k*TAU),a=f==='elves'?-1.5:f==='horde'?-.9+s*.2:-.1+s*.02,h=f==='elves'?[P.sh[0]+5.4,P.sh[1]+6]:[P.sh[0]+1,P.sh[1]+6.4];return[P,{nh:h,fh:sh?[P.sh[0]+6,P.sh[1]+5]:f==='elves'?[P.hip[0]-2,P.hip[1]-2]:[h[0]+Math.cos(a)*8,h[1]+Math.sin(a)*8],shield:S(P,5),nearItem:g=>W(g,h,a)}]}
+   if(f==='elves'){// a full turn with the glaive, or a rising cut
+    if(!v){const a=KF(k,[[0,-1.4],[.2,-3],[.45,.5,'in'],[1,-1.4]]),P=swingP(k,{back:.2,fwd:.3}),h=fromSh(P,.5,8);SWG.t=k;SWG.up=-3;SWG.down=.5;SWG.ang=a;SWG.at=performance.now();return[P,{spin:k<.3?Math.cos(k/.3*TAU)||.05:null,nh:h,fh:[h[0]+Math.cos(a)*6,h[1]+Math.sin(a)*6],nearItem:g=>W(g,h,a)}]}
+    const a=swingAng(k,1.3,-1.1),P=swingP(k,{back:-.2,fwd:-.1,low:1}),h=fromSh(P,.7,8);return[P,{nh:h,fh:[h[0]+Math.cos(a)*6,h[1]+Math.sin(a)*6],nearItem:g=>W(g,h,a)}]}
+   const th=thrust(k)*(f==='horde'?1.9:1.6),hi=v&&f!=='iron',P=pose(0,false,{lean:.08+Math.max(0,th)*.04,low:f==='iron'&&v?6:1.6,wide:f==='iron'&&v?4:2.8}),a=hi?.18:f==='iron'&&v?-.22:-.04,h=hi?[P.sh[0]+th*1.3,P.sh[1]-5]:[P.sh[0]+th*1.4,P.sh[1]+6];return[P,{nh:h,fh:sh?[P.sh[0]+6,P.sh[1]+6]:[h[0]+Math.cos(a)*8,h[1]+Math.sin(a)*8],mood:'angry',shield:S(P,5.4),nearItem:g=>W(g,h,a)}]})},
+ shield(f){const L=LK[f].shield,[c1,c2]=FCOL[f],kd=f==='clans'||f==='horde'?'round':'tower',sc=f==='clans'?1.65:f==='horde'?1.7:1.22,W=ARM1[f],S=(P,x,y,r)=>g=>{g.save();g.translate(P.sh[0]+x,P.sh[1]+y);if(r)g.rotate(r);shield(g,0,0,kd,c1,c2,sc);if(f==='horde')for(const q of[-.8,0,.8])poly(g,[[Math.cos(q)*7,Math.sin(q)*8-1],[Math.cos(q)*7+5,Math.sin(q)*9],[Math.cos(q)*7,Math.sin(q)*8+1]],'#d8d0bc');g.restore()};
+  return man(f,L,flat(W),(m,k,v)=>{
+   if(m==='w'){const P=pose(k,true,{gait:f==='iron'?'march':'trudge',low:1.4}),h=[P.sh[0]-1,P.sh[1]+7];return[P,{nh:h,fh:[P.sh[0]+6,P.sh[1]+5],shield:S(P,6.6,7+P.sw*.4),nearItem:g=>W(g,h,-1.9)}]}
+   if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,{lean:.2,low:4+s*.3,wide:3}),h=[P.sh[0]-2,P.sh[1]+3];return[P,{nh:h,fh:[P.sh[0]+6,P.sh[1]+4],shield:S(P,7.4,6.4),nearItem:g=>W(g,h,f==='clans'?-.5+s*.4:-.3)}]}
+   if(v){const b=KF(k,[[0,0],[.18,-3],[.36,8,'in'],[.6,4],[1,0]]),P=pose(0,false,{lean:.15+b*.035,low:3,wide:3.4}),h=[P.sh[0]-3,P.sh[1]+6];return[P,{nh:h,fh:[P.sh[0]+6+b*.5,P.sh[1]+5],mood:'angry',shield:S(P,7+b,6,b*.02),nearItem:g=>W(g,h,-2.2)}]}
+   const a=swingAng(k,-2.4,.5),P=swingP(k,{fwd:.3}),h=fromSh(P,a*.5+.4,12);return[P,{nh:h,fh:[P.sh[0]+5,P.sh[1]+6],mood:'angry',shield:S(P,5.4,7.6),nearItem:g=>W(g,h,a)}]})},
+ heavy(f){if(f==='elves')return treant;const L=LK[f].heavy,W={iron:(g,h,a)=>sword(g,h,a,21,'#e6ecf2',1.5),clans:(g,h,a)=>axe(g,h,a,19,1,'#b0b8c0'),legion:(g,h,a)=>scythe(g,h,a,20),horde:(g,h,a)=>maul(g,h,a,16)}[f];
+  return man(f,L,flat((g,h,a)=>W(g,[-8,h[1]],a)),(m,k,v)=>{const two=(P,h,a,mo,x)=>[P,{...x,nh:h,fh:[h[0]-Math.cos(a)*4,h[1]-Math.sin(a)*4+.4],mood:mo,nearItem:g=>W(g,h,a)}];
+   if(m==='w'){const P=pose(k,true,{gait:gaitOf(f,'heavy')});return two(P,[P.sh[0]+3,P.sh[1]+4+P.sw*.5],f==='horde'||f==='clans'?-2.5+P.sw*.08:-1.75+P.sw*.05)}
+   if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,waitP(f,k));if(f==='iron'){const h=[P.sh[0]+6.4,P.sh[1]+6];return[P,{nh:h,fh:[h[0]-1,h[1]+1],nearItem:g=>sword(g,[h[0],h[1]-1],1.52,21,'#e6ecf2',1.5)}]}return two(P,[P.sh[0]+4.4,P.sh[1]+4.6],f==='horde'?-1.3+Math.abs(s)*.25:-1.2+s*.05,f==='horde'?'angry':null)}
+   const ups=f==='legion'?(v?[-.4,2.2]:[-2.6,1]):v?[1.5,-1.3]:[-3,.9],a=swingAng(k,ups[0],ups[1]),P=swingP(k,{back:.32,fwd:.52,low:4.4}),h=fromSh(P,a*.42+.7,12.4),hop=f==='horde'&&!v?KF(k,[[0,0],[.2,8],[.4,0]]):0;return two(P,h,a,'angry',{hop})})},
+ archer(f){if(f==='horde')return thrower(LK.horde.archer);const L=LK[f].archer,bc={iron:'#8a5a2c',clans:'#6a4426',elves:'#e0c878',legion:'#7a6a86'}[f];return bowman(f,L,bc,f==='elves'?21:19)},
+ longbow(f){return bowman(f,LK[f].longbow,'#e8d084',28)},
+ xbow(f){const L=LK[f].xbow,c={iron:'#7a4a2a',elves:'#c09a5a',legion:'#4a3a5a'}[f],rep=f==='elves',X=(g,h,a,d)=>{xbowItem(g,h,a,d,c);if(rep)kitAt(g,h,a,g=>poly(g,[[1,-1],[1.6,-5.4],[6.4,-5.4],[6,-1]],'#8a6a3a'))};
+  return man(f,L,flat((g,h,a)=>X(g,h,a,0)),(m,k,v)=>{if(m==='w'){const P=pose(k,true,{gait:gaitOf(f,'xbow')}),h=[P.sh[0]+2,P.sh[1]+7+P.sw*.4];return[P,{nh:h,fh:[h[0]+5,h[1]-2],nearItem:g=>X(g,h,-.5,1)}]}
+   if(m==='i'){// winding the string back, foot in the stirrup
+    if(rep){const P=pose(0,false,{lean:0,wide:1.6}),h=[P.sh[0]+4.6,P.sh[1]+2];return[P,{nh:h,fh:[h[0]+5,h[1]+.6-Math.abs(Math.sin(k*TAU))*4],nearItem:g=>X(g,h,-.08,.9)}]}
+    const pu=Math.min(1,k*1.4),P=pose(0,false,{lean:.6-pu*.34,low:3.6-pu*2.4,wide:1}),h=[P.F[1][0]+4,-12-pu*6];return[P,{nh:h,fh:[h[0]-1.6,h[1]+.6],nearItem:g=>X(g,[P.F[1][0]+4,-11],1.5,pu)}]}
+   const kn=v&&f==='iron',kick=k>.24&&k<.6?(.6-k)*7:0,P=pose(0,false,{lean:-.02-kick*.03,wide:kn?4:2.4,low:kn?7:.6});const h=[P.sh[0]+5-kick,P.sh[1]+.3];return[P,{nh:h,fh:[h[0]+6,h[1]+1],mood:'focus',nearItem:g=>X(g,h,-.04-kick*.05,k<.25?1:0)}]})},
+ cav(f){const L=LK[f].cav,M=MOUNT[f].cav,[c1,c2]=FCOL[f];return horseman(f,L,M,1,(P,m,k,v)=>{const sh=f==='elves'?null:g=>shield(g,P.sh[0]+4.6,P.sh[1]+6,f==='iron'?'kite':'round',c1,c2,.98);
+   if(f==='clans'||f==='horde'){const W=ARM1[f],a=m==='a'?swingAng(k,v?1.4:-2.8,v?-1.2:.9):m==='w'?-1.9+Math.sin(k*TAU)*.2:-.9,h=fromSh(P,m==='a'?a*.5+.5:-.5,11.5);return{nh:h,fh:[P.sh[0]+5,P.sh[1]+6],mood:'angry',shield:sh,nearItem:g=>W(g,h,a)}}
+   const th=m==='a'?thrust(k)*1.6:0,a=m==='a'?.12:m==='w'?-.16:-1.2,h=fromSh(P,.8,9);h[0]+=th;return{nh:h,fh:[P.sh[0]+6,P.sh[1]+5.4],shield:sh,nearItem:g=>f==='elves'?glaive(g,h,a):f==='legion'?boneSpear(g,h,a):lance(g,h,a,c1,c2,22)}})},
+ knight(f){const L=LK[f].knight,M=MOUNT[f].knight,[c1,c2]=FCOL[f];return horseman(f,L,M,1.14,(P,m,k,v)=>{const sh=g=>shield(g,P.sh[0]+5,P.sh[1]+6,'kite',c1,c2,1.06);
+   if(f==='iron'||f==='elves'){const th=m==='a'?thrust(k)*1.8:0,a=m==='a'?.1:m==='w'?-.1:-1.25,h=fromSh(P,.75,9);h[0]+=th;return{nh:h,fh:[P.sh[0]+5,P.sh[1]+6],shield:sh,nearItem:g=>lance(g,h,a,c1,c2,28)}}
+   const W=f==='clans'?(g,h,a)=>maul(g,h,a,13):f==='legion'?(g,h,a)=>sword(g,h,a,20,'#a8ffd0',1.5):(g,h,a)=>axe(g,h,a,18,1),a=m==='a'?swingAng(k,v?1.5:-2.9,v?-1.3:.95):m==='w'?-2+Math.sin(k*TAU)*.1:-1.1,h=fromSh(P,m==='a'?a*.5+.45:-.2,11.6);return{nh:h,fh:[P.sh[0]+5,P.sh[1]+6],mood:'angry',shield:f==='legion'?sh:null,nearItem:g=>W(g,h,a)}})},
+ assassin(f){const L=LK[f].assassin,W=f==='legion'?(g,h,a)=>dagger(g,h,a,'#a8ffd0',10):f==='clans'?(g,h,a)=>{for(const o of[-.24,0,.24])kitAt(g,h,a+o,g=>poly(g,[[1,-.6],[6.4,0],[1,.6]],'#e8e4d8'))}:(g,h,a)=>dagger(g,h,a);
+  return man(f,L,flat(W),(m,k,v)=>{if(m==='w'){const P=pose(k,true,{gait:f==='legion'?'glide':f==='clans'?'sprint':'sneak'}),n=fromSh(P,1.9-P.sw*.4,11),h=fromSh(P,1.4+P.sw*.4,11);return[P,{nh:n,fh:h,farItem:g=>W(g,h,2.6),nearItem:g=>W(g,n,2.6)}]}
+   if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,{lean:.34,low:5+s*.4,wide:3}),n=fromSh(P,.5+s*.1,11),h=fromSh(P,1,11);return[P,{nh:n,fh:h,farItem:g=>W(g,h,.3),nearItem:g=>W(g,n,-.4)}]}
+   const a=swingAng(k,v?1.4:-2.4,v?-1:.8),b=swingAng(clamp(k-.14,0,1),-2.2,.7),P=swingP(k,{fwd:.62,back:.1,low:4}),n=fromSh(P,a*.5+.5,12),h=fromSh(P,b*.5+.6,12);return[P,{hop:KF(k,[[0,0],[.18,7],[.38,1],[.45,0]]),spin:f==='elves'&&v&&k<.3?Math.cos(k/.3*TAU)||.05:null,nh:n,fh:h,mood:'angry',farItem:g=>W(g,h,b),nearItem:g=>W(g,n,a)}]})},
+ berserker(f){const L=LK[f].berserker,W=f==='horde'?(g,h,a)=>cleaver(g,h,a,11):(g,h,a)=>axe(g,h,a,11,0,'#b0b8c0');return man(f,L,flat(W),(m,k,v)=>{
+   if(m==='w'){const P=pose(k,true,{gait:f==='horde'?'run':'sprint'}),n=fromSh(P,-2.2-P.sw*.3,11.6),h=fromSh(P,-1+P.sw*.3,11.6);return[P,{nh:n,fh:h,mood:'angry',farItem:g=>W(g,h,-1.6+P.sw*.2),nearItem:g=>W(g,n,-2.4-P.sw*.2)}]}
+   if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,{lean:-.12+s*.1,low:1.4,wide:3.4}),n=fromSh(P,-1.9+s*.14,12),h=fromSh(P,-.8-s*.14,12);return[P,{nh:n,fh:h,mood:'angry',farItem:g=>W(g,h,-1),nearItem:g=>W(g,n,-2.1)}]}
+   if(v){const a=swingAng(k,-2.9,1),P=swingP(k,{back:.4,fwd:.64,low:4.6}),n=fromSh(P,a*.45+.5,12.4),h=[n[0]-1,n[1]-1.4];return[P,{hop:KF(k,[[0,0],[.2,9],[.4,0]]),nh:n,fh:h,mood:'angry',farItem:g=>W(g,h,a-.14),nearItem:g=>W(g,n,a)}]}
+   const a=swingAng(k,-2.4,1.1),b=KF(k,[[0,-2],[.3,-2.4],[.56,1,'in'],[1,-1]]),P=swingP(k,{fwd:.5,low:3.4}),n=fromSh(P,a*.5+.5,12),h=fromSh(P,b*.5+.6,12);return[P,{nh:n,fh:h,mood:'angry',farItem:g=>W(g,h,b),nearItem:g=>W(g,n,a)}]})},
+ catapult(f){return f==='horde'?troll:siege('catapult',f)},ballista:f=>siege('ballista',f),ram:f=>siege('ram',f),tower:f=>siege('tower',f)};
+/* elven blade dancer: two curved swords, turns on one foot */
+const dancer=L=>man('elves',L,flat((g,h,a)=>curved(g,h,a,13)),(m,k,v)=>{const W=(g,h,a)=>curved(g,h,a,13);
+  if(m==='w'){const P=pose(k,true,{gait:'run',lift:4.4}),n=fromSh(P,2-P.sw*.3,11.6),h=fromSh(P,2.3+P.sw*.3,11.6);return[P,{nh:n,fh:h,farItem:g=>W(g,h,2.7),nearItem:g=>W(g,n,2.5)}]}
+  if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,{lean:-.04,low:.4,wide:-.8}),n=fromSh(P,-.7,12),h=fromSh(P,.7,12);return[P,{nh:n,fh:h,farItem:g=>W(g,h,-.1+s*.12),nearItem:g=>W(g,n,-1.8+s*.12)}]}
+  const P=swingP(k,{back:.1,fwd:v?-.1:.4,low:v?.4:3.6}),a=swingAng(k,v?1.5:-2.4,v?-1.5:.7),b=swingAng(clamp(k-.12,0,1),v?1.9:-1.9,v?-1.1:1),n=fromSh(P,a*.5+.4,12.6),h=fromSh(P,b*.5+.5,12.6);return[P,{spin:!v&&k<.3?Math.cos(k/.3*TAU)||.05:null,hop:v?KF(k,[[0,0],[.2,3],[.36,8],[.6,0]]):0,nh:n,fh:h,mood:'focus',farItem:g=>W(g,h,b),nearItem:g=>W(g,n,a)}]});
+/* archers: nock, draw to the cheek, loose; elves shoot from the knee or on tiptoe, the dead shoot with a clatter */
+const bowman=(f,L,bc,len)=>man(f,L,flat((g,h,a)=>bow(g,h,1.5,len*.8,0,bc)),(m,k,v)=>{
+  if(m==='w'){const P=pose(k,true,{gait:gaitOf(f,'archer')}),b=fromSh(P,1.1+P.sw*.35,11.6);return[P,{fh:b,nh:fromSh(P,1.5-P.sw*.45,11.6),farItem:g=>bow(g,b,.5,len,0,bc)}]}
+  if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,{...waitP(f,k),wide:1.8}),b=fromSh(P,.55,12.4),n=k<.5?[P.sh[0]-3+k*2,P.sh[1]-4+k*3]:[b[0]-4,b[1]-1.6];return[P,{fh:b,nh:n,farItem:g=>{bow(g,b,.4+s*.02,len,0,bc);if(k>=.5)arrow(g,b[0]-4,b[1]-1.4,.36,12)}}]}
+  const d=k<.25?clamp(k/.2,0,1):0,rel=k>=.25,kn=v&&f!=='clans',up=v?-.34:-.16,P=pose(0,false,{lean:-.1-d*.08+(f==='clans'&&v?-.1:0),wide:kn?4:2.6,low:kn?7:len>24?0:.6}),b=fromSh(P,up-.04,13.4),pull=d*9,n=rel?fromSh(P,2.9-(k-.25)*2,9+k*2):[b[0]-4.4-pull,b[1]+1.4+pull*.24];return[P,{fh:b,nh:n,mood:'focus',farItem:g=>{bow(g,b,up,len,d,bc);if(!rel)arrow(g,n[0]+.6,n[1]-.4,up+.04,14)}}]});
+/* horde spear-throwers: a run-up lob and a flat hurl */
+const thrower=L=>man('horde',L,flat((g,h,a)=>shaft(g,h,a,9,11,4)),(m,k,v)=>{const J=(g,h,a)=>shaft(g,h,a,9,11,4,'#7a4a26');
+  if(m==='w'){const P=pose(k,true,{gait:'waddle'}),n=fromSh(P,-1.3,11);return[P,{nh:n,fh:fromSh(P,1.4+P.sw*.4,11),nearItem:g=>J(g,n,-.2)}]}
+  if(m==='i'){const s=Math.sin(k*TAU),P=pose(0,false,waitP('horde',k)),n=fromSh(P,-1.5-Math.abs(s)*.2,12);return[P,{nh:n,fh:fromSh(P,.9,11),mood:'angry',nearItem:g=>J(g,n,-.3)}]}
+  const w=k<.25,P=pose(0,false,{lean:KF(k,[[0,0],[.2,-.36],[.36,.5],[1,.1]]),low:KF(k,[[0,1],[.2,2.4],[.36,2],[1,1]]),wide:3.4}),n=fromSh(P,w?KF(k,[[0,-1.8],[.22,-2.9]]):KF(k,[[.25,-2],[.4,.4],[1,1]]),12.4);if(!v&&!w)P.F[0]=[P.F[0][0]-2,-5*(1-k),.9];return[P,{nh:n,fh:w?fromSh(P,-.3,12):fromSh(P,1.9,11),mood:'angry',nearItem:g=>{if(w)J(g,n,v?-.12:-.4)}}]});
+/* ---------- mounted troops ---------- */
+function horseman(f,L,M,sc,kit){const uni=M.uni;return(g,m,k,v)=>{g.save();g.scale(sc,sc);const st=1/sc;
+  if(m==='d'){const q=k*k*(3-2*k);
+    // the mount goes down
+    g.save();if(v){g.translate(-6*q,-3*q);g.rotate(-1.42*q)}else{g.beginPath();g.rect(-90,-90,190,91.4);g.clip();g.translate(5*q,12*q);g.rotate(.16*q)}(M.beast||quad)(g,.25,0,{...M,gallop:false});g.restore();
+    // and the rider is thrown
+    g.save();g.translate(lerp(0,v?-20:24,q),lerp(-19,0,k*k));if(L.bones)bonesFall(g,L,clamp(k*1.1,0,1),v);else{const w=v?0:1,P=dying(k,w);fallen(g,k,v?0:1);figure(g,P,L,{nh:fromSh(P,-1+k,12),fh:fromSh(P,2-k,12),mood:k<.7?'pain':'dead'})}g.restore();g.restore();return}
+  const rear=m==='a'&&v?KF(k,[[0,0],[.2,-.3],[.4,.05],[.6,0]]):0,lunge=m==='a'?KF(k,[[0,0],[.2,-2],[.4,6],[1,0]]):0;g.translate(lunge,0);if(rear){g.translate(-10,0);g.rotate(rear);g.translate(10,0)}
+  if(f==='legion'&&m==='w'&&STY.late){const T=g.getTransform();STY.late.push(g=>{g.setTransform(T);for(let i=0;i<4;i++){const q=(k+i*.25)%1;g.fillStyle=`rgba(125,255,176,${.4*(1-q)})`;g.beginPath();g.arc(-14-q*16+(i%2)*26,-1-q*3,2.4*(1-q)+.5,0,TAU);g.fill()}})}
+  rider(g,m==='w'?k:.25,m==='a'?k:0,L,{...M,gallop:m==='w'},P=>{if(m==='i')P.hd[1]+=Math.sin(k*TAU)*.2;if(m==='a'){const l=KF(k,[[0,0],[.2,-.12],[.4,.36],[1,0]]);P.nk[0]+=l*9;P.hd[0]+=l*11;P.sh[0]+=l*8;P.nk[1]+=Math.max(0,l)*3;P.hd[1]+=Math.max(0,l)*4;P.sh[1]+=Math.max(0,l)*2.6}return kit(P,m,k,v)});g.restore()}}
+/* ---------- the walking oak ---------- */
+function treant(g,m,k,v){g.save();const b='#6e4d30',bd='#46301e',bl='#92704a',w=m==='w',ph=k*TAU,s=Math.sin(ph),fallK=m==='d'?k:0;
+  if(fallK){const q=fallK*fallK;g.translate(-6*q,0);g.rotate((v?1.45:-1.45)*q)}
+  const hit=m==='a'?KF(k,[[0,0],[.2,-1],[.41,1,'in'],[.6,.8],[1,0]]):0,sway=w?s*.05:m==='i'?Math.sin(ph)*.02:hit*.16,bob=w?-Math.abs(s)*1.6:0;
+  const lg=(x,o,far)=>{const q=((k+o)%1+1)%1;let fx=x,fy=0;if(w){if(q<.56)fx=x+lerp(5,-5,q/.56);else{const t=(q-.56)/.44;fx=x+lerp(-5,5,t);fy=-Math.sin(t*Math.PI)*4}}const c=far?bd:b;limb(g,[x*.7,-20+bob],[fx,fy-2],[[0,4.4,4.6],[.5,3.4,3.6],[1,4,4.2]],c,1);for(const r of[-6,-2,3,7])seg(g,fx,fy-3,fx+r,fy,2.2,.8,c)};
+  const vine=(a,h,c,far)=>{limb(g,a,h,[[0,3.6,3.6],[.5,2.4,2.6],[1,3.2,3.2]],c,1);for(const o of[-.7,-.1,.5]){const an=Math.atan2(h[1]-a[1],h[0]-a[0])+o;seg(g,h[0],h[1],h[0]+Math.cos(an)*7,h[1]+Math.sin(an)*7,2,.7,c)}if(!far)SK.leaf(g,h[0]-3,h[1]-3,3.4,'#5a9a48',SK.rng(5),7)};
+  lg(-4,.5,1);g.save();g.translate(0,bob);g.rotate(sway);
+  vine([-1,-44],m==='a'?[14+hit*9,-46+hit*22]:[12+s*2,-26],bd,1);
+  shp(g,g=>curve(g,[[-7,-15],[-6,-28],[-9,-42],[-7,-54],[4,-56],[10,-48],[8,-34],[7,-22],[8,-14],[0,-12]]),b);dab(g,g=>curve(g,[[-6.6,-16],[-5.6,-28],[-8.6,-42],[-6,-52],[-3,-46],[-3,-28],[-2,-14]]),bd);
+  ink(g,g=>{for(let i=0;i<6;i++){const x=-3+i*2;g.moveTo(x,-15);g.quadraticCurveTo(x-1.4+Math.sin(i*2),-28,x-1,-36+(i%2)*3)}},bd,.9);ink(g,g=>{g.moveTo(7,-22);g.quadraticCurveTo(6.4,-36,8.6,-46)},bl,.9);dab(g,g=>{g.ellipse(-4,-24,2.6,1.4,.4,0,TAU);g.ellipse(3,-19,2,1.1,-.3,0,TAU)},'#6fa04a');
+  // the face in the bark
+  dab(g,g=>{g.ellipse(2.4,-45,1.9,1.4,.25,0,TAU);g.ellipse(7.4,-45,1.3,1.3,-.2,0,TAU)},'#1c120a');dab(g,g=>{g.arc(2.8,-45,.95,0,TAU);g.arc(7.6,-45,.7,0,TAU)},fallK>.6?'#4a5a3a':'#d8ff7a');ink(g,g=>{g.moveTo(-.4,-48);g.lineTo(4.4,-46.6);g.moveTo(6,-46.8);g.lineTo(9.4,-47.8)},bd,1.6);limb(g,[5,-45],[6.6,-40],[[0,1,1],[1,1.7,1.7]],bl,1);dab(g,g=>g.ellipse(4.6,-36.6,3.2,m==='a'?2.6:1,.05,0,TAU),'#1c120a');ink(g,g=>{for(let i=0;i<5;i++){g.moveTo(1.6+i*1.4,-35.6);g.quadraticCurveTo(1+i*1.4,-31,2.6+i,-27-(i%2)*2)}},'#7a9a4a',.9);
+  // crown
+  for(const[x,y,r]of[[-9,-58,8],[9,-60,8],[0,-66,10],[-5,-70,7],[6,-71,6.4]])SK.leaf(g,x,y,r,'#3f8a42',SK.rng(Math.abs(x*7+y)|0),13);for(let i=0;i<7;i++)ell(g,-10+i*3.6,-62-Math.sin(i*2)*6,.95,.95,i%2?'#f0c850':'#f6e6f0');
+  vine([1,-42],m==='a'?(v?[18+hit*8,-30-hit*14]:[8+hit*16,-64+Math.max(0,hit)*44]):[5-s*3,-20],b);g.restore();lg(5,0,0);g.restore()}
+/* ---------- the horde's stone-hurling troll ---------- */
+function troll(g,m,k,v){g.save();const L=lk('orc',{skin:'#8a9a8a',arms:'#8a9a8a',tunic:'#8a9a8a',legs:'#8a9a8a',boots:'#7a8a7a',sandals:1,helm:null,hair:null,strips:'#6b4a2e',skirt:'#5a3c22',belly:2,bulk:1.5,headK:.94,tusks:1,jaw:4,scar:1,sash:'#5a4a3a',bracers:'#6b4a2e'}),S=1.5;g.scale(S,S);
+  const rock=(x,y,r)=>{shp(g,g=>curve(g,[[x-r,y+.6],[x-r*.8,y-r*.7],[x+r*.1,y-r],[x+r,y-r*.4],[x+r*.9,y+r*.5],[x,y+r*.8]]),'#9a9184');dab(g,g=>curve(g,[[x-r*.9,y+.6],[x-r*.3,y],[x+r*.8,y+r*.4],[x,y+r*.7]]),'#6a6258');ink(g,g=>{g.moveTo(x-r*.4,y-r*.6);g.lineTo(x+r*.2,y-r*.2);g.lineTo(x+r*.1,y+r*.3)},'#5a5248',.5)};
+  if(m==='d'){fallMan(g,L,'horde',k,0,null);g.restore();return}let P,n,h,rk=null;
+  if(m==='w'){P=pose(k,true,{gait:'lumber'});rk=[P.sh[0]-4,P.sh[1]-4];n=[rk[0]+1,rk[1]+4];h=fromSh(P,1.2+P.sw*.4,12)}
+  else if(m==='i'){const up=clamp(k*1.4,0,1);P=pose(0,false,{lean:.8-up*.7,low:6-up*5,wide:3});rk=[lerp(10,P.hd[0]-1,up),lerp(-3,P.hd[1]-9,up)];n=[rk[0]+3,rk[1]+2.6];h=[rk[0]-3,rk[1]+2.6]}
+  else{const l=KF(k,[[0,-.05],[.2,-.38],[.36,.55],[1,.12]]);P=pose(0,false,{lean:l,low:KF(k,[[0,0],[.2,2],[.36,1],[1,1]]),wide:3.4});const q=k<.25?[P.hd[0]-2-k*18,P.hd[1]-9+k*8]:[lerp(P.hd[0]-4,P.hd[0]+10,clamp((k-.25)*6,0,1)),lerp(P.hd[1]-7,P.hd[1]+6,clamp((k-.25)*5,0,1))];if(k<.25)rk=q;n=[q[0]+3,q[1]+2.6];h=[q[0]-3,q[1]+2.6]}
+  if(rk&&m==='w')rock(rk[0],rk[1],5.4);figure(g,P,L,{nh:n,fh:h,mood:m==='a'?'angry':'grit'});if(rk&&m!=='w')rock(rk[0],rk[1],5.4);g.restore()}
+/* ---------- siege engines: machines with a crew ---------- */
+function wheel(g,x,y,r,rot,wood,f){if(f==='horde'){shp(g,g=>g.arc(x,y,r,0,TAU),shade(wood,.8));for(let i=0;i<6;i++){const a=rot+i*TAU/6;ink(g,g=>{g.moveTo(x,y);g.lineTo(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7)},shade(wood,.55),.7)}ell(g,x,y,r*.28,r*.28,'#d8d0bc');return}
+  shp(g,g=>g.arc(x,y,r,0,TAU),shade(wood,.55));dab(g,g=>g.arc(x,y,r*.74,0,TAU),'rgba(20,14,8,.75)');ink(g,g=>{for(let i=0;i<4;i++){const an=rot+i*Math.PI/4;g.moveTo(x+Math.cos(an)*r*.8,y+Math.sin(an)*r*.8);g.lineTo(x-Math.cos(an)*r*.8,y-Math.sin(an)*r*.8)}},shade(wood,1.1),r*.2);ink(g,g=>g.arc(x,y,r*.88,0,TAU),shade(wood,.9),r*.18);ell(g,x,y,r*.26,r*.26,'#8a8f96')}
+const plank=(g,x0,y0,x1,y1,w,c)=>seg(g,x0,y0,x1,y1,w,w,c);
+/* two or three of the army's own men working the machine */
+function crewman(g,f,x,m,k,job,o){const L={...LK[f].swords,cape:null,sash:null},ph=(k+(o||0))%1;g.save();g.translate(x,0);let P,n,h;
+  if(m==='w'){P=pose(ph,true,{gait:f==='legion'?'stagger':'trudge',lean:.34});n=[P.sh[0]+8.6,P.sh[1]+4];h=[n[0]+.8,n[1]+1.6]}else if(m==='a'){const u=KF(k,[[0,0],[.2,1],[.3,-.4],[1,0]]);P=pose(0,false,{lean:.1-u*.2,low:1+Math.abs(u),wide:1.6});n=[P.sh[0]+6,P.sh[1]+3-u*8];h=[n[0]+1,n[1]+2]}else{const s=Math.sin(ph*TAU);P=pose(0,false,{lean:.3+s*.16,low:1.4,wide:1.4});n=[P.sh[0]+7,P.sh[1]+4+s*3];h=[n[0]+1,n[1]+2.4]}
+  figure(g,P,L,{nh:n,fh:h,mood:m==='a'?'angry':null});g.restore()}
+const siege=(kind,f)=>(g,m,k,v)=>{const wood=WOODS[f],[c1,c2]=FCOL[f];if(m!=='d'){engine(g,m,k,kind,wood,c1,c2,f);return}
+  // it breaks up: the frame sags and drops, timbers and a wheel fly off
+  const q=k*k;g.save();g.beginPath();g.rect(-90,-120,190,121.2);g.clip();g.translate(0,q*(kind==='tower'?34:9));g.rotate((v?.3:-.3)*q);engine(g,'x',0,kind,wood,c1,c2,f);g.restore();
+  const n=kind==='tower'?9:6;for(let i=0;i<n;i++){const a=i*2.4,x=Math.cos(a)*(8+i*3.4)*Math.min(1,k*1.4),y=-Math.sin(Math.min(1,k*1.2)*Math.PI)*(12+i*3)-1;g.save();g.translate(x,y);g.rotate(a+k*(i%2?4:-3));plank(g,-6-i%3,0,6,0,2.2,shade(wood,.8+i%3*.16));g.restore()}
+  const wx=(v?1:-1)*(12+k*16);wheel(g,wx,-3.8-Math.abs(Math.sin(k*7))*4*(1-k),4,wx*.3,wood,f)};
+function engine(g,m,a,k,wood,c1,c2,f){const w=m==='w',rot=w?a*TAU:0,at=m==='a',men=m!=='x',bone=f==='legion';
+  if(k==='catapult'){if(men){crewman(g,f,-24,m,a,'push');crewman(g,f,-33,m,a,'push',.4)}
+    const by=-7;if(f==='iron'){// a counterweight trebuchet
+      plank(g,-18,by,18,by,3.6,shade(wood,.8));plank(g,-12,by,0,-34,2.6,shade(wood,.8));plank(g,12,by,0,-34,2.6,wood);plank(g,-7,-19,7,-19,1.8,wood);const an=at?KF(a,[[0,.5],[.25,.55],[.4,-1.9,'in'],[.55,-1.6],[1,.5]]):.5;g.save();g.translate(0,-34);g.rotate(an);plank(g,-25,0,11,0,2.4,shade(wood,1.12));g.save();g.translate(11,0);g.rotate(-an);shp(g,g=>curve(g,[[-5,1],[5,1],[6,10],[0,12],[-6,10]]),'#6a6f78');ink(g,g=>{g.moveTo(-5,4);g.lineTo(5.4,4)},'#a8aeb8',.8);g.restore();if(!at||a<.36||a>.9){ink(g,g=>{g.moveTo(-25,0);g.lineTo(-20,8)},'#e0d4b8',.6);ell(g,-20,9.4,3.2,3,'#8f887c')}g.restore();ell(g,0,-34,2,2,'#8a8f96')}
+    else{plank(g,-17,by,17,by,3.8,shade(wood,.8));plank(g,-12,by,-1,by-17,2.8,wood);plank(g,12,by,3,by-17,2.8,wood);plank(g,-3,by-17,6,by-17,2.6,shade(wood,1.1));const an=at?KF(a,[[0,.22],[.25,.3],[.38,-1.5,'in'],[.5,-1.35],[1,.22]]):.2;
+      g.save();g.translate(1,by-6);g.rotate(an);plank(g,2,0,-23,-1,2.6,bone?'#d8d0b8':shade(wood,1.12));shp(g,g=>curve(g,[[-27,-3.6],[-19,-3.6],[-20,1.6],[-26,1.6]]),bone?'#5a5668':shade(wood,.6));if(!at||a<.34||a>.9){ell(g,-23,-5.4,3.8,3.5,bone?'#5a8a5a':'#8a8278');if(bone){dab(g,g=>g.arc(-23.6,-6.6,1.5,0,TAU),'#b8ffcc');dab(g,g=>{g.arc(-21,-4.8,.8,0,TAU);g.arc(-24.4,-3.8,.7,0,TAU)},'#2a4a30')}}g.restore();if(bone){skull(g,16,by-3,3);for(const x of[-8,0,8])poly(g,[[x-1.4,by-1],[x,by-7],[x+1.4,by-1]],'#d8d0b8')}else{ell(g,-15,by-3,3.2,3,c1);ell(g,-15,by-3,1.2,1.1,c2)}}
+    poly(g,[[-13,by-1.6],[-4,by-1.6],[-4,by+4],[-8.5,by+2],[-13,by+4]],c1);wheel(g,-12,-4.6,4.8,rot,wood,f);wheel(g,12,-4.6,4.8,rot,wood,f);return}
+  if(k==='ballista'){if(men)crewman(g,f,-22,m,a,'push');const by=-8;plank(g,-13,by,13,by,3.2,shade(wood,.8));plank(g,-9,by,-1,-19,2.4,wood);plank(g,9,by,1,-19,2.4,wood);const d=at?(a<.25?1:a<.32?0:clamp((a-.45)*1.7,0,1)):1,kick=at&&a>.25&&a<.5?(.5-a)*8:0;g.save();g.translate(-kick,-21);g.rotate(-.08);plank(g,-15,0,17,0,3,shade(wood,1.1));
+    if(f==='elves'){shp(g,g=>curve(g,[[14,1],[20,-3],[21,-10],[17,-13.6],[23,-15],[24.6,-10],[23.4,-2],[17,3]]),'#f0e8d0');dab(g,g=>g.arc(20.4,-13,.6,0,TAU),'#1c120a');poly(g,[[22.6,-14.6],[27,-13.4],[23,-12.4]],'#e8c75a')}
+    ink(g,g=>{g.moveTo(9,-14);g.quadraticCurveTo(18,-4,16,0);g.quadraticCurveTo(18,4,9,14)},f==='elves'?'#e8d084':bone?'#d8d0b8':'#5a4430',2.6);ink(g,g=>{g.moveTo(9,-14);g.lineTo(12-d*18,0);g.lineTo(9,14)},'rgba(245,238,220,.95)',.6);if(d>.6){plank(g,12-d*18,-1,24,-1,1.4,'#6a4422');poly(g,[[24,-3],[30,-1],[24,1]],'#dfe5ec');poly(g,[[-5,-1],[-9,-3.6],[-2,-1.6]],c1)}ell(g,15,0,2,2.2,'#8a8f96');g.restore();poly(g,[[-6,by-1.4],[6,by-1.4],[6,by+4],[0,by+2],[-6,by+4]],c1);wheel(g,-10,-4.4,4.6,rot,wood,f);wheel(g,10,-4.4,4.6,rot,wood,f);return}
+  if(k==='ram'){const sw=at?KF(a,[[0,0],[.2,-9],[.34,9,'in'],[.5,3],[1,0]]):0;if(men)for(let i=0;i<3;i++)crewman(g,f,-19+i*13,w?'w':'i',a,'push',i*.33);
+    g.save();g.translate(sw,0);plank(g,-27,-15,28,-15,5,bone?'#d8d0b8':'#7a5230');for(const x of[-14,0,14])ink(g,g=>{g.moveTo(x,-17.4);g.lineTo(x,-12.6)},'#4a4e54',1.4);
+    if(bone){g.save();g.translate(32,-15);g.scale(2.1,2.1);skull(g,0,-.4,3);g.restore()}else if(f==='clans'){shp(g,g=>curve(g,[[26,-12],[30,-17],[29,-24],[34,-28],[41,-25],[45,-21],[38,-20.4],[36,-15],[32,-11]]),'#8a5a30');dab(g,g=>g.arc(36.6,-24.8,1,0,TAU),'#ffe08a');poly(g,[[31,-26],[27,-31],[34,-28]],'#c8402a');poly(g,[[39,-21],[40,-18.6],[41.4,-21]],'#f4ecd2')}else if(f==='horde'){for(const s of[-1,1])ink(g,g=>{g.moveTo(28,-15+s*2);g.quadraticCurveTo(38,-15+s*10,41,-15+s*3)},'#f0e6c8',2.6);ell(g,30,-15,5,5,'#5c6066');poly(g,[[33,-18],[40,-15],[33,-12]],'#8a9098')}else{shp(g,g=>curve(g,[[26,-19],[32,-20],[38,-15],[32,-10],[26,-11]]),'#7a828c');ink(g,g=>{g.moveTo(28,-18);g.lineTo(33,-17.6)},'#dfe5ec',.9)}g.restore();
+    for(const x of[-20,18])plank(g,x,-3,x*.86,-34,2.4,shade(wood,.8));const R0=[[-28,-28],[24,-28],[18,-42],[-21,-42]];if(f==='horde'||f==='clans'){poly(g,R0,shade('#8a6a48',.9));for(let i=0;i<5;i++)dab(g,g=>g.ellipse(-20+i*9.4,-33-(i%2)*4,5.4,4,.2,0,TAU),shade('#a07c54',.8+i*.09));ink(g,g=>{for(let i=0;i<5;i++){g.moveTo(-26+i*12,-28);g.lineTo(-25+i*12,-24)}},'#d8d0bc',1.4)}else{poly(g,R0,wood);ink(g,g=>{for(let i=1;i<4;i++){g.moveTo(-28+i*1.8,-28-i*3.5);g.lineTo(24-i*1.5,-28-i*3.5)}for(let i=1;i<7;i++){g.moveTo(-28+i*7.4,-28);g.lineTo(-21+i*5.6,-42)}},shade(wood,.55),.8);if(bone)for(let i=0;i<6;i++)poly(g,[[-22+i*8,-42],[-20.6+i*8,-48],[-19+i*8,-42]],'#d8d0b8')}
+    poly(g,[[-8,-38],[4,-38],[4,-28],[-2,-31],[-8,-28]],c1);ell(g,-2,-34.6,1.9,1.9,c2);wheel(g,-20,-4.6,4.8,rot,wood,f);wheel(g,18,-4.6,4.8,rot,wood,f);return}
+  // the siege tower
+  if(men)for(let i=0;i<2;i++)crewman(g,f,-24-i*8,w?'w':'i',a,'push',i*.4);poly(g,[[-17,-5],[17,-5],[13,-70],[-13,-70]],shade(wood,.82));for(let i=0;i<9;i++){const y=-6-i*7.1,q=i*.44;dab(g,g=>g.rect(-16.4+q,y-6.4,32.8-q*2,5.8),shade(wood,.86+(i*37%5)*.07));dab(g,g=>g.rect(-16.4+q,y-6.4,32.8-q*2,.9),shade(wood,1.25))}
+  if(f==='horde'||f==='clans')for(let i=0;i<4;i++)dab(g,g=>g.ellipse(-7+i%2*14,-18-i*12,7.6,6.4,.2*i,0,TAU),shade('#a07c54',.75+i*.1));if(bone)for(let i=0;i<3;i++)skull(g,-6+i*6,-20,2.4);ink(g,g=>{g.moveTo(-15,-6);g.lineTo(-12,-69);g.moveTo(15,-6);g.lineTo(12,-69)},shade(wood,.5),1.6);
+  for(const y of[-52,-34])dab(g,g=>g.roundRect(-3,y,6,8,2.6),'#1a120c');for(let i=0;i<5;i++)poly(g,[[-14+i*6.2,-70],[-14+i*6.2,-77],[-10+i*6.2,-77],[-10+i*6.2,-70]],shade(wood,1.15));
+  if(men&&f!=='legion')for(const x of[-6,4]){g.save();g.beginPath();g.rect(-20,-120,40,49);g.clip();g.translate(x,-54);const P=pose(0,false,{lean:.1});figure(g,P,{...LK[f].spear,cape:null},{nh:fromSh(P,.6,10),fh:fromSh(P,.9,10)});g.restore()}
+  poly(g,[[-9,-64],[9,-64],[9,-42],[0,-46],[-9,-42]],c1);ell(g,0,-56,3.2,3.2,c2);const br=at?KF(a,[[0,-1.3],[.3,.05]]):-1.35;g.save();g.translate(14,-66);g.rotate(br);plank(g,0,0,20,0,3,shade(wood,1.15));for(const x of[5,10,15])ink(g,g=>{g.moveTo(x,-1.5);g.lineTo(x,1.5)},shade(wood,.5),.7);g.restore();
+  bannerCloth(g,-10,-77,16,c1,c2,1.2+(w?a*TAU/5:0),1);wheel(g,-12,-5,5.4,rot,wood,f);wheel(g,12,-5,5.4,rot,wood,f)}
 /* ---------- the sprite table: one entry per faction and unit ---------- */
 const SPRF={};for(const f in FAC)for(const [t] of FAC[f].roster)SPRF[f+':'+t]=SPRB[t](f);
-const CYCF=(f,t)=>({cav:26,knight:24,berserker:20,assassin:20,swords:f==='elves'?20:16,heavy:f==='elves'?17:14,catapult:22,ballista:22,ram:20,tower:22}[t]||16);

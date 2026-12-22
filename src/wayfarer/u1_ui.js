@@ -37,8 +37,7 @@ function titleScreen(){$('#game').hidden=true;$('#title').hidden=false;document.
   if(has)$('#tCont').onclick=()=>{sfx('tap');startGame()};
   $('#tNew').onclick=async()=>{if(has&&!confirmNew())return;sfx('tap');const H=await createHero(diff);S=newGame(diff);S.hero=H;META.games++;save();startGame();setTimeout(intro,300)};
   $('#tHow').onclick=()=>{sfx('tap');howTo()};$('#tEnd').onclick=()=>{sfx('tap');endingsGallery()};requestAnimationFrame(()=>{const h=$('.tlogo');if(h)wfTitleLogo(h)});BK.loadArt('art/title.png').then(im=>{const b=$('.tbg');if(im&&b){b.style.background=`#2a1a0e url(art/title.png) center/cover no-repeat`;const m=$('#tmap');if(m)m.style.visibility='hidden'}});
-  requestAnimationFrame(()=>{const c=$('#tmap');if(!c)return;const r=c.parentElement.getBoundingClientRect(),W=Math.max(r.width,r.height*MW/MH),H=W*MH/MW,d=Math.min(2,devicePixelRatio||1);c.style.width=W+'px';c.style.height=H+'px';
-    const m=paintMap(W,H,d);c.width=m.width;c.height=m.height;const g=c.getContext('2d');g.drawImage(m,0,0);g.setTransform(d*W/MW,0,0,d*W/MW,0,0);drawRoads(g,null,null);drawTowns(g,null,null)})}
+  requestAnimationFrame(titleScene)}
 let confirmArmed=0;function confirmNew(){if(Date.now()-confirmArmed<4000)return true;confirmArmed=Date.now();toast('Tap again to abandon your current journey');return false}
 function intro(){modal(`<h2>Wheatley, ${dateStr(0)}</h2><p>You have a pack on your back, ${S.coin} crowns in your purse and six days of bread.</p>
  <ul class="tips"><li><b>Buy where a thing is made, sell where it is wanted.</b> Each town lists what it makes and what it craves.</li><li><b>Prices move.</b> Buying pushes a price up, selling pushes it down, and markets recover over days.</li>
@@ -110,7 +109,7 @@ function roadRow(r){const to=other(r,S.at),b=blocked(S,r),d=travelDays(S,r),know
   return`<button class="rd" data-to="${to}" ${b?'disabled':''}><span><b>${esc(TOWNS[to].n)}</b><small>${TERR[r.terr].n} · ${d} day${d>1?'s':''}${known?` · ${r.danger?'☠'.repeat(r.danger):'safe'}`:' · danger unknown'}</small>${b?`<em>${b}</em>`:''}</span><i>➜</i></button>`}
 function roadsTab(p){p.innerHTML=`<h3>Roads from ${esc(TOWNS[S.at].n)}</h3><div class="rds">${roadsFrom(S.at).map(roadRow).join('')}</div><p class="mut small">Or tap a town on the map.</p>`;$$('.rd',p).forEach(b=>b.onclick=()=>routeSheet(b.dataset.to))}
 function townTab(p){const t=S.at,T=TOWNS[t],sv=T.svc,rep=S.rep[t]||0;
-  const h=[];h.push(`<div class="ph"><div><h2>${esc(T.n)}</h2><p class="mut">${esc(T.d)}</p><p class="mut small">Standing here: ${rep>=30?'honoured':rep>=10?'liked':rep<=-20?'distrusted':'a stranger'} (${rep>0?'+':''}${Math.round(rep)})</p></div></div>`);
+  const h=[];h.push(`<div class="tpic"><img src="${townScene(t)}" alt="${esc(T.n)}"><h2>${esc(T.n)}</h2></div><div class="ph"><div><p class="mut">${esc(T.d)}</p><p class="mut small">Standing here: ${rep>=30?'honoured':rep>=10?'liked':rep<=-20?'distrusted':'a stranger'} (${rep>0?'+':''}${Math.round(rep)})</p></div></div>`);
   h.push(`<section class="sv"><h3>🛣️ Roads</h3><div class="rds">${roadsFrom(t).map(roadRow).join('')}</div></section>`);
   if(S.quests.length)h.push(`<section class="sv"><h3>📜 Your tasks</h3>${questList()}</section>`);
   h.push(`<section class="sv"><h3>🍺 The inn</h3><p class="mut small">A bed, a hot meal and gossip from the road.</p><div class="acts"><button data-a="rest">Rest a day<small>${4+S.guards*2} crowns · heals ${rank(S,'college')>=2?50:25}</small></button>

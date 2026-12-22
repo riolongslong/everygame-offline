@@ -63,8 +63,8 @@ function paintHero(cv){if(!cv)return;const r=cv.getBoundingClientRect(),d=Math.m
   g.setTransform(d,0,0,d,0,0);g.drawImage(bg,0,0,r.width,r.height*1.25);
   const S0={fac:'iron',keep:{hp:1,max:1},segs:[0,1,2].map(()=>({hp:1,max:1})),F:FAC.iron},S1={fac:'clans',keep:{hp:1,max:1},segs:[0,1,2].map((x,i)=>({hp:i===1?.3:1,max:1})),F:FAC.clans};
   const fB={t:HEROT,s:[S0,S1],over:false};drawCastle(g,S0,0,fB,paintCastle2('iron'));drawCastle(g,S1,1,fB,paintCastle2('clans'));
-  const men=[];for(let i=0;i<22;i++){const si=i%2,l=1+(i*7)%4,x=si?560+(i*37)%200:240+(i*53)%220;men.push({si,l,x,y:((i*13)%9)/5-.8,t:(si?['swords','berserker','spear','archer']:['swords','knight','spear','archer'])[(i>>1)%4]})}
-  men.sort((a,b)=>LY(a.l,a.y)-LY(b.l,b.y));for(const m of men){const f=frames2((m.si?'clans':'iron')+':'+m.t),fr=f[m.t==='archer'?NWF+3:(m.x>420&&m.x<580?NWF+4:(m.x|0)%NWF)];const x=SX(m.x,m.l,m.y),y=LY(m.l,m.y),sc=DS(m.l)/(DPR()*1.06);
+  const men=[];for(let i=0;i<30;i++){const si=i%2,j=i>>1,l=1+j%5,dep=j/5|0,jit=(j*37)%11*3;men.push({si,l,x:si?522+dep*74+jit:478-dep*74-jit,y:((j*13)%9)/6-.7,t:(si?['berserker','swords','spear','archer']:['swords','knight','spear','archer'])[dep===2&&j%2?3:(j+dep)%3]})}
+  men.sort((a,b)=>LY(a.l,a.y)-LY(b.l,b.y));for(const m of men){const f=frames2((m.si?'clans':'iron')+':'+m.t),fr=f.get(m.t==='archer'?OA+2:(m.x>420&&m.x<580?(m.x%2?OA:OB)+4:(m.x|0)%NWF));const x=SX(m.x,m.l,m.y),y=LY(m.l,m.y),sc=DS(m.l)/(DPR()*1.06);
     g.save();g.translate(x,y);if(m.si)g.scale(-1,1);g.scale(sc,sc);g.drawImage(fr.c,-fr.ox,-fr.oy);g.restore()}
   Object.assign(LAY,save);LAY.W=0}
 /* ---------- sheets (bottom panel on the map) ---------- */

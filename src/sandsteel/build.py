@@ -22,7 +22,7 @@ head='''<!doctype html><html lang="en-GB" data-game="sandsteel"><head><meta char
 <section id="place" hidden><canvas id="pc" aria-hidden="true"></canvas><header class="phead"><button id="pback">◀ Town</button><div id="pname"></div><div id="pgold"></div></header><div id="pbub" class="bub" role="status" aria-live="polite"></div><div id="ppan" class="parch"></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>
 '''
-game=''.join(open(R+f).read()+'\n' for f in ['g0_lib.js','g1_data.js','g2_engine.js','g3_art.js','g4_ui.js','g5_world.js','g6_town.js','g7_fight.js','g8_brand.js'])
+game=open(R+'g0_lib.js').read()+'\n'+open(J(SRC,'_shared','figure_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['g1_data.js','g2_engine.js','g3_art.js','g4_ui.js','g5_world.js','g6_town.js','g7_fight.js','g8_brand.js'])
 page=head+kit+"\n<script>\n/* ===== SAND & STEEL ===== */\n"+game+"\nboot();\n</script>\n<script src=\"../shared/eg.js\"></script>\n"+tail
 os.makedirs(J(REPO,'sandsteel'),exist_ok=True)
 open(J(REPO,'sandsteel','index.html'),'w').write(page)

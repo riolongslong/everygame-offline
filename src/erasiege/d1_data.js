@@ -31,7 +31,7 @@ const ERAS=[
    {id:'tank',n:'Battle Tank',kind:'heavy',cost:2800,hp:7600,dmg:780,rate:1.8,range:190,spd:24,build:4.2,mount:'tank',proj:'tankshell',splash:34}],
   turrets:[{id:'mg',n:'Machine Gun Nest',cost:2600,dmg:30,rate:.18,range:285,proj:'tracer'},{id:'at',n:'Anti-Tank Gun',cost:5600,dmg:384,rate:1.8,range:315,proj:'tankshell',splash:30},{id:'rockets',n:'Rocket Battery',cost:10500,dmg:312,rate:1.6,range:345,proj:'rocket',splash:50}],
   special:{n:'Air Strike',cd:50,hits:22,dmg:950,r:48,proj:'bomb'}}];
-const SLOT_COST=[0,600,2400],SLOTS_Y=[.55,.78,.98];// fraction of base height where a turret sits
+const SLOT_COST=[0,600,2400],SLOTS_Y=[.3,.77,1.23];// fraction of base height where a turret sits
 const DIFF={easy:{ai:.72,smart:.5,start:1,scale:.006,gold:1.15},normal:{ai:1,smart:.75,start:1,scale:.01,gold:1},hard:{ai:1.25,smart:1,start:1.2,scale:.016,gold:.9}};
 const QMAX=5,START_GOLD=175,KILL_GOLD=.7,KILL_XP=2.2;
 const ACH=[['first','First blood','Win your first battle',20],['bronze','Bronze and bold','Reach the Bronze Age',20],['castle','Stone walls','Reach the Age of Castles',30],['powder','Smoke and thunder','Reach the Age of Powder',40],['steel','Age of Steel','Reach the Age of Steel',60],

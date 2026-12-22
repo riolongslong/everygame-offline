@@ -20,8 +20,8 @@ head='''<!doctype html><html lang="en-GB" data-game="erasiege"><head><meta chars
 <section id="game" hidden aria-label="Battle"><div id="hud"></div><canvas id="mini" aria-label="Map of the battlefield"></canvas><div id="stage"><canvas id="cv" aria-label="The battlefield"></canvas><button class="pan l" id="pL" aria-label="Look left">◀</button><button class="pan r" id="pR" aria-label="Look right">▶</button></div><div id="dock"></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>
 '''
-lib=open(J(SRC,'sandsteel','g0_lib.js')).read()
-game=lib+'\n'+open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['d1_data.js','d2_sim.js','d3_art.js','d4_ui.js','d9_brand.js'])
+lib=open(J(SRC,'sandsteel','g0_lib.js')).read()+'\n'+open(J(SRC,'_shared','figure_kit.js')).read()+'\n'+open(J(SRC,'_shared','scene_kit.js')).read()
+game=lib+'\n'+open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['d1_data.js','d2_sim.js','d3_art.js','d3b_units.js','d4_ui.js','d9_brand.js'])
 page=head+kit+"\n<script>\n/* ===== ERA SIEGE ===== */\n"+game+"\ntry{document.getElementById('tsnd').appendChild(RG.button())}catch(e){}\nboot();\n</script>\n<script src=\"../shared/eg.js\"></script>\n"+tail
 os.makedirs(J(REPO,'erasiege'),exist_ok=True)
 open(J(REPO,'erasiege','index.html'),'w').write(page)
