@@ -636,7 +636,7 @@ function onlineMatch(){G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:
     if(ready&&!PT.on){PT.on=true;stash=G;closeOv();if(PT.seat()===0)onlineMatch();else{G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:true,hand:[[],[]],disc:[],stock:[],turn:1,phase:'over',groups:[],seen:{take:[],pass:[]}};render();setStatus(`Waiting for ${PT.opp()} to deal…`)}}
     else if(!ready&&PT.on){PT.on=false;closeOv();G=stash&&!stash.online?stash:null;if(G)render();else newMatch(st.lvl);toast('Your party opponent left')}}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
-    PT.D=EGParty.duel();
+    PT.D=EGParty.duel({sure:true});
     PT.D.on(m=>{if(!m)return;if(m.k==='deal'&&!PT.on&&PT.D.ready()){PT.on=true;stash=G}if(PT.on&&m.k==='deal'&&(!G||!G.online)){closeOv();G={lvl:'normal',sc:[0,0],round:0,dealer:1,hist:[],online:true}}if(!PT.on||!G||!G.online)return;
       if(m.k==='deal'&&Array.isArray(m.deck)&&m.deck.length===52){closeOv();if(m.round===1)G.sc=[0,0];G.round=(m.round|0)-1;newRound({deck:m.deck,dealer:1-(m.dealer|0)})}
       else if(m.k==='draw')oppDraw(m.from==='disc'?'disc':'stock');

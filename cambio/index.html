@@ -966,7 +966,7 @@ setup();
 const PTY=(()=>{
   let D=null,on=false,ROT=0,remoteAsk=null,readyWait=null,lastRound=-1;
   const me=()=>window.EGParty&&EGParty.me,host=()=>!!D&&D.seat()===0;
-  const send=m=>EGParty.send('cambio',m);
+  const send=m=>EGParty.sure('cambio',m);
   const n=()=>G.players.length;
   const remap=(o,k)=>(o-k+n())%n();
   function mapKey(kk,k){const a=kk.split(':');return key(remap(+a[0],k),a[1])}
@@ -1019,8 +1019,8 @@ const PTY=(()=>{
   const api={remoteTurn,get on(){return on},local:false};
   let startT=null;function start(){if(host()){clearTimeout(startT);startT=setTimeout(newPartyMatch,3000);return}else{if(G)G.token={};G=null;closeSheet();_say('Joining the table…','');send({k:'hi'})}}
   (function h(t){if(!window.EGParty){if(t<60)setTimeout(()=>h(t+1),250);return}if(!EGParty.active)return;
-    D=EGParty.duel();
-    EGParty.on('cambio',(m,from)=>{if(!m||!on)return;if(m.to&&m.to!==me())return;
+    D=EGParty.duel({sure:true});
+    EGParty.onSure('cambio',(m,from)=>{if(!m||!on)return;if(m.to&&m.to!==me())return;
       if(host()){if(m.k==='ans'&&remoteAsk&&G.players[0].remote===from){const r=remoteAsk;remoteAsk=null;r(m.x)}
         else if(m.k==='ready'&&readyWait){readyWait.got.add(from);if(readyWait.want.every(id=>readyWait.got.has(id)))readyWait.done();render()}
         else if(m.k==='snap'&&G&&G.snap&&!ROT){const i=G.players.findIndex(p=>p.remote===from);if(i>0)_try(i,m.s|0)}

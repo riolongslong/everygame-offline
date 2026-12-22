@@ -23,4 +23,4 @@ Each move should print `connected` in about 4 seconds (the 3-2-1 countdown plus 
     node src/party_test/blobs.js play /tmp/shots
     node src/party_test/blobs.js drop /tmp/shots
 
-The fake doesn't do everything Shed's own room join needs, so the Shed step only checks that both devices arrive and the leader hosts a room.
+`rooms.js wildtrumps|shed|cheat`, `contests.js <shots> game,game` and `audit.js <shots> game,game` (screenshots of what both devices show after Start with party) take a list of games: run several side by side.

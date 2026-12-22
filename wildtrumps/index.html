@@ -354,7 +354,7 @@ const NET=(()=>{
   function request(m){return new Promise((resolve,reject)=>{const id=++reqId;pending.set(id,{resolve});
     try{hostConn.send({...m,id})}catch(e){pending.delete(id);reject({code:'unavailable'})}
     setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject({code:'unavailable'})}},6000)})}
-  const PeerImpl=()=>/[?&]loopback\b/.test(location.search)?LoopPeer:window.Peer;
+  const PeerImpl=()=>/[?&]loopback\b/.test(location.search)?LoopPeer:(window.EGParty&&EGParty.active&&EGParty.Peer)||window.Peer;
   const opts={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
   function close(){for(const c of conns)try{c.close()}catch(e){}conns=[];try{hostConn&&hostConn.close()}catch(e){}hostConn=null;
     try{peer&&peer.destroy()}catch(e){}peer=null;role=null;store.clear();leases.clear();fire()}
@@ -2029,16 +2029,30 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&document.querySelector(".cmo
  const brand=document.querySelector(".shelf .brand");brand.after(b);b.onclick=()=>{RG.sfx("tap");careerOpen()};crLoad();applyBack()}
 
 </script>
-<!--PARTY--><script>
-/* Party launch for Wild Trumps (two players): the leader hosts with the party's code, the other player joins */
-(()=>{const m=(location.hash||"").match(/^#party-(host|join)-([A-Z0-9]{5})-(.+)$/);if(!m)return;
-  try{history.replaceState(null,"",location.pathname)}catch(e){}
-  const [,role,code,raw]=m,nick=decodeURIComponent(raw).slice(0,14);
-  const go=async()=>{const n=document.getElementById('n1');if(!n)return setTimeout(go,200);n.value=nick;
-    if(role==='host'){const orig=makeCode;makeCode=()=>code;try{await hostOnline(Object.keys(DECKS)[0])}finally{makeCode=orig}return}
-    let tries=0;const attempt=async()=>{if(G&&G.mode==="online")return;try{await joinCode(code)}catch(e){}if(!(G&&G.mode==="online")&&++tries<10)setTimeout(attempt,2500)};
-    setTimeout(attempt,1800)};
-  setTimeout(go,400)})();
+<!--PARTY--><style>.ptpick{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,#ff5fa2,#ff9e6b);color:#1a0b14;font-weight:800;line-height:1.35}.ptpick b{display:block;font-size:1.2em}
+body.ptplay #modeSeg,body.ptplay #lobby,body.ptplay #n2wrap,body.ptplay #diffCtl,body.ptplay #careerBtn{display:none!important}</style><script>
+/* Wild Trumps in a party: the first two players here play each other. Either of them taps a pack; the first player's
+   device deals it and tells the other one which table to join. "Choose a pack" takes both back to the packs. */
+(()=>{let D=null,on=false,busy=false,room=null;const playing=()=>!!(G&&G.mode==="online"),opp=()=>D.names()[1-D.seat()]||"your friend";
+  function choose(){document.body.classList.add("ptplay");$("n1").value=(D.names()[D.seat()]||myName()||"Player").slice(0,14);
+    if(opts.mode!=="online"){const b=[...$("modeSeg").children].find(x=>x.dataset.v==="online");b&&b.click()}$("n1").value=(D.names()[D.seat()]||myName()||"Player").slice(0,14);
+    let p=$("ptPick");if(!p){p=document.createElement("div");p.id="ptPick";p.className="ptpick";p.setAttribute("role","status");$("packs").before(p)}
+    p.innerHTML=busy?`<b>Dealing the cards…</b>`:`<b>Pick a pack to play ${esc(opp())}</b>Either of you can choose. The first tap decides.`;$("packHint").textContent=""}
+  async function deal(d){if(busy||!DECKS[d])return;busy=true;choose();D.send({k:"busy"});try{const c=makeCode();const orig=makeCode;makeCode=()=>c;try{await hostOnline(d)}finally{makeCode=orig}if(playing()){room=c;D.send({k:"room",code:c})}}finally{busy=false;if(!playing())choose()}}
+  const _host=hostOnline;$("packs").addEventListener("click",e=>{const b=e.target.closest(".pack");if(!b||!on)return;e.stopPropagation();e.preventDefault();if(busy)return;
+    if(D.seat()===0)deal(b.dataset.d);else{busy=true;choose();D.send({k:"pick",d:b.dataset.d});setTimeout(()=>{if(busy&&!playing()){busy=false;choose()}},8000)}},true);
+  const _shelf=toShelf;let quiet=false;toShelf=function(){const was=playing();room=null;_shelf.apply(this,arguments);if(on){busy=false;if(was&&!quiet)D.send({k:"choose"});choose()}};
+  async function join(code){busy=true;choose();for(let i=0;i<5&&!playing();i++){try{await joinCode(code)}catch(e){}if(!playing())await new Promise(r=>setTimeout(r,900))}busy=false;if(!playing())choose()}
+  function roster(){const ok=D.ready()&&D.seat()>=0;if(ok&&!on){on=true;if(G&&!playing())_shelf();if(!playing()){const c=$("career");if(c)c.hidden=true;$("shelf").hidden=false;choose()}}
+    else if(!ok&&on){on=false;document.body.classList.remove("ptplay");const p=$("ptPick");p&&p.remove()}
+    if(ok&&D.seat()===0&&room&&playing())setTimeout(()=>room&&D.send({k:"room",code:room}),600)}
+  (function wait(t){if(!window.EGParty){if(t<80)setTimeout(()=>wait(t+1),200);return}if(!EGParty.active)return;
+    try{if(/^#party-/.test(location.hash))history.replaceState(null,"",location.pathname)}catch(e){}
+    D=EGParty.duel({sure:true});
+    D.on(m=>{if(!m||!on)return;if(m.k==="pick"&&D.seat()===0){if(!playing())deal(m.d)}else if(m.k==="busy"){busy=true;if(!playing())choose()}
+      else if(m.k==="room"&&D.seat()===1){if(!(playing()&&G.gid===m.code))join(m.code)}
+      else if(m.k==="choose"&&playing()){quiet=true;try{toShelf()}finally{quiet=false}}});
+    D.onRoster(roster);roster()})(0)})();
 </script>
 <!--/PARTY-->
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">

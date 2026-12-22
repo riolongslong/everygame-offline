@@ -1,0 +1,44 @@
+/* EveryGame Offline — contests: score games played against your party.
+   Loaded by shared/party.js. Everyone gets the same deal (the same seed), a small board shows each player's live
+   score, and when everyone has finished the winner is announced. Each entry reads the game's own state:
+     start(r, cfg)  begin a fresh game (Math.random is already seeded while this runs; r is the same seeded generator to keep)
+     cfg()          settings the first player shares with everyone (level and so on)
+     get()          {s: score, l: label, p: 0-1 progress, over: true when finished} or null
+     note           what to aim for; limit: minutes, for games without an end
+   Long-term saves (Sky Waddle's penguin, Hotspot's and Twisty's daily results) are left alone: contests use a throwaway one. */
+(function(){
+  var fmt=function(n){return Math.round(n||0).toLocaleString('en-GB')},q=function(s){return document.querySelector(s)};
+  /* run a game's own generator with shared randomness, so every device gets the same sequence */
+  function share(fn,r){return function(){var m=Math.random;Math.random=r;try{return fn.apply(this,arguments)}finally{Math.random=m}}}
+  var arcade=function(get,note){return {note:note,cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c&&c.d)ARC.diff=c.d;ARC.start()},get:function(){return S&&ARC.state!=='menu'?get(S):null}}};
+  window.EGContests={
+    '2048':{note:'Highest score wins.',cfg:function(){return {m:mode==='daily'?'normal':mode}},
+      start:function(r,c){persist();var m=c&&MODES[c.m]?c.m:'normal';if(m!==mode)mode=m;q('#tiles').innerHTML='';ov2048();newGame();layout();draw()},get:function(){return {s:score,l:fmt(score),over:over}},limit:10},
+    digdrop:{note:'Same level for everyone. Most stars wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},
+      get:function(){if(!S)return null;if(ARC.state==='over'&&S.over&&/happy|done/i.test(q('#overCard h1').textContent)&&!this.f)this.f=(Date.now()-this.t)/1000;
+        return this.f?{s:1000+S.seeds*1000-Math.min(900,this.f),l:'★'.repeat(S.seeds)+' '+Math.round(this.f)+'s',over:true}:{s:S.seeds||0,l:S.seeds+'★',p:S.target?Math.min(1,(S.got||0)/S.target):0}},limit:5},
+    gotcha:{note:'Same questions. Whoever gets furthest wins.',cfg:function(){return {d:G.diff}},start:function(r,c){try{closeModal()}catch(e){}start(DIFF[c&&c.d]?c.d:'normal',0)},get:function(){return {s:G.i,l:'Q'+(G.i+1),p:G.i/QS.length,over:G.lives<=0||G.i>=QS.length}}},
+    higherlower:{note:'Same players in the same order. Longest streak wins.',cfg:function(){return {c:cfg.cat,l:cfg.lvl}},start:function(r,c){if(c&&CATS[c.c]&&LV[c.l]){cfg.cat=c.c;cfg.lvl=c.l}if(!this.o)this.o=pickNext;pickNext=share(this.o,r);try{close()}catch(e){}start();setTimeout(function(){try{close()}catch(e){}},60)},get:function(){return G?{s:G.streak,l:fmt(G.streak),over:G.lives<=0}:null}},
+    hotspot:{note:'Same mystery country. Fewest guesses wins.',start:function(r){var d=new Date(Date.now()-(2+Math.floor(r()*600))*864e5),k;this.save=saveState;playDayFresh(d)},
+      get:function(){return state?{s:state.won?1000-state.guesses.length:0,l:state.guesses.length+(state.guesses.length===1?' guess':' guesses'),over:!!state.won}:null}},
+    jetdash:arcade(function(s){return {s:s.run,l:fmt(s.run)+' m',over:s.dead&&ARC.state==='over'}},'Furthest run wins.'),
+    quackers:arcade(function(s){return {s:s.score,l:fmt(s.score),over:s.dead&&ARC.state==='over'}},'Highest score wins.'),
+    slicerush:arcade(function(s){return {s:s.score,l:fmt(s.score),over:ARC.state==='over'}},'Highest score wins.'),
+    ninenations:{note:'Same nine flags. Highest total wins.',cfg:function(){return {l:cfg.lvl}},start:function(r,c){start('practice',c&&LV[c.l]?c.l:'normal')},get:function(){return G?{s:total(),l:fmt(total()),p:G.put.filter(function(j){return j>=0}).length/9,over:G.done}:null}},
+    numbermatch:{note:'Same numbers. Highest score when time runs out wins.',start:function(){ov=null;overlay();newGame()},get:function(){return S?{s:S.score,l:fmt(S.score),over:ov==='stuck'}:null},limit:6},
+    perfectseason:{note:'Same spins. Most wins over the season takes it.',start:function(){ov=null;overlay();newGame('free')},get:function(){return G?{s:G.result?G.result.w:0,l:G.result?G.result.w+' wins':G.team.length+' / 5 picked',p:G.team.length/5,over:!!G.result}:null}},
+    spinxi:{note:'Same spins. Most wins in the gauntlet takes it.',start:function(){cfg.form='4-3-3';ov=null;overlay();newGame('free')},get:function(){if(!G)return null;var n=G.xi.filter(Boolean).length;return {s:G.res?G.wins:0,l:G.res?G.wins+' / 10':n+' / 11 picked',p:n/11,over:!!G.res}}},
+    railrush:{note:'Same track. Longest run wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;if(!this.o)this.o=gen;gen=share(this.o,r);paused=false;newRun()},get:function(){return R?{s:R.score,l:fmt(R.score),over:R.dead&&!q('#ov').hidden}:null}},
+    rarebit:{note:'Same five prompts. Rarest answers win.',start:function(r){var me=this;me.g=null;withBank(async function(){var ids=IDX.questions.map(function(m){return m.id}).sort(),bag=[];while(bag.length<40&&ids.length)bag.push(ids.splice(Math.floor(r()*ids.length),1)[0]);await ensure(bag.slice(0,3));
+        game=me.g={mode:'unl',pack:'all',bag:bag,i:0,lives:3,picks:[]};openRound=-1;note=null;setDepth(0,true);beginPrompt()})},
+      get:function(){var g=this.g;if(!g)return null;var s=scoreOf(g.picks),n=Math.min(5,g.i);return {s:s,l:fmt(s),p:n/5,over:g.i>=5||g.lives<=0||screen==='unlover'}}},
+    skywaddle:{note:'Everyone starts from scratch. Furthest flight in five days wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;save=function(){};P=fresh();paused=false;shopView()},get:function(){return P?{s:P.best.d,l:'Day '+Math.min(5,P.day)+' · '+fmt(P.best.d)+' m',p:(P.day-1)/5,over:P.day>5}:null}},
+    solitaire:{note:'Same deal. First to finish, or most cards home, wins.',cfg:function(){return {l:st.lvl}},start:function(r,c){try{closeOv()}catch(e){}newGame(c&&c.l||'normal')},get:function(){if(!G)return null;var n=G.found.reduce(function(a,f){return a+f.length},0);return {s:n===52?10000-G.t:n,l:n+' / 52',p:n/52,over:n===52}},limit:12},
+    twisty:{note:'Same clue. Fewest hints wins, then the fastest.',cfg:function(){return {l:lv}},start:function(r,c){close();if(c)lv=c.l;var d=Math.floor(r()*Math.max(1,TODAY));this.t=Date.now();var C=pick(lv,d);G={a:C.a,v:Array(C.a.length).fill(''),giv:[],hints:0,done:false,checks:0,paid:1,C:C,key:'party',cur:0};this.g=G;result=function(){};render()},
+      get:function(){var g=this.g;if(!g)return null;if(g.done&&!this.f)this.f=(Date.now()-this.t)/1000;if(!g.done)this.f=0;return {s:g.done?100000-g.hints*5000-this.f:0,l:(g.done?'✓ ':'')+g.hints+(g.hints===1?' hint':' hints'),over:g.done}}},
+    poppatrol:{note:'Same balloons. Whoever holds out longest wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;paused=false;newGame()},get:function(){return S?{s:S.round*1e5+S.popped,l:'Round '+S.round,p:S.round/LV[diff].rounds,over:S.over}:null}},
+    casino:{note:'Most chips won in five minutes takes it.',start:function(){this.b=W.bal+(W.seat?W.seat.stack:0)},get:function(){var s=W.bal+(W.seat?W.seat.stack:0)-this.b;return {s:s,l:(s>=0?'+':'−')+fmt(Math.abs(s))}},limit:5}
+  };
+  function ov2048(){try{document.querySelectorAll('.ov,.overlay').forEach(function(e){e.hidden=true})}catch(e){}}
+  function playDayFresh(d){var s0=saveState,s1=saveStats,l0=loadState;loadState=function(){return {guesses:[],won:false}};saveState=function(){};saveStats=function(){};playDay(d.getFullYear(),d.getMonth(),d.getDate())}
+})();

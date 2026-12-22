@@ -888,7 +888,7 @@ function checkers(n,p,max,rev){
   return h;
 }
 function render(){
-  const head=`<header><div class="wm">Back<span>gammon</span></div><div class="grow">${screen==='table'?`${cfg.mode==='cpu'?'Vs computer':'Two players'} · ${target()?'Match to '+target():'Free play'} · ${match[0]}–${match[1]}`:''}</div>
+  const head=`<header><div class="wm">Back<span>gammon</span></div><div class="grow">${screen==='table'?`${PT.on?'Vs '+(PT.D.names()[1-PT.D.seat()]||'your party'):cfg.mode==='cpu'?'Vs computer':'Two players'} · ${target()?'Match to '+target():'Free play'} · ${match[0]}–${match[1]}`:''}</div>
     <button data-a="rules">Rules</button><a class="hublink" href="../index.html">All games</a>${screen==='table'?'<button data-a="home">Leave</button>':''}</header>`;
   if(screen==='home'){$('#app').innerHTML=head+homeHTML();overlay();return}
   const nm=phase==='move'&&human(turn)&&PT.mine(turn)?nextMoves():[];
@@ -1017,7 +1017,7 @@ document.addEventListener('click',e=>{
     else if(!ready&&PT.on){online(false);msg='Your party opponent left.'}
     else if(S)render()}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
-    PT.D=EGParty.duel();
+    PT.D=EGParty.duel({sure:true});
     PT.D.on(m=>{if(!m||m.k!=='a'||!F[m.f])return;if(!PT.on&&PT.D.ready())online(true);if(!PT.on)return;
       if(m.cfg){cfg.len=String(m.cfg.len);cfg.cube=m.cfg.cube==='off'?'off':'on'}
       if(m.f==='newGame'){ov=null}

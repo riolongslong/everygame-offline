@@ -15,20 +15,20 @@
     ['dots','Dots & Boxes','duel','▦','#3d7ea6',''],['threepeat','Three-Peat','duel','🏀','#e67e22',''],['rummy','Gin Rummy','duel','🂡','#1e8449',''],['pool','Pool','duel','🎱','#0b6e4f',''],
     ['basketball','Head Basketball','live','🏀','#e8681a','t'],['tennis','Head Tennis','live','🎾','#9bc53d','t'],['hockey','Head Hockey','live','🏒','#4a90d9','t'],['volleyball','Head Volleyball','live','🏐','#f2c14e','t'],['neonhockey','Neon Hockey','live','🥅','#ff2fd2',''],
     ['sudoku','Sudoku','race','🔢','#5b6abf',''],['minesweeper','Minesweeper','race','💣','#607080',''],['fiver','Fiver','race','🟩','#2e9e4f',''],['quiz','Quiz Night','race','❓','#7b3fd1',''],['maths','Maths Quiz','race','➗','#d93838',''],
-    ['rarebit','Rarebit','all','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','all','🎰','#b8862b',''],
+    ['rarebit','Rarebit','contest','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','contest','🎰','#b8862b',''],
     ['wonderkid','Wonderkid','all','⚽','#1f9d55',''],['prospect','Prospect','all','🏀','#ff8a2a','c'],['boardroom','Boardroom FC','all','📋','#2c3e50',''],['noggin','Noggin League','all','⚽','#27ae60',''],
     ['bannerwar','Banner War','all','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','all','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','all','🏰','#6aa4d8','c'],['inklegion','Ink Legion','all','✒️','#e9dcbc','c'],
-    ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','all','🤔','#c04dff','c'],['darts','Double Top','all','🎯','#07090f','c'],['spinshot','Spin Shot','all','🏓','#0c1838','c'],
-    ['soccer','Flick Football','all','⚽','#2e8b57',''],['startingxi','Starting XI','all','🧤','#1b5e20',''],['spinxi','Spin XI','all','🎡','#00796b',''],['perfectseason','Perfect Season','all','🏆','#c62828',''],
-    ['higherlower','Higher or Lower FC','all','↕️','#1565c0',''],['crossbar','Crossbar','all','🥅','#2e7d32',''],['geogrid','GeoGrid','all','🌍','#0277bd',''],['hotspot','Hotspot','all','📍','#ef6c00',''],
-    ['ninenations','Nine Nations','all','🏳️','#efe2c2','c'],['twisty','Twisty','all','🌀','#6a1b9a',''],['2048','2048','all','🔷','#edc22e',''],['memory','Memory','all','🧠','#ad1457',''],
-    ['findmatch','Find Match','all','👀','#00838f',''],['numbermatch','Number Match','all','🔟','#5e35b1',''],['solitaire','Solitaire','all','♠️','#1b5e20',''],
-    ['jetdash','Jet Dash','all','🚀','#2f3770','c'],['quackers','Quackers','all','🦆','#5fc4f0','c'],['digdrop','Dig Drop','all','💧','#6a3c1c','c'],['slicerush','Slice Rush','all','🍉','#6e3c1c','c'],
-    ['railrush','Rail Rush','all','🚂','#2f9cf2','c'],['poppatrol','Pop Patrol','all','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','all','🐧','#8fd0f6','c'],
+    ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','contest','🤔','#c04dff','c'],['darts','Double Top','all','🎯','#07090f','c'],['spinshot','Spin Shot','all','🏓','#0c1838','c'],
+    ['soccer','Flick Football','all','⚽','#2e8b57',''],['startingxi','Starting XI','all','🧤','#1b5e20',''],['spinxi','Spin XI','contest','🎡','#00796b',''],['perfectseason','Perfect Season','contest','🏆','#c62828',''],
+    ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','all','🥅','#2e7d32',''],['geogrid','GeoGrid','all','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
+    ['ninenations','Nine Nations','contest','🏳️','#efe2c2','c'],['twisty','Twisty','contest','🌀','#6a1b9a',''],['2048','2048','contest','🔷','#edc22e',''],['memory','Memory','all','🧠','#ad1457',''],
+    ['findmatch','Find Match','all','👀','#00838f',''],['numbermatch','Number Match','contest','🔟','#5e35b1',''],['solitaire','Solitaire','contest','♠️','#1b5e20',''],
+    ['jetdash','Jet Dash','contest','🚀','#2f3770','c'],['quackers','Quackers','contest','🦆','#5fc4f0','c'],['digdrop','Dig Drop','contest','💧','#6a3c1c','c'],['slicerush','Slice Rush','contest','🍉','#6e3c1c','c'],
+    ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['poppatrol','Pop Patrol','contest','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
     ['stowaway','Stowaway','all','🕵️','#03050c','c'],['mugshots','Mugshots','all','🧑','#6b3f1e','c']];
   var KINDS={room:{t:'Party rooms',s:'Everyone at one table online'},arena:{t:'All in one game',s:'Everyone in the same world, up to ten'},table:{t:'At one table',s:'Up to four seats, the rest watch'},duel:{t:'Head to head',s:'Two play online, the rest watch'},
-    live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},all:{t:'Everyone plays',s:'All start together, compare scores'}};
-  var ORDER=['room','arena','table','duel','live','race','all'],LIM={shed:[2,5],cheat:[2,10],wildtrumps:[2,2]};
+    live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},contest:{t:'Contests',s:'Same start for all, live scores, one winner'},all:{t:'Everyone plays',s:'All start together, compare scores'}};
+  var ORDER=['room','arena','table','duel','live','race','contest','all'],LIM={shed:[2,5],cheat:[2,10],wildtrumps:[2,2]};
   var BY={};CAT.forEach(function(c){BY[c[0]]=c});
   function name(g){return BY[g]?BY[g][1]:g==='hub'?'the home screen':String(g||'')}
   function kind(g){return BY[g]?BY[g][2]:'all'}

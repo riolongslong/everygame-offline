@@ -593,7 +593,7 @@ function pauseMenu(){
 }
 function end(who){
   let t,c;
-  if(mode==='net'){const won=who===0;t=won?'YOU WIN':'YOU LOSE';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose');if(!NH.client&&NH.D)NH.D.send({k:'end',who})}
+  if(mode==='net'){const won=who===0;t=won?'YOU WIN':((NH.D&&NH.D.names()[1-NH.D.seat()])||'THEY').toUpperCase()+' WINS';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose');if(!NH.client&&NH.D)NH.D.send({k:'end',who})}
   else if(mode==='1p'){const won=who===0;rec[level][won?0:1]++;sv('rec',rec);t=won?'YOU WIN':'YOU LOSE';c=won?COL.grn:COL.red;RG.sfx(won?'fanfare':'lose')}
   else{t=who===0?'RED WINS':'GREEN WINS';c=who===0?COL.red:COL.grn;RG.sfx('fanfare')}
   $('#ov').innerHTML=`<div class="ov"><div class="panel" role="dialog" aria-label="Result" style="border-color:${c};box-shadow:0 0 18px ${c}"><h2 style="color:${c};text-shadow:0 0 10px ${c}">${t}</h2>
@@ -625,7 +625,7 @@ const NH={on:false,client:false,D:null,snap:null,lastAim:0,
     if(ready&&!NH.on){NH.on=true;NH.client=NH.D.seat()!==0;if(!NH.client){NH.go();timer=setInterval(()=>{if(running&&mode==='net')NH.D.send(NH.pack())},33)}}
     else if(!ready&&NH.on){NH.on=false;NH.client=false;clearInterval(timer);menu()}}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
-    NH.D=EGParty.duel();
+    NH.D=EGParty.duel({fast:['aim','s']});
     NH.D.on(m=>{if(!m||!NH.on)return;
       if(m.k==='go'&&NH.client){start('net')}
       else if(m.k==='s'&&NH.client&&mode==='net')NH.apply(m);

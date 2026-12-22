@@ -971,7 +971,9 @@ const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
     if(String(m.score)!==sc){sfx('cheer');buzz([30,40,60]);burst(m.ball.x,m.ball.y,m.lastScorer===0?'#38bdf8':'#fb7185',30)}
     if(m.state==='over'&&was!=='over')sfx('whistle')},
   begin(o){const host=NET.D.seat()===0;const a=CAST[o.hm]||CAST[0];let b=CAST[o.gm]||CAST[1];if(b===a)b=CAST[(o.gm+1)%CAST.length];
-    start({mode:'net',len:o.len,me:a,them:b,c0:host?'human':'remote',c1:'remote',onEnd:sc=>{if(host)NET.D.send({k:'end',sc});show('result',{sc,mode:'net',side:host?0:1})}});
+    /* the players' party names in place of the cast names */
+    const nm=NET.D.names(),as=(c,i)=>Object.assign(Object.create(Object.getPrototypeOf(c)),c,{name:String(nm[i]||'Player').replace(/ /g,'\u00a0')});
+    start({mode:'net',len:o.len,me:as(a,0),them:as(b,1),c0:host?'human':'remote',c1:'remote',onEnd:sc=>{if(host)NET.D.send({k:'end',sc});show('result',{sc,mode:'net',side:host?0:1})}});
     M.hints=host?3:0;if(!host){M.netc=true}},
   again(){if(NET.D.seat()===0)NET.host();else NET.D.send({k:'again'})},
   host(){const o={k:'go',len:opts.len,hm:opts.me,gm:NET.gm};NET.D.send(o);NET.begin(o)}};
@@ -981,7 +983,7 @@ const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
       timer=setInterval(()=>{if(NET.on&&!NET.client&&M&&M.mode==='net')NET.D.send(NET.pack())},50)}
     else if(!ready&&NET.on){NET.on=false;clearInterval(timer);if(M&&(M.mode==='net'))demo();show('menu')}}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
-    NET.D=EGParty.duel();
+    NET.D=EGParty.duel({fast:['in','s']});
     NET.D.on(m=>{if(!m||!NET.on)return;
       if(m.k==='hello'&&NET.D.seat()===0){NET.gm=Math.max(0,Math.min(CAST.length-1,m.me|0));NET.host()}
       else if(m.k==='go'&&NET.D.seat()!==0)NET.begin(m);

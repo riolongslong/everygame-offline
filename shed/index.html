@@ -211,7 +211,7 @@ const NET=(()=>{
   function request(m){return new Promise((resolve,reject)=>{const id=++reqId;pending.set(id,{resolve});
     try{hostConn.send({...m,id})}catch(e){pending.delete(id);reject({code:'unavailable'})}
     setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject({code:'unavailable'})}},6000)})}
-  const PeerImpl=()=>/[?&]loopback\b/.test(location.search)?LoopPeer:window.Peer;
+  const PeerImpl=()=>/[?&]loopback\b/.test(location.search)?LoopPeer:(window.EGParty&&EGParty.active&&EGParty.Peer)||window.Peer;
   const opts={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
   function close(){for(const c of conns)try{c.close()}catch(e){}conns=[];try{hostConn&&hostConn.close()}catch(e){}hostConn=null;
     try{peer&&peer.destroy()}catch(e){}peer=null;role=null;store.clear();leases.clear();fire()}
@@ -1187,13 +1187,16 @@ render();initCaps();
 (()=>{const m=(location.hash||"").match(/^#party-(host|join)-([A-Z]{4})-(.+)$/);if(!m)return;
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   const [,role,code,raw]=m,nick=decodeURIComponent(raw).slice(0,16);
+  const inParty=(()=>{try{return JSON.parse(localStorage.getItem('eg.party'))}catch(e){return null}})();
+  /* the room runs over the party's connection, so wait for that to load first */
+  const ready=fn=>{let t=0;(function w(){if(!inParty||(window.EGParty&&EGParty.active)||++t>60)return fn();setTimeout(w,150)})()};
   const go=async()=>{const n=document.getElementById('nick');if(!n)return setTimeout(go,200);n.value=nick;
     if(role==='host'){const orig=randCode;randCode=()=>code;try{await createRoom()}finally{randCode=orig}return}
     const j=document.getElementById('jcode');if(j)j.value=code;let tries=0;
     const attempt=async()=>{if(mode==='online')return;const jj=document.getElementById('jcode');if(jj)jj.value=code;const nn=document.getElementById('nick');if(nn)nn.value=nick;
       try{await joinRoom()}catch(e){}if(mode!=='online'&&++tries<10)setTimeout(attempt,2500)};
     setTimeout(attempt,1800)};
-  setTimeout(go,300)})();
+  setTimeout(()=>ready(go),300)})();
 </script>
 <!--/PARTY-->
 <script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("../sw.js").catch(()=>{});</script><style id="eg-fit">
