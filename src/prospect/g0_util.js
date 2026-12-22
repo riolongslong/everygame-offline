@@ -15,9 +15,9 @@ const KEY='pr1.save';let G=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const g=JSON.parse(localStorage.getItem(KEY));return g&&g.v===1?g:null}catch(e){return null}}
 /* Easy, Normal and Hard: shot window, how long a steal is telegraphed, defender speed, hints a game */
-const LEVEL={easy:{label:'Easy',win:.15,wind:.8,def:.86,hints:99,bonus:.08,lag:.34,note:'A wide green window (shown on the meter), slower defenders who telegraph steals and drives for longer, the make chance on the Shoot button, a guard ring on defence, and unlimited hints.'},
-  normal:{label:'Normal',win:.095,wind:.6,def:.96,hints:3,bonus:0,lag:.26,note:'A fair green window, defenders and ball handlers who react quickly, and three hints a game.'},
-  hard:{label:'Hard',win:.07,wind:.45,def:1.06,hints:1,bonus:-.05,lag:.19,note:'A thin green window, tight defence that jumps passing lanes, drives with no warning arrow, and one hint a game.'}};
+const LEVEL={easy:{label:'Easy',win:.125,wind:.8,def:.9,hints:99,bonus:.08,lag:.34,note:'A wide green window (shown on the meter), slower defenders who telegraph steals and drives for longer, the make chance on the Shoot button, a guard ring on defence, and unlimited hints.'},
+  normal:{label:'Normal',win:.066,wind:.6,def:1.02,hints:3,bonus:0,lag:.26,note:'A fair green window, defenders and ball handlers who react quickly, and three hints a game.'},
+  hard:{label:'Hard',win:.046,wind:.45,def:1.12,hints:1,bonus:-.05,lag:.19,note:'A thin green window, tight defence that jumps passing lanes, drives with no warning arrow, and one hint a game.'}};
 const L=()=>LEVEL[G&&G.lvl||'normal'];
 /* achievements */
 const ACH=[['debut','Tip-off','Play your first game',5],['three','From downtown','Hit a three in a game',10],['dunk','Posterised','Throw down a dunk',15],['cross','Ankle breaker','Beat a steal attempt with a crossover',10],

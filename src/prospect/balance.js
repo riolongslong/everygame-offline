@@ -1,0 +1,19 @@
+/* Balance check: plays hundreds of possessions through the real game logic with drawing off.
+   node src/prospect/balance.js [port] — needs the repo served (python3 -m http.server 8790). A scripted "decent player" drives, moves when
+   a defender reaches, passes to open men, contests shots. JIT is his release error in seconds (default .045). */
+const {chromium}=require('playwright');const PORT=process.argv[2]||8790,N=+process.env.N||120,JIT=+process.env.JIT||.045;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:320,height:240}});p.on('pageerror',e=>console.log('PE',e.message));
+await p.goto(`http://localhost:${PORT}/prospect/index.html?prtest&prlite`);await p.evaluate(()=>localStorage.clear());await p.reload();await p.click('#newc');await p.fill('#nm','Bal Ance');await p.click('#go');await p.waitForTimeout(400);
+for(const [lvl,tier,str,sk] of [['easy',0,42,42],['normal',0,42,42],['hard',0,42,42],['normal',2,74,74]]){const r=await p.evaluate(([lvl,tier,str,sk,N,JIT])=>{const w=window.__pr,D=w.dev,G=w.G;G.lvl=lvl;G.tier=tier;for(const k in G.sk)G.sk[k]=sk;G.tips={move:1,def:1,wind:1,dslide:1,dcont:1,call:1};
+ const out={o:{},d:{},pts:0,them:0,t:0,cross:0,green:0,sh:0,dst:{}};const real=window.setTimeout;window.setTimeout=()=>0;
+ const base={title:'x',home:{kit:'#2a5fa8',name:'H C',code:'HCH'},us:{kit:'#2a5fa8',code:'HCH'},them:{kit:'#d9772a',code:'IRV'},oppStr:str,hints:9,head:'',sub:'',bug:{us:{code:'A',kit:'#111',pts:1},them:{code:'B',kit:'#222',pts:1},clock:''}};
+ for(let n=0;n<N;n++){G.energy=80;const def=n%3===2;D.startPoss({...base,mode:def?'def':'game'},()=>{});D.halt();D.begin();D.halt();const want=[24,16,7,5][n%4],DT=1/50;let jit=0,re=0;
+  for(let i=0;i<60*DT**-1&&!(w.S.res&&w.S.ph==='over');i++){const S=w.S,me=S.me;S.stk=null;const go=(gx,gy,m)=>{const q=Math.hypot(gx,gy)||1,C=w.CV,fx=C.l.x-C.p.x,fz=C.l.z-C.p.z,L=Math.hypot(fx,fz),a=gx/q,b=gy/q,f=[fx/L,fz/L];S.stk={x:(-f[1]*a+f[0]*b)*m,y:-(f[0]*a+f[1]*b)*m,m}};
+   if(S.mode==='def'){const h=S.holder;if(h){const gl=Math.hypot(h.x,h.y-5.25)||1;let gx=h.x-h.x/gl*3-me.x,gy=h.y+(5.25-h.y)/gl*3-me.y;const q=Math.hypot(gx,gy);if(q>.4)go(gx,gy,Math.min(1,q/2));if(S.ph==='dshot'){if(!re)re=S.t+.2+Math.random()*.25;if(S.t>re){D.contest();re=1e9}}else re=0;if(S.ph==='dlive'&&Math.hypot(h.x-me.x,h.y-me.y)<2.6&&Math.random()<.006)D.reachSteal()}}
+   else if(S.ph==='live'&&me.hold){const l=Math.hypot(me.x,me.y-5.25),warn=S.defs.find(d=>d.warn&&Math.hypot(d.x-me.x,d.y-me.y)<4.8),nd=Math.min(...S.defs.filter(d=>!(d.stumble>S.t)).map(d=>Math.hypot(d.x-me.x,d.y-me.y)));
+    if(S.meter){if(!jit)jit=(Math.random()+Math.random()-1)*JIT*1.6||.001;if(S.t-S.meter.t0>=S.meter.T+jit){out.sh++;D.releaseShoot();if(S.lastQ&&S.lastQ.green)out.green++;jit=0}}
+    else{const bm=D.bestMate(),bo=bm?Math.min(...S.defs.map(d=>Math.hypot(d.x-bm.x,d.y-bm.y))):0;if(warn&&Math.random()<.12){go(-me.x,5.25-me.y,.8);D.doMove()}else if(bo>7&&Math.random()<.01)D.tapPass(bm);else if((l<want+1.5&&(nd>2.4||l<8))||S.clock<3)D.pressShoot();else{const side=nd<3?(n%2?1:-1)*.7:0,dx=-me.x/l,dy=(5.25-me.y)/l;go(dx-dy*side,dy+dx*side,.96)}}}
+   D.tick(DT);out.t+=DT}
+  const S=w.S,q=S.res||{kind:'none'},K=def?out.d:out.o;K[q.kind+(q.fast?'*':'')]=(K[q.kind+(q.fast?'*':'')]||0)+1;if(def)out.them+=q.them||0;out.pts+=def?0:q.pts||0;out.cross+=(q.st&&q.st.cross)||0;for(const k in q.dst||{})out.dst[k]=(out.dst[k]||0)+q.dst[k]}
+ window.setTimeout=real;const no=N-Math.floor(N/3),nd=Math.floor(N/3);return{lvl,tier,ptsPerPoss:+(out.pts/no).toFixed(2),againstPerPoss:+(out.them/nd).toFixed(2),secs:+(out.t/N).toFixed(1),greens:out.green+'/'+out.sh,off:out.o,def:out.d,dst:out.dst}},[lvl,tier,str,sk,N,JIT]);console.log(JSON.stringify(r))}
+await b.close()})();

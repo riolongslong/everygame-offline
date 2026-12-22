@@ -29,6 +29,7 @@ The big games are built from sources in `src/`:
 - Each `build.py` joins: the page head, `src/_shared/kit.html` (sound, music and the `RG` helpers), the game's own files in a fixed order, `shared/eg.js`, and `src/_shared/tail.html` (the back button and shared footer).
 - `src/_shared/brand_kit.js` (`BK`) draws logo lettering on canvas: layered text, arcs, ribbons, and title overlays. Each game's `*_brand.js` uses it for its logo, title screen and cover.
 - Sand & Steel, Wayfarer and Era Siege share the figure renderer in `src/sandsteel/g0_lib.js`. Each sets its own look with `setStyle({...})` (outline, shading, head size, limb and torso width). Banner War has its own copy of the body code.
+- **Prospect is 3D** (three.js from `shared/vendor/three.min.js`, no downloaded art). `g3_court.js` is the arena, lights and renderer; `g3b_body.js` builds the skinned players; `g3c_anim.js` poses them (gait, dribble, shots, dunks, reactions) and records frames for replays; `g3d_view.js` is the TV/Behind/High cameras, replays and the per-frame draw. The rules (`g4_play.js`, `g4b_def.js`) work in court feet and know nothing about the camera; stick input goes through `camVec`. Tests: `src/prospect/balance.js` plays hundreds of possessions with drawing off in seconds (run it after any rules change), `src/prospect/bot.js` plays through the real buttons (`NODRAW=1` on machines without a graphics card).
 - `src/release.py` with no arguments rebuilds everything.
 - `src/` is not deployed (see `.vercelignore`).
 

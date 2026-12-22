@@ -62,13 +62,13 @@ function run(){if(!M||!$('#fl'))return;clearTimeout(M.tick);
   const fast=M.ff||M.skip;M.tick=setTimeout(run,fast?16:M.min>48?140:120)}
 /* who is on court with you: two team-mates and three of theirs, by their minutes */
 function onCourt(){const us=M.box.us,them=M.box.them,meI=us.findIndex(p=>p.me),mates=[];
-  while(mates.length<2){const p=wpick(us.filter((x,j)=>!x.me&&!mates.includes(j)),x=>x.min);mates.push(us.indexOf(p))}
-  const slot={PG:0,SG:1,SF:2}[G.pos]||0,opp=[slot];while(opp.length<3){const p=wpick(them.filter((x,j)=>!opp.includes(j)),x=>x.min);opp.push(them.indexOf(p))}
-  return{us:mates,unums:mates.map(j=>us[j].num),them:opp,nums:opp.map(j=>them[j].num)}}
+  while(mates.length<4){const p=wpick(us.filter((x,j)=>!x.me&&!mates.includes(j)),x=>x.min);mates.push(us.indexOf(p))}
+  const slot={PG:0,SG:1,SF:2}[G.pos]||0,opp=[slot];while(opp.length<5){const p=wpick(them.filter((x,j)=>!opp.includes(j)),x=>x.min);opp.push(them.indexOf(p))}
+  return{uL:mates.map(j=>us[j]),tL:opp.map(j=>them[j]),us:mates,unums:mates.map(j=>us[j].num),them:opp,nums:opp.map(j=>them[j].num)}}
 function playPoss(P){if(!M)return;const q=Math.min(4,Math.floor((M.min-1)/12)+1),diff=M.us-M.them,late=M.min>=44,R=onCourt(),def=P.side==='d',man=M.box.them[R.them[0]];
   const head=def?`Defence: stop ${man.n}`:late?(diff<0?`Down ${-diff}, late in the game`:diff>0?`Up ${diff}, close it out`:'All square, late on'):diff<-6?`Down ${-diff}: get one back`:diff>6?`Up ${diff}: keep it rolling`:`Q${q} · ${diff===0?'all square':diff>0?'up '+diff:'down '+(-diff)}`;
   const head2=M.kind==='League'?head:`${M.kind} · ${head}`,homeC=M.home?M.me:M.op;
-  startPoss({mode:def?'def':'game',title:`${def?'Defence':'Q'+q} · ${clk(M.min)}`,sit:`${M.me.code} ${M.us}–${M.them} ${M.op.code}`,home:homeC,us:{kit:M.me.kit},them:{kit:M.op.kit},oppStr:M.op.str,hints:M.hints,roster:R,
+  startPoss({mode:def?'def':'game',title:`${def?'Defence':'Q'+q} · ${clk(M.min)}`,sit:`${M.me.code} ${M.us}–${M.them} ${M.op.code}`,home:homeC,us:{kit:M.me.kit,code:M.me.code},them:{kit:M.op.kit,code:M.op.code},bug:{us:{code:M.me.code,kit:M.me.kit,pts:M.us},them:{code:M.op.code,kit:M.op.kit,pts:M.them},clock:tag()},oppStr:M.op.str,hints:M.hints,roster:R,
     head:head2,sub:def?`You are guarding #${man.num}, their ${({PG:'point guard',SG:'shooting guard',SF:'forward',PF:'power forward',C:'centre'})[man.pos]}. Stay in front, Steal or Contest.`:`Possession ${M.pi} of ${M.poss.length}. 14 on the shot clock. Move button for dribble moves.`},res=>afterPoss(res,P))}
 function afterPoss(res,P){if(!M)return;if(res.hintsLeft!=null)M.hints=res.hintsLeft;feedScreen();
   if(res.sim){simRest();M.tick=setTimeout(run,200);return}
