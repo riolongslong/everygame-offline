@@ -57,6 +57,25 @@
   function leave(open,shut){open('<h2>Battle with '+esc(N.them)+'</h2><p>The battle carries on while this is open.</p><button class="big go" id="pgStay">Back to the battle</button><button class="alt go2" id="pgLeave">Leave the battle</button>');
     q('#pgStay').onclick=function(){shut()};q('#pgLeave').onclick=function(){shut();N.quit()}}
   window.EGDuels={
+    /* two gladiators of equal strength, each with their owner's looks and weapon. Whoever acts works out what happened
+       and sends it; the other device shows it from its own side. No saved gladiator is touched. */
+    sandsteel:{note:'Your gladiator against theirs, at equal strength.',pref:function(){var g=typeof SV!=='undefined'&&SV&&SV.g;return g?{l:g.look,w:g.gear.weapon.w}:null},
+      cfg:function(p){return {a:this.pref(),b:p||null,s:Math.floor(Math.random()*1e6)}},over:function(){return !F||F.over},
+      start:function(c,r,n){N=n;var me=this,L=Object.keys(WEAP),ar=ARENAS[Math.floor(r()*ARENAS.length)].pal,glad=function(p,nm){var w=L[Math.floor(r()*L.length)],lk={skin:SKINS[Math.floor(r()*SKINS.length)],hair:HAIRS[Math.floor(r()*HAIRS.length)]},st={};SK.forEach(function(k){st[k]=4});
+          var g=newGlad({name:nm,look:p&&p.l||lk,w:p&&WEAP[p.w]?p.w:w,st:st});g.lv=5;AK.forEach(function(k){g.gear[k]=1});g.gear.weapon.t=1;g.gear.shield=Object.keys(SHIELDS)[1]||'none';g.pot={heal:1,stam:1};return g};
+        var a=glad(c.a,N.names[0]),b=glad(c.b,N.names[1]),mine=N.seat===0?a:b,foe=N.seat===0?b:a,hints=typeof SV!=='undefined'&&SV?SV.hints:null;
+        save=off;ach=off;SV={g:mine,tutDone:1,hints:hints,best:{},fights:0};closeModal();['world','place'].forEach(function(i){var e=document.getElementById(i);if(e)e.hidden=true});document.body.classList.remove('inworld');
+        once(function(){var s0=startFight;
+          playerAct=async function(a){if(UI.busy||F.turn!==0||F.over||!canDo(F,0,a))return;UI.busy=true;fActs();FM.turns++;var g=F,ev=act(F,0,a);N.act({ev:ev,s:me.state()});await play(ev);if(F===g)me.done()};
+          finish=function(){var win=F.win===0;sfx(win?'fanfare':'lose');setTimeout(function(){modal('<p class="kick">Party bout</p><h2>'+(win?'Victory!':'Defeat')+'</h2><p>'+(win?esc(N.them)+' yields. The crowd roars your name.':esc(N.them)+' stands over you. Ask for another bout.')+'</p><div class="row2"><button class="alt" id="pgOut">Leave</button><button class="big" id="pgAg">Fight again</button></div>');q('#pgAg').onclick=function(){N.again()};q('#pgOut').onclick=function(){N.quit()}},900)};
+          q('#fquit').onclick=function(){leave(modal,closeModal)}});
+        UI.busy=false;startFight(foe,{kind:'ex'});F.arena=ar;ABK='';F.turn=N.first?0:1;fActs();if(!N.first)fLog(N.them+' strikes first.')},
+      state:function(){return {f:F.f.map(function(f){return {hp:f.hp,st:f.st,stun:f.stun,used:f.used,guard:f.guard,open:f.open,wind:f.wind,rattled:f.rattled,rage:f.rage,dazed:f.dazed||0,pot:f.g.pot}}),x:F.x,o:F.over,w:F.win,r:F.round}},
+      done:function(){UI.busy=false;fHud();fActs();if(F.over)finish()},
+      ready:function(){return !!F&&!UI.busy&&F.turn===1&&!F.over},
+      act:function(m){var me=this,g=F;UI.busy=true;m.ev.forEach(function(e){if(e.i!=null)e.i=1-e.i;['from','to'].forEach(function(k){if(typeof e[k]==='number')e[k]=100-e[k]})});
+        m.s.f.reverse().forEach(function(s,i){for(var k in s)if(k==='pot')F.f[i].g.pot=s.pot;else F.f[i][k]=s[k]});F.x=[100-m.s.x[1],100-m.s.x[0]];F.over=m.s.o;F.win=m.s.w<0?-1:1-m.s.w;F.round=m.s.r;F.turn=0;
+        play(m.ev).then(function(){if(F===g)me.done()})}},
     erasiege:war({note:'One siege, one stronghold each.',cfg:function(){return {}},U:'units',S:'sides',
       get:function(){return G},make:function(){DIFF.party={ai:1,smart:1,start:1,scale:0,gold:1};return newBattle('party')},show:function(g){META.speed=1;G=g;startGame()},
       units:['id','side','era','idx','x','hp','max','cd','mode','t','p','hit','dead'],gone:['dead'],zero:{},phase:'p',mx:function(x){return BASE_X[0]+BASE_X[1]-x},drop:['target'],

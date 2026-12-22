@@ -26,7 +26,7 @@
   function lastSlot(code){var x=ls.get('eg.party.slot');return x&&x.c===code?x.s|0:-1}
   /* the leader's next address first, then the one it had, then the rest */
   function slotOrder(k){if(k<0){var a=[];for(var j=0;j<NS;j++)a.push(j);return a}var o=[(k+1)%NS,(k+1)%NS,(k+1)%NS,k%NS];for(var i=2;i<NS;i++)o.push((k+i)%NS);return o}
-  (function(){if(!/^(darts|geogrid|memory|findmatch|soccer|mugshots|startingxi|crossbar|noggin|spinshot|erasiege|inklegion|bannerwar)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyduels.js');u.onload=function(){duels()};(document.head||document.documentElement).appendChild(u)})();
+  (function(){if(!/^(darts|geogrid|memory|findmatch|soccer|mugshots|startingxi|crossbar|noggin|spinshot|erasiege|inklegion|bannerwar|sandsteel)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyduels.js');u.onload=function(){duels()};(document.head||document.documentElement).appendChild(u)})();
   (function(){if(!/^(2048|digdrop|gotcha|higherlower|hotspot|jetdash|quackers|slicerush|ninenations|numbermatch|perfectseason|spinxi|railrush|rarebit|skywaddle|solitaire|twisty|poppatrol|casino)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partygames.js');u.onload=function(){contests()};(document.head||document.documentElement).appendChild(u)})();
   function online(){return typeof Peer==='function'&&navigator.onLine!==false}
   function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
@@ -102,19 +102,22 @@
   /* Messages that must arrive (moves, cards, room traffic): numbered, kept for a while and sent again when someone
      missed one, for instance because their phone was reconnecting. Each device hands them over in order.
      Fast messages (positions many times a second) use relay() and may be lost. */
-  var SID=Math.random().toString(36).slice(2,8),OUT={},IN={},sureOn=false;
-  function sure(ch,d){sureInit();var o=OUT[ch]||(OUT[ch]={n:0,log:[],at:0});o.n++;o.at=Date.now();o.log.push([o.n,d]);if(o.log.length>150)o.log.shift();relay('sure',{c:ch,s:SID,n:o.n,d:d})}
+  var SID=Math.random().toString(36).slice(2,8),OUT={},IN={},sureOn=false,firstAt=0;
+  function sure(ch,d){sureInit();var o=OUT[ch]||(OUT[ch]={n:0,log:[],at:0});o.n++;o.at=Date.now();o.log.push([o.n,d,o.at]);if(o.log.length>150)o.log.shift();relay('sure',{c:ch,s:SID,n:o.n,d:d,a:ages(o)})}
+  /* how long ago the last few messages went out, newest first: someone hearing from us for the first time can tell which they missed */
+  function ages(o){var t=Date.now();return o.log.slice(-12).reverse().map(function(x){return t-x[2]})}
+  function baseline(m){var a=m.a||[],mine=firstAt?Date.now()-firstAt:0,n=m.n,k=0;while(k<a.length&&a[k]<mine)k++;return Math.min(m.k==='hb'?n:n-1,n-k)}
   function onSure(ch,fn){sureInit();api.on('ok:'+ch,fn)}
   function sureInit(){if(sureOn)return;sureOn=true;
     api.on('sure',function(m,from){if(!m||from===me)return;
       if(m.k==='rs'){if(m.to!==me||m.s!==SID)return;var o=OUT[m.c];if(o)o.log.forEach(function(x){if(x[0]>=m.a&&x[0]<=m.b)relay('sure',{c:m.c,s:SID,n:x[0],d:x[1],to:from})});return}
       if(m.to&&m.to!==me)return;var key=from+'/'+m.c,q=IN[key];
-      if(!q||q.s!==m.s)q=IN[key]={s:m.s,n:m.k==='hb'?m.n:m.n-1,wait:{},asked:0,since:0};
+      if(!q||q.s!==m.s)q=IN[key]={s:m.s,n:baseline(m),wait:{},asked:0,since:0};
       if(m.k!=='hb'&&m.n>q.n)q.wait[m.n]=m.d;
       while(q.wait.hasOwnProperty(q.n+1)){q.n++;var d=q.wait[q.n];delete q.wait[q.n];q.since=0;deliver({ch:'ok:'+m.c,d:d,from:from})}
       if(m.n>q.n){var t=Date.now();if(!q.since)q.since=t;if(t-q.asked>700){q.asked=t;relay('sure',{k:'rs',to:from,s:m.s,c:m.c,a:q.n+1,b:m.n})}
         if(t-q.since>20000){q.n=Math.min.apply(null,Object.keys(q.wait).map(Number).concat([m.n+1]))-1;q.since=0}}});
-    setInterval(function(){if(!connected())return;var t=Date.now();for(var ch in OUT)if(t-OUT[ch].at<90000)relay('sure',{k:'hb',c:ch,s:SID,n:OUT[ch].n})},1500)}
+    setInterval(function(){if(!connected())return;var t=Date.now();for(var ch in OUT)if(t-OUT[ch].at<90000)relay('sure',{k:'hb',c:ch,s:SID,n:OUT[ch].n,a:ages(OUT[ch])})},1500)}
   /* Rooms (Shed, Cheat, Wild Trumps) run over the party's own connection: this stands in for PeerJS's Peer */
   var PPs={},PCs={},ppOn=false;
   function Ev(o){var h={};o.on=function(k,f){(h[k]=h[k]||[]).push(f);return o};o.emit=function(k,v){(h[k]||[]).slice().forEach(function(f){try{f(v)}catch(e){console.error(e)}})};return o}
@@ -138,7 +141,7 @@
   function result(r){send({t:'res',g:game,r:r})}
   function requestGo(g){if(!S)return;send({t:'go',g:g||game})}
   var lastFeed=0,lastRoster='';
-  function changed(){
+  function changed(){if(!firstAt&&S)firstAt=Date.now();
     var L=S&&S.launch;
     if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);pullOff();
       if(L.g!==game||L.room)countdown(L)}
@@ -282,14 +285,14 @@
      Party-wired games restart their online match or race (EGParty.onStart / duel().onStart).
      Every other game presses its own start button on each device at the same moment, with the
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
-  var START={boardroom:['#startB'],grainfall:['#tCh'],prospect:['#newc'],
-    sandsteel:['#tN'],
-    wayfarer:['#tNew'],wonderkid:['#newc']};
+  var START={};
+  /* careers and sandboxes that one person plays: the card says so and offers something to play together */
+  var SOLO={wonderkid:'career',prospect:'career',boardroom:'career',wayfarer:'journey',grainfall:'sandbox',daily:'set of daily puzzles'};
   var NOCARD={hub:1,shop:1,shed:1,cheat:1,wildtrumps:1};
   var cardOff=false,lastStart=0,cdS=null;
   function here(){return S?duelPlayers():[]}
   function connected(){return !!S&&(api.isLeader()?!!(peer&&peer.open):!!(host&&host.open))}
-  function canStart(){return connected()&&here().length>=2&&!NOCARD[game]}
+  function canStart(){return !(SOLO[game]&&!startFns.length)&&connected()&&here().length>=2&&!NOCARD[game]}
   api.on('party:start',function(m,from){beginStart(m,from)});
   function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
   function beginStart(m,from){if(!m||m.id===lastStart)return;lastStart=m.id;cardOff=true;openUI=false;paint();
@@ -312,6 +315,8 @@
     var note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
       kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='versus'?'You play each other. '+contestNote+(h.length>2?' With more than two, pairs take turns.':''):kind==='contest'?'Everyone gets the same start. '+contestNote:kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
       'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
+    if(SOLO[game]&&!startFns.length){var ld=S&&find(S.leader),can=api.isLeader()||S&&S.mode==='vote';c.innerHTML='<div class="t"><b>'+esc(gname(game))+' is a solo '+SOLO[game]+'</b><button type="button" class="x" aria-label="Hide">✕</button></div><small>You each play your own here. '+(can?'Want to play each other?':esc(ld?ld.name:'The leader')+' can pick a game to play together.')+'</small>'+(can?'<button type="button" class="go">Pick a game to play together</button>':'');
+      c.querySelector('.x').onclick=function(){cardOff=true;paint()};if(can)c.querySelector('.go').onclick=function(){openUI=true;paint()};return}
     c.innerHTML='<div class="t"><b>Play '+esc(gname(game))+' with your party</b><button type="button" class="x" aria-label="Hide">✕</button></div>'+
       '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
       '<button type="button" class="go"'+(ok?'':' disabled')+'>▶ Start with party</button><small>'+esc(note)+'</small>';

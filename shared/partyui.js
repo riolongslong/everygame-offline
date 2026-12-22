@@ -17,7 +17,7 @@
     ['sudoku','Sudoku','race','🔢','#5b6abf',''],['minesweeper','Minesweeper','race','💣','#607080',''],['fiver','Fiver','race','🟩','#2e9e4f',''],['quiz','Quiz Night','race','❓','#7b3fd1',''],['maths','Maths Quiz','race','➗','#d93838',''],
     ['rarebit','Rarebit','contest','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','contest','🎰','#b8862b',''],
     ['wonderkid','Wonderkid','all','⚽','#1f9d55',''],['prospect','Prospect','all','🏀','#ff8a2a','c'],['boardroom','Boardroom FC','all','📋','#2c3e50',''],['noggin','Noggin League','live','⚽','#27ae60',''],
-    ['bannerwar','Banner War','live','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','all','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','live','🏰','#6aa4d8','c'],['inklegion','Ink Legion','live','✒️','#e9dcbc','c'],
+    ['bannerwar','Banner War','live','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','duel','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','live','🏰','#6aa4d8','c'],['inklegion','Ink Legion','live','✒️','#e9dcbc','c'],
     ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','contest','🤔','#c04dff','c'],['darts','Double Top','duel','🎯','#07090f','c'],['spinshot','Spin Shot','live','🏓','#0c1838','c'],
     ['soccer','Flick Football','duel','⚽','#2e8b57',''],['startingxi','Starting XI','duel','🧤','#1b5e20',''],['spinxi','Spin XI','contest','🎡','#00796b',''],['perfectseason','Perfect Season','contest','🏆','#c62828',''],
     ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','duel','🥅','#2e7d32',''],['geogrid','GeoGrid','duel','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
@@ -27,7 +27,7 @@
     ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['poppatrol','Pop Patrol','contest','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
     ['stowaway','Stowaway','arena','🕵️','#03050c','c'],['mugshots','Mugshots','duel','🧑','#6b3f1e','c']];
   var KINDS={room:{t:'Party rooms',s:'Everyone at one table online'},arena:{t:'All in one game',s:'Everyone in the same world, up to ten'},table:{t:'At one table',s:'Up to four seats, the rest watch'},duel:{t:'Head to head',s:'Two play online, the rest watch'},
-    live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},contest:{t:'Contests',s:'Same start for all, live scores, one winner'},all:{t:'Everyone plays',s:'All start together, compare scores'}};
+    live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},contest:{t:'Contests',s:'Same start for all, live scores, one winner'},all:{t:'Solo games',s:'You each play your own'}};
   var ORDER=['room','arena','table','duel','live','race','contest','all'],LIM={shed:[2,5],cheat:[2,10],wildtrumps:[2,2]};
   var BY={};CAT.forEach(function(c){BY[c[0]]=c});
   function name(g){return BY[g]?BY[g][1]:g==='hub'?'the home screen':String(g||'')}
