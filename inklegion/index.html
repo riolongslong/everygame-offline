@@ -560,8 +560,9 @@ function step(B,dt){if(B.over)return;B.t+=dt;
     if(u.mode==='atk'&&u.t<.45)continue;
     if(u.hide){if(S.cmd!=='garrison')u.hide=0;else{u.hp=Math.min(u.max,u.hp+u.max*.05*dt);continue}}
     // the unit you lead
-    if(B.lead===u.id){const m=B.leadMove;if(m){u.face=m;u.x=CL(u.x+m*st.spd*1.1*dt,STATUE_X[0]+10,STATUE_X[1]-10);u.mode='walk';u.p+=dt*st.spd/34}else if(u.mode==='walk')u.mode='idle';
-      if(B.leadAtk&&u.cd<=0){const r=st.range+8;let tg=null,bd=1e9;for(const v of B.units){if(v.side===u.side||v.hp<=0||v.hide)continue;const d=(v.x-u.x)*u.face;if(d>-6&&d<=r&&d<bd){bd=d;tg=v}}
+    const LD=B.lead===u.id?B:B.lead2&&B.lead2.lead===u.id?B.lead2:null;/* lead2: a party friend leading one of theirs */
+    if(LD){const m=LD.leadMove;if(m){u.face=m;u.x=CL(u.x+m*st.spd*1.1*dt,STATUE_X[0]+10,STATUE_X[1]-10);u.mode='walk';u.p+=dt*st.spd/34}else if(u.mode==='walk')u.mode='idle';
+      if(LD.leadAtk&&u.cd<=0){const r=st.range+8;let tg=null,bd=1e9;for(const v of B.units){if(v.side===u.side||v.hp<=0||v.hide)continue;const d=(v.x-u.x)*u.face;if(d>-6&&d<=r&&d<bd){bd=d;tg=v}}
         const es=STATUE_X[1-u.side],sd=(es-u.x)*u.face;if(tg)strike(B,u,tg,false,true);else if(sd>-10&&sd<=r+24)strike(B,u,null,true,true);else if(TYPES[u.type].proj){u.mode='atk';u.t=0;u.cd=st.rate;shoot(B,u,u.x+u.face*st.range,st.dmg*1.5,TYPES[u.type].proj,st.splash,null,false,true)}}continue}
     if(u.type==='miner'){miners[u.side]++;const threat=nearestFoe(B,u,80),guard=B.units.some(v=>v.side===u.side&&v.type!=='miner'&&v.hp>0&&!v.hide&&Math.abs(v.x-u.x)<140);
       if(S.cmd==='garrison'||(threat&&threat.type!=='miner'&&!guard)){u.flee=S.cmd==='garrison'?0:3;if(moveTo(u,home,st.spd*1.15,dt)&&S.cmd==='garrison')u.hide=1;continue}

@@ -14,7 +14,88 @@
   var q=function(s){return document.querySelector(s)},N=null,hooked=false;
   function once(f){if(!hooked){hooked=true;f()}}
   var off=function(){},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  /* ---------- the war games ----------
+     The first player's device runs the battle; the other one gets it several times a second, mirrored, so both of you
+     fight from the left. Orders go the other way. o describes one game:
+       get/make/show   the battle object, a new one, and how to open the battle screen
+       units           the unit fields that are sent; mx mirrors a position
+       sides           what is sent of each side; list: other lists (shots, falling things); flat: single values
+       orders          functions (state, side, ...) the friend may call; walk(u,dx,dt) animates a unit between messages */
+  var r2=function(k,v){return typeof v==='number'?Math.round(v*100)/100:v};
+  function war(o){var me={note:o.note,rx:'· party\\b|\\bthe enemy(?= (?:marches|enters|calls|is)\\b)',cfg:o.cfg,pref:o.pref,over:function(){var g=o.get();return !g||!!g.over},
+    start:function(c,r,n){N=n;me.host=N.seat===0;me.ev=[];me.ne=[];me.last=performance.now();me.end=null;me.n=0;me.tid=0;me.said=false;me.gone=false;
+      once(function(){var s0=step;think=off;if(window.EGS&&EGS.earn){var e0=EGS.earn;EGS.earn=function(a,w){return e0.call(EGS,a>0?a:25,w)}}
+        step=function(g,dt){if(!N.on)return s0(g,dt);if(me.host){s0(g,dt);collect(g);return}follow(g,dt)};
+        o.orders.forEach(function(name){var f0=window[name];window[name]=function(g,side){var a=[].slice.call(arguments,2);if(!N.on||me.host||side!==0)return f0.apply(null,arguments);
+          var keep={};['fx','ev','falls','units','u'].forEach(function(k){if(g[k])keep[k]=g[k].slice()});var res=f0.apply(null,arguments);for(var k in keep)g[k]=keep[k];
+          if(o.ok?o.ok(res):res!==false)N.act({f:name,a:o.args?o.args(name,a):a});return res}});
+        o.hook(me)});
+      o.show(o.make(c,me.host,r),me);if(!me.host&&o.mirror)o.mirror(o.get());me.g=o.get()},
+    ready:function(){return true},
+    act:function(m){var g=o.get();if(!g||!me.host)return;if(m.set)return o.set(g,m.set);if(o.orders.indexOf(m.f)<0||!Array.isArray(m.a))return;window[m.f].apply(null,[g,1].concat(m.a));collect(g)},
+    tick:function(){if(me.gone)return;var g=o.get();o.unpause();if(!g||g!==me.g){if(!N.starting&&!me.endSeen)N.quit();me.gone=true;return}if(g.over)me.endSeen=true;
+      if(me.host){if(++me.n%3===0)N.fast(pack(g))}else{if(o.tick)o.tick(g,me);if(performance.now()-me.last>4000&&!g.over&&!me.said){me.said=true;o.toast('Waiting for '+N.them+'…')}}},
+    fast:function(d){var g=o.get();if(me.host||!g||g!==me.g||!d.u)return;me.last=performance.now();me.said=false;unpack(g,d)}};
+    /* things that flash once (hits, explosions, news) are sent once */
+    function collect(g){['fx','ev'].forEach(function(k){(g[k]||[]).forEach(function(e){if(!e._n){e._n=1;me[k==='fx'?'ne':'ev'].push(e)}})})}
+    function clean(x,del){var c={};for(var k in x)if(k[0]!=='_'&&del.indexOf(k)<0&&typeof x[k]!=='function')c[k]=x[k];return c}
+    function pack(g){var m={t:g.t,u:g[o.U].map(function(u){return o.units.map(function(k){var v=u[k];return v===undefined?null:v})}),s:g[o.S].map(o.sides),f:{},l:{},x:me.ne.map(function(e){return clean(e,o.drop)}),v:me.ev.map(function(e){return clean(e,o.drop)}),o:g.over?o.result(g):null};
+      me.ne=[];me.ev=[];o.flat.forEach(function(k){m.f[k]=g[k]});o.list.forEach(function(k){m.l[k]=g[k].map(function(p){if(!p._i)p._i=++me.tid;var c=clean(p,o.drop);c.i_=p._i;return c})});return JSON.parse(JSON.stringify(m,r2))}
+    /* swap the sides and mirror every position */
+    function flip(e){for(var k in e){if(e[k]==null)continue;if((k==='x'||k==='tx')&&typeof e[k]==='number')e[k]=o.mx(e[k]);else if(k==='side'||k==='si'||k==='s'&&typeof e[k]==='number')e[k]=1-e[k];else if(k==='ctr'||k==='face')e[k]=-e[k]}return e}
+    function unpack(g,d){g.t=d.t;var by={},gap;d.s.reverse().forEach(function(x,i){o.side(g[o.S][i],x,i)});o.flat.forEach(function(k){o.setFlat?o.setFlat(g,k,d.f[k]):g[k]=d.f[k]});
+      g[o.U].forEach(function(u){by[u.id]=u});gap=Math.max(.05,Math.min(.5,(performance.now()-(me.at||0))/1000));me.at=performance.now();
+      g[o.U]=d.u.map(function(a){var n={},u;o.units.forEach(function(k,i){if(a[i]!==null)n[k]=a[i]});flip(n);u=by[n.id];
+        if(!u){u=o.born?o.born(g,n):{};for(var k in n)u[k]=n[k];u.nx=n.x;u.v=0;return u}
+        if(u.nx==null)u.nx=n.x;u.v=Math.abs(n.x-u.nx)>120?0:(n.x-u.nx)/gap;u.nx=n.x;for(var j in n)if(j!=='x'&&j!==o.phase)u[j]=n[j];o.gone&&o.gone.forEach(function(k){if(n[k]===undefined)u[k]=o.zero[k]});if(Math.abs(u.x-n.x)>60)u.x=n.x;return u});
+      o.list.forEach(function(k){var old={};g[k].forEach(function(p){old[p.i_]=p});g[k]=d.l[k].map(function(p){flip(p);return old[p.i_]||p})});
+      d.x.forEach(function(e){flip(e);g.fx.push(e)});d.v.forEach(function(e){g.ev&&g.ev.push(o.event?o.event(flip(e)):flip(e))});if(d.o)me.end=d.o}
+    function follow(g,dt){if(g.over){if(o.after)o.after(g,dt);return}g.t+=dt;var k=1-Math.exp(-9*dt);
+      g[o.U].forEach(function(u){var x=u.x;if(u.nx==null)u.nx=u.x;if(u.hp>0){u.nx+=(u.v||0)*dt;u.x+=(u.v||0)*dt;u.x+=(u.nx-u.x)*k}o.walk(u,Math.abs(u.x-x),dt)});
+      o.list.forEach(function(q){g[q].forEach(function(p){p.t+=dt})});if(o.after)o.after(g,dt);if(me.end)o.finish(g,me.end)}
+    return me}
+  function leave(open,shut){open('<h2>Battle with '+esc(N.them)+'</h2><p>The battle carries on while this is open.</p><button class="big go" id="pgStay">Back to the battle</button><button class="alt go2" id="pgLeave">Leave the battle</button>');
+    q('#pgStay').onclick=function(){shut()};q('#pgLeave').onclick=function(){shut();N.quit()}}
   window.EGDuels={
+    erasiege:war({note:'One siege, one stronghold each.',cfg:function(){return {}},U:'units',S:'sides',
+      get:function(){return G},make:function(){DIFF.party={ai:1,smart:1,start:1,scale:0,gold:1};return newBattle('party')},show:function(g){META.speed=1;G=g;startGame()},
+      units:['id','side','era','idx','x','hp','max','cd','mode','t','p','hit','dead'],gone:['dead'],zero:{},phase:'p',mx:function(x){return BASE_X[0]+BASE_X[1]-x},drop:['target'],
+      sides:function(S){return S},side:function(S,x,i){for(var k in x)S[k]=x[k];S.i=i},flat:[],list:['proj','falls'],result:function(g){return {w:g.over.winner}},finish:function(g,e){g.over={winner:1-e.w}},
+      orders:['train','cancelLast','evolve','buySlot','buildTurret','sellTurret','special'],ok:function(r){return !!r},toast:function(t){toast(t)},
+      walk:function(u,d,dt){u.t+=dt;if(u.hit>0)u.hit-=dt;u.p+=d/30;if(u.hp<=0)u.dead=(u.dead||0)+dt},
+      after:function(g,dt){g.units=g.units.filter(function(u){return u.hp>0||u.dead<1.4});g.proj=g.proj.filter(function(p){return p.t<p.T});g.falls=g.falls.filter(function(f){return f.t<1.1})},
+      unpause:function(){if(G&&!G.over)UI.paused=false},
+      hook:function(me){var g0=startGame;ach=off;earn=function(g,S,a,x){S.gold+=a;S.stats.goldEarned+=a;S.xp+=x*(g.sides[1-S.i].era>S.era?1.6:1)};
+        startGame=function(){if(N.on&&!N.starting)return N.again();g0()};pause=function(){leave(modal,closeModal)}}}),
+    inklegion:war({note:'One field, one statue each.',cfg:function(){return {}},U:'units',S:'sides',
+      get:function(){return B},make:function(){SKIRMISH.party={mult:1,miners:3,attackAt:1e9,mix:{sword:1}};return {diff:'party'}},show:function(c){META.speed=1;start(c)},
+      mirror:function(g){g.deps.forEach(function(d){d.x=STATUE_X[0]+STATUE_X[1]-d.x})},
+      units:['id','side','type','x','y','hp','max','cd','mode','t','p','face','carry','hide','hit','slot','dep','dead'],gone:['dead','dep'],zero:{dep:null},phase:'p',mx:function(x){return STATUE_X[0]+STATUE_X[1]-x},drop:['tid'],
+      sides:function(S){return S},side:function(S,x,i){for(var k in x)S[k]=x[k];S.i=i;S.flag=STATUE_X[0]+STATUE_X[1]-S.flag},
+      flat:['deps'],setFlat:function(g,k,v){v.forEach(function(d,i){g.deps[i].g=d.g})},list:['proj'],result:function(g){return {w:g.over.winner}},finish:function(g,e){g.over={winner:1-e.w}},
+      orders:['train','command'],args:function(f,a){return f==='command'&&a[1]!=null?[a[0],STATUE_X[0]+STATUE_X[1]-a[1]]:a},toast:function(t){toast(t)},
+      set:function(g,s){var u=g.units.find(function(u){return u.id===s[0]&&u.side===1&&u.hp>0});g.lead2=u?{lead:u.id,leadMove:-s[1]||0,leadAtk:!!s[2]}:null},
+      tick:function(g,me){if(g.lead!=null&&!g.units.some(function(u){return u.id===g.lead&&u.hp>0}))g.lead=null;var k=[g.lead,g.leadMove||0,g.leadAtk?1:0].join();if(k!==me.lk){me.lk=k;N.act({set:[g.lead,g.leadMove||0,g.leadAtk?1:0]})}},
+      walk:function(u,d,dt){u.t+=dt;if(u.hit>0)u.hit-=dt;u.p+=d/34;if(u.hp<=0)u.dead=(u.dead||0)+dt},
+      after:function(g){g.units=g.units.filter(function(u){return u.hp>0||u.dead<1.6});g.proj=g.proj.filter(function(p){return p.t<p.T})},
+      unpause:function(){if(B&&!B.over)UI.paused=false},
+      hook:function(me){var s0=start;ach=off;start=function(c){if(N.on&&!N.starting)return N.again();s0(c)};pause=function(){leave(modal,closeModal)}}}),
+    bannerwar:war({note:'One field, one keep each. You bring the banner you last chose in Skirmish.',U:'u',S:'s',
+      pref:function(){return {f:(SV.sk||{}).me||null,b:banCol()}},cfg:function(p){var a=EGDuels.bannerwar.pref(),F=function(f){return f&&FAC[f]?f:null},b={b:p&&p.b};a.f=F(a.f)||(p&&F(p.f)==='iron'?'clans':'iron');b.f=p&&F(p.f)||(a.f==='clans'?'iron':'clans');p=b;return {a:a,b:p}},
+      get:function(){return BV.B},make:function(c,host,r){DIFFS.party=Object.assign({},DIFFS.normal,{inc:1,hp:1});var L=Object.keys(LAYOUTS),t=aiTech(2),side=function(p){return {fac:FAC[p.f]?p.f:'iron',tech:t,abil:['volley','repair'],ban:p.b}},lay=L[Math.floor(r()*L.length)];
+        return {layout:lay,diff:'party',obj:{k:'conquest'},me:side(host?c.a:c.b),foe:side(host?c.b:c.a)}},show:function(c){SV.hints=SV.hints;startBattle(c,{kind:'skirm'});$('#bnm0').textContent=N.meName;$('#bnm1').textContent=N.them},
+      units:['id','si','type','lane','x','y','hp','max','atkT','hitT','dead','run','walk','b','rise','stealth','face','onWall','revived','docked'],gone:['onWall'],zero:{},phase:'walk',mx:function(x){return XW[0]+XW[1]-x},drop:['tgt','from','st'],
+      born:function(g,n){return {st:g.s[n.si].ust[n.type]||unitStats(g.s[n.si],n.type)}},
+      sides:function(S){return {gold:S.gold,cool:S.cool,acd:S.acd,pcd:S.pcd,stance:S.stance,segs:S.segs,keep:S.keep,kills:S.kills,lost:S.lost,dep:S.dep,spent:S.spent,ctrs:S.ctrs,scoutT:S.scoutT}},
+      side:function(S,x){for(var k in x)S[k]=x[k]},flat:['lanes','shake','kills'],setFlat:function(g,k,v){if(k==='lanes')v.forEach(function(l,i){g.lanes[i].ctl=l.ctl<0?-1:1-l.ctl});else g[k]=v},
+      list:['shots'],result:function(g){return {r:g.res,y:g.why}},finish:function(g,e){end(g,e.r==='win'?'lose':'win',e.y)},event:function(e){return e},
+      orders:['deploy','useAbil','usePower'],ok:function(r){return r===''},toast:function(t){toast(t)},
+      set:function(g,s){if(['adv','hold','charge'].indexOf(s[1])>=0&&s[0]>=0&&s[0]<NL)g.s[1].stance[s[0]|0]=s[1]},
+      walk:function(u,d,dt){u.atkT=Math.max(0,(u.atkT||0)-dt);u.hitT=Math.max(0,(u.hitT||0)-dt);if(u.rise>0)u.rise-=dt;u.walk+=d*.035;if(u.dead)u.dead+=dt},
+      after:function(g,dt){if(g.over)g.endT+=dt;g.u=g.u.filter(function(u){return !u.dead||u.dead<2.4});g.shots=g.shots.filter(function(p){return p.t<p.dur});stepFx(g,dt)},
+      unpause:function(){BV.paused=false},
+      hook:function(me){var s0=startBattle,c0=cycleStance;ach=off;startBattle=function(c,m){if(N.on&&!N.starting)return N.again();s0(c,m)};
+        cycleStance=function(l){c0(l);if(N.on&&!me.host)N.act({set:[l,BV.B.s[0].stance[l]]})};pauseMenu=function(){if(BV.B&&!BV.B.over)leave(openOv,closeOv)}}}),
     darts:{note:'You take turns at the same match.',cfg:function(){return {l:cfg.lvl,n:cfg.legs,g:cfg.game}},
       start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.legs=c.n;cfg.game=c.g;cfg.mode='cpu';ach=off;cpuTurn=off;paint=function(){_paintD()};close();busy=false;
         once(function(){var t0=throwAt,m0=newMatch;throwAt=function(x,y,h,d){if(N.on&&G.turn===0){if(G.over||busy||G.pause)return;N.act({x:x,y:y})}t0(x,y,h,d)};
@@ -111,16 +192,16 @@
     spinshot:{note:'One table, one bat each.',cfg:function(){return {d:diff,l:len}},
       start:function(c,r,n){N=n;diff=c.d;len=c.l;var me=this;
         once(function(){var s0=serve,h0=tryHit,p0=point,g0=newMatch;me.p0=p0;
-          var out=function(s){N.act({b:[-ball.x,TL-ball.y,ball.z,-ball.vx,-ball.vy,ball.vz,ball.spin,-ball.side,ball.serve?1:0],s:s?1:0,r:M.rally})};
+          var out=function(s){N.act({b:[-ball.x,TL-ball.y,ball.z,-ball.vx,-ball.vy,ball.vz,ball.spin,-ball.side,ball.serve?1:0],s:s?1:0,r:M.rally,c:[M.s[1],M.s[0]]})};
           serve=function(w){if(!N.on)return s0(w);if(w===0){s0(0);out(1)}};
           tryHit=function(w){if(!N.on)return h0(w);if(w===0&&!me.gone){var a=ball.last;h0(0);if(ball.last!==a)out()}};
           /* whoever the ball is flying to calls the point, so the two screens can't disagree */
-          point=function(w,why){if(!N.on)return p0(w,why);if(M.state!=='play')return;if(ball.last!==1)return;N.act({pt:1-w,why:why});p0(w,why)};
+          point=function(w,why){if(!N.on)return p0(w,why);if(M.state!=='play')return;if(ball.last!==1)return;var c=[M.s[1],M.s[0]];N.act({pt:1-w,why:why,c:c});p0(w,why)};
           cpuTrack=function(dt){cpu.x+=(cpu.tx-cpu.x)*Math.min(1,dt*14)};
           newMatch=function(){if(N.on&&!N.starting)return N.again();g0();M.first=M.server=N.first?0:1;M.games=1;readyServe()}});
         newMatch()},
-      ready:function(m){return m.b?(m.s?M.state==='serve'&&M.server===1:M.state==='play'):M.state==='play'},
-      act:function(m){if(m.b){var b=ball,a=m.b;b.x=a[0];b.y=a[1];b.z=a[2];b.vx=a[3];b.vy=a[4];b.vz=a[5];b.spin=a[6];b.side=a[7];b.serve=!!a[8];b.last=1;b.bounces=0;b.live=true;b.trail=[];M.rally=m.r|0;M.state='play';cpu.x=cpu.tx=a[0];cpu.swing=1;tipT('');sfx('hit')}
+      ready:function(m){return m.s?M.state==='serve':M.state==='play'},
+      act:function(m){if(m.c){M.s=[+m.c[0]||0,+m.c[1]||0];if(m.s)M.server=1;sb()}/* the score travels with the ball, so a slip corrects itself */if(m.b){var b=ball,a=m.b;b.x=a[0];b.y=a[1];b.z=a[2];b.vx=a[3];b.vy=a[4];b.vz=a[5];b.spin=a[6];b.side=a[7];b.serve=!!a[8];b.last=1;b.bounces=0;b.live=true;b.trail=[];M.rally=m.r|0;M.state='play';cpu.x=cpu.tx=a[0];cpu.swing=1;tipT('');sfx('hit')}
         else{this.p0(m.pt,m.why==='Too good'?'Unreturnable':m.why)}},
       tick:function(){N.fast({x:Math.round(me.x)})},fast:function(d){cpu.tx=-(+d.x||0)}}
   };

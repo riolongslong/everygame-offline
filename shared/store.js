@@ -262,7 +262,7 @@ const EGS={CAT,USES,creator:CREATOR,
   buy(cat,id){const w=load(),it=item(cat,id);if(!it||w.owned[cat].includes(id)||it.price===0)return true;if(w.bal<it.price)return false;
     w.bal-=it.price;w.owned[cat].push(id);w[CAT[cat].key]=id;save(w);return true},
   equip(cat,id){const w=load();if(!EGS.owns(cat,id))return false;w[CAT[cat].key]=id;save(w);return true},
-  earn(n,why){const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
+  earn(n,why){if(!(n>0))return 0;const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
     if(amt<=0)return 0;w.bal+=amt;w.earnToday+=amt;w.peak=Math.max(w.peak||0,w.bal);save(w);toast(`+${amt} chips${why?" · "+why:""}`);return amt},
   /* one-off rewards (achievements): not counted against the daily earning cap */
   grant(n,why){n=Math.max(0,Math.round(n));if(!n)return 0;const w=load();w.bal+=n;w.peak=Math.max(w.peak||0,w.bal);save(w);if(why)toast(`+${n} chips · ${why}`);return n},

@@ -17,7 +17,7 @@
     ['sudoku','Sudoku','race','🔢','#5b6abf',''],['minesweeper','Minesweeper','race','💣','#607080',''],['fiver','Fiver','race','🟩','#2e9e4f',''],['quiz','Quiz Night','race','❓','#7b3fd1',''],['maths','Maths Quiz','race','➗','#d93838',''],
     ['rarebit','Rarebit','contest','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','contest','🎰','#b8862b',''],
     ['wonderkid','Wonderkid','all','⚽','#1f9d55',''],['prospect','Prospect','all','🏀','#ff8a2a','c'],['boardroom','Boardroom FC','all','📋','#2c3e50',''],['noggin','Noggin League','live','⚽','#27ae60',''],
-    ['bannerwar','Banner War','all','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','all','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','all','🏰','#6aa4d8','c'],['inklegion','Ink Legion','all','✒️','#e9dcbc','c'],
+    ['bannerwar','Banner War','live','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','all','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','live','🏰','#6aa4d8','c'],['inklegion','Ink Legion','live','✒️','#e9dcbc','c'],
     ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','contest','🤔','#c04dff','c'],['darts','Double Top','duel','🎯','#07090f','c'],['spinshot','Spin Shot','live','🏓','#0c1838','c'],
     ['soccer','Flick Football','duel','⚽','#2e8b57',''],['startingxi','Starting XI','duel','🧤','#1b5e20',''],['spinxi','Spin XI','contest','🎡','#00796b',''],['perfectseason','Perfect Season','contest','🏆','#c62828',''],
     ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','duel','🥅','#2e7d32',''],['geogrid','GeoGrid','duel','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
