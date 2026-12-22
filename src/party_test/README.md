@@ -18,4 +18,9 @@ Each move should print `connected` in about 4 seconds (the 3-2-1 countdown plus 
     node src/party_test/flows.js 1280 390 /tmp/shots
     node src/party_test/flows.js 390 1280 /tmp/shots
 
+`party.js` is a helper for writing more tests: a party of any size with names and widths. `blobs.js` plays Blob Feast with three devices (run both parts, they are independent):
+
+    node src/party_test/blobs.js play /tmp/shots
+    node src/party_test/blobs.js drop /tmp/shots
+
 The fake doesn't do everything Shed's own room join needs, so the Shed step only checks that both devices arrive and the leader hosts a room.

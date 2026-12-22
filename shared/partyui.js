@@ -9,6 +9,7 @@
   /* [key, name, kind, emoji, colour, image] — image: c = cover.webp, t = tile.webp */
   var CAT=[
     ['shed','Shed','room','🃏','#c0392b',''],['cheat','Cheat','room','🤥','#8e44ad',''],['wildtrumps','Wild Trumps','room','🦖','#d4a017',''],
+    ['blobfeast','Blob Feast','arena','🟢','#3ddc97','c'],
     ['cambio','Cambio','table','🂠','#16a085',''],
     ['connect4','4 in a Row','duel','🔴','#2f6fd6',''],['chess','Chess','duel','♞','#6d5a45',''],['checkers','Checkers','duel','⛀','#b03a2e',''],['backgammon','Backgammon','duel','🎲','#7a4a2a',''],
     ['dots','Dots & Boxes','duel','▦','#3d7ea6',''],['threepeat','Three-Peat','duel','🏀','#e67e22',''],['rummy','Gin Rummy','duel','🂡','#1e8449',''],['pool','Pool','duel','🎱','#0b6e4f',''],
@@ -23,11 +24,11 @@
     ['ninenations','Nine Nations','all','🏳️','#efe2c2','c'],['twisty','Twisty','all','🌀','#6a1b9a',''],['2048','2048','all','🔷','#edc22e',''],['memory','Memory','all','🧠','#ad1457',''],
     ['findmatch','Find Match','all','👀','#00838f',''],['numbermatch','Number Match','all','🔟','#5e35b1',''],['solitaire','Solitaire','all','♠️','#1b5e20',''],
     ['jetdash','Jet Dash','all','🚀','#2f3770','c'],['quackers','Quackers','all','🦆','#5fc4f0','c'],['digdrop','Dig Drop','all','💧','#6a3c1c','c'],['slicerush','Slice Rush','all','🍉','#6e3c1c','c'],
-    ['railrush','Rail Rush','all','🚂','#2f9cf2','c'],['blobfeast','Blob Feast','all','🟢','#0b3442','c'],['poppatrol','Pop Patrol','all','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','all','🐧','#8fd0f6','c'],
+    ['railrush','Rail Rush','all','🚂','#2f9cf2','c'],['poppatrol','Pop Patrol','all','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','all','🐧','#8fd0f6','c'],
     ['stowaway','Stowaway','all','🕵️','#03050c','c'],['mugshots','Mugshots','all','🧑','#6b3f1e','c']];
-  var KINDS={room:{t:'Party rooms',s:'Everyone at one table online'},table:{t:'At one table',s:'Up to four seats, the rest watch'},duel:{t:'Head to head',s:'Two play online, the rest watch'},
+  var KINDS={room:{t:'Party rooms',s:'Everyone at one table online'},arena:{t:'All in one game',s:'Everyone in the same world, up to ten'},table:{t:'At one table',s:'Up to four seats, the rest watch'},duel:{t:'Head to head',s:'Two play online, the rest watch'},
     live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},all:{t:'Everyone plays',s:'All start together, compare scores'}};
-  var ORDER=['room','table','duel','live','race','all'],LIM={shed:[2,5],cheat:[2,10],wildtrumps:[2,2]};
+  var ORDER=['room','arena','table','duel','live','race','all'],LIM={shed:[2,5],cheat:[2,10],wildtrumps:[2,2]};
   var BY={};CAT.forEach(function(c){BY[c[0]]=c});
   function name(g){return BY[g]?BY[g][1]:g==='hub'?'the home screen':String(g||'')}
   function kind(g){return BY[g]?BY[g][2]:'all'}

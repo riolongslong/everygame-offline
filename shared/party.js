@@ -15,9 +15,9 @@
   var COLS=['#ff9ecf','#7cf0c5','#ffd23f','#9fb4ff','#ffb07a','#c9a7ff','#8fe388','#ff7a7a','#6fe3ff','#f3ead8'];
   var ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
   var me=ls.get('eg.pid'),name=ls.get('eg.name')||'Player',saved=ls.get('eg.party');
-  var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[],startFns=[],kind='';
+  var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[],startFns=[],kind='',arenaNote='';
   var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
-    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()}};
+    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,arena:arena,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()}};
   window.EGParty=api;
   if(!me||!saved||!saved.code)return;
   api.active=true;
@@ -152,6 +152,13 @@
       onRoster:function(fn){rosterFns.push(fn)}};
     return d}
 
+  /* ---------- one shared world: everyone in the game plays together, not just the first two ----------
+     here() lists the players in this game, first in line first; that player's device runs the world and the
+     others send their controls (see blobfeast/index.html, NET). start() is the 3-2-1 for everyone. */
+  function arena(note){var ch='arena:'+game;kind='arena';arenaNote=note||'';paint();
+    return {me:me,here:here,send:function(x){relay(ch,x)},on:function(fn){api.on(ch,fn)},onRoster:function(fn){rosterFns.push(fn)},onStart:function(fn){startFns.push(fn)},
+      start:pressStart,can:canStart,result:result,name:function(){var m=find(me);return m?m.name:name},joined:function(){cardOff=true;paint()}}}
+
   /* ---------- races: everyone in the game plays the same puzzle at once ----------
      race({cfg:()=>settings, start:settings=>{...}}) returns {active(), progress(fraction,label), done({ok,t,label})}.
      start() runs with Math.random seeded, so every device builds the same puzzle. */
@@ -194,7 +201,7 @@
      Party-wired games restart their online match or race (EGParty.onStart / duel().onStart).
      Every other game presses its own start button on each device at the same moment, with the
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
-  var START={'2048':['#newBtn'],bannerwar:['#mSk','#skGo'],blobfeast:['#play'],boardroom:['#startB'],crossbar:['text:Daily grid','text:Play today'],darts:['#newB','text:Game on'],
+  var START={'2048':['#newBtn'],bannerwar:['#mSk','#skGo'],boardroom:['#startB'],crossbar:['text:Daily grid','text:Play today'],darts:['#newB','text:Game on'],
     digdrop:['text:1'],erasiege:['#tN'],findmatch:['text:Deal'],geogrid:['#playDaily'],gotcha:['#tPlay'],grainfall:['#tCh'],higherlower:['#goB'],
     hotspot:['text:Start playing'],inklegion:['#tSk','text:To battle'],jetdash:['#playBtn'],memory:['text:New game'],mugshots:['#play'],ninenations:['#dailyB'],
     noggin:['text:Quick match'],numbermatch:['#restart','[data-a=restart]'],perfectseason:['text:Daily challenge'],poppatrol:['text:Play'],prospect:['#newc'],
@@ -217,7 +224,7 @@
       if((e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase().indexOf(t)===0){if(e.getClientRects().length)return e;best=best||e}}return best}
   function runStart(m){var seed=m.seed|0;
     if(startFns.length){startFns.forEach(function(fn){try{seeded(seed,function(){fn({seed:seed,by:m.by})})}catch(e){console.error(e)}});
-      toast(kind==='race'?'Race on!':'Go! Good luck.');return}
+      toast(kind==='race'?'Race on!':kind==='arena'?'Go! You are all in the same game.':'Go! Good luck.');return}
     var steps=START[game]||[];var i=0;(function next(){if(i>=steps.length){toast(steps.length?'Go! Everyone started together.':'Go! Everyone\'s playing now.');return}
       var e=findStep(steps[i]);if(e){try{seeded(seed+i,function(){e.click()})}catch(x){console.error(x)}}i++;setTimeout(next,350)})()}
   function paintCard(){var c=document.getElementById('egpCard');
@@ -226,7 +233,7 @@
     var h=here(),ids=h.map(function(m){return m.id}),ms=S?api.members():[],ok=canStart();
     var away=ms.filter(function(m){return ids.indexOf(m.id)<0});
     var note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
-      kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':
+      kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
       'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
     c.innerHTML='<div class="t"><b>Play '+esc(gname(game))+' with your party</b><button type="button" class="x" aria-label="Hide">✕</button></div>'+
       '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
