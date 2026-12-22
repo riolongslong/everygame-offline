@@ -51,11 +51,12 @@ function join(m){U.mode='net';U.g=m.g;U.seat=D.seat();U.names=D.names();begin(m.
 function leaveNet(){U.mode='cpu';G=null;Q=[];U.tok++}
 function pump(){if(!net()||U.busy||!Q.length||!G)return;const x=Q.shift();if(!GAME.loose&&x.n!==G.n+1&&GAME.turn(G)!==2){if(x.n>G.n)D.send({k:'hi'});return}act(x.m,x.s,1)}
 setInterval(pump,60);
-(function hook(n){if(!window.EGParty){if(n<80)setTimeout(()=>hook(n+1),250);return}if(!EGParty.active)return;document.body.classList.add('pty');D=EGParty.duel({sure:true});let gone=0;
-  D.on(m=>{if(!m)return;if(m.k==='go')join(m);else if(m.k==='m'&&net()&&m.g===U.g)Q.push(m);else if(m.k==='l'&&net()&&m.g===U.g)GAME.live&&GAME.live(m.d);
+(function hook(n){if(!window.EGParty){if(n<80)setTimeout(()=>hook(n+1),250);return}if(!EGParty.active)return;document.body.classList.add('pty');D=EGParty.duel({fast:['s','i']});let gone=0;
+  D.on(m=>{if(!m)return;if(m.k==='go')join(m);else if(m.k==='m'&&net()&&m.g===U.g)Q.push(m);else if(m.k==='l'&&net()&&m.g===U.g)GAME.live&&GAME.live(m.d);else if((m.k==='s'||m.k==='i')&&net()&&m.g===U.g){if(GAME.rt)liveMsg(m)}
     else if(m.k==='hi'&&net()&&G&&U.seat>=0&&!U.busy)D.send({k:'sync',g:U.g,G,q:G.n});
     else if(m.k==='sync'&&(!net()||m.g!==U.g||m.q>G.n)){U.mode='net';U.g=m.g;U.seat=D.seat();U.names=D.names();U.tok++;U.busy=false;Q=[];G=m.G;U.said=false;U.hints=3;shut();GAME.fresh&&GAME.fresh();paint();next();toast('Back in the game')}});
-  D.onStart(host);D.onRoster(()=>{if(net())U.names=D.ready()?D.names():U.names;if($('#ov .menu'))menu()});setTimeout(()=>{if(!net()&&D.ready())D.send({k:'hi'})},1500);
+  D.onStart(host);D.onRoster(()=>{if(net())U.names=D.ready()?D.names():U.names;if($('#ov .menu'))menu()});/* back after a reload: keep asking for a while, as the connection may take a moment */
+  let hn=0;const hi=setInterval(()=>{if(net()||++hn>15)return clearInterval(hi);if(D.ready())D.send({k:'hi'})},1500);
   setInterval(()=>{if(!net())return;if(D.ready())gone=0;else if(++gone===6){toast('Your friend has left the game.',4000);leaveNet();menu()}},1000)})(0);
-function boot(){U.lvl=ld('lvl','normal');U.mode=ld('mode','cpu');document.title=GAME.title;$('#wm').textContent=GAME.title;$('#snd').appendChild(RG.button());$('#hintB').onclick=hint;$('#helpB').onclick=()=>{sfx('tap');help()};$('#menuB').onclick=()=>{sfx('tap');menu()};
-  addEventListener('resize',()=>G&&GAME.draw($('#bd'),G,me(),canAct(me())));const m=U.mode;U.mode='cpu';U.names=['You',GAME.bot||'Computer'];G={r:7,n:0,f:0,lvl:U.lvl};GAME.init(G,{lvl:U.lvl,mode:'cpu'});paint();G=null;U.mode=m;menu()}
+function boot(){U.lvl=ld('lvl','normal');U.mode=ld('mode','cpu');document.title=GAME.title;$('#wm').textContent=GAME.title;$('#wm').classList.toggle('long',GAME.title.length>10);$('#wm').classList.toggle('xl',GAME.title.length>12);$('#snd').appendChild(RG.button());$('#hintB').onclick=hint;$('#helpB').onclick=()=>{sfx('tap');help()};$('#menuB').onclick=()=>{sfx('tap');menu()};
+  addEventListener('resize',()=>G&&GAME.draw($('#bd'),G,me(),canAct(me())));const m=U.mode;U.mode='cpu';U.names=['You',GAME.bot||'Computer'];G={r:7,n:0,f:0,lvl:U.lvl};GAME.init(G,{lvl:U.lvl,mode:'cpu'});paint();U.demo=G;G=null;U.mode=m;menu()}

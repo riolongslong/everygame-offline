@@ -3,11 +3,14 @@
    solo: a whole game against the computer at each level. two: a whole game on one phone. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
-const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync';
+const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
   const p=$('#ps');if(p){p.click();return 1}
   if(!G||U.busy||GAME.over(G))return 0;const s=me(),n=net();
+  /* live action: a robot works the on-screen stick; it plays faster than life after a while */
+  if(GAME.rt){if(window.BOT)return 1;window._k=(window._k||0)+1;if(!window._b){window._b={x:0,y:0,b:0};window._c={x:0,y:0,b:0};window._f=setInterval(()=>{if(!G)return;for(const i of U.mode==='two'?[0,1]:[0]){const o=i?window._c:window._b,w=U.mode==='two'?i:me();GAME.robot(G,'normal',.033*SPD,o,w);const q=flipV()?-1:1;TCH[i].x=o.x*q;TCH[i].y=o.y*q;TCH[i].b=o.b}},33)}if(window._k>60)SPD=Math.max(SPD,4);/* the rest of the match, from 3-3 */if(window._k===61&&(!n||U.seat===0))G.sc=[3,3];return 1}
+  if(GAME.fire||GAME.loose&&GAME.best){if(!canAct(s))return 0;window._k=(window._k||0)+1;if(window._k>2)SPD=Math.max(SPD,20);go(GAME.best(G,s,'hard'));return 1}
   if(GAME.id==='doodleduo'){
     if(G.done){if(!n||U.seat===0){const b=$('#nx');if(b)b.click()}return 1}
     const S=n?U.seat:GAME.turn(G);
@@ -22,7 +25,7 @@ function step(){
   if(GAME.id==='flipside')document.querySelectorAll('.fb button')[h.i].click();
   else $$('.pit').find(b=>(+b.dataset.p+(GAME.v?7:0))%14===h.i).click();
   return 1}
-function sig(){if(!G||U.busy)return null;const c=JSON.parse(JSON.stringify(G));for(const k of['n','bad','say','last','ag'])delete c[k];return JSON.stringify(c)}
+function sig(){if(!G||U.busy)return null;if(GAME.rt)return G.sc.join()+(G.w==null?'':'w'+G.w);const c=JSON.parse(JSON.stringify(G));for(const k of['n','bad','say','last','ag'])delete c[k];return JSON.stringify(c)}
 async function onParty(g){
   const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:dir}),[a,b]=P.pages;
   const same=()=>P.wait(async()=>{const[x,y]=await Promise.all(P.pages.map(p=>p.evaluate(sig)));return x&&x===y},6000);
@@ -31,7 +34,8 @@ async function onParty(g){
     while(Date.now()-t0<70000){
       const r=await Promise.all(P.pages.map(p=>p.evaluate(step).catch(e=>{ok(g+': move',false,e.message.slice(0,200));return 0})));if(r[0]||r[1])i++;await P.sleep(g==='pebblepits'?160:90);
       if(i>=6&&!off){off=1;P.relay.kill(b);ok(g+': agree after a dropped connection',await P.wait(()=>b.evaluate(()=>!document.querySelector('.egp-chip.off')),20000)&&await same())}
-      if(i>=14&&!re){re=1;await P.shot(g+'-mid');await b.reload();ok(g+': a reload comes back to the same game',await P.wait(async()=>await b.evaluate(()=>net()&&!!G),20000)&&await same())}
+      if(i===6)await P.shot(g+'-mid');if(i>=14&&!re){re=1;await b.reload();ok(g+': a reload comes back to the same game',await P.wait(async()=>await b.evaluate(()=>net()&&!!G),20000)&&await same())}
+      if(i===40&&await a.evaluate(()=>!!GAME.rt)){const o=await Promise.all(P.pages.map(p=>p.evaluate(()=>GAME.objs(G).map(q=>[q.x,q.y]))));const d=Math.max(...o[0].slice(0,2).map((q,k)=>Math.hypot(q[0]-o[1][k][0],q[1]-o[1][k][1])));ok(g+': both phones show the same places',d<45,Math.round(d))}
       if(await a.evaluate(()=>!!G&&!!GAME.over(G)))break}
     ok(g+': game finishes, both agree',await a.evaluate(()=>!!GAME.over(G))&&await same(),i+' moves');await P.sleep(2600);await P.shot(g+'-end');
     const T=await Promise.all(P.pages.map(p=>p.innerText('#ov')));
@@ -43,7 +47,7 @@ async function onPhone(g){
   const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await c.newPage(),E=[];p.on('pageerror',e=>E.push(e.message));
   for(const l of how==='solo'?['easy','normal','hard']:['normal']){
     await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);await p.click(`#sM [data-v=${how==='solo'?'cpu':'two'}]`);await p.click(`#sL [data-v=${l}]`);await p.click('#pl');
-    await p.evaluate(()=>{GAME.think=30;GAME.holdMs=60;if(GAME.anim)GAME.anim=async()=>{}});
+    await p.evaluate(()=>{if(typeof SPD!=='undefined')SPD=60;window._k=0;if(GAME.rt){SPD=8;window.BOT=U.mode==="cpu"}GAME.think=30;GAME.holdMs=60;if(GAME.anim&&typeof SPD==='undefined')GAME.anim=async()=>{}});
     let i=0,h=0;const t0=Date.now();
     while(Date.now()-t0<30000){
       if(await p.evaluate(step))i++;await p.waitForTimeout(40);

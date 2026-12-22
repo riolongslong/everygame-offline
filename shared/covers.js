@@ -517,6 +517,14 @@ COV.pool={draw(g,W,H,t,S){
     if(b.n){K.circle(g,b.x,b.y,R*.45,'#fff');K.text(g,String(b.n),b.x,b.y+2.6,{font:'800 7px Inter,sans-serif',align:'center',fill:'#111'})}K.circle(g,b.x-R*.35,b.y-R*.4,R*.25,'rgba(255,255,255,.6)')}
   K.side(g,W,H,.45)}};
 
+COV.puttparty=imgCov('puttparty','#ffcf5c');
+COV.turbokick=imgCov('turbokick','#2f9e55');
+COV.wobblewrestle=imgCov('wobblewrestle','#7a2a7d');
+COV.cannoncove=imgCov('cannoncove','#e8776b');
+COV.trueaim=imgCov('trueaim','#5a4fcf');
+COV.longdrive=imgCov('longdrive','#4fb7f5');
+COV.ricochet=imgCov('ricochet','#d8a55c');
+COV.slidestones=imgCov('slidestones','#8fd3f5');
 COV.seastrike=imgCov('seastrike','#0f5c7a');
 COV.flipside=imgCov('flipside','#ff5533');
 COV.pebblepits=imgCov('pebblepits','#5f8f6b');

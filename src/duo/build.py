@@ -5,19 +5,39 @@ rd = lambda *p: open(os.path.join(*p)).read()
 GAMES = {  # id: title, theme colour, music (bpm, root, scale, flavour)
     'seastrike': ('Sea Strike', '#0f5c7a', 96, 50, 'minor', 'pulse'), 'flipside': ('Flipside', '#ffd9c2', 104, 60, 'major', 'pulse'),
     'pebblepits': ('Pebble Pits', '#5f8f6b', 92, 57, 'dorian', 'drift'), 'highfive': ('High Five', '#7b2ff0', 118, 55, 'major', 'drive'),
-    'doodleduo': ('Doodle Duo', '#ffe27a', 112, 62, 'major', 'pulse'), 'insync': ('In Sync', '#ff7eb6', 100, 60, 'major', 'drift')}
+    'doodleduo': ('Doodle Duo', '#ffe27a', 112, 62, 'major', 'pulse'), 'insync': ('In Sync', '#ff7eb6', 100, 60, 'major', 'drift'),
+    'puttparty': ('Putt Party', '#ffcf5c', 108, 60, 'major', 'pulse'), 'longdrive': ('Long Drive', '#4fb7f5', 96, 62, 'major', 'drift'),
+    'trueaim': ('True Aim', '#5a4fcf', 90, 57, 'dorian', 'drift'), 'cannoncove': ('Cannon Cove', '#e8776b', 112, 50, 'minor', 'drive'),
+    'slidestones': ('Slide Stones', '#8fd3f5', 94, 60, 'major', 'drift'), 'turbokick': ('Turbo Kick', '#2f9e55', 134, 52, 'minor', 'drive'),
+    'ricochet': ('Ricochet', '#d8a55c', 120, 50, 'minor', 'drive'), 'wobblewrestle': ('Wobble Wrestle', '#7a2a7d', 126, 53, 'major', 'drive')}
+# canvas games also get canv.js before their own script; live-action ones get live.js after it. A game without its own .css takes these colours:
+PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': ('#8fdcff', '#2f86c9', '#12324a', '#0f3b5c'), 'trueaim': ('#6d5fe0', '#2b2170', '#ffffff', '#3b2f8f'),
+        'cannoncove': ('#7a3b6d', '#241a4a', '#ffffff', '#4a2a5c'), 'slidestones': ('#2f6da3', '#12304f', '#ffffff', '#1d4a75'), 'turbokick': ('#24406b', '#0d1626', '#ffffff', '#1b2f52'),
+        'ricochet': ('#a5552f', '#4a2210', '#ffffff', '#6b3318'), 'wobblewrestle': ('#5a1f86', '#1f0b3d', '#ffffff', '#4a1a75')}
+LIVE = {'turbokick', 'ricochet', 'wobblewrestle'}
+
+
+def style(g):
+    if g not in PHYS: return rd(H, g + '.css')
+    a, b, ink, sheet = PHYS[g]; light = ink != '#ffffff'
+    return rd(H, 'canv.css') + f":root{{--bg:{a};--bg2:{b};--ink:{ink};--sheet:{'#fffaf0' if light else sheet};--p0:#46a6ff;--p1:#ff5b6e;" + (f"--sub:{ink}cc;--card:rgba(255,255,255,.6);--line:{ink}44;--acc:{sheet};--accInk:#fff" if light else "--acc:#ffd23f;--accInk:#2b1d00") + "}\n"
+
+
+def script(g):
+    if g not in PHYS: return rd(H, g + '.js')
+    return rd(H, 'canv.js') + rd(H, g + '.js') + (rd(H, 'live.js') if g in LIVE else '')
 kit0, tail = rd(SRC, '_shared', 'kit.html'), rd(SRC, '_shared', 'tail.html')
 for g, (t, col, bpm, root, sc, fl) in GAMES.items():
     kit, n = re.subn(r"<script>RG\.init\(\{game:'bannerwar'[^<]*</script>", f"<script>RG.init({{game:'{g}',accent:'{col}',theme:{{bpm:{bpm},root:{root},scale:'{sc}',prog:[0,4,5,3],flavour:'{fl}'}}}});</script>", kit0)
     assert n == 1
     page = f'''<!doctype html><html lang="en-GB" data-game="{g}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="{col}"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="EveryGame">
 <title>{t}</title><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="../shared/eg.css"><style>
-{rd(H, 'duo.css')}{rd(H, g + '.css')}</style></head><body><div id="bgd"></div>
+{rd(H, 'duo.css')}{style(g)}</style></head><body><div id="bgd"></div>
 <div id="app"><header><span class="wm" id="wm"></span><span class="grow"></span><span id="snd"></span><button class="hb" id="hintB">Hint</button><button class="hb" id="helpB" aria-label="How to play">?</button><button class="hb" id="menuB">Menu</button></header>
 <div class="pls" id="pls"></div><div id="msg" role="status" aria-live="polite"></div><main id="bd"></main></div><div id="ov" hidden></div><div id="toast" role="status"></div>
 {kit}
 <script>
-{rd(H, 'duo.js')}{rd(H, g + '.js')}boot();
+{rd(H, 'duo.js')}{script(g)}boot();
 </script>
 <script src="../shared/eg.js"></script>
 {tail}'''
