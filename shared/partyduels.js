@@ -1,0 +1,127 @@
+/* EveryGame Offline — head to head: games that normally put you against the computer, played against your party instead.
+   Loaded by shared/party.js. On each device you sit in the player's usual place and your friend sits in the computer's,
+   so the game's own rules, turns and animations all still work. The computer's thinking is switched off; its moves come
+   from the friend's device. The first two in the game play, everyone else watches the first player's side.
+   Each entry:
+     cfg()               settings the first player shares with the other
+     start(c, r, N)      begin (Math.random is seeded the same on both devices; r is the same seeded generator to keep).
+                         N.first is true on the device that goes first, N.them is the friend's name, N.act(m) sends a move
+     ready(m)            may the friend's move m be played now? Moves wait in order until this says yes
+     act(m)              play the friend's move
+     fast(m), tick()     real-time games: positions many times a second (these may be lost), sent from tick()
+   hook(name, fn) replaces one of the game's functions; fn gets the original first. */
+(function(){
+  var q=function(s){return document.querySelector(s)},N=null,hooked=false;
+  function once(f){if(!hooked){hooked=true;f()}}
+  var off=function(){},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  window.EGDuels={
+    darts:{note:'You take turns at the same match.',cfg:function(){return {l:cfg.lvl,n:cfg.legs,g:cfg.game}},
+      start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.legs=c.n;cfg.game=c.g;cfg.mode='cpu';ach=off;cpuTurn=off;paint=function(){_paintD()};close();busy=false;
+        once(function(){var t0=throwAt,m0=newMatch;throwAt=function(x,y,h,d){if(N.on&&G.turn===0){if(G.over||busy||G.pause)return;N.act({x:x,y:y})}t0(x,y,h,d)};
+          newMatch=function(){if(N.on&&!N.starting)return N.again();m0();G.p[1].n=N.them;if(!N.first){G.turn=G.starter=1;msg(N.them+' throws first.')}paint()}});
+        newMatch();q('#undoB').style.display='none'},
+      ready:function(){return !busy&&!G.pause&&!G.over&&G.turn===1},act:function(m){aim={x:m.x,y:m.y,on:true,cpu:true};throwAt(+m.x,+m.y,false)}},
+    geogrid:{note:'You take turns on the same board.',cfg:function(){return {l:cfg.lvl}},
+      start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.mode='cpu';cpuMove=off;['setupOv','resultsOv'].forEach(function(i){$(i).hidden=true});
+        once(function(){var s0=submitGuess,p0=pass,i0=initGameWithBoard,g0=initGame;
+          submitGuess=function(name){if(N.on&&activeCell>=0&&!M.done&&!isCpuTurn())N.act({c:activeCell,n:name});s0(name)};
+          pass=function(){if(N.on&&!M.done&&!isCpuTurn())N.act({p:1});p0()};$('passBtn').onclick=function(){pass()};
+          initGameWithBoard=function(b){if(N.on&&!N.starting)return N.again();i0(b);if(!N.first){M.turn=M.first='O';renderAll();renderTurn('thinking')}};
+          initGame=function(){if(N.on)return N.again();return g0.apply(this,arguments)}});
+        initGameWithBoard(randomBoard())},
+      ready:function(){return isCpuTurn()&&!this.w},
+      act:function(m){var me=this;if(m.p){M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
+        var ok=claim(m.c|0,String(m.n));flash(m.c|0,ok);toast(N.them+': '+m.n+(ok?' ✓':' ✗ not a match'));me.w=1;setTimeout(function(){me.w=0;endTurn()},ok?250:650)}},
+    memory:{note:'You take turns at the same cards. Most pairs wins.',cfg:function(){return {s:cfg.size,t:cfg.theme}},
+      start:function(c,r,n){N=n;if(SIZES[c.s])cfg.size=c.s;if(THEMES[c.t])cfg.theme=c.t;cfg.mode='cpu';cpu=off;ov=null;overlay();
+        once(function(){var f0=flip,s0=start;flip=function(i){if(N.on&&!lock&&!S.end&&!S.up.includes(i)&&!S.done.has(i)&&S.turn===0)N.act({i:i});f0(i)};
+          start=function(){if(N.on&&!N.starting)return N.again();s0();S.players[1]=N.them;if(!N.first)S.turn=1;renderScore();setMsg(N.first?'You go first.':N.them+' goes first.')}});
+        start()},
+      ready:function(){return S.turn===1&&!lock&&!S.end},act:function(m){doFlip(m.i|0)}},
+    findmatch:{note:'Same two cards on both screens. First to tap the match scores.',cfg:function(){return {t:cfg.target}},
+      start:function(c,r,n){N=n;cfg.target=c.t;cfg.mode='cpu';ov=null;overlay();var me=this;
+        once(function(){var s0=score,g0=newGame,n0=nextRound;me.s0=s0;
+          nextRound=function(){n0();if(N.on)clearTimeout(cpuT)};
+          newGame=function(){if(N.on&&!N.starting)return N.again();g0();var p=[];for(var k=0;k<8;k++)p=p.concat(shuffle(DECK.map(function(_,i){return i})));G.pile=p.filter(function(x,i){return x!==p[i+1]});if(G.pile.length%2)G.pile.pop()};
+          score=function(p,el){if(!N.on)return s0(p,el);if(G.lock)return;if(N.seat===0){s0(0,el);N.act({w:0,n:G.round})}else{N.act({c:1,n:G.round});RG.sfx('tap')}}});
+        newGame()},
+      ready:function(){return !!G&&!G.lock},
+      act:function(m){if(m.n!==G.round||ov)return;if(m.c){if(N.seat===0){this.s0(1,null);N.act({w:1,n:m.n})}}else this.s0(m.w===N.seat?0:1,null)}},
+    soccer:{note:'You take turns to flick. The other half of the pitch is your friend.',cfg:function(){return {g:cfg.goals}},
+      start:function(c,r,n){N=n;cfg.goals=c.g;cfg.mode='cpu';cpuTurn=off;ov=null;overlay();moving=false;drag=null;goalPending=null;var me=this;me.mine=false;me.wait=0;
+        once(function(){var f0=flick,a0=afterShot,g0=newGame,acc=0,prev=0;me.a0=a0;
+          var team=function(t){return ents.filter(function(e){return e.t===t})};
+          me.team=team;flick=function(e,vx,vy){if(N.on){me.mine=turn===0;if(me.mine)N.act({i:team(0).indexOf(e),vx:vx,vy:vy})}f0(e,vx,vy)};
+          /* the shooter's device has the last word on where everything stopped */
+          afterShot=function(){if(!N.on)return a0();if(me.mine){N.act({e:1,g:goalPending,s:score.slice(),p:[0,1].map(function(t){return team(t).map(function(e){return [e.x,e.y]})}),b:[ball.x,ball.y]});a0()}else{moving=false;me.wait=1;render()}};
+          newGame=function(){if(N.on&&!N.starting)return N.again();g0();if(!N.first){turn=1;say(N.them+' kicks off.');render()}};
+          /* steps of a fixed size, so both devices see the same shot */
+          loop=function(t){var dt=Math.min(.05,(t-prev)/1000||0);prev=last=t;if(moving){acc+=dt;while(acc>=1/300&&moving){acc-=1/300;step(1/300);if(settled()){acc=0;render();afterShot()}}render()}requestAnimationFrame(loop)}});
+        newGame()},
+      ready:function(m){return m.e?!!this.wait:!moving&&!this.wait&&!over&&turn===1&&goalPending==null},
+      act:function(m){if(!m.e){var e=this.team(1)[m.i|0];if(e)flick(e,-m.vx,-m.vy);return}
+        this.wait=0;var T=this;[0,1].forEach(function(t){T.team(1-t).forEach(function(e,i){e.x=PW-m.p[t][i][0];e.y=PL-m.p[t][i][1];e.vx=e.vy=0})});ball.x=PW-m.b[0];ball.y=PL-m.b[1];ball.vx=ball.vy=0;
+        score=[m.s[1],m.s[0]];goalPending=m.g==null?null:1-m.g;this.a0()}},
+    mugshots:{note:'You each have a secret suspect. Name your friend\'s first.',cfg:function(){return {d:diff}},
+      start:function(c,r,n){N=n;diff=c.d;cpuTurn=off;
+        once(function(){var a0=ask,f0=finalGuess,g0=newGame;ask=function(k){if(N.on)N.act({q:k});a0(k)};finalGuess=function(i){if(N.on)N.act({g:i});f0(i)};
+          newGame=function(){if(N.on&&!N.starting)return N.again();g0();if(!N.first){var t=G.mine;G.mine=G.cpu;G.cpu=t;G.turn='cpu';face(q('#mine').getContext('2d'),132,164,PEOPLE[G.mine][1],G.mine);q('#mineN').textContent=PEOPLE[G.mine][0];feed(esc(N.them)+' asks first.');ui()}}});
+        newGame()},
+      ready:function(){return G.turn==='cpu'&&!G.over},
+      act:function(m){var nm=esc(N.them);if(m.g!=null){var g=m.g|0;if(g===G.mine)return end(false,nm+' guessed <b>'+PEOPLE[g][0]+'</b>. Right!');
+          G.cpuUp[g]=false;feed(nm+': <b>Is it '+PEOPLE[g][0]+'?</b> No! That was wrong.');sfx('good');if(diff==='easy'){G.turn='me';ui();return}return end(true,nm+' guessed '+PEOPLE[g][0]+' and got it wrong.')}
+        var k=Q[m.q|0];if(!k)return;G.cpuAsked.add(m.q|0);var ans=k[2](PEOPLE[G.mine][1]);G.cpuUp=G.cpuUp.map(function(u,i){return u&&k[2](PEOPLE[i][1])===ans});
+        feed(nm+': <b>'+k[1]+'</b> You: <b>'+(ans?'Yes':'No')+'</b>. '+nm+' has '+G.cpuUp.filter(Boolean).length+' left. Your turn.');sfx('tick');G.turn='me';ui()}},
+    startingxi:{note:'Same pack of players, two hands. Build the better XI.',cfg:function(){return {}},
+      start:function(c,r,n){N=n;cpuLead=cpuAnswer=off;ov=null;overlay();
+        once(function(){var l0=doLead,a0=doAnswer,s0=swapCard,g0=newGame;doLead=function(p,id){if(N.on&&p===0)N.act({l:id});l0(p,id)};
+          doAnswer=function(p,ids){if(N.on&&p===0)N.act({a:ids});a0(p,ids)};swapCard=function(p,id){var ok=s0(p,id);if(ok&&N.on&&p===0)N.act({s:id});return ok};
+          newGame=function(){if(N.on&&!N.starting)return N.again();var nt=nextTurn;nextTurn=off;g0();nextTurn=nt;if(!N.lead0){G.hands.reverse();G.leader=1-G.leader;fresh=new Set(G.hands[0])}render();say(G.leader===0?'Coin toss won. <b>You lead.</b> Pick a player to send out.':esc(N.them)+' won the toss and leads.');nextTurn()}});
+        N.lead0=N.seat===0;newGame()},
+      ready:function(m){return !G.over&&!busy&&(m.a?G.phase==='answer'&&G.leader===0:m.l!=null?G.phase==='lead'&&G.leader===1:true)},
+      act:function(m){if(m.s!=null)swapCard(1,m.s);else if(m.l!=null)doLead(1,m.l);else if(m.a){if(m.a.length===2)toast('DOUBLE UP!');doAnswer(1,m.a)}}},
+    crossbar:{note:'You take turns on the same grid.',cfg:function(){return {l:cfg.lvl,g:cfg.lg}},
+      start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.lg=c.g;cfg.mode='cpu';cpuMove=off;bubble=off;react=off;ach=off;Object.keys(MGR).forEach(function(k){for(var j in MGR[k].say)MGR[k].say[j]=['Good game!']});closeGuess();q('#infoOv').hidden=true;
+        once(function(){var p0=place,t0=passTurn,g0=newGame;place=function(k,m,pi){if(N.on&&m==='X')N.act({k:k,p:pi});return p0(k,m,pi)};
+          passTurn=function(s){if(N.on&&s&&!G.over&&G.turn==='X')N.act({s:1});t0(s)};
+          newGame=function(a){if(N.on&&!N.starting)return N.again();G=null;g0(a);G.names.O=N.them;if(!N.first)G.turn=G.starter='O';render();startClock()}});
+        newGame()},
+      ready:function(){return !!G&&!G.over&&G.turn==='O'},
+      act:function(m){if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
+    noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len,h:pick.home,a:pick.away}},
+      start:function(c,r,n){N=n;var me=this,home=T[c.h]||T.ENG,away=T[c.a]||T.BRA;if(away===home)away=T[home===T.BRA?'ENG':'BRA'];var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
+        var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};me.host=N.seat===0;
+        once(function(){var r0=readInput,l0=loop,t0=togglePause;me.r0=r0;
+          readInput=function(p){if(M.mode==='net'&&p.ctrl==='remote'){p.inp={l:me.inp.l,r:me.inp.r,j:me.inp.j,k:me.inp.k};me.inp.j=me.hold?me.hold.j:0;me.inp.k=me.hold?me.hold.k:0;return}r0(p)};
+          togglePause=function(){if(!(M&&M.mode==='net'))t0()};q('#pauseBtn').onclick=function(){togglePause()};
+          loop=function(now){if(!(N.on&&M&&M.mode==='net'&&!me.host))return l0(now);requestAnimationFrame(loop);var dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;
+            if(M.msgT>0)M.msgT-=dt;if(M.flash>0)M.flash-=dt*2;if(M.shake>0)M.shake-=dt;M.parts.forEach(function(p){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.2});M.parts=M.parts.filter(function(p){return p.life>0});
+            if(M.state==='play'||M.state==='golden'){M.ball.x+=M.ball.vx*dt;M.ball.y+=M.ball.vy*dt;M.p.forEach(function(p){p.x+=p.vx*dt;p.y=Math.min(GROUND,p.y+p.vy*dt)})}
+            if(N.seat>0){var f={side:0,ctrl:'human',inp:{}};r0(f);latch.clear();touchL[0]={};touchL[1]={};me.mine=f.inp;me.tap.j|=f.inp.j;me.tap.k|=f.inp.k}draw()}});
+        ov=null;render();pick.two=true;start({mode:'net',home:as(home,0),away:as(away,1),c0:me.host?'human':'remote',c1:'remote',len:c.n,onEnd:function(s){if(me.host)N.act({end:s});me.done(s)}});
+        M.last=-1;q('#pauseBtn').style.display='none'},
+      done:function(s){pick.qs=s;show('qres');var h=q('.sheet .res h2');if(h){var mine=s[N.seat>0?1:0],th=s[N.seat>0?0:1];h.textContent=mine>th?'You win!':th>mine?N.them+' wins':'Draw';}if(N.seat>=0&&s[N.seat]>s[1-N.seat])N.won();
+        var b=[].slice.call(document.querySelectorAll('.sheet button'));b.forEach(function(x){if(/again|rematch|start/i.test(x.textContent+x.dataset.v)){x.onclick=function(e){e.stopPropagation();N.again()}}})},
+      ready:function(){return true},act:function(m){if(m.end){M.state='over';this.done(m.end)}},
+      tick:function(t){if(!M||M.mode!=='net')return;if(this.host){var o={},m=M;for(var k in m)if(/number|string|boolean/.test(typeof m[k]))o[k]=m[k];o.score=m.score;o.gt=m.gt;o.fx=m.fx;o.drops=m.drops;
+          var pk=function(x){var r={};for(var k in x)if(/number|boolean/.test(typeof x[k]))r[k]=Math.round(x[k]*100)/100;if(x.fx)r.fx=x.fx;return r};N.fast({m:o,b:pk(m.ball),p:m.p.map(pk)})}
+        else if(this.mine&&N.seat>0){var i=this.mine;N.fast({l:i.l,r:i.r,j:this.tap.j|i.j,k:this.tap.k|i.k,hj:i.j,hk:i.k});this.tap={j:0,k:0}}},
+      fast:function(d){if(!M||M.mode!=='net')return;if(this.host){if(!d.m){this.inp.l=d.l?1:0;this.inp.r=d.r?1:0;this.inp.j|=d.j?1:0;this.inp.k|=d.k?1:0;this.hold={j:d.hj?1:0,k:d.hk?1:0}}return}
+        if(!d.m)return;var sc=String(M.score),st=M.state;for(var k in d.m)if(k!=='mode')M[k]=d.m[k];Object.assign(M.ball,d.b);d.p.forEach(function(x,i){Object.assign(M.p[i],x)});if(String(M.score)!==sc){RG.sfx('cheer');RG.buzz([30,40,60]);burst(M.ball.x,M.ball.y,'#ffd84d',34)}if(M.state==='over'&&st!=='over')RG.sfx('whistle')}},
+    spinshot:{note:'One table, one bat each.',cfg:function(){return {d:diff,l:len}},
+      start:function(c,r,n){N=n;diff=c.d;len=c.l;var me=this;
+        once(function(){var s0=serve,h0=tryHit,p0=point,g0=newMatch;me.p0=p0;
+          var out=function(s){N.act({b:[-ball.x,TL-ball.y,ball.z,-ball.vx,-ball.vy,ball.vz,ball.spin,-ball.side,ball.serve?1:0],s:s?1:0,r:M.rally})};
+          serve=function(w){if(!N.on)return s0(w);if(w===0){s0(0);out(1)}};
+          tryHit=function(w){if(!N.on)return h0(w);if(w===0&&!me.gone){var a=ball.last;h0(0);if(ball.last!==a)out()}};
+          /* whoever the ball is flying to calls the point, so the two screens can't disagree */
+          point=function(w,why){if(!N.on)return p0(w,why);if(M.state!=='play')return;if(ball.last!==1)return;N.act({pt:1-w,why:why});p0(w,why)};
+          cpuTrack=function(dt){cpu.x+=(cpu.tx-cpu.x)*Math.min(1,dt*14)};
+          newMatch=function(){if(N.on&&!N.starting)return N.again();g0();M.first=M.server=N.first?0:1;M.games=1;readyServe()}});
+        newMatch()},
+      ready:function(m){return m.b?(m.s?M.state==='serve'&&M.server===1:M.state==='play'):M.state==='play'},
+      act:function(m){if(m.b){var b=ball,a=m.b;b.x=a[0];b.y=a[1];b.z=a[2];b.vx=a[3];b.vy=a[4];b.vz=a[5];b.spin=a[6];b.side=a[7];b.serve=!!a[8];b.last=1;b.bounces=0;b.live=true;b.trail=[];M.rally=m.r|0;M.state='play';cpu.x=cpu.tx=a[0];cpu.swing=1;tipT('');sfx('hit')}
+        else{this.p0(m.pt,m.why==='Too good'?'Unreturnable':m.why)}},
+      tick:function(){N.fast({x:Math.round(me.x)})},fast:function(d){cpu.tx=-(+d.x||0)}}
+  };
+})();

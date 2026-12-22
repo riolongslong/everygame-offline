@@ -26,6 +26,7 @@
   function lastSlot(code){var x=ls.get('eg.party.slot');return x&&x.c===code?x.s|0:-1}
   /* the leader's next address first, then the one it had, then the rest */
   function slotOrder(k){if(k<0){var a=[];for(var j=0;j<NS;j++)a.push(j);return a}var o=[(k+1)%NS,(k+1)%NS,(k+1)%NS,k%NS];for(var i=2;i<NS;i++)o.push((k+i)%NS);return o}
+  (function(){if(!/^(darts|geogrid|memory|findmatch|soccer|mugshots|startingxi|crossbar|noggin|spinshot)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyduels.js');u.onload=function(){duels()};(document.head||document.documentElement).appendChild(u)})();
   (function(){if(!/^(2048|digdrop|gotcha|higherlower|hotspot|jetdash|quackers|slicerush|ninenations|numbermatch|perfectseason|spinxi|railrush|rarebit|skywaddle|solitaire|twisty|poppatrol|casino)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partygames.js');u.onload=function(){contests()};(document.head||document.documentElement).appendChild(u)})();
   function online(){return typeof Peer==='function'&&navigator.onLine!==false}
   function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
@@ -242,17 +243,43 @@
   /* score games: the table in shared/partygames.js says how to start each one and read its score */
   function contests(){if(startFns.length||!window.EGContests)return;var d=EGContests[game];if(!d)return;contestNote=d.note;race({contest:true,note:d.note,limit:d.limit,cfg:d.cfg?function(){return d.cfg()}:null,start:function(c,r){d.start(r,c)},get:function(){return d.get()}})}
 
+  /* ---------- head to head: the table in shared/partyduels.js puts your friend in the computer's place ---------- */
+  function duels(){if(startFns.length||!window.EGDuels)return;var d=EGDuels[game];if(!d)return;contestNote=d.note;
+    var D=duel({fast:['f']}),Q=[],N={on:false},gid=0,seen=0,want=null,wantAt=0,gone=0,count=0;kind='versus';
+    function nameOf(id){var m=find(id);return m?m.name:'Your friend'}
+    N.act=function(x){if(N.on&&N.seat>=0)D.send({k:'a',g:gid,x:x})};N.fast=function(x){if(N.on&&N.seat>=0)D.send({k:'f',g:gid,x:x})};
+    N.again=function(){if(!canStart()){toast('Waiting for '+(N.them||'your party')+'…');return}try{D.send({k:'want',c:d.cfg()})}catch(e){}want=null;pressStart()};
+    N.won=function(){if(!document.querySelector('script[src*="shared/eg.js"]'))result('won')};
+    /* the first in line deals; with more than two in the game the pairs take turns */
+    function go(){var h=here();if(!h.length||h[0].id!==me||h.length<2)return;var n=h.length,i=n>2?count*2:0;count++;
+      var m={k:'go',g:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,p:[h[i%n].id,h[(i+1)%n].id],f:gid&&N.p&&N.f===0?1:0,c:want&&Date.now()-wantAt<20000?want:d.cfg()};want=null;D.send(m);begin(m)}
+    function begin(m){if(m.g===gid)return;gid=m.g;Q=[];gone=0;N.p=m.p;N.f=m.f;N.seat=m.p.indexOf(me);N.names=m.p.map(nameOf);
+      if(N.seat<0){if(N.on){N.on=false;location.reload();return}toast(N.names.join(' v ')+'. You are in the next one.');return}
+      N.opp=m.p[1-N.seat];N.them=N.names[1-N.seat];N.meName=N.names[N.seat];N.first=m.f===N.seat;N.on=true;N.starting=true;cardOff=true;rename();
+      try{seeded(m.seed,function(){d.start(m.c,mulberry(m.seed^0x5bd1),N)})}catch(e){console.error(e)}N.starting=false;paint();toast('You are playing '+N.them+(N.first?'. You go first.':'.'))}
+    D.on(function(m,from){if(!m)return;if(m.k==='go'){begin(m);return}if(m.k==='want'){want=m.c;wantAt=Date.now();return}
+      if(m.k==='hey'){if(N.on&&from===N.opp&&here()[0]&&(here()[0].id===me||here()[0].id===from)){toast(N.them+' is back. Starting a new game.');if(here()[0].id===me)setTimeout(go,800)}
+        else if(here()[0]&&here()[0].id===me&&N.on)D.send({k:'busy',p:N.p});return}
+      if(!N.on||m.g!==gid||from!==N.opp)return;if(m.k==='a')Q.push(m.x);else if(m.k==='f'&&d.fast)try{d.fast(m.x)}catch(e){console.error(e)}});
+    startFns.push(function(){go()});
+    setInterval(function(){if(!N.on||!Q.length)return;try{if(d.ready(Q[0]))d.act(Q.shift())}catch(e){console.error(e);Q.shift()}},40);
+    if(d.tick)setInterval(function(){if(N.on)try{d.tick()}catch(e){console.error(e)}},50);
+    setInterval(function(){if(!N.on||!S||!connected())return;var ok=here().some(function(m){return m.id===N.opp});gone=ok?0:gone+1;if(gone===5){toast(N.them+' has left the game.');setTimeout(function(){if(gone>=5)location.reload()},2500)}},1000);
+    /* a device that reloaded says so, and the pair start again */
+    (function hey(n){if(connected()&&here().length>1){D.send({k:'hey'});return}if(n<40)setTimeout(function(){hey(n+1)},300)})(0);
+    /* wherever the game's own words say "the computer", say your friend's name */
+    var ren=false;function rename(){if(ren||!document.body)return;ren=true;var RX=/\b(?:the|your) (?:(?:easy|normal|hard) )?computer\b|\bcomputer\b|\bCPU\b/gi;
+      function fix(n){if(n.nodeType===3){if(RX.test(n.nodeValue)){RX.lastIndex=0;var p=n.parentNode;if(p&&p.closest&&p.closest('.egp,.egp-card,.egp-ban,script,style'))return;n.nodeValue=n.nodeValue.replace(RX,function(){return N.them})}RX.lastIndex=0}else if(n.nodeType===1&&!/^(SCRIPT|STYLE)$/.test(n.tagName))for(var c=n.firstChild;c;c=c.nextSibling)fix(c)}
+      fix(document.body);new MutationObserver(function(L){if(!N.on)return;L.forEach(function(r){if(r.type==='characterData')fix(r.target);else for(var i=0;i<r.addedNodes.length;i++)fix(r.addedNodes[i])})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+    paint()}
+
   /* ---------- Start with party: one button in every game ----------
      Anyone in the game presses it; every device counts down 3-2-1 together, then the game starts.
      Party-wired games restart their online match or race (EGParty.onStart / duel().onStart).
      Every other game presses its own start button on each device at the same moment, with the
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
-  var START={'2048':['#newBtn'],bannerwar:['#mSk','#skGo'],boardroom:['#startB'],crossbar:['text:Daily grid','text:Play today'],darts:['#newB','text:Game on'],
-    digdrop:['text:1'],erasiege:['#tN'],findmatch:['text:Deal'],geogrid:['#playDaily'],gotcha:['#tPlay'],grainfall:['#tCh'],higherlower:['#goB'],
-    hotspot:['text:Start playing'],inklegion:['#tSk','text:To battle'],jetdash:['#playBtn'],memory:['text:New game'],mugshots:['#play'],ninenations:['#dailyB'],
-    noggin:['text:Quick match'],numbermatch:['#restart','[data-a=restart]'],perfectseason:['text:Daily challenge'],poppatrol:['text:Play'],prospect:['#newc'],
-    quackers:['#playBtn'],railrush:['#play'],rarebit:['text:Start today'],sandsteel:['#tN'],skywaddle:['#play'],slicerush:['#playBtn'],
-    soccer:['text:Kick off'],solitaire:['#newBtn','.lv3 button.on'],spinshot:['#play'],spinxi:['#newBtn'],startingxi:['text:Kick off'],stowaway:['#play'],
+  var START={bannerwar:['#mSk','#skGo'],boardroom:['#startB'],erasiege:['#tN'],grainfall:['#tCh'],inklegion:['#tSk','text:To battle'],prospect:['#newc'],
+    sandsteel:['#tN'],stowaway:['#play'],
     wayfarer:['#tNew'],wonderkid:['#newc']};
   var NOCARD={hub:1,shop:1,shed:1,cheat:1,wildtrumps:1};
   var cardOff=false,lastStart=0,cdS=null;
@@ -270,7 +297,7 @@
       if((e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase().indexOf(t)===0){if(e.getClientRects().length)return e;best=best||e}}return best}
   function runStart(m){var seed=m.seed|0;
     if(startFns.length){startFns.forEach(function(fn){try{seeded(seed,function(){fn({seed:seed,by:m.by})})}catch(e){console.error(e)}});
-      if(kind==='contest')return;toast(kind==='race'?'Race on!':kind==='arena'?'Go! You are all in the same game.':'Go! Good luck.');return}
+      if(kind==='contest'||kind==='versus')return;toast(kind==='race'?'Race on!':kind==='arena'?'Go! You are all in the same game.':'Go! Good luck.');return}
     var steps=START[game]||[];var i=0;(function next(){if(i>=steps.length){toast(steps.length?'Go! Everyone started together.':'Go! Everyone\'s playing now.');return}
       var e=findStep(steps[i]);if(e){try{seeded(seed+i,function(){e.click()})}catch(x){console.error(x)}}i++;setTimeout(next,350)})()}
   function paintCard(){var c=document.getElementById('egpCard');
@@ -279,7 +306,7 @@
     var h=here(),ids=h.map(function(m){return m.id}),ms=S?api.members():[],ok=canStart();
     var away=ms.filter(function(m){return ids.indexOf(m.id)<0});
     var note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
-      kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='contest'?'Everyone gets the same start. '+contestNote:kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
+      kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='versus'?'You play each other. '+contestNote+(h.length>2?' With more than two, pairs take turns.':''):kind==='contest'?'Everyone gets the same start. '+contestNote:kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
       'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
     c.innerHTML='<div class="t"><b>Play '+esc(gname(game))+' with your party</b><button type="button" class="x" aria-label="Hide">✕</button></div>'+
       '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
