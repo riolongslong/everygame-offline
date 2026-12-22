@@ -10,6 +10,12 @@
   var CAT=[
     ['shed','Shed','room','🃏','#c0392b',''],['cheat','Cheat','room','🤥','#8e44ad',''],['wildtrumps','Wild Trumps','room','🦖','#d4a017',''],
     ['blobfeast','Blob Feast','arena','🟢','#3ddc97','c'],
+    ['seastrike','Sea Strike','duel','🚢','#0f5c7a','c'],
+    ['flipside','Flipside','duel','🔃','#ff5533','c'],
+    ['pebblepits','Pebble Pits','duel','🪨','#5f8f6b','c'],
+    ['highfive','High Five','duel','🎲','#7b2ff0','c'],
+    ['doodleduo','Doodle Duo','duel','✏️','#ffb84d','c'],
+    ['insync','In Sync','duel','💞','#ff7eb6','c'],
     ['cambio','Cambio','table','🂠','#16a085',''],
     ['connect4','4 in a Row','duel','🔴','#2f6fd6',''],['chess','Chess','duel','♞','#6d5a45',''],['checkers','Checkers','duel','⛀','#b03a2e',''],['backgammon','Backgammon','duel','🎲','#7a4a2a',''],
     ['dots','Dots & Boxes','duel','▦','#3d7ea6',''],['threepeat','Three-Peat','duel','🏀','#e67e22',''],['rummy','Gin Rummy','duel','🂡','#1e8449',''],['pool','Pool','duel','🎱','#0b6e4f',''],

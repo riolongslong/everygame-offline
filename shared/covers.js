@@ -517,6 +517,12 @@ COV.pool={draw(g,W,H,t,S){
     if(b.n){K.circle(g,b.x,b.y,R*.45,'#fff');K.text(g,String(b.n),b.x,b.y+2.6,{font:'800 7px Inter,sans-serif',align:'center',fill:'#111'})}K.circle(g,b.x-R*.35,b.y-R*.4,R*.25,'rgba(255,255,255,.6)')}
   K.side(g,W,H,.45)}};
 
+COV.seastrike=imgCov('seastrike','#0f5c7a');
+COV.flipside=imgCov('flipside','#ff5533');
+COV.pebblepits=imgCov('pebblepits','#5f8f6b');
+COV.highfive=imgCov('highfive','#7b2ff0');
+COV.doodleduo=imgCov('doodleduo','#ffb84d');
+COV.insync=imgCov('insync','#ff7eb6');
 COV.neonhockey={draw(g,W,H,t,S){
   K.fill(g,W,H,'#07021a');g.strokeStyle='rgba(120,80,255,.12)';g.lineWidth=1;for(let x=0;x<W;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   const x0=W*.4,y0=14,w=W-x0-14,h=H-28;g.lineWidth=3;g.strokeStyle='#ff2bd6';K.glow(g,'#ff2bd6',16);K.rr(g,x0,y0,w,h,22);g.stroke();
