@@ -517,6 +517,11 @@ COV.pool={draw(g,W,H,t,S){
     if(b.n){K.circle(g,b.x,b.y,R*.45,'#fff');K.text(g,String(b.n),b.x,b.y+2.6,{font:'800 7px Inter,sans-serif',align:'center',fill:'#111'})}K.circle(g,b.x-R*.35,b.y-R*.4,R*.25,'rgba(255,255,255,.6)')}
   K.side(g,W,H,.45)}};
 
+COV.noggin=imgCov('noggin','#8fbf62');
+COV.basketball=imgCov('basketball','#d6a566');
+COV.tennis=imgCov('tennis','#7cb85a');
+COV.hockey=imgCov('hockey','#c2dcec');
+COV.volleyball=imgCov('volleyball','#f2dcaa');
 COV.puttparty=imgCov('puttparty','#ffcf5c');
 COV.turbokick=imgCov('turbokick','#2f9e55');
 COV.wobblewrestle=imgCov('wobblewrestle','#7a2a7d');

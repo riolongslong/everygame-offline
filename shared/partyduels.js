@@ -199,7 +199,7 @@
             if(M.state==='play'||M.state==='golden'){M.ball.x+=M.ball.vx*dt;M.ball.y+=M.ball.vy*dt;M.p.forEach(function(p){p.x+=p.vx*dt;p.y=Math.min(GROUND,p.y+p.vy*dt)})}
             if(N.seat>0){var f={side:0,ctrl:'human',inp:{}};r0(f);latch.clear();touchL[0]={};touchL[1]={};me.mine=f.inp;me.tap.j|=f.inp.j;me.tap.k|=f.inp.k}draw()}});
         ov=null;render();pick.two=true;start({mode:'net',home:as(home,0),away:as(away,1),c0:me.host?'human':'remote',c1:'remote',len:c.n,onEnd:function(s){if(me.host)N.act({end:s});me.done(s)}});
-        M.last=-1;q('#pauseBtn').style.display='none'},
+        M.last=-1;q('#pauseBtn').style.display='none';M.hints=0;if(q('#hintBtn'))q('#hintBtn').style.display='none'},
       done:function(s){pick.qs=s;show('qres');var h=q('.sheet .res h2');if(h){var mine=s[N.seat>0?1:0],th=s[N.seat>0?0:1];h.textContent=mine>th?'You win!':th>mine?N.them+' wins':'Draw';}if(N.seat>=0&&s[N.seat]>s[1-N.seat])N.won();
         var b=[].slice.call(document.querySelectorAll('.sheet button'));b.forEach(function(x){if(/again|rematch|start/i.test(x.textContent+x.dataset.v)){x.onclick=function(e){e.stopPropagation();N.again()}}})},
       ready:function(){return true},act:function(m){if(m.end){M.state='over';this.done(m.end)}},
