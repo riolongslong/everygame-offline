@@ -648,7 +648,7 @@ function closeSheet(){$$('.ov').forEach(o=>o.remove())}
 const KEY='pr2.save';let G=null;
 function save(){const put=()=>localStorage.setItem(KEY,JSON.stringify({...G,W:packWorld(WD)}));try{put()}catch(e){/* storage is nearly full: drop other players' older seasons and try again */try{for(const i in WD.P)if(!WD.P[i].me)WD.P[i].h=WD.P[i].h.slice(-1);put()}catch(x){toast('This device is out of storage space, so progress cannot be saved.')}}}
 const hasSave=()=>{try{return!!(localStorage.getItem(KEY)||localStorage.getItem('pr1.save'))}catch(e){return false}};
-function loadSave(){try{const g=JSON.parse(localStorage.getItem(KEY));if(g&&g.v===2){WD=unpackWorld(g.W);delete g.W;G=g;hookAwards();return g}const o=JSON.parse(localStorage.getItem('pr1.save'));if(o&&o.v===1){const n=fromOld(o);localStorage.removeItem('pr1.save');return n}}catch(e){console.error('Prospect save',e)}return null}
+function loadSave(){try{const g=JSON.parse(localStorage.getItem(KEY));if(g&&g.v===2){WD=unpackWorld(g.W);WD.L.forEach(shorten);delete g.W;G=g;hookAwards();return g}const o=JSON.parse(localStorage.getItem('pr1.save'));if(o&&o.v===1){const n=fromOld(o);localStorage.removeItem('pr1.save');return n}}catch(e){console.error('Prospect save',e)}return null}
 /* Easy, Normal and Hard: shot window, how long a steal is telegraphed, defender speed, hints a game */
 const LEVEL={easy:{label:'Easy',win:.125,wind:.8,def:.9,hints:99,bonus:.08,lag:.34,note:'A wide green window (shown on the meter), slower defenders who telegraph steals and drives for longer, the make chance on the Shoot button, a guard ring on defence, and unlimited hints.'},
   normal:{label:'Normal',win:.066,wind:.6,def:1.02,hints:3,bonus:0,lag:.26,note:'A fair green window, defenders and ball handlers who react quickly, and three hints a game.'},
@@ -676,10 +676,11 @@ const NAMES={"phys":{"Nickeil Alexander-Walker":"77|205","Dyson Daniels":"79|199
    so every player in every league has a real box score, season line and advanced numbers.
    No drawing and no page code here: src/prospect/season.js runs it in Node. Names come from NAMES (r0_names.js). */
 const LGS=[
-  {k:'acad',rounds:22,len:32,q:4,pace:57,b2:.475,b3:.315,ft:.67,to:.165,fr:.115,t3:.33,rot:[27,26,25,24,22,14,12,10],size:9,as:14,r0:44,sd:4.5,starters:5},
-  {k:'ncaa',rounds:30,len:40,q:2,pace:68,b2:.51,b3:.34,ft:.72,to:.15,fr:.115,t3:.355,rot:[33,32,31,29,26,19,16,14],size:10,as:18,r0:56,sd:4,starters:5},
-  {k:'nba',rounds:82,len:48,q:4,pace:99,b2:.538,b3:.345,ft:.775,to:.14,fr:.115,t3:.345,rot:[34.5,33,32,30,28,23,20,16,13,10.5],size:15,as:54,r0:72,sd:4,starters:5}];
-const CUP_R=24;
+  {k:'acad',rounds:14,len:32,q:4,pace:57,b2:.475,b3:.315,ft:.67,to:.165,fr:.115,t3:.33,rot:[27,26,25,24,22,14,12,10],size:9,as:8,r0:44,sd:4.5,starters:5},
+  {k:'ncaa',rounds:18,len:40,q:2,pace:68,b2:.51,b3:.34,ft:.72,to:.15,fr:.115,t3:.355,rot:[33,32,31,29,26,19,16,14],size:10,as:10,r0:56,sd:4,starters:5},
+  {k:'nba',rounds:30,len:48,q:4,pace:99,b2:.538,b3:.345,ft:.775,to:.14,fr:.115,t3:.345,rot:[34.5,33,32,30,28,23,20,16,13,10.5],size:15,as:18,r0:72,sd:4,starters:5}];
+/* Seasons are short on purpose (owner's request): 14, 18 and 30 games. The pros' cup groups play in rounds 1, 3, 5, 7 and 9 and its knock-outs start after CUP_R games */
+const CUP_R=12;
 const ST=['gp','gs','min','pts','reb','orb','ast','stl','blk','fgm','fga','tpm','tpa','ftm','fta','to','pf','pm','hi','dd','td'],SI={};ST.forEach((k,i)=>SI[k]=i);
 const TK=['gp','poss','pts','fgm','fga','tpm','tpa','ftm','fta','orb','reb','ast','stl','blk','to','pf'],TI={};TK.forEach((k,i)=>TI[k]=i);
 /* a small seeded generator: the same season always has the same fixtures */
@@ -720,7 +721,9 @@ function fillTeam(l,i,first){const T=LG(l).T[i],L0=LGS[l],have=()=>T.ps.map(PL);
 /* ---------- a season ---------- */
 function initSeason(L){Object.assign(L,{R:0,N:LGS[L.l].rounds,ph:'reg',cup:null,as:null,po:null,aw:null,champ:null,seed:ri(1,1e9)});for(const T of L.T)Object.assign(T,{w:0,l:0,cw:0,cl:0,hw:0,hl:0,sk:0,l10:'',t:TK.map(()=>0),o:TK.map(()=>0)});
   L.T.forEach(T=>T.ps.forEach(i=>{const p=PL(i);p.S=null;p.Q=null;p.ij=0}));
-  L.avg=teamAvg(L);if(L.l===2)L.cup={grp:NAMES.cup,done:false};delete L._v}
+  delete L.N0;L.avg=teamAvg(L);if(L.l===2)L.cup={grp:NAMES.cup,done:false};delete L._v}
+/* a season begun when seasons were longer: keep its fixtures, but end it at the new length (or now, if already past it) */
+function shorten(L){const n=LGS[L.l].rounds;if(L.ph==='reg'&&L.N>n){L.N0=L.N;L.N=Math.max(L.R,n)}}
 const teamAvg=L=>{let a=0,b=0;for(const T of L.T){const s=strength(L.l,T);a+=s.o;b+=s.d}L.davg=b/L.T.length;return a/L.T.length};
 /* the rotation: best players first, but never five guards; each gets a share of the minutes */
 function rotation(l,T,vary){const ps=T.ps.map(PL).filter(p=>!(p.ij>0)),rot=LGS[l].rot;ps.sort((a,b)=>b.r-a.r);const st=[],big=p=>p.p==='C'||p.p==='PF',gd=p=>p.p==='PG'||p.p==='SG';
@@ -761,22 +764,25 @@ function addLine(p,z,key){const s=p[key]||(p[key]=ST.map(()=>0));s[0]++;if(z.sta
 function applyGame(l,G1,what){const LL=LG(l);if(what!=='ex')for(const S1 of[G1.H,G1.A])for(const z of S1.L)addLine(z.p,z,what==='post'?'Q':'S');
   if(what==='reg'||what==='conf'){const H=LL.T[G1.h],A1=LL.T[G1.a],hw=G1.s[0]>G1.s[1];H.t[0]++;A1.t[0]++;H.o[0]++;A1.o[0]++;for(let i=1;i<TK.length;i++){H.t[i]+=G1.H.t[i];H.o[i]+=G1.A.t[i];A1.t[i]+=G1.A.t[i];A1.o[i]+=G1.H.t[i]}
     const res=(T,w,cf,home)=>{if(w){T.w++;if(cf)T.cw++;if(home)T.hw++}else{T.l++;if(cf)T.cl++;if(home)T.hl++}T.sk=w?Math.max(1,T.sk+1):Math.min(-1,T.sk-1);T.l10=(T.l10+(w?'W':'L')).slice(-10)};const cf=H.cf===A1.cf;res(H,hw,cf,1);res(A1,!hw,cf,0)}
-  for(const S1 of[G1.H,G1.A])for(const i of S1.T.ps){const p=PL(i);if(!p)continue;if(p.ij>0)p.ij--;else if(!p.me&&Math.random()<(l===2?.0065:.004)&&S1.L.some(z=>z.p===p))p.ij=Math.max(1,Math.round(Math.exp(rnd(.2,l===2?3.4:2))))}}
+  for(const S1 of[G1.H,G1.A])for(const i of S1.T.ps){const p=PL(i);if(!p)continue;if(p.ij>0)p.ij--;else if(!p.me&&Math.random()<(l===2?.009:.007)&&S1.L.some(z=>z.p===p))p.ij=Math.max(1,Math.round(Math.exp(rnd(.1,l===2?2.2:1.6))))}}
 /* ---------- fixtures ---------- */
 const SCH={};
-function fixtures(L){const k=L.l+'-'+L.seed;if(SCH[k])return SCH[k];for(const q in SCH)if(q.startsWith(L.l+'-'))delete SCH[q];const R=seeded(L.seed),n=L.T.length;let out;
+function fixtures(L){const k=L.l+'-'+L.seed;if(SCH[k])return SCH[k];for(const q in SCH)if(q.startsWith(L.l+'-'))delete SCH[q];const R=seeded(L.seed),n=L.T.length,N0=L.N0||L.N;let out;
   const circle=()=>{const o=shuf([...Array(n).keys()],R),rs=[];let a=o.slice();for(let r=0;r<n-1;r++){const g=[];for(let i=0;i<n/2;i++){const h=a[i],w=a[n-1-i];g.push((r+i)%2?[w,h]:[h,w])}rs.push(g);a=[a[0],a[n-1],...a.slice(1,n-1)]}return rs};
   const met={},key=(a,b)=>a<b?a+'-'+b:b+'-'+a,home=Array(n).fill(0),add=(g,a,b)=>{met[key(a,b)]=(met[key(a,b)]||0)+1;const h=home[a]<=home[b]?[a,b]:[b,a];home[h[0]]++;g.push(h)};
   /* pair everyone off, inside the conference where wanted, preferring sides who have met least */
   const greedy=want=>{let best=null,bs=1e9;for(let k=0;k<6;k++){const o=shuf([...Array(n).keys()],R),used=new Set(),ps=[];let sc=0;for(const a of o){if(used.has(a))continue;let b=null,q=1e9;for(const c of o){if(c===a||used.has(c))continue;const same=L.T[a].cf===L.T[c].cf,w=want(a,c,same);if(w>=900)continue;const v=(met[key(a,c)]||0)*10+w+R()*2;if(v<q){q=v;b=c}}if(b==null){b=o.find(c=>c!==a&&!used.has(c));q=40}used.add(a);used.add(b);ps.push([a,b]);sc+=q}if(sc<bs){bs=sc;best=ps}}const g=[];best.forEach(([a,b])=>add(g,a,b));return g};
-  if(L.l===2){const c1=circle(),c2=c1.map(r=>r.map(([h,a])=>[a,h]));out=shuf(c1,R);const rest=c2.slice();for(let i=0;i<24;i++)rest.push(greedy((a,b,s)=>s?0:30));out=out.concat(shuf(rest,R))}
-  else if(L.l===0){const c1=circle();out=shuf(c1,R);for(const r of c1)for(const[h,a]of r){met[key(h,a)]=1;home[h]++}for(let i=0;i<L.N-15;i++)out.push(greedy((a,b,s)=>s?0:30))}
-  else{const sz={};L.T.forEach(t=>sz[t.cf]=(sz[t.cf]||0)+1);out=[];for(let r=0;r<L.N;r++){const cr=t=>r>=L.N-Math.min(20,2*(sz[L.T[t].cf]-1));out.push(greedy((a,b,s)=>{const A1=cr(a),B1=cr(b);if(A1&&B1)return s?0:25;if(A1!==B1)return 35;return s?900:Math.abs(L.T[a].q-L.T[b].q)*.5}))}}
+  if(L.l===2&&!L.N0){ // five cup nights (everyone meets the other four in the group, one side a night sits out and plays another), then sides who have not met
+    const ix=c=>L.T.findIndex(t=>t.c===c),G5=L.cup.grp.map(g=>shuf(g.t.map(ix),R)),cup=[];for(let r=0;r<5;r++){const g=[],bye=[];for(const q of G5){bye.push(q[r]);add(g,q[(r+1)%5],q[(r+4)%5]);add(g,q[(r+2)%5],q[(r+3)%5])}shuf(bye,R);while(bye.length)add(g,bye.pop(),bye.pop());cup.push(g)}
+    const rest=[];for(let i=0;i<L.N-5;i++)rest.push(greedy((a,b,s)=>(met[key(a,b)]?60:0)+(s?0:3)));out=[];while(cup.length||rest.length){if(cup.length&&out.length%2===0)out.push(cup.shift());else out.push(rest.shift())}}
+  else if(L.l===2){const c1=circle(),c2=c1.map(r=>r.map(([h,a])=>[a,h]));out=shuf(c1,R);const rest=c2.slice();for(let i=0;i<24;i++)rest.push(greedy((a,b,s)=>s?0:30));out=out.concat(shuf(rest,R))}
+  else if(L.l===0){const c1=circle();out=shuf(c1,R);for(const r of c1)for(const[h,a]of r){met[key(h,a)]=1;home[h]++}for(let i=0;i<N0-15;i++)out.push(greedy((a,b,s)=>s?0:30))}
+  else{const sz={};L.T.forEach(t=>sz[t.cf]=(sz[t.cf]||0)+1);out=[];for(let r=0;r<N0;r++){const cr=t=>r>=N0-Math.min(L.N0?20:11,2*(sz[L.T[t].cf]-1));out.push(greedy((a,b,s)=>{const A1=cr(a),B1=cr(b);if(A1&&B1)return s?0:25;if(A1!==B1)return 35;return s?900:Math.abs(L.T[a].q-L.T[b].q)*.5}))}}
   // home and away: return games go the other way round, and nobody drifts far from an even split
   const hb=Array(n).fill(0),last={};out=out.map(r=>r.map(([a,b])=>{const q=key(a,b),h=last[q]===a?b:last[q]===b?a:hb[a]===hb[b]?(R()<.5?a:b):hb[a]<hb[b]?a:b,v=(Math.abs(hb[a]-hb[b])>3)?(hb[a]<hb[b]?a:b):h,w=v===a?b:a;hb[v]++;hb[w]--;last[q]=v;return[v,w]}));
   return SCH[k]=out}
 /* cup nights: the first meeting of two sides in the same group */
-function cupTag(L,r,g){if(!L.cup||r>=29)return null;const G1=L.cup.grp.find(x=>x.t.includes(L.T[g[0]].c)&&x.t.includes(L.T[g[1]].c));return G1||null}
+function cupTag(L,r,g){if(!L.cup||(L.N0?r>=29:r>8||r%2))return null;const G1=L.cup.grp.find(x=>x.t.includes(L.T[g[0]].c)&&x.t.includes(L.T[g[1]].c));return G1||null}
 /* ---------- tables ---------- */
 const pct=T=>T.w+T.l?T.w/(T.w+T.l):0,diff=T=>T.t[0]?(T.t[2]-T.o[2])/T.t[0]:0;
 function rate(L){if(L._r&&L._rk===L.R+L.ph)return L._r;const n=L.T.length,op=L.T.map(()=>[]),F=fixtures(L);for(let r=0;r<L.R;r++)for(const[h,a]of F[r]){op[h].push(a);op[a].push(h)}
@@ -788,10 +794,10 @@ const confs=l=>NAMES.conf[l];
 function cupTable(L,g){const F=fixtures(L),rec={};g.t.forEach(c=>rec[c]={c,i:L.T.findIndex(t=>t.c===c),w:0,l:0,d:0});for(const x of(L.cup.res||[])){if(x.g!==g.n)continue;const H=rec[L.T[x.h].c],A1=rec[L.T[x.a].c],m=x.s[0]-x.s[1];H.d+=m;A1.d-=m;if(m>0){H.w++;A1.l++}else{A1.w++;H.l++}}return Object.values(rec).sort((a,b)=>b.w-b.l-(a.w-a.l)||b.d-a.d)}
 /* ---------- the calendar: one step is one day ---------- */
 function dayOf(L){if(L.ph==='reg'){
-    if(L.l===2&&L.cup&&!L.cup.done&&L.R>=29){if(!L.cup.st)startCup(L);const s=L.cup.st[L.cup.st.length-1];return{k:'cup',nm:s.n,games:s.ser.map(m=>({h:m.a,a:m.b,m,neutral:s.n!=='Quarter-finals'}))}}
+    if(L.l===2&&L.cup&&!L.cup.done&&L.R>=(L.N0?29:CUP_R)){if(!L.cup.st)startCup(L);const s=L.cup.st[L.cup.st.length-1];return{k:'cup',nm:s.n,games:s.ser.map(m=>({h:m.a,a:m.b,m,neutral:s.n!=='Quarter-finals'}))}}
     if(L.R>=LGS[L.l].as&&!(L.as&&L.as.done))return{k:'as',games:[]};
     if(L.R<L.N)return{k:'round',games:fixtures(L)[L.R].map(g=>({h:g[0],a:g[1],cup:cupTag(L,L.R,g)}))};return{k:'close',games:[]}}
-  if(L.ph==='post'){const s=L.po.st[L.po.st.length-1],games=[];for(const m of s.ser)if(m.win==null){const k=m.g.length,hf=m.bo===7?[0,0,1,1,0,1,0][k]===0:true;games.push({h:hf?m.a:m.b,a:hf?m.b:m.a,m,neutral:s.nt})}return{k:'post',nm:s.n,games}}
+  if(L.ph==='post'){const s=L.po.st[L.po.st.length-1],games=[];for(const m of s.ser)if(m.win==null){const k=m.g.length,hf=m.bo>1?(m.bo===3?[0,1,0]:[0,0,1,1,0,1,0])[k]===0:true;games.push({h:hf?m.a:m.b,a:hf?m.b:m.a,m,neutral:s.nt})}return{k:'post',nm:s.n,games}}
   return{k:'end',games:[]}}
 /* play the whole day; mine is your own finished game {h,a,H,A,s,ot}, or null to sim it too */
 function playDay(L,mine){const D=dayOf(L),l=L.l;delete L._v;
@@ -819,9 +825,9 @@ const RG4=['East','West','South','Midwest'],SEED=[1,16,8,9,5,12,4,13,6,11,3,14,7
 function nextStage(L){const P=L.po,s=P.st[P.st.length-1],pairs=(n,o)=>{const w=s.ser,r=[];for(let i=0;i<w.length;i+=2){const a=w[i],b=w[i+1],sa=a.win===a.a?a.sa:a.sb,sb=b.win===b.a?b.sa:b.sb,f=sa!=null&&sb<sa;r.push(ser(f?b.win:a.win,f?a.win:b.win,o.bo||1,{cf:a.cf,sa:f?sb:sa,sb:f?sa:sb}))}P.st.push({n,...o,ser:r})};
   if(L.l===2){
     if(s.n==='Play-in'&&!P.pi2){P.pi2=1;const r=[];for(const cf of confs(2)){const a=s.ser.find(m=>m.cf===cf.k&&m.x==='78'),b=s.ser.find(m=>m.cf===cf.k&&m.x==='910');P.sd[cf.k][6]=a.win;r.push(ser(a.win===a.a?a.b:a.a,b.win,1,{cf:cf.k}))}P.st.push({n:'Play-in',what:'ex',ser:r});return}
-    if(s.n==='Play-in'){const r=[];for(const cf of confs(2)){const sd=P.sd[cf.k];sd[7]=s.ser.find(m=>m.cf===cf.k).win;for(const[x,y]of[[0,7],[3,4],[2,5],[1,6]])r.push(ser(sd[x],sd[y],7,{cf:cf.k,sa:x+1,sb:y+1}))}P.st.push({n:'First round',what:'post',ser:r});return}
-    if(s.ser.length===8)return pairs('Conference semi-finals',{bo:7,what:'post'});if(s.ser.length===4)return pairs('Conference finals',{bo:7,what:'post'});
-    if(s.ser.length===2){const[a,b]=s.ser.map(m=>m.win),f=pct(L.T[b])>pct(L.T[a]);P.cw=[a,b];P.st.push({n:NAMES.award.finals,what:'post',fin:true,ser:[ser(f?b:a,f?a:b,7)]});return}}
+    if(s.n==='Play-in'){const r=[];for(const cf of confs(2)){const sd=P.sd[cf.k];sd[7]=s.ser.find(m=>m.cf===cf.k).win;for(const[x,y]of[[0,7],[3,4],[2,5],[1,6]])r.push(ser(sd[x],sd[y],3,{cf:cf.k,sa:x+1,sb:y+1}))}P.st.push({n:'First round',what:'post',ser:r});return}
+    if(s.ser.length===8)return pairs('Conference semi-finals',{bo:3,what:'post'});if(s.ser.length===4)return pairs('Conference finals',{bo:3,what:'post'});
+    if(s.ser.length===2){const[a,b]=s.ser.map(m=>m.win),f=pct(L.T[b])>pct(L.T[a]);P.cw=[a,b];P.st.push({n:NAMES.award.finals,what:'post',fin:true,ser:[ser(f?b:a,f?a:b,5)]});return}}
   else if(L.l===1){
     if(s.ct){const by={};for(const m of s.ser)(by[m.cf]=by[m.cf]||[]).push(m.win);const r=[];for(const cf in by){const w=by[cf];if(w.length===1){P.cc[cf]=w[0];honour(L,`${cf} champions`,null,w[0])}else for(let i=0;i<w.length;i+=2)r.push(ser(w[i],w[i+1],1,{cf}))}
       if(r.length){P.st.push({n:'Conference tournaments',what:'conf',ct:1,nt:1,ser:r});return}
@@ -862,7 +868,7 @@ function table(L,key='S'){L._v=L._v||{};if(L._v[key])return L._v[key];const M2=n
   for(const T of L.T){const row=[];for(const i of T.ps){const p=PL(i);if(!p||!p[key])continue;const o=numbers(p,p[key],L);if(!o.gp)continue;row.push([p,o]);wm+=o._m;wp+=o._p*o._m}
     const tm=row.reduce((a,x)=>a+x[1]._m,0)||1,po=T.t[1]||1,net=(T.t[2]-T.o[2])/(po)*100,raw=row.reduce((a,x)=>a+x[1]._b*x[1]._m,0)/tm,adj=net/5*1.2-raw,ortg=T.t[2]/po*100,drtg=T.o[2]/(T.o[1]||1)*100;
     for(const[p,o]of row){o.bpm=clamp((o._b+adj)*(o._m/(o._m+90)),-12,16);o.ort=Math.round(clamp(ortg+(o.ts-56)*1.1+(o.asp-14)*.25-(o.top-12)*.5+(o.usg-20)*.12,70,145));o.drt=Math.round(clamp(drtg-(p.d-L.davg)*.22-(o.stp-1.5)*1.3-(o.blp-2)*.35-(o.drp-13)*.12,82,130));o.net=o.ort-o.drt;
-      const sh=o._m/Math.max(1,(key==='S'?T.t[0]:o.gp)*LGS[L.l].len);o.vorp=(o.bpm+2)*sh*(key==='S'?T.t[0]:o.gp)/82;o.ws48=clamp(.1+o.bpm*.0175,-.1,.4);o.ws=o.ws48*o._m/48;M2.set(p.i,o)}}
+      const sh=o._m/Math.max(1,(key==='S'?T.t[0]:o.gp)*LGS[L.l].len);o.vorp=(o.bpm+2)*sh*(key==='S'?T.t[0]:o.gp)/(L.N0||L.N);o.ws48=clamp(.1+o.bpm*.0175,-.1,.4);o.ws=o.ws48*o._m/48;M2.set(p.i,o)}}
   const av=wm?wp/wm:1;for(const o of M2.values())o.per=clamp(15*o._p/av,0,45);
   return L._v[key]=M2}
 const num=(p,key='S')=>table(LG(p.l),key).get(p.i)||{gp:0};
@@ -1071,7 +1077,7 @@ function hub(){stopLoop();closeSheet();document.body.classList.remove('wide');if
   on('#rest',()=>{if(!G.acts)return;G.acts--;G.energy=clamp(G.energy+30,0,100);toast('Feet up. Energy +30.');hub()});
   on('#asw',()=>weekend());on('#awn',()=>{playDay(L,null);catchUp(L.l);save();awardsNight()});on('#simE',()=>{runUntil(L,()=>false);catchUp(L.l);hub()});on('#meB',()=>playerPage(WD.me));
   bindLinks();$$('[data-go]').forEach(b=>b.onclick=()=>{sfx('tap');({skills,train,career})[b.dataset.go]()})}
-function simSheet(){const L=myL(),post=L.ph!=='reg',opt=post?[['Finish this series',a=>a.g.m!==cur],['Until we are out or champions',()=>false]]:[['5 games',(a,n)=>n>=5],['10 games',(a,n)=>n>=10],...(L.l===2&&!L.cup.done?[[`${NAMES.award.cup} knock-outs`,a=>a.D.k==='cup'||L.R>=29]]:[]),...(L.as&&L.as.done?[]:[['All-star weekend',()=>false]]),['End of the regular season',()=>false,1]];const cur=agenda().g&&agenda().g.m;
+function simSheet(){const L=myL(),post=L.ph!=='reg',opt=post?[['Finish this series',a=>a.g.m!==cur],['Until we are out or champions',()=>false]]:[['5 games',(a,n)=>n>=5],['10 games',(a,n)=>n>=10],...(L.l===2&&!L.cup.done?[[`${NAMES.award.cup} knock-outs`,a=>a.D.k==='cup'||L.R>=(L.N0?29:CUP_R)]]:[]),...(L.as&&L.as.done?[]:[['All-star weekend',()=>false]]),['End of the regular season',()=>false,1]];const cur=agenda().g&&agenda().g.m;
   sheet(`<h2>Sim ahead</h2><p class="mut">You keep playing, training and resting while time runs on, and your stats count. Simmed wins earn no chips.</p>${opt.map((o,i)=>`<button class="gb dk full" data-s="${i}" style="margin-top:8px">${o[0]}</button>`).join('')}<button class="gb grey full" data-x style="margin-top:12px">Not now</button>`);
   $$('[data-s]').forEach(b=>b.onclick=()=>{const o=opt[+b.dataset.s];sfx('tap');b.textContent='Simming…';setTimeout(()=>{let r=simDays(o[1]);if(o[2]&&agenda().t==='as'){playDay(L,null);const q=simDays(()=>false);r={n:r.n+q.n,w:r.w+q.w,pts:r.pts+q.pts}}closeSheet();toast(`${r.n} game${r.n===1?'':'s'}: ${r.w} won, ${r.n-r.w} lost. ${r.n?(r.pts/r.n).toFixed(1):0} points a game.`);hub()},30)})}
 function back(){return`<button class="gb grey sm" id="bk" style="margin-top:10px">Back</button>`}
@@ -2191,8 +2197,8 @@ const wpick=(arr,w)=>{const ws=arr.map(w),t=ws.reduce((a,c)=>a+c,0);let x=Math.r
 function startGame(a){const L=myL(),l=L.l,C=LGS[l],p=meP();let us,op,home,kind,big=false,lists=null;syncMe();
   if(a.ex){const S2=a.ex==='g'?starSides(l):rookSides(l),ids=a.ex==='g'?sides(l).map(s=>L.as.sq[s.k]):L.as.rs,m=ids[0].includes(p.i)?0:1;us=S2[m];op=S2[1-m];lists=[ids[m],ids[1-m]];home=m===0;kind=a.ex==='g'?'All-star game':'Rising stars';big=true}
   else{us=myT();op=L.T[a.opp];home=a.home;kind=a.label;big=a.big}
-  /* your shifts: spells on court of about six possessions, end to end, and the last minute if you are trusted with it */
-  const role=a.ex?'Starter':myRole(),ln=G.len||'normal',nS=Math.max(1,{short:2,normal:4,long:6}[ln]-(role==='Bench'?1:0)),shifts=[];for(let i=0;i<nS;i++){const w=(C.len-3)/nS,m=Math.max(1,Math.round(w*i+rnd(.15,.7)*w)+1);shifts.push({m,N:6,os:Math.random()<.5?'us':'them'})}if(role!=='Bench'){shifts[shifts.length-1]={m:C.len-1,final:1,N:4,os:Math.random()<.5?'us':'them'}}
+  /* your shifts: spells on court of four possessions (six in a long game), end to end, and the last minute if you are trusted with it */
+  const role=a.ex?'Starter':myRole(),ln=G.len||'normal',nS=Math.max(1,{short:2,normal:3,long:5}[ln]-(role==='Bench'?1:0)),nP=ln==='long'?6:4,shifts=[];for(let i=0;i<nS;i++){const w=(C.len-3)/nS,m=Math.max(1,Math.round(w*i+rnd(.15,.7)*w)+1);shifts.push({m,N:nP,os:Math.random()<.5?'us':'them'})}if(role!=='Bench'){shifts[shifts.length-1]={m:C.len-1,final:1,N:4,os:Math.random()<.5?'us':'them'}}
   const nO=shifts.reduce((q,x)=>q+x.N/2,0),nD=nO,mk=(T,ids,o)=>{if(!ids)return mkSide(l,T,o);const X=starTeam([...ids.filter(i=>i===p.i),...ids.filter(i=>i!==p.i)]),s=X.reduce((q,c)=>q+c.m,0),k=C.len*5/s;return mkSide(l,T,{...o,list:X.map(c=>({...c,m:c.m*k}))})};
   const U=mk(us,lists&&lists[0],{meUse:.5}),O=mk(op,lists&&lists[1],{});if(a.ex){U.off=O.off;U.def=O.def=O.off;O.off=U.off=0;U.def=O.def=0}
   M={a,l,opp:a.opp,home,kind,big,ex:a.ex,me:clubV(us,p.t),op:{...clubV(op,a.opp),str:Math.round(O.L.reduce((q,z)=>q+z.r*z.min,0)/(C.len*5))},us:0,them:0,min:0,rows:[],poss:shifts,pi:0,cnt:{us:0,them:0},len:C.len,qn:C.q,ql:C.len/C.q,end:C.len,
@@ -2220,7 +2226,7 @@ function run(){if(!M||!$('#fl'))return;clearTimeout(M.tick);
   M.min++;simMinute();
   if(M.min%M.ql===0&&M.min<M.len){const q=M.min/M.ql;row({q:q===M.qn/2?`Half-time · ${M.us}–${M.them}`:`End of Q${q} · ${M.us}–${M.them}`});sfx('whistle')}
   if(M.min===M.end)fullTime();
-  const fast=M.ff||M.skip;M.tick=setTimeout(run,fast?16:M.min>M.len?140:120)}
+  const fast=M.ff||M.skip;M.tick=setTimeout(run,fast?16:M.min>M.len?110:75)}
 const fullTime=()=>{row({q:`${M.min>M.len?'End of overtime':'Full time'} · ${M.us}–${M.them}`});sfx('buzzer')};
 /* who is on court with you: one for each of the other positions, by their minutes */
 function onCourt(){const pickFor=(box,slots,skip)=>{const out=[];for(const s of slots){const c=box.filter(z=>!skip(z)&&!out.includes(z)),same=c.filter(z=>z.pos===s),near2=c.filter(z=>Math.abs(POSX.indexOf(z.pos)-POSX.indexOf(s))===1);out.push(wpick(same.length?same:near2.length?near2:c,z=>z.min*z.min))}return out.map(z=>({...z,rid:box.indexOf(z)}))};

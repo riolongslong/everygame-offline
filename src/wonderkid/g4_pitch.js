@@ -29,7 +29,7 @@ const person=(x,y,o={})=>({x,y,skin:pick(SKINS),hair:pick(HAIR),...o});
 function drawBall(){const b=S.ball,[gx,gy]=P(b.x,b.y),st=G.ball||'classic';
   if(S.ph==='aim'||S.ph==='drib'){const pr=s*1.15+Math.sin(S.t*4)*s*.1;ctx.fillStyle='rgba(70,230,100,.22)';ctx.beginPath();ctx.ellipse(gx,gy,pr,pr*.85,0,0,7);ctx.fill();ctx.strokeStyle='rgba(120,255,140,.55)';ctx.lineWidth=Math.max(1,s*.12);ctx.stroke()}
   ctx.fillStyle=`rgba(0,0,0,${clamp(.32-b.z*.02,.1,.32)})`;ctx.beginPath();ctx.ellipse(gx+b.z*s*.3+s*.15,gy+s*.1-b.z*s*.12,s*.45,s*.24,0,0,7);ctx.fill();
-  const by=gy-b.z*s*.62-s*.35,br=Math.max(3,s*.46*(1+b.z*.04)),base=st==='hivis'?['#fff7b0','#ffe14a','#c9a400']:st==='retro'?['#e0a066','#a0622d','#5b3416']:['#ffffff','#eef1f3','#9aa3a8'],pc=st==='hivis'?'#1b2a6b':st==='retro'?'#4a2a10':'#1a1a1a';
+  const by=gy-b.z*s*ZK-s*.35,br=Math.max(3,s*.46*(1+b.z*.04)),base=st==='hivis'?['#fff7b0','#ffe14a','#c9a400']:st==='retro'?['#e0a066','#a0622d','#5b3416']:['#ffffff','#eef1f3','#9aa3a8'],pc=st==='hivis'?'#1b2a6b':st==='retro'?'#4a2a10':'#1a1a1a';
   ctx.save();ctx.beginPath();ctx.arc(gx,by,br,0,7);ctx.clip();
   const rg=ctx.createRadialGradient(gx-br*.35,by-br*.4,br*.1,gx,by,br*1.05);rg.addColorStop(0,base[0]);rg.addColorStop(.55,base[1]);rg.addColorStop(1,base[2]);ctx.fillStyle=rg;ctx.fillRect(gx-br,by-br,br*2,br*2);
   if(st==='retro'){ctx.strokeStyle=pc;ctx.lineWidth=Math.max(1,br*.12);const o=((b.spin||0)*.25)%1;for(let k=-1;k<2;k++){ctx.beginPath();ctx.ellipse(gx+(k+o)*br*.9,by,br*.35,br*1.1,0,0,7);ctx.stroke()}}
@@ -68,12 +68,14 @@ function draw(){if(!ctx||!S||!bgc)return;const vh=H/s,left=cam.x-VW/2,top=cam.y-
       ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+dx,by+dy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(bx+dx,by+dy,5,0,7);ctx.fill();
       arrow(a.ux,a.uy,a.p,`rgba(${Math.round(225-a.p*30)},${Math.round(110-a.p*80)},20,.88)`)}}}
   if(S.ph==='strike'){const a=S.pend;arrow(a.ux,a.uy,a.p,'rgba(214,52,22,.88)');const pts=flight(a,S.cpt),g=S.mode!=='match'?1:L().guide||.35,n=Math.max(4,Math.round(pts.length*g));
-    for(let i=0;i<n&&i<pts.length;i++){const q=pts[i],[gx,gy]=P(q.x,q.y);ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.arc(gx,gy,Math.max(1.2,s*.2),0,7);ctx.fill();ctx.fillStyle=`rgba(255,255,255,${.9-i/n*.6})`;ctx.beginPath();ctx.arc(gx,gy-q.z*s*.62,Math.max(1.6,s*.3),0,7);ctx.fill()}}
+    for(let i=0;i<n&&i<pts.length;i++){const q=pts[i],[gx,gy]=P(q.x,q.y);ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.arc(gx,gy,Math.max(1.2,s*.2),0,7);ctx.fill();ctx.fillStyle=`rgba(255,255,255,${.9-i/n*.6})`;ctx.beginPath();ctx.arc(gx,gy-q.z*s*ZK,Math.max(1.6,s*.3),0,7);ctx.fill()}}
   const all=[...S.defs.map(d=>[d,'def']),...S.mates.map(m=>[m,'mate'])];if(S.kpr)all.push([S.kpr,'kpr']);if(S.me)all.push([S.me,'me']);
   all.sort((a,b)=>a[0].y-b[0].y);const bY=S.ball.y;let drawn=false;
   const atFeet=S.me&&(S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&hyp(S.ball.x-S.me.x,S.ball.y-S.me.y)<2.2;
-  for(const [o,t] of all){if(!drawn&&o.y>bY+.4&&S.ball.z<1&&!(atFeet&&t==='me')){drawBall();drawn=true}man(o,t);if(atFeet&&t==='me'&&!drawn){drawBall();drawn=true}}
-  if(!drawn)drawBall();goalFront();drawNames();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
+  /* the frame goes on before anyone standing in front of it, so a post never cuts through the keeper */
+  let fr=false;const frame=()=>{if(!fr){fr=true;goalFront()}};if(bY<=0&&!all.some(q=>q[0].y<=0)){drawBall();drawn=true}
+  for(const [o,t] of all){if(o.y>0&&(bY>0||drawn))frame();if(!drawn&&o.y>bY+.4&&S.ball.z<1&&!(atFeet&&t==='me')){drawBall();drawn=true}man(o,t);if(atFeet&&t==='me'&&!drawn){drawBall();drawn=true}}
+  if(!drawn){if(bY>0)frame();drawBall()}frame();drawNames();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
 /* when the goal is out of shot, a marker at the top edge shows where it is and how far */
 function shout(m,t){S.shouts=(S.shouts||[]).filter(x=>x.m!==m);S.shouts.push({m,t,at:S.t})}
 function drawShouts(){if(!S.shouts)return;S.shouts=S.shouts.filter(x=>S.t-x.at<1.4&&S.t>=x.at);for(const x of S.shouts){const [px,py]=P(x.m.x,x.m.y),a=1-Math.max(0,(S.t-x.at-1)/.4);ctx.save();ctx.globalAlpha=a;ctx.font='italic 800 13px "Barlow Condensed",sans-serif';const w=ctx.measureText(x.t).width+12,yy=py-s*4.3-18;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect(px-w/2,yy,w,18,9);ctx.fill();ctx.fillStyle='#0b1420';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(x.t,px,yy+9.5);ctx.restore()}}
@@ -87,7 +89,7 @@ function dangerMarks(){if(S.mode!=='match'||S.ph!=='drib')return;for(const d of 
   ctx.strokeStyle=`rgba(255,${Math.round(200-f*170)},40,${.55+f*.45})`;ctx.lineWidth=Math.max(2,s*.25);ctx.beginPath();ctx.ellipse(x,y,u*(1.4-f*.4),u*(.62-f*.15),0,0,7);ctx.stroke();
   const hy=y-u*3.9;ctx.fillStyle=`rgba(230,40,30,${.75+f*.25})`;ctx.beginPath();ctx.arc(x,hy,Math.max(7,s*.75),0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font=`900 ${Math.round(Math.max(11,s*1.1))}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x,hy+1)}}
 /* the goal in 3D: height draws upwards on screen, same as the ball */
-const ZK=.62,GD=3.8,GHB=BAR*.62;
+const ZK=1,GD=3.8,GHB=BAR*.62;
 const Q=(x,y,z)=>{const [a,c]=P(x,y);return [a,c-z*ZK*s]};
 /* the net billows where the ball hits it, then settles */
 function netDisp(x,v){const N=S.net;if(!N)return 0;const t=S.t-N.t;if(t>2.4)return 0;const g=Math.exp(-((x-N.x)**2)/(2*2.3*2.3)-((v-N.v)**2)/(2*1.5*1.5));return N.a*Math.exp(-t*2.4)*Math.cos(t*12)*g}

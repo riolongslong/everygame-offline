@@ -21,7 +21,7 @@ function table(L,key='S'){L._v=L._v||{};if(L._v[key])return L._v[key];const M2=n
   for(const T of L.T){const row=[];for(const i of T.ps){const p=PL(i);if(!p||!p[key])continue;const o=numbers(p,p[key],L);if(!o.gp)continue;row.push([p,o]);wm+=o._m;wp+=o._p*o._m}
     const tm=row.reduce((a,x)=>a+x[1]._m,0)||1,po=T.t[1]||1,net=(T.t[2]-T.o[2])/(po)*100,raw=row.reduce((a,x)=>a+x[1]._b*x[1]._m,0)/tm,adj=net/5*1.2-raw,ortg=T.t[2]/po*100,drtg=T.o[2]/(T.o[1]||1)*100;
     for(const[p,o]of row){o.bpm=clamp((o._b+adj)*(o._m/(o._m+90)),-12,16);o.ort=Math.round(clamp(ortg+(o.ts-56)*1.1+(o.asp-14)*.25-(o.top-12)*.5+(o.usg-20)*.12,70,145));o.drt=Math.round(clamp(drtg-(p.d-L.davg)*.22-(o.stp-1.5)*1.3-(o.blp-2)*.35-(o.drp-13)*.12,82,130));o.net=o.ort-o.drt;
-      const sh=o._m/Math.max(1,(key==='S'?T.t[0]:o.gp)*LGS[L.l].len);o.vorp=(o.bpm+2)*sh*(key==='S'?T.t[0]:o.gp)/82;o.ws48=clamp(.1+o.bpm*.0175,-.1,.4);o.ws=o.ws48*o._m/48;M2.set(p.i,o)}}
+      const sh=o._m/Math.max(1,(key==='S'?T.t[0]:o.gp)*LGS[L.l].len);o.vorp=(o.bpm+2)*sh*(key==='S'?T.t[0]:o.gp)/(L.N0||L.N);o.ws48=clamp(.1+o.bpm*.0175,-.1,.4);o.ws=o.ws48*o._m/48;M2.set(p.i,o)}}
   const av=wm?wp/wm:1;for(const o of M2.values())o.per=clamp(15*o._p/av,0,45);
   return L._v[key]=M2}
 const num=(p,key='S')=>table(LG(p.l),key).get(p.i)||{gp:0};

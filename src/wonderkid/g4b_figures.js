@@ -15,7 +15,9 @@ function celPose(k,e){const w=Math.sin(e*9),W2=Math.sin(e*4.5);
   if(k==='shush')return{hip:0,arms:[[-.35,.95],[.12,-.42]]};
   if(k==='sad')return{hip:0,arms:[[-.2,-.52],[.2,-.52]],bow:.3};
   return{hip:0,hop:Math.abs(Math.sin(e*7+(k==='join2'?1:0)))*.45,arms:[[-.55,-.95],[.55,-.95]]}}
-function man(o,t){const [x,y0]=P(o.x,o.y),u=s*(t==='kpr'?1.58:1.66),me=t==='me',kpr=t==='kpr',ours=me||t==='mate',kit=kpr?S.kprKit:ours?S.myKit:S.oppKit,sec=kpr?'#1a1a1a':ours?S.mySec:S.oppSec,pat=kpr?'plain':ours?S.myPat:S.oppPat,b=S.ball,f=o.face0||(o.face0=HK.random(ri(1,99999))),skin=HK.SKIN[f.sk][1],skD=HK.SKIN[f.sk][2],sock=kpr?'#1a1a1a':kit,shorts=kpr?'#1a1a1a':sec;
+/* the keeper is drawn to fit under his own bar; what he can reach is set by LEVEL, not by this */
+const KU=1.3;
+function man(o,t){let [x,y0]=P(o.x,o.y);const u=s*(t==='kpr'?KU:1.66),me=t==='me',kpr=t==='kpr',ours=me||t==='mate',kit=kpr?S.kprKit:ours?S.myKit:S.oppKit,sec=kpr?'#1a1a1a':ours?S.mySec:S.oppSec,pat=kpr?'plain':ours?S.myPat:S.oppPat,b=S.ball,f=o.face0||(o.face0=HK.random(ri(1,99999))),skin=HK.SKIN[f.sk][1],skD=HK.SKIN[f.sk][2],sock=kpr?'#1a1a1a':kit,shorts=kpr?'#1a1a1a':sec;
   let y=y0;const C=S.cel,mine=C&&ours===C.us;let cp=null,cel='';if(C&&S.t>=C.t&&!kpr){const e=S.t-C.t;if(o===C.o){if(C.at!=null)cp=celPose(cel=C.k,S.t-C.at)}else if(!mine&&!kpr)cp=e>.35?celPose(cel='sad',e):null;else if(mine&&C.at!=null&&!o.mv)cp=celPose(cel=o===S.me?'join':'join2',e)}
   const moving=o.mv&&(S.ph==='play'||S.ph==='drib'||S.ph==='mate'||C);let ft=cp?Math.PI/2:moving&&o.face!=null?o.face:Math.atan2(b.y-o.y,b.x-o.x);
   if(kpr){const d=angD(Math.atan2(b.y-o.y,b.x-o.x),Math.PI/2);ft=Math.PI/2+clamp(d,-.9,.9)}
@@ -24,6 +26,8 @@ function man(o,t){const [x,y0]=P(o.x,o.y),u=s*(t==='kpr'?1.58:1.66),me=t==='me',
   ctx.fillStyle='rgba(10,30,6,.3)';ctx.beginPath();ctx.ellipse(x+u*.2+(lyingS?(o.diveS||1)*u*.8:0),y+u*.04,u*(lyingS||sl>=0?1.35:.72)*(1-hop*.2),u*.24,0,0,7);ctx.fill();
   if(me&&!C){ctx.strokeStyle='rgba(255,214,60,.95)';ctx.lineWidth=Math.max(2,s*.22);ctx.beginPath();ctx.ellipse(x,y,u*.86,u*.36,0,0,7);ctx.stroke()}
   if(o===S.hintMate){ctx.strokeStyle=`rgba(255,255,255,${.5+.5*Math.sin(S.t*8)})`;ctx.lineWidth=Math.max(2,s*.22);ctx.beginPath();ctx.ellipse(x,y,u*1.1,u*.46,0,0,7);ctx.stroke()}
+  /* at full stretch his head stays inside the posts; only the arms go past */
+  if(kpr&&o.dive&&S.t-o.dive<.95){const e=Math.min(1,(S.t-o.dive)/.16),d=o.diveS||1,[pl]=P(GL,0),[pr]=P(GR,0);x=d>0?Math.min(x,pr-2.05*u*e):Math.max(x,pl+2.05*u*e)}else if(kpr&&o.y<3){const[pl]=P(GL,0),[pr]=P(GR,0);x=clamp(x,pl+.75*u,pr-.75*u)}
   y-=hop*u;const dT=o.dive?S.t-o.dive:9,dv=kpr&&dT<.95?(o.diveS||1):0,dp=!dv?0:dT<.16?dT/.16:dT<.72?1:Math.max(0,1-(dT-.72)/.22),dl=dv&&dT<.5?Math.sin(Math.PI*dT/.5)*.95:0;
   const run=(moving||cp&&cp.run)?1:0,ph=(o.run||0)*1.3+(cp&&cp.run?S.t*11:0),spr=run&&(me?S.sprint:0)?1.25:1,crouch=kpr&&!dv?.22:0,bob=run?-Math.abs(Math.sin(ph))*.13*spr:Math.sin(S.t*2.2+(o.x||0))*.014,ke=o.kt!=null?S.t-o.kt:9,kick=ke>=0&&ke<.42?ke/.42:-1;
   const lean=(run&&sideV?.16*spr:0)+(kick>=0&&sideV?-.12*Math.sin(kick*Math.PI):0),low=cp&&cp.hip||0,HIP=-1.42+crouch+bob+low,SH=-2.18+crouch*.85+bob+low;

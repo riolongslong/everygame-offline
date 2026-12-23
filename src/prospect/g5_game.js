@@ -11,8 +11,8 @@ const wpick=(arr,w)=>{const ws=arr.map(w),t=ws.reduce((a,c)=>a+c,0);let x=Math.r
 function startGame(a){const L=myL(),l=L.l,C=LGS[l],p=meP();let us,op,home,kind,big=false,lists=null;syncMe();
   if(a.ex){const S2=a.ex==='g'?starSides(l):rookSides(l),ids=a.ex==='g'?sides(l).map(s=>L.as.sq[s.k]):L.as.rs,m=ids[0].includes(p.i)?0:1;us=S2[m];op=S2[1-m];lists=[ids[m],ids[1-m]];home=m===0;kind=a.ex==='g'?'All-star game':'Rising stars';big=true}
   else{us=myT();op=L.T[a.opp];home=a.home;kind=a.label;big=a.big}
-  /* your shifts: spells on court of about six possessions, end to end, and the last minute if you are trusted with it */
-  const role=a.ex?'Starter':myRole(),ln=G.len||'normal',nS=Math.max(1,{short:2,normal:4,long:6}[ln]-(role==='Bench'?1:0)),shifts=[];for(let i=0;i<nS;i++){const w=(C.len-3)/nS,m=Math.max(1,Math.round(w*i+rnd(.15,.7)*w)+1);shifts.push({m,N:6,os:Math.random()<.5?'us':'them'})}if(role!=='Bench'){shifts[shifts.length-1]={m:C.len-1,final:1,N:4,os:Math.random()<.5?'us':'them'}}
+  /* your shifts: spells on court of four possessions (six in a long game), end to end, and the last minute if you are trusted with it */
+  const role=a.ex?'Starter':myRole(),ln=G.len||'normal',nS=Math.max(1,{short:2,normal:3,long:5}[ln]-(role==='Bench'?1:0)),nP=ln==='long'?6:4,shifts=[];for(let i=0;i<nS;i++){const w=(C.len-3)/nS,m=Math.max(1,Math.round(w*i+rnd(.15,.7)*w)+1);shifts.push({m,N:nP,os:Math.random()<.5?'us':'them'})}if(role!=='Bench'){shifts[shifts.length-1]={m:C.len-1,final:1,N:4,os:Math.random()<.5?'us':'them'}}
   const nO=shifts.reduce((q,x)=>q+x.N/2,0),nD=nO,mk=(T,ids,o)=>{if(!ids)return mkSide(l,T,o);const X=starTeam([...ids.filter(i=>i===p.i),...ids.filter(i=>i!==p.i)]),s=X.reduce((q,c)=>q+c.m,0),k=C.len*5/s;return mkSide(l,T,{...o,list:X.map(c=>({...c,m:c.m*k}))})};
   const U=mk(us,lists&&lists[0],{meUse:.5}),O=mk(op,lists&&lists[1],{});if(a.ex){U.off=O.off;U.def=O.def=O.off;O.off=U.off=0;U.def=O.def=0}
   M={a,l,opp:a.opp,home,kind,big,ex:a.ex,me:clubV(us,p.t),op:{...clubV(op,a.opp),str:Math.round(O.L.reduce((q,z)=>q+z.r*z.min,0)/(C.len*5))},us:0,them:0,min:0,rows:[],poss:shifts,pi:0,cnt:{us:0,them:0},len:C.len,qn:C.q,ql:C.len/C.q,end:C.len,
@@ -40,7 +40,7 @@ function run(){if(!M||!$('#fl'))return;clearTimeout(M.tick);
   M.min++;simMinute();
   if(M.min%M.ql===0&&M.min<M.len){const q=M.min/M.ql;row({q:q===M.qn/2?`Half-time · ${M.us}–${M.them}`:`End of Q${q} · ${M.us}–${M.them}`});sfx('whistle')}
   if(M.min===M.end)fullTime();
-  const fast=M.ff||M.skip;M.tick=setTimeout(run,fast?16:M.min>M.len?140:120)}
+  const fast=M.ff||M.skip;M.tick=setTimeout(run,fast?16:M.min>M.len?110:75)}
 const fullTime=()=>{row({q:`${M.min>M.len?'End of overtime':'Full time'} · ${M.us}–${M.them}`});sfx('buzzer')};
 /* who is on court with you: one for each of the other positions, by their minutes */
 function onCourt(){const pickFor=(box,slots,skip)=>{const out=[];for(const s of slots){const c=box.filter(z=>!skip(z)&&!out.includes(z)),same=c.filter(z=>z.pos===s),near2=c.filter(z=>Math.abs(POSX.indexOf(z.pos)-POSX.indexOf(s))===1);out.push(wpick(same.length?same:near2.length?near2:c,z=>z.min*z.min))}return out.map(z=>({...z,rid:box.indexOf(z)}))};

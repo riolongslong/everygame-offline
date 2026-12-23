@@ -1,0 +1,54 @@
+/* What each big-head star is good at (shared by Noggin League and Head Basketball, Tennis, Hockey, Volleyball).
+   Six ratings out of 99 for every player, taken from what the real person is known for. Every one of them does something in the match
+   (each page's mkPlayer turns them into speed, reach, accuracy and so on through HK.k). Seasons earn skill points and money, which raise
+   a player for good: what he has gained is kept per player in heads.grow.<sport>. Load after heads.js and headstage.js. */
+(function(){
+/* [key, short name, full name, what it does, icon] */
+HK.SIX={
+ football:[['pace','PAC','Pace','Quicker across the pitch','👟'],['jump','JMP','Jump','Gets up higher for headers','🦘'],['head','HEA','Heading','Headers fly off harder','🗣️'],['shot','SHO','Shooting','Harder shots and lobs','💥'],['touch','TOU','Touch','The boot reaches the ball from further away','🎯'],['str','STR','Strength','Wins the shove when heads clash','💪']],
+ basketball:[['pace','SPD','Speed','Quicker across the court','👟'],['jump','JMP','Jump','Higher for blocks and dunks','🦘'],['shot','SHO','Shooting','Shots go where they are meant to','🎯'],['def','DEF','Defence','Longer reach for blocks and loose balls','🧤'],['flair','FLA','Flair','Fills the fireball meter faster','🔥'],['str','STR','Strength','Wins the shove under the hoop','💪']],
+ tennis:[['pace','SPD','Speed','Quicker along the baseline','👟'],['jump','JMP','Jump','Higher for the smash','🦘'],['serve','SRV','Serve','Faster serves that land in','🚀'],['power','POW','Power','Shots come through quicker','💥'],['ctl','CTL','Control','Shots land where you aim','🎯'],['reach','RCH','Reach','Gets a racket on wider balls','🧤']],
+ hockey:[['pace','SKA','Skating','Faster, and quicker to turn','⛸️'],['jump','BLK','Blocking','Higher to block a shot','🧤'],['shot','SHO','Shot power','The puck gets there sooner','💥'],['acc','ACC','Accuracy','Fewer shots go wide','🎯'],['stick','STK','Stickwork','A longer reach with the stick','🏒'],['str','STR','Strength','Wins the shove along the boards','💪']],
+ volleyball:[['pace','SPD','Speed','Covers more sand','👟'],['jump','JMP','Jump','Higher at the net','🦘'],['spike','SPK','Spike','Spikes come down harder','💥'],['serve','SRV','Serve','Lower, quicker serves','🚀'],['ctl','CTL','Control','Balls land where you aim','🎯'],['reach','RCH','Reach','Gets a hand to more','🧤']]};
+/* in the same order as the casts in heads.js */
+const R={
+ football:['82 76 80 90 85 90','70 78 88 93 84 84','76 68 62 91 93 68','97 80 72 89 92 77','94 78 70 90 91 79','74 80 86 88 97 82','90 66 60 84 95 58','94 76 74 94 94 83','88 72 64 88 98 76','88 62 58 92 99 64','89 64 62 88 98 80','90 97 95 94 88 84','76 60 52 74 97 60','80 76 84 86 80 72','56 60 60 84 97 62','82 84 80 91 80 91','80 94 93 68 76 96','84 92 93 88 87 92','92 90 92 95 76 95','75 66 62 93 92 76','78 62 54 80 96 62','93 72 64 89 88 74','72 90 88 94 91 95','90 70 64 91 86 68'],
+ basketball:['90 93 80 88 90 96','56 58 88 68 93 94','86 66 99 66 95 58','62 82 45 86 84 99','92 97 86 95 97 82','70 64 88 60 94 84','90 94 58 92 84 96','76 88 78 98 82 66','97 84 78 78 95 56','62 60 96 76 90 78','80 74 88 58 90 84','84 92 42 97 70 92'],
+ tennis:['93 80 80 95 88 84','88 82 93 90 96 88','94 80 87 84 97 97','82 80 99 98 84 80','91 76 84 78 90 92','97 92 85 95 86 90','89 80 90 96 92 88','84 74 76 78 80 76','98 84 86 82 74 92','82 78 88 70 95 80'],
+ hockey:['86 66 78 95 99 54','84 72 78 84 93 93','96 74 86 94 88 66','82 74 93 96 87 80','80 72 88 88 95 94','84 74 99 90 82 97','90 72 85 90 96 86','99 76 84 86 97 68','62 96 48 52 88 84','66 98 46 50 92 70'],
+ volleyball:['88 88 88 84 97 82','86 88 94 88 88 80','88 93 90 95 90 84','82 92 88 78 88 97','80 98 97 97 80 94','82 88 94 97 78 88','97 78 80 86 98 72','92 88 88 86 92 80','84 78 68 84 96 80','82 97 98 88 76 94']};
+const B={};for(const sp in R){B[sp]={};HK.CAST[sp].forEach((c,i)=>{const v=R[sp][i].split(' ').map(Number);B[sp][c.name]=Object.fromEntries(HK.SIX[sp].map((s,j)=>[s[0],v[j]]))})}
+const lsKey=sp=>'heads.grow.'+sp,CAP=15;/* a stat can rise 15 above where the player started, and never past 99 */
+let mem={};const load=sp=>mem[sp]||(mem[sp]=(()=>{try{return JSON.parse(localStorage.getItem(lsKey(sp)))||{}}catch(e){return{}}})()),save=sp=>{try{localStorage.setItem(lsKey(sp),JSON.stringify(load(sp)))}catch(e){}};
+const mine=(sp,n)=>{const g=load(sp);return g[n]||(g[n]={up:{},pts:0,sea:0})};
+const top=(sp,n,k)=>Math.min(99,B[sp][n][k]+CAP);
+/* the ratings to play with. grown: with what you have earned; extra: how much sharper a rival is in the higher leagues */
+HK.rate=(sp,n,grown,extra)=>{const b=B[sp][n]||Object.values(B[sp])[0],u=grown&&load(sp)[n]?load(sp)[n].up:{},o={};for(const k in b)o[k]=Math.min(99,b[k]+(u[k]||0)+(extra||0));return o};
+HK.overall=r=>{const v=Object.values(r).sort((a,b)=>b-a);return Math.round((v[0]*1.5+v[1]*1.3+v[2]*1.2+v[3]+v[4]+v[5]*.8)/6.8)};
+/* turn a rating into a multiplier around 1 (78 is an average star) */
+HK.k=(r,c)=>1+((r??78)-78)*c;
+HK.points=(sp,n)=>load(sp)[n]?load(sp)[n].pts:0;
+HK.givePoints=(sp,n,p,season)=>{const g=mine(sp,n);g.pts+=p;if(season)g.sea++;save(sp)};
+HK.giveUp=(sp,n,k,v)=>{const g=mine(sp,n);g.up[k]=Math.max(0,Math.min(top(sp,n,k)-B[sp][n][k],(g.up[k]||0)+v));save(sp)};
+HK.trainCost=(sp,n,k)=>120+30*(mine(sp,n).up[k]||0);
+HK.maxed=(sp,n,k)=>B[sp][n][k]+(mine(sp,n).up[k]||0)>=top(sp,n,k);
+/* raise a stat by one: a skill point if there is one, otherwise money. Returns what it cost, or -1 */
+HK.train=(sp,n,k,cash)=>{const g=mine(sp,n);if(HK.maxed(sp,n,k))return-1;let c=0;if(g.pts>0)g.pts--;else{c=HK.trainCost(sp,n,k);if(cash<c)return-1}g.up[k]=(g.up[k]||0)+1;save(sp);return c};
+/* ---------- pictures of the numbers ---------- */
+const hue=v=>v>=90?'#14893c':v>=80?'#5c8a12':v>=70?'#a67a00':v>=60?'#c8641a':'#c8321e';
+HK.mini=(sp,r)=>`<span class="hs-m">${HK.SIX[sp].map(([k,s])=>`<u>${s}<b style="color:${hue(r[k])}">${r[k]}</b></u>`).join('')}</span>`;
+HK.vs=(sp,a,b)=>`<div class="hs-v">${HK.SIX[sp].map(([k,,n])=>`<b class="${a[k]>b[k]?'w':''}">${a[k]}</b><i><em style="width:${a[k]}%;margin-left:${100-a[k]}%"></em></i><span>${n}</span><i><em style="width:${b[k]}%"></em></i><b class="${b[k]>a[k]?'w':''}">${b[k]}</b>`).join('')}</div>`;
+/* the training rows: press data-train to raise a stat */
+HK.trainHTML=(sp,n,cash,cur)=>{const b=B[sp][n],r=HK.rate(sp,n,1),p=HK.points(sp,n);return`<div class="hs-o"><b>${HK.overall(r)}</b><span>overall${HK.overall(r)>HK.overall(b)?` · started at ${HK.overall(b)}`:''}</span>${p?`<strong>${p} skill point${p>1?'s':''} to spend</strong>`:''}</div>
+  ${HK.SIX[sp].map(([k,,nm,d,ic])=>{const mx=HK.maxed(sp,n,k),c=HK.trainCost(sp,n,k),ok=!mx&&(p||cash>=c);return`<div class="up hs-r"><span class="ic">${ic}</span><div><b>${nm} <em style="color:${hue(r[k])}">${r[k]}</em>${r[k]>b[k]?`<small>+${r[k]-b[k]}</small>`:''}</b><div class="note">${d}</div><div class="hs-b"><i style="width:${b[k]}%"></i><i class="g" style="width:${r[k]-b[k]}%"></i><s style="left:${top(sp,n,k)}%"></s></div></div>
+  <button class="btn${ok?'':' alt'}" data-train="${k}" ${ok?'':'disabled'}>${mx?'Max':p?'+1 free':'+1 · '+cur(c)}</button></div>`}).join('')}<p class="note">A stat can rise ${CAP} above where the player started. Upgrades belong to the player: they stay when you start a new season or come back to them later. They count in seasons and quick matches; two-player and party games use everyone's own starting ability, so it stays fair.</p>`};
+/* ---------- a season for the four sports without one of their own: eight players, seven matches, up and down ---------- */
+HK.Season={
+  make(o,sp,names,tier){const me=names[o.me],up=names.map((n,i)=>i).filter(i=>i!==o.me).map(i=>[i,HK.overall(HK.rate(sp,names[i]))+Math.random()*(14-tier*2)-tier]);up.sort((a,b)=>tier>1?b[1]-a[1]:a[1]-b[1]);const riv=up.slice(0,7).map(x=>x[0]).sort(()=>Math.random()-.5);
+    o.tier=tier;o.season=(o.season||0)+1;o.round=0;o.over=0;o.pos=0;o.last=null;o.order=riv;o.tb={};for(const i of[o.me,...riv])o.tb[i]=[0,0,0,0];return o},
+  sort:o=>Object.keys(o.tb).map(Number).sort((a,b)=>o.tb[b][1]-o.tb[a][1]||o.tb[b][3]-o.tb[a][3]||a-b),
+  add(o,a,b,sa,sb){const A=o.tb[a],C=o.tb[b];A[0]++;C[0]++;A[3]+=sa-sb;C[3]+=sb-sa;if(sa>sb){A[1]++;C[2]++}else{C[1]++;A[2]++}},
+  /* your result, then everyone else's. mk(): a believable [winner, loser] score for the sport */
+  play(o,sp,names,sc,mk){const op=o.order[o.round];this.add(o,o.me,op,sc[0],sc[1]);const rest=Object.keys(o.tb).map(Number).filter(i=>i!==o.me&&i!==op).sort(()=>Math.random()-.5),out=[];for(let i=0;i<rest.length;i+=2){const[a,b]=[rest[i],rest[i+1]],d=HK.overall(HK.rate(sp,names[a]))-HK.overall(HK.rate(sp,names[b])),s=mk(),aw=Math.random()<1/(1+Math.exp(-d*.13));this.add(o,a,b,aw?s[0]:s[1],aw?s[1]:s[0]);out.push([a,b,aw?s[0]:s[1],aw?s[1]:s[0]])}
+    o.last=out;o.round++;if(o.round>=7){o.over=1;o.pos=this.sort(o).indexOf(o.me)+1;o.next=o.pos<=2?Math.min(3,o.tier+1):o.pos>=7?Math.max(0,o.tier-1):o.tier;o.gain=[5,4,3,3,2,2,2,2][o.pos-1];HK.givePoints(sp,names[o.me],o.gain,1)}return out}};
+})();
