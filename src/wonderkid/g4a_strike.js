@@ -6,7 +6,7 @@
 const calm=()=>clamp(eff('tech')/100*.32+bootCtl().ctl/20*.5,0,.78);
 function delivery(){if(S.dl)return S.dl;if(S.mode!=='match'||S.pen||S.type==='fk'||S.type==='corner')return S.dl={k:'still'};
   const from=S.dlv||(S.type==='oneon'?'drib':'start'),r=Math.random(),k=from==='drib'?(r<.3?'still':r<.85?'roll':'bounce'):from==='pass'?(r<.32?'roll':r<.7?'bounce':S.ball.y<48?'high':'bounce'):(r<.2?'still':r<.65?'roll':'bounce'),
-    T=(from==='drib'?4.3:from==='pass'?3.3:3.8)*{easy:1.3,normal:1,hard:.8}[G.lvl]*(1+calm()*.8)*rnd(.92,1.1)*((G.tips.hit||0)<3?1.3:1);
+    T=(from==='drib'?3.4:from==='pass'?2.5:2.9)*{easy:1.3,normal:1,hard:.8}[G.lvl]*(1+calm()*.8)*rnd(.92,1.1)*((G.tips.hit||0)<3?1.3:1);
   return S.dl={k,T,dir:pick([-1,1]),a:rnd(0,1),b:rnd(0,1),trap:bootCtl().trap&&k!=='high'?1:0}}
 /* where the ball is, t seconds in: x and y as shares of the screen, h how far off the grass (0-1) */
 const GROUND=.79;

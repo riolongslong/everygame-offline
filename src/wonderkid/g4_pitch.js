@@ -124,7 +124,11 @@ function camTo(dt,snap){let tx,ty;const vh=H/s;
   if((S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&!S.camFix&&VW>GR-GL+8){const by=S.ball.y;if(by<vh*.78)tx=clamp(tx,GR+3-VW/2,GL-3+VW/2)}
   tx=clamp(tx,VW/2-6,110-VW/2+6);ty=clamp(ty,(S.camFix?-39:-30)+vh/2,190-vh/2);
   if(snap){cam.x=tx;cam.y=ty}else{const f=1-Math.exp(-4*dt);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f}}
-function loop(){stopLoop();let last=performance.now();const step=now=>{const dt=Math.min(.04,(now-last)/1000);last=now;if(!S||!$('#cv')){raf=0;return}update(dt);draw();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+/* a ball in flight is shown in slower time (owner's request: shots and passes were too quick to follow). Everyone on the pitch slows with it,
+   so nothing about who gets there or what is saved changes; as the ball loses pace, time comes back to normal */
+let paceK=1;const FLIGHT=.6;
+function paceNow(dt){const b=S.ball,fast=S.ph==='play'&&!S.first&&!S.inNet?clamp((hyp(b.vx,b.vy)-5)/11,0,1):0,to=1-(1-FLIGHT)*fast;paceK=to<paceK?to:Math.min(to,paceK+dt*1.6);return S.rep?1:paceK}
+function loop(){stopLoop();paceK=1;let last=performance.now();const step=now=>{const dt=Math.min(.04,(now-last)/1000);last=now;if(!S||!$('#cv')){raf=0;return}update(dt*paceNow(dt));draw();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 const maxV=()=>(36+eff('power')*.5)*(.8+.2*G.energy/100);
 function aim(){const d=S.drag,dx=(d.x0-d.x)/s,dy=(d.y0-d.y)/s,len=hyp(dx,dy);return{ux:len?dx/len:0,uy:len?dy/len:-1,p:clamp(len*s/(W*.3),0,1)}}
 function flashTip(t,ms){setTip(t);S.keepTip=true;clearTimeout(S.tipT);S.tipT=setTimeout(()=>{if(S&&S.keepTip){S.keepTip=false;setTip('')}},ms||3000)}
