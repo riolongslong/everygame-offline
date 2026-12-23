@@ -94,7 +94,7 @@ Rarebit's daily schedule (which seven prompts fall on which day) lives in `rareb
 ## Adding a game to the hub
 
 1. A tile in `index.html` (copy a neighbour: `<a class="tile nx" data-cat="solo" href="KEY/index.html">` with `.scene` and `.info`).
-2. A `DESC` entry and a place in a `BANDS` list. The Cult Classics band holds the big classic-inspired games.
+2. A `DESC` entry and a place in exactly one `BANDS` room (`index.html`): Cult Classics (big classic-inspired games), The Arena (quick matches), Career Mode (seasons that save), Retro Arcade, Physics Playground, For Two, The Card Table, Board Games, Puzzles & Words, Quiz & Trivia (anything about knowing facts, daily or not) and The Casino. A room's look is `.b-<id>`; its dot colour and A–Z name are in `BANDS`; `COLS` sets how many go across on a wide screen.
 3. `COV.KEY=...` in `shared/covers.js` and a 1280×780 `KEY/cover.webp`.
 4. `"./KEY/index.html", "./KEY/cover.webp"` in `sw.js` `FILES`.
 
