@@ -23,6 +23,7 @@ The big games are built from sources in `src/`:
 | `src/gotcha` | Gotcha! |
 | `src/wonderkid` | Wonderkid |
 | `src/prospect` | Prospect (basketball sibling of Wonderkid) |
+| `src/iq` | The IQ Test |
 | `src/duo` | Small games for two: Sea Strike, Flipside, Pebble Pits, High Five, Doodle Duo, In Sync; and nine physics games: Putt Party, Long Drive, True Aim, Cannon Cove, Slide Stones, Turbo Kick, Ricochet, Wobble Wrestle, Floppy Ballers |
 
 - Edit the files in `src/<game>/`, then run `python3 src/release.py <game>`. That rebuilds `<game>/index.html` (checking every script with `node --check`) and stamps a new `VERSION` in `sw.js`.
@@ -45,6 +46,7 @@ The big games are built from sources in `src/`:
 - **Wonderkid's players and clubs are spoofs of real ones (joke names, drawn from scratch) at the owner's request: review them with the big-head stars before a public release, keep them kind.** `g0b_people.js` holds the top clubs of each country (`CLUBS`), where the stars play (`STAR_AT`, indexes into `HK.CAST.football`), faces and your own look. Lower divisions and everyone else are invented. Keep the game's format as it is (owner's request): menus, week, matches made of your chances.
 - **Wonderkid's football world** (`g1b_football.js`): `G.table` is your division, `G.pyr` the other three at home, `G.abroad` every other country's top one. They all play each week with named squads, so tables, scorers, cups (`c.br` is the draw) and promotion are real; clubs are found by name (`clubBy`). `g2b_story.js` has the storylines (`STORIES`; promises in `VOWS`), `g0c_items.js` gear, businesses and their pictures, `g3b_screens.js` league, club, cup and stats screens, `g4b_figures.js` the players, kits, celebrations, weather and crowd. `migrateWorld()` brings old saves up to date.
 - Wonderkid tests: `season.js [seasons] [save file]` plays whole careers and tries every story choice; `chances.js [tries]` prints how crosses, one-on-ones and penalties end at each level (run it after changing any pitch rule); `bot.js` plays real matches (serve on port 8765).
+- **The IQ Test** (`src/iq`): `items.js` makes the questions and works out the score, `app.js` is the sitting, practice and party version. Generated questions are solved a second time before use, so none has two right answers. After changing either run `node src/iq/check.js` (one right answer, plus simulated people of known ability: the average must stay near 100 and the spread near 15). Keep the wording honest: our difficulty figures are estimates, not professional norms. Cover: `src/iq/cover.js`.
 - `src/release.py` with no arguments rebuilds everything.
 - `src/` is not deployed (see `.vercelignore`).
 

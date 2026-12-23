@@ -30,7 +30,7 @@
     ['dots','Dots & Boxes','duel','▦','#3d7ea6',''],['threepeat','Three-Peat','duel','🏀','#e67e22',''],['rummy','Gin Rummy','duel','🂡','#1e8449',''],['pool','Pool','duel','🎱','#0b6e4f',''],
     ['basketball','Head Basketball','live','🏀','#e8681a','c'],['tennis','Head Tennis','live','🎾','#9bc53d','c'],['hockey','Head Hockey','live','🏒','#4a90d9','c'],['volleyball','Head Volleyball','live','🏐','#f2c14e','c'],['neonhockey','Neon Hockey','live','🥅','#ff2fd2',''],
     ['sudoku','Sudoku','race','🔢','#5b6abf',''],['minesweeper','Minesweeper','race','💣','#607080',''],['fiver','Fiver','race','🟩','#2e9e4f',''],['quiz','Quiz Night','race','❓','#7b3fd1',''],['maths','Maths Quiz','race','➗','#d93838',''],
-    ['rarebit','Rarebit','contest','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','contest','🎰','#b8862b',''],
+    ['iq','The IQ Test','contest','🧠','#2f57b8','c'],['rarebit','Rarebit','contest','🧀','#e0a11b',''],['daily','EveryGame Daily','all','📰','#b8a27a',''],['casino','Rio\'s Casino','contest','🎰','#b8862b',''],
     ['wonderkid','Wonderkid','all','⚽','#1f9d55',''],['prospect','Prospect','all','🏀','#ff8a2a','c'],['boardroom','Boardroom FC','all','📋','#2c3e50',''],['noggin','Noggin League','live','⚽','#27ae60','c'],
     ['bannerwar','Banner War','live','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','duel','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','live','🏰','#6aa4d8','c'],['inklegion','Ink Legion','live','✒️','#e9dcbc','c'],
     ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','contest','🤔','#c04dff','c'],['darts','Double Top','duel','🎯','#07090f','c'],['spinshot','Spin Shot','live','🏓','#0c1838','c'],

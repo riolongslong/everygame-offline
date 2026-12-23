@@ -183,3 +183,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 daily: Bridge hides every other word (it used to name the next answer in its prompt); 60 harder Switch puzzles, a fourth example on Easy.
 - 2026-12-23 puttparty: eight courses, 72 holes (ice, sand, portals, planets, lava, speed strips, ghosts), course menu and Mystery Mix.
 - 2026-12-23 floppyballers: new one-button physics game, six sports that rotate or one kept, twists, solo, two on a phone, party.
+- 2026-12-23 iq: new adaptive IQ test (patterns, numbers, memory, words and logic, space, speed), full and quick, score with a range, practice with hints at three levels, party contest; linked from the Daily.

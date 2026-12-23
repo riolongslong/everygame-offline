@@ -37,6 +37,7 @@
     twisty:{note:'Same clue. Fewest hints wins, then the fastest.',cfg:function(){return {l:lv}},start:function(r,c){close();if(c)lv=c.l;var d=Math.floor(r()*Math.max(1,TODAY));this.t=Date.now();var C=pick(lv,d);G={a:C.a,v:Array(C.a.length).fill(''),giv:[],hints:0,done:false,checks:0,paid:1,C:C,key:'party',cur:0};this.g=G;result=function(){};render()},
       get:function(){var g=this.g;if(!g)return null;if(g.done&&!this.f)this.f=(Date.now()-this.t)/1000;if(!g.done)this.f=0;return {s:g.done?100000-g.hints*5000-this.f:0,l:(g.done?'✓ ':'')+g.hints+(g.hints===1?' hint':' hints'),over:g.done}}},
     poppatrol:{note:'Same balloons. Whoever holds out longest wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;paused=false;newGame()},get:function(){return S?{s:S.round*1e5+S.popped,l:'Round '+S.round,p:S.round/LV[diff].rounds,over:S.over}:null}},
+    iq:{note:'Same fifteen questions, getting harder. Harder ones are worth more.',start:function(r){partyStart(r)},get:function(){return IQT?{s:IQT.s,l:fmt(IQT.s),p:IQT.i/IQT.L.length,over:IQT.over}:null},limit:15},
     casino:{note:'Most chips won in five minutes takes it.',start:function(){this.b=W.bal+(W.seat?W.seat.stack:0)},get:function(){var s=W.bal+(W.seat?W.seat.stack:0)-this.b;return {s:s,l:(s>=0?'+':'−')+fmt(Math.abs(s))}},limit:5}
   };
   function ov2048(){try{document.querySelectorAll('.ov,.overlay').forEach(function(e){e.hidden=true})}catch(e){}}
