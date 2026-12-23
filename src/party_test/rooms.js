@@ -14,4 +14,7 @@ if(g==='wildtrumps'){await wait(()=>b.evaluate(()=>!!document.querySelector('#pt
 else{ok('both in the same room',await wait(async()=>/Lila/.test(await a.innerText('body'))&&/Leo/.test(await b.innerText('body'))&&await a.evaluate(()=>mode==='online')&&await b.evaluate(()=>mode==='online'),20000));await P.shot(g+'-1');
   const t=await a.evaluate(()=>[...document.querySelectorAll('button')].filter(e=>e.offsetParent).map(e=>e.textContent.trim()).filter(x=>x.length<30).join(' | '));console.log(t);
   await a.evaluate(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&/^(start|deal)/i.test(e.textContent.trim()));e&&e.click()});await sleep(4000);await P.shot(g+'-2');console.log('A:',(await a.innerText('body')).replace(/\s+/g,' ').slice(0,300));console.log('B:',(await b.innerText('body')).replace(/\s+/g,' ').slice(0,300))}
+/* finish it: the party stats keep the result */
+await a.evaluate(g=>{if(g==='wildtrumps')G.cur={...G.cur,phase:'over',hands:[G.cur.hands[0].concat(G.cur.hands[1]),[]]};else{G=JSON.parse(JSON.stringify(G));G.phase='over';if(g==='shed'){G.out=[1];G.shed=0}else G.winner=1}},g);
+ok('result kept on both',await wait(async()=>/^(shed|cheat|wildtrumps) (Leo v Lila\*|Leo\* \d+ v Lila 0)$/.test(await P.stats()),7000),await P.stats());
 console.log('errors',P.errs);console.log(g,bad+' failed');await P.end()})().catch(e=>{console.log(g,'CRASH',e.message);process.exit(1)});

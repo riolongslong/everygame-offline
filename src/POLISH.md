@@ -194,3 +194,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 boardroom hoops: new game (owner request), the basketball Boardroom FC: cap, trades, lottery, draft, free agency, live coaching.
 - 2026-12-23 noggin league: bigger goals, scored ball stays in the net, fairer computer. Wonderkid: fewer chances, descriptive commentary, goals pause and flash.
 - 2026-12-23 hub: eleven rooms with every game in exactly one, Career Mode and Quiz & Trivia added, looks for Physics Playground and For Two, A-Z labels and dots match the rooms, search reads descriptions.
+- 2026-12-23 party stats: every party result kept on both phones, with a head-to-head screen in the party sheet.

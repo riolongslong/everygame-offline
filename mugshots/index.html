@@ -631,7 +631,7 @@ function cpuTurn(){if(G.over)return;const left=G.cpuUp.map((u,i)=>u?i:-1).filter
 function finalGuess(i){G.guessing=false;if(i===G.cpu)return end(true,`It was <b>${PEOPLE[i][0]}</b>.`);
   if(diff==='easy'){G.up[i]=false;feed(`Not ${PEOPLE[i][0]}. On Easy a wrong guess just costs your turn.`);sfx('bad');G.turn='cpu';ui();setTimeout(cpuTurn,1200);return}
   end(false,`You guessed ${PEOPLE[i][0]} — it was <b>${PEOPLE[G.cpu][0]}</b>.`)}
-function end(won,msg){G.over=true;won?stats.w++:stats.l++;SAVE.set('stats',stats);sfx(won?'fanfare':'lose');G.up=G.up.map((u,i)=>i===G.cpu);ui();
+function end(won,msg){G.over=true;G.won=won;won?stats.w++:stats.l++;SAVE.set('stats',stats);sfx(won?'fanfare':'lose');G.up=G.up.map((u,i)=>i===G.cpu);ui();
   setTimeout(()=>{const c=document.createElement('canvas');c.width=176;c.height=220;face(c.getContext('2d'),176,220,PEOPLE[G.cpu][1],G.cpu);
     openOv(`<h2>${won?'You win!':'Caught out'}</h2><p>${msg}</p><div class="reveal"><div><img alt="" src="${c.toDataURL()}"><span>${PEOPLE[G.cpu][0]}</span></div></div>
       <div class="st"><div><b>${stats.w}</b>Won</div><div><b>${stats.l}</b>Lost</div><div><b>${G.asked.size}</b>Questions</div></div><button class="go" id="again">Play again</button><button class="go2" id="toMenu">Menu</button>`);

@@ -637,7 +637,7 @@ function showVotes(votes,out){clearInterval(G.mtI);
     alive().forEach((p,k)=>{p.x=1200+Math.cos(k/8*TAU)*120;p.y=290+Math.sin(k/8*TAU)*100;p.path=[];p.task=null;p.wait=0;p.flee=0;p.kcd=Math.max(p.kcd,LV[diff].kcd*.5)});
     closeOv();$('#ov').classList.remove('tablet');const ip=impAlive().length;const em=out<0?(Object.keys(votes).length?'No one was thrown off. (Tie or skipped)':'No one was thrown off.'):`${G.ppl[out].n} was ${G.ppl[out].imp?'':'not '}the stowaway.`;
     cine('eject',{p:out>=0?G.ppl[out]:null,msg:em,left:`${ip} stowaway${ip===1?'':'s'} remain${ip===1?'s':''}.`},4,()=>{paused=false;if(SP.on){if(out>=0&&G.ppl[out].me)toast('You are a ghost now. You can still do your tasks.',3500);if(SP.host)checkEnd();return}if(out>=0&&G.ppl[out].me)end(false,'You were thrown off the ship.');else checkEnd()})},1400)}
-function end(won,why){if(G.over)return;G.over=true;won?stats.w++:stats.l++;SAVE.set('stats',stats);sfx(won?'fanfare':'lose');const winImp=(won&&G.me.imp)||(!won&&!G.me.imp);
+function end(won,why){if(G.over)return;G.over=true;won?stats.w++:stats.l++;SAVE.set('stats',stats);sfx(won?'fanfare':'lose');const winImp=G.winImp=!!((won&&G.me.imp)||(!won&&!G.me.imp));
   setTimeout(()=>cine('end',{won,why,team:G.ppl.filter(p=>winImp?p.imp:!p.imp)},3.4,()=>showEnd(won,why)),600)}
 function showEnd(won,why){
   const imps=G.ppl.filter(p=>p.imp).map(p=>`<b style="color:${p.c}">${p.n}${p.me?' (you)':''}</b>`).join(' and ');

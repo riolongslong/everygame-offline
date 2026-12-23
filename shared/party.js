@@ -17,7 +17,7 @@
   var me=ls.get('eg.pid'),name=ls.get('eg.name')||'Player',saved=ls.get('eg.party');
   var S=null,peer=null,host=null,conns={},status='',lastLaunch=ls.get('eg.party.seq')||0,retryT=null,listeners={},rosterFns=[],startFns=[],kind='',arenaNote='',contestNote='';
   var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
-    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,arena:arena,Peer:PPeer,sure:sure,onSure:onSure,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()}};
+    on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,arena:arena,Peer:PPeer,vs:null,here:here,connected:connected,toast:toast,gname:gname,sure:sure,onSure:onSure,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()}};
   window.EGParty=api;
   if(!me||!saved||!saved.code)return;
   api.active=true;
@@ -31,6 +31,8 @@
   function online(){return typeof Peer==='function'&&navigator.onLine!==false}
   function start(){if(saved.role==='leader')hostParty();else joinParty();paint()}
   var UIQ=[];function ui(fn){if(window.EGPartyUI)fn();else UIQ.push(fn)}
+  /* party stats: every finished game is kept (shared/partystats.js) */
+  (function(){function go(){EGStats.start(api);paint()}if(window.EGStats){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partystats.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
   (function(){if(window.EGPartyUI)return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyui.js');
     u.onload=function(){var q=UIQ;UIQ=[];q.forEach(function(f){try{f()}catch(e){console.error(e)}});paint()};(document.head||document.documentElement).appendChild(u)})();
   /* wait for the rest of this file to run first: pages with their own PeerJS (Shed, Cheat, Wild Trumps) have Peer ready at once */
@@ -234,6 +236,7 @@
       var all=rows.every(function(r){return r.b.done});
       var win=all&&o.contest?rows[0].m:null,left=o.limit&&!all?Math.max(0,Math.ceil(o.limit*60-(Date.now()-cur.at)/1000)):null;e.className='egp-race'+(win?' fin':'')+(o.contest?' con':'');
       if(win&&!told){told=true;if(win.id===me)result('won')}
+      if(all&&!cur.kept){cur.kept=true;var top=rows[0];if(racers()[0].id===me&&window.EGStats)EGStats.table({p:rows.map(function(r){var d=r.b.done;return [r.m.id,d.ok===false?'out':d.label||(d.score!=null?d.score:null)]}),w:top.b.done.ok===false?[]:[top.m.id]},'r'+cur.id+'-'+me)}
       e.innerHTML='<b>'+(win?'🏆 '+esc(win.id===me?'You win!':win.name+' wins!'):all?'Race over':o.contest?'Your party'+(left!=null?' · '+Math.floor(left/60)+':'+('0'+left%60).slice(-2):''):'Race')+'</b>'+rows.map(function(r,i){var d=r.b.done,pct=o.contest?Math.round(Math.max(0,val(r.b))/Math.max(1,val(rows[0].b))*100):Math.round((r.b.p||0)*100);
         return '<div class="egrw"><i style="--c:'+r.m.col+'">'+esc((r.m.name||'?')[0])+'</i><span class="n">'+esc(r.m.id===me?'You':r.m.name)+'</span><span class="egbar"><s style="width:'+pct+'%"></s></span><span class="v">'+(d?(d.ok===false?'out':(all&&i===0?'🏆 ':'')+(d.label||'done')):esc(r.b.label||pct+'%'))+'</span></div>'}).join('')+
         (all&&o.contest?'<button type="button">Play again together</button><button type="button" class="x">Close</button>':all&&isHost()?'<button type="button">New race</button>':all?'<small>The first player in starts the next race.</small>':'');
@@ -250,7 +253,7 @@
   function duels(){if(startFns.length||!window.EGDuels)return;var d=EGDuels[game];if(!d)return;contestNote=d.note;
     var D=duel({fast:['f']}),Q=[],N={on:false},gid=0,seen=0,want=null,wantAt=0,gone=0,count=0,prefs={};kind='versus';
     function nameOf(id){var m=find(id);return m?m.name:'Your friend'}
-    N.act=function(x){if(N.on&&N.seat>=0)D.send({k:'a',g:gid,x:x})};N.fast=function(x){if(N.on&&N.seat>=0)D.send({k:'f',g:gid,x:x})};
+    api.vs=N;N.act=function(x){if(N.on&&N.seat>=0)D.send({k:'a',g:gid,x:x})};N.fast=function(x){if(N.on&&N.seat>=0)D.send({k:'f',g:gid,x:x})};
     N.again=function(){if(!canStart()){toast('Waiting for '+(N.them||'your party')+'…');return}try{D.send({k:'want',c:d.cfg()})}catch(e){}want=null;pressStart()};
     /* someone leaves the match on purpose: their page starts afresh, and the friend is told */
     N.quit=function(){if(!N.on)return;D.send({k:'quit',g:gid});N.on=false;try{sessionStorage.setItem('eg.party.quit','1')}catch(e){}setTimeout(function(){location.reload()},400)};
@@ -367,7 +370,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){ov&&ov.remove();return}
     if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
     var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
-    var feed=S&&S.feed&&S.feed.length?'<h3>Latest</h3><ul>'+S.feed.slice(-4).reverse().map(function(f){return '<li><i style="--c:'+f.c+'">'+esc((f.n||'?')[0])+'</i>'+esc(f.n)+' '+(f.r==='won'?'won':'lost')+' at '+esc(gname(f.g))+'</li>'}).join('')+'</ul>':'';
+    var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
       (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
@@ -377,7 +380,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       (S?'<button class="b alt" data-a="hub">Back to the home screen together</button>':'')+
       '<button class="b alt" data-a="leave">'+(api.isLeader()?'End the party':'Leave the party')+'</button>'+
       '<p class="note">Anyone can pick a game from the home screen and the whole party goes with them. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
-    var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:api.members().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
+    window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:api.members().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
       onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else requestGo(g);paint()},onBlocked:toast})});
     ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
       if(a==='x'){openUI=false;paint()}

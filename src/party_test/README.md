@@ -28,3 +28,5 @@ Each move should print `connected` in about 4 seconds (the 3-2-1 countdown plus 
 `heads.js basketball,tennis,hockey,volleyball` plays the Head sports on two devices.
 
 Also: `versus.js` (friend-against-friend games, real moves on both sides), `classics.js` (4 in a Row, Dots, Fiver), `trio.js three|two`, `ship.js` (Stowaway). Each prints PASS or FAIL lines and a count. After changing `shared/party.js`, run them all.
+
+`stats.js [games]` ends every kind of party game through its own rules and checks the party stats kept the right result, once, on both devices. Run a few groups of games side by side.

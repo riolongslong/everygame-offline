@@ -1640,6 +1640,7 @@ RG.init({game:'hub',accent:'#f1eee8'});
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="shared/partyui.js"></script>
+<script src="shared/partystats.js"></script>
 <script>
 /* ===== Party: invite friends, vote on a game (or the leader picks), then everyone is sent into the same room =====
    Peer to peer like the online card games: the party leader's phone holds the party, everyone else connects to it.
@@ -1752,7 +1753,7 @@ const PARTY=(()=>{
     let ov=document.getElementById("ptov");if(!openUI){if(ov)ov.remove();return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
     const keepFocus=document.activeElement&&document.activeElement.id;
-    ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);if(S)mountPick(ov);
+    ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);EGStats.bind(ov);if(S)mountPick(ov);
     if(keepFocus){const f=document.getElementById(keepFocus);if(f&&f.tagName==="INPUT"){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}}}
   let skipPoll=0;function closeUI(){openUI=false;if(S&&S.poll)skipPoll=S.poll.id;paint()}
   function lobbyUI(){return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>
@@ -1760,7 +1761,7 @@ const PARTY=(()=>{
     <label><h3>Your name</h3><input id="ptname" maxlength="16" value="${esc(name)}" placeholder="e.g. Rio" autocomplete="nickname"></label>
     <button class="b" data-a="create">Start a party</button>
     <div><h3>Got a party code?</h3><div class="row" style="margin-top:6px"><input id="ptcode" maxlength="5" placeholder="e.g. K7Q2M" style="text-transform:uppercase" autocomplete="off"><button class="b alt" data-a="join">Join</button></div></div>
-    ${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Phones connect directly to the leader's phone.</p>`}
+    ${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Phones connect directly to the leader's phone.</p>`}
   function inParty(){const lead=isLeader(),launching=S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
     if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">${S.launch.by?esc(S.launch.by)+" picked ":"Starting "}${esc(gname(S.launch.g))}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
     const pk=S.pick&&EGPartyUI.has(S.pick)?S.pick:null,sec=S.mode==="vote"?(S.poll?`<div id="ptpoll"></div>`:`<div><h3>Start a vote</h3><p style="margin:4px 0 8px">Pick a game and everyone gets a vote on their screen, wherever they are in the app. When everyone has voted (or after 30 seconds) the winner starts for all.</p><div id="ptpick"></div></div>`)
@@ -1770,6 +1771,7 @@ const PARTY=(()=>{
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
       <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":m.re?" <small>reconnecting…</small>":m.at&&m.at!=="hub"?` <small>in ${esc(gname(m.at))}</small>`:""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
+      ${EGStats.card(S.members.map(m=>m.id))}
       <div><h3>How we choose</h3>${lead?`<div class="seg" style="margin-top:6px"><button data-mode="vote" aria-pressed="${S.mode==="vote"}">Everyone votes</button><button data-mode="leader" aria-pressed="${S.mode==="leader"}">Leader picks</button></div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":"The party leader picks the game."}</p>`}</div>
       ${sec}
       <p class="note tt" aria-live="polite">${esc(status)}</p>
