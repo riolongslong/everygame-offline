@@ -126,7 +126,25 @@ function pixels(f,m){const p=Px(),s=SKIN[f.sk],K=skull(f),ey=f.ey||29,X=38;
 function face(f,m='n'){const key=(f.key||f.name)+m;if(memo[key])return memo[key];
   const c=document.createElement('canvas');c.width=GW*SC;c.height=GH*SC;const g=c.getContext('2d'),A=pixels(f,m);for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=A[y*GW+x];if(v){g.fillStyle=v;g.fillRect(x*SC,y*SC,SC,SC)}}
   return memo[key]=c}
-window.HK={face,pixels,PW,PH,GW,GH,OX,OY,mul,mixc,noise,SKIN,CAST:{}};
+/* the same head from behind, for games seen from above and behind the players */
+const LONG={long:62,curtains:54,mullet:62,dreads:62,tail:46,braids:50,tied:46,topknot:44};
+function backPix(f){const p=Px(),s=SKIN[f.sk],K=skull(f).map(q=>[29+(q[0]-29)*.98,q[1]]),h=f.hair,hc=hairCol(f);
+  for(const x of[4.5,53.5])p.area((a,b)=>((a-x)/3.4)**2+((b-31)/6)**2<1,s[2],1);p.area((x,y)=>inside(K,x,y),s[1],1);p.area((x,y)=>x<14||x>46,s[2],null,1);p.area((x,y)=>y>50,s[2],null,1);
+  if(h!=='bald'&&h!=='none'){const thin=h==='buzz'||h==='receding'||h==='moon',nape=LONG[h]||(thin?43:46),g=thin?.3:h==='afro'?3.4:h==='curls'||h==='mop'?2.6:1.4,big=K.map(q=>{const dx=q[0]-29,dy=q[1]-30,l=Math.hypot(dx,dy)||1;return[q[0]+dx/l*g,q[1]+dy/l*g]}),top=h==='crown'?17:-20;
+    if(h==='mohawk'){p.area((x,y)=>inside(big,x,y)&&y<43,buzzCol(f),2);const m=hairCol(Object.assign({},f,{hc:f.hc2||f.hc}));p.area((x,y)=>Math.abs(x-29)<8+Math.max(0,12-y)*.5&&y<38&&y>-1,m,2)}
+    else p.area((x,y)=>inside(big,x,y)&&y>top&&y<nape-Math.abs(x-29)*.12,thin?buzzCol(f):h==='afro'||h==='curls'||h==='mop'?curl(f):hc,2);
+    if(h==='afro'||h==='curls'||h==='mop')for(let i=0;i<15;i++){const a=Math.PI*(.95+i*.079);bump(p,29+(25+g)*Math.cos(a),29+(25+g)*Math.sin(a),4,f)}
+    if(nape>52)p.blob([[6,30],[52,30],[50,52],[40,62],[18,62],[8,52]],hc,2);if(h==='dreads')for(let i=0;i<11;i++)for(let y=26;y<63-(i%3)*2;y++)p.dot(8+i*4,y,y%4<1?mul(f.hc,.5):mul(f.hc,1.2),2);
+    if(h==='tied'||h==='topknot')p.blob([[23,14],[22,5],[29,1],[36,5],[35,14],[29,17]],hc,2);if(h==='tail')p.blob([[25,16],[33,16],[36,34],[32,52],[27,52],[23,34]],hc,2);if(h==='braids')p.area((x,y)=>(x+60)%6<1&&y<nape-2,s[2],null,2)}
+  for(const x of f.extra||[]){const[k,c]=x.split(':');if(k==='band')p.area((x,y)=>y>17&&y<23,c,3,2),p.area((x,y)=>y>17&&y<23,c,3,1);if(k==='cap'||k==='helmet')p.area((x,y)=>inside(K,x,y)&&y<26,c,3)}
+  const out=[];for(let y=-OY;y<GH-OY;y++)for(let x=-OX;x<GW-OX;x++)if(!p.tg(x,y))for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]])if(p.tg(x+a,y+b)){out.push([x,y]);break}for(const[x,y]of out)p.dot(x,y,'#120c0c');return p.A}
+function paintGrid(A){const c=document.createElement('canvas');c.width=GW*SC;c.height=GH*SC;const g=c.getContext('2d');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=A[y*GW+x];if(v){g.fillStyle=v;g.fillRect(x*SC,y*SC,SC,SC)}}return c}
+const back=f=>{const k=(f.key||f.name)+'^';return memo[k]||(memo[k]=paintGrid(backPix(f)))};
+/* a made-up face that is always the same for the same seed */
+function random(seed,o){let q=(seed*2654435761>>>0)||1;const r=()=>{q^=q<<13;q>>>=0;q^=q>>17;q^=q<<5;q>>>=0;return q/4294967296},pk=a=>a[Math.floor(r()*a.length)];const sk=o&&o.sk!=null?o.sk:pk([0,0,1,1,1,2,2,3,4,4,5,6]),lt=sk<2,fair=lt&&r()<.35;
+  const hc=fair?pk(['#d8b866','#c98a3a','#b5622a','#e0c884']):pk(lt?['#3a281c','#5a3f28','#2a1c12','#6a4a30']:['#1a120d','#17110d','#2a1c14']),hair=pk(sk<3?['short','crop','fringe','swept','parting','quiff','buzz','receding','curls','mop','curtains','tied','mullet','bald']:['buzz','buzz','short','curls','afro','mohawk','braids','dreads','bald','crop','topknot']);
+  return{key:'r'+seed+'.'+sk,sk,w:.9+r()*.14,h:.97+r()*.09,jaw:r(),chin:r()<.3?1:0,hair,hc,hc2:r()<.3?'#e0c050':hc,ear:.8+r()*1.1,brow:{a:-.6+r()*2.2,t:r()<.6?2:r()<.5?1:3},eye:{h:r()<.8?2:3,c:fair?pk(['#4a86b0','#5a7a5a']):'#2b1a10',bag:r()<.2,hood:r()<.2},nose:{w:sk>2?pk([1,2,2]):pk([0,1,1,2]),l:.92+r()*.22},mouth:pk(['grim','flat','smile','smirk','grin','flat']),beard:r()<.45?pk(['stubble','stubble','goatee','full','chin','mous']):'',freck:fair&&r()<.4}}
+window.HK={face,back,random,HAIRS:Object.keys(HAIR),BEARDS:Object.keys(BEARD),pixels,PW,PH,GW,GH,OX,OY,mul,mixc,noise,SKIN,CAST:{}};
 /* ---------- the casts ---------- */
 const N=(name,nat,nick,speed,jump,power,f)=>Object.assign({name,nat,nick,speed,jump,power,kick:power},{face:Object.assign({name},f)});
 HK.CAST.football=[

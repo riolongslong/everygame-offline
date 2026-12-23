@@ -10,11 +10,11 @@ const {chromium}=require('playwright');const fs=require('fs');
 const W=+process.argv[2]||390,H=W<500?844:800,MODE=process.argv[3]||'smart',LV=process.argv[4]||'normal',N=+process.argv[5]||2,SHOTS=process.argv[6];
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:W,height:H}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
 if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});let sn=0;const shot=async t=>{if(SHOTS)await p.screenshot({path:`${SHOTS}/${String(sn++).padStart(3,'0')}-${t}.png`})};
-await p.goto('http://localhost:8765/wonderkid/index.html?wktest');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('wk2.seen','1')});await p.reload();
-await p.click('#newc');await p.fill('#nm','Sam Walker');await p.click(`#lv [data-v=${LV}]`);await p.click('#nx');await p.click('#nx');await p.click('#nx');await p.waitForTimeout(300);
+await p.goto(`http://localhost:${process.env.PORT||8765}/wonderkid/index.html?wktest`);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('wk2.seen','1')});await p.reload();
+await p.click('#newc');await p.fill('#nm','Sam Walker');await p.click(`#lv [data-v=${LV}]`);for(let i=0;i<4&&await p.$('#nx');i++){await p.click('#nx');await p.waitForTimeout(80)}await p.waitForTimeout(200);
 const st=()=>p.evaluate(()=>{const w=window.__wk;const S=w.S,M=w.M;if(!M)return{none:1};if(!S)return{feed:1,fl:!!document.querySelector('#fl')};const r=document.querySelector('#cv')?.getBoundingClientRect();if(!r)return{feed:1};
   const q=(x,y)=>[(x-w.cam.x)*w.sc+w.W/2+r.left,(y-w.cam.y)*w.sc+w.H/2+r.top];
-  return{ph:S.ph,type:S.type,b:[S.ball.x,S.ball.y],bs:q(S.ball.x,S.ball.y),me:[S.me.x,S.me.y],kx:S.kpr.x,defs:S.defs.filter(d=>!d.wall).map(d=>[d.x,d.y,d.wind!=null?1:0]),q:[w.sc,w.cam.x,w.cam.y,w.W,w.H,r.left,r.top],rep:!!S.rep,n:M.n}});
+  return{ph:S.ph,type:S.type,b:[S.ball.x,S.ball.y],bs:q(S.ball.x,S.ball.y),me:[S.me.x,S.me.y],kx:S.kpr.x,defs:S.defs.filter(d=>!d.wall).map(d=>[d.x,d.y,d.wind!=null?1:0]),q:[w.sc,w.cam.x,w.cam.y,w.W,w.H,r.left,r.top],rep:!!S.rep,n:M.n,first:S.first&&!S.first.tap?Math.hypot(S.ball.x-S.me.x,S.ball.y-S.me.y):null}});
 const toS=(s,x,y)=>[(x-s.q[1])*s.q[0]+s.q[3]/2+s.q[5],(y-s.q[2])*s.q[0]+s.q[4]/2+s.q[6]];
 const stats={chances:0,goals:0,ends:{},skills:0,matches:[]};
 async function shoot(s){const tx=s.kx>55?49.5:60.5,dx=tx-s.b[0],dy=0-s.b[1],L=Math.hypot(dx,dy);const pull=Math.min(W*.3,150)*(s.b[1]<14?.75:.95);
@@ -29,17 +29,18 @@ async function dribble(s){await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down
     if(MODE==='smart'&&w){if(!lastWind){side=(w[0]>c.b[0])?-1:1;lastWind=1}tx=c.b[0]+side*7;ty=c.b[1]-1}else{lastWind=0;tx=c.b[0]+(55-c.b[0])*.3;ty=c.b[1]-(MODE==='novice'?14:7)}
     const [sx,sy]=toS(c,tx,ty);await p.mouse.move(sx,sy,{steps:2});await p.waitForTimeout(70)}
   await p.mouse.up();await p.waitForTimeout(120)}
-for(let mi=0;mi<N;mi++){await p.evaluate(()=>document.querySelectorAll('.ov').forEach(x=>x.remove()));
+for(let mi=0;mi<N;mi++){await p.waitForTimeout(450);if(await p.$('.stov')){await shot('story');await p.click('.stov [data-c="0"]');await p.click('.stov [data-x]');stats.stories=(stats.stories||0)+1;await p.waitForTimeout(100)}await p.evaluate(()=>document.querySelectorAll('.ov').forEach(x=>x.remove()));
   if(await p.$('#stay')){stats.review=await p.evaluate(()=>document.querySelector('#app').innerText.replace(/\s+/g,' ').slice(0,900));break}
   const en=await p.evaluate(()=>window.__wk.G.energy);if(en<45&&await p.$('[data-go=skills]')){await p.click('[data-go=skills]');await p.waitForTimeout(200);for(let r=0;r<2;r++){const rb=await p.$('#rest:not([disabled])');if(rb){await rb.click();await p.waitForTimeout(200)}}await p.click('.scr .xb');await p.waitForTimeout(200)}
   if(!(await p.$('#play'))){console.log('no play button');await shot('noplay');break}
   const benched=await p.$eval('#play',e=>e.getAttribute('aria-label'));await p.click('#play');if(/bench/i.test(benched)){await p.waitForTimeout(400);continue}
   await p.waitForTimeout(300);await p.click('#mdP');let t0=Date.now(),lastN=0,moves=0;
-  while(Date.now()-t0<300000){await p.waitForTimeout(90);const s=await st();
+  while(Date.now()-t0<(+process.env.LIMIT||300000)){await p.waitForTimeout(90);const s=await st();
     if(s.none)break;if(s.feed){if(await p.$('#cont'))break;await p.evaluate(()=>{if(window.__wk.M)window.__wk.M.ff=1});continue}
     if(s.n!==lastN){lastN=s.n;moves=0;stats.chances++;await shot('start')}
+    if(s.first!=null&&MODE!=='pass'){if(s.first<(MODE==='novice'?9:5)){const [gx,gy]=toS(s,s.kx>55?50:60,0);await p.mouse.click(gx,Math.max(gy,s.q[6]+4));stats.firsts=(stats.firsts||0)+1;await shot('first')}continue}
     if(s.ph!=='aim')continue;moves++;if(moves>8){await shoot(s);continue}
-    const near=s.b[1]<24&&Math.abs(s.b[0]-55)<20||s.type==='pen'||s.type==='fk'&&s.b[1]<36;
+    const byT=stats.types=stats.types||{};if(moves===1)byT[s.type]=(byT[s.type]||0)+1;const near=s.b[1]<24&&Math.abs(s.b[0]-55)<20||s.type==='pen'||s.type==='fk'&&s.b[1]<36;
     if(s.type==='corner'){await shoot({...s,kx:s.kx});continue}
     if(near||MODE==='shoot')await shoot(s);else if(MODE==='pass'&&moves<3)await pass(s);else await dribble(s);
     await p.waitForTimeout(150)}

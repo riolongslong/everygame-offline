@@ -1,14 +1,21 @@
 /* ---------- week ---------- */
 const pois=l=>{let L0=Math.exp(-Math.max(.05,l)),k=0,p=1;do{k++;p*=Math.random()}while(p>L0);return k-1};
-function playRound(myScore){const pr=G.fx[G.week],T=G.table;
-  pr.forEach(([h,a])=>{let gh,ga;if(T[h].mine||T[a].mine){[gh,ga]=T[h].mine?myScore:[myScore[1],myScore[0]]}
-    else{gh=pois(1.35+(T[h].str-T[a].str)/18);ga=pois(1.05+(T[a].str-T[h].str)/18)}
-    T[h].p++;T[a].p++;T[h].gf+=gh;T[h].ga+=ga;T[a].gf+=ga;T[a].ga+=gh;
-    if(gh>ga){T[h].w++;T[h].pts+=3;T[a].l++}else if(gh<ga){T[a].w++;T[a].pts+=3;T[h].l++}else{T[h].dr++;T[a].dr++;T[h].pts++;T[a].pts++}});
-  endWeek()}
-function endWeek(){G.week++;G.wk++;G.train=2;G.social=2;if(G.week===Math.floor(G.fx.length/2)&&G.tg)midTalk();const ph=staffOn('physio'),ag=staffOn('agent');
-  G.energy=clamp(G.energy+18+bestProp()+(ph?ph.v:0)+(G.happy<30?-8:G.happy>75?5:0),0,100);
+function playRound(myScore){const pr=G.fx[G.week],T=G.table,wk=[],rs=[],live=M&&!M.comp&&!M.intl;
+  pr.forEach(([h,a])=>{let gh,ga;const mh=T[h].mine,ma=T[a].mine;if(mh||ma){[gh,ga]=mh?myScore:[myScore[1],myScore[0]];const me=mh?T[h]:T[a],o=mh?T[a]:T[h];addRes(T[h],T[a],gh,ga);creditSide(me,myScore[0],myScore[1],wk,live?M.sc:null);creditSide(o,myScore[1],myScore[0],wk,live?M.sc2:null);
+      if(live)wk.push({n:G.name,c:me.code,k:me.kit,f:'me',p:G.pos==='MID'?'MF':'FW',r:M.r,g:M.goals,a:M.assists});G.res=G.res||[];G.res[G.week]=[myScore[0]>myScore[1]?'W':myScore[0]<myScore[1]?'L':'D',`${gh}–${ga}`]}
+    else{gh=pois(1.35+(T[h].str-T[a].str)/18);ga=pois(1.05+(T[a].str-T[h].str)/18);addRes(T[h],T[a],gh,ga);creditSide(T[h],gh,ga,wk);creditSide(T[a],ga,gh,wk)}
+    rs.push([T[h].name,T[a].name,gh,ga])});G.lastR=rs;teamOfWeek(wk);
+  if(G.totw.xi.some(x=>x.f==='me')){G.career.totw=(G.career.totw||0)+1;R('fans',2);news(`${surname()} in the team of the week`,`${G.name} has been named in the ${divName(G.div)} team of the week.`)}
+  worldWeek();cupsWeek();endWeek()}
+const ownSum=k=>G.own.reduce((a,id)=>a+(LIFE_BY[id]&&LIFE_BY[id][k]||0),0);
+/* businesses: a good week, a bad week, now and then something in the papers */
+function bizWeek(){let t=0;for(const b of BIZ)if(G.biz[b.id])t+=Math.round(b.inc*LGc().m*rnd(.55,1.45));if(G.biz.woof)t+=Math.round(G.wage*.12);const own=BIZ.filter(b=>G.biz[b.id]);
+  if(own.length&&Math.random()<.07){const b=pick(own),v=Math.round(b.inc*LGc().m*rnd(3,6)/10)*10;if(Math.random()<.5){t+=v;news(`Queues at ${surname()}'s place`,`${G.name}'s ${b.n.toLowerCase()} has had its best week ever and made an extra ${money(v)}.`)}else{t-=Math.round(v*.6/10)*10;news(`Trouble for ${surname()}`,`A burst pipe at ${G.name}'s ${b.n.toLowerCase()} cost ${money(v*.6)} to fix.`)}}
+  G.money=Math.max(0,G.money+t);G.bizLast=t}
+function endWeek(){G.week++;G.wk++;G.train=G.own.includes('gymh')?3:2;G.social=2;if(G.week===Math.floor(G.fx.length/2)&&G.tg)midTalk();const ph=staffOn('physio'),ag=staffOn('agent');
+  G.energy=clamp(G.energy+18+bestProp()+ownSum('ew')+(geared('icebath')?8:0)+(ph?ph.v:0)+(G.happy<30?-8:G.happy>75?5:0),0,100);
   let sp=0;for(const k in G.spon){const d=G.spon[k];sp+=d.pay;d.left--;if(d.left<=0){news(`${d.brand} deal ends`,`${G.name}'s ${SPON_BY[k].n.toLowerCase()} deal with ${d.brand} has come to an end.`);delete G.spon[k]}}
+  G.happy+=ownSum('hw')*.6;bizWeek();
   G.money+=G.wage*(1+(ag?ag.v:0))+(G.captain?Math.round(G.wage*.2):0)+sp;G.cweeks=Math.max(0,G.cweeks-1);
   if(G.partner){G.partner.rel=clamp(G.partner.rel-3,0,100);G.happy+=(G.partner.rel-45)/25;if(G.partner.rel<=0){news(`${surname()} splits up`,`${G.name} and ${G.partner.name} have gone their separate ways.`);G.happy-=15;G.partner=null}}
   G.happy=clamp(G.happy+clamp((lifestyle()-lsTarget())/5,-4,4)+(G.rel.team-50)/40+(G.rel.fans-30)/80,0,100);
@@ -20,19 +27,19 @@ function benchWeek(){const {home,me,opp}=fixture();const a=pois(1.2+(me.str-opp.
   news(`${surname()} left out`,`${me.name} ${a}–${b} ${opp.name}. ${G.name} watched from the bench, but the boss noticed the extra effort in training.`);save();toast(`From the bench: ${a}–${b}`);hub()}
 
 /* ---------- ticker ---------- */
-const TIPS=['Welcome to the leagues!','Pull back like a catapult to aim. Further back, harder kick.','Strike under the ball to chip it.','Strike the side of the ball to bend it.','Dribble with the stick in the corner (or arrow keys, Shift to sprint), or hold your finger on the pitch.','Corners: float it in and your team-mates attack the header.','Watch the dashed line: pass to a runner beyond it and the flag goes up.','Wear boots or become captain to drag team-mates into runs.','Keep the boss happy or you will drop to the reserves.','Energy drinks top you up before a big game.','Boots boost your skills for a set number of matches.','Good ratings earn skill points. 8.0 or more earns two.','The help button explains everything.'];
+const TIPS=['Welcome to the leagues!','Pull back like a catapult to aim. Further back, harder kick.','Strike under the ball to chip it.','Strike the side of the ball to bend it.','Dribble with the stick in the corner (or arrow keys, Shift to sprint), or hold your finger on the pitch.','Corners: float it in and your team-mates attack the header.','Watch the dashed line: pass to a runner beyond it and the flag goes up.','Wear boots or become captain to drag team-mates into runs.','Keep the boss happy or you will drop to the reserves.','Energy drinks top you up before a big game.','Boots boost your skills for a set number of matches.','Good ratings earn skill points. 8.0 or more earns two.','Tap any club in the league table to see its squad.','Businesses pay you every week, whether you play or not.','The help button explains everything.'];
 function ticker(on){const t=$('#tick');if(!on){t.hidden=true;return}t.hidden=false;const items=[...(G?G.news.slice(-3).reverse().map(n=>n.h):[]),...TIPS];
   const html=items.map(x=>`<span>${esc(x)}</span>`).join('');const d=t.firstElementChild;if(d.dataset.h!==html){d.dataset.h=html;d.innerHTML=html;d.style.setProperty('--d',Math.max(30,items.join(' ').length*.22)+'s')}}
 
 /* ---------- hub ---------- */
-function face(){const f=()=>{try{if(window.EGS&&$('#av'))$('#av').innerHTML=EGS.avatarSVG(EGS.equipped('av'),{bare:1})}catch(e){}};f();if(!window.EGS)setTimeout(f,400)}
+function face(){const e=$('#av');if(e)e.innerHTML=faceImg(myFace(),G.happy>60?'h':G.happy<30?'s':'n','big')}
 let hubTab='status';
 function hub(){
   stopLoop();if(!G)return title();migrate();
-  if(G.week>=G.fx.length&&!G.callup)return review();
-  const sf=starF(),st=Math.floor(sf),cu=G.callup,tie=!cu&&pendingTie(),bn=!cu&&benched();
+  if(G.week>=G.fx.length&&!G.callup){if(!G.sumDone&&!G.reviewed){G.sumDone=1;storySeason();summerCall();save()}if(!(G.tour&&G.tour.alive))return review()}
+  const sf=starF(),st=Math.floor(sf),cu=G.callup,tie=!cu&&pendingTie(),bn=!cu&&benched()&&!(tie&&tie.k==='tour');
   let hk,ak,kick,line;
-  if(tie){const me=G.table[myIdx()],o=tie.c.opp;hk=o.home?o:me;ak=o.home?me:o;kick=`${tie.C.n} · ${tie.C.rounds[tie.c.round]}`;line=`${esc(hk.name)} v ${esc(ak.name)}${tie.k==='cont'?` · ${esc(o.lg)}`:o.div!=null?` · ${esc(divName(o.div))}`:''}`}
+  if(tie){const me=tie.k==='tour'?natTeam():G.table[myIdx()],o=tie.c.opp;hk=o.home?o:me;ak=o.home?me:o;kick=`${tie.C.n} · ${tie.C.rounds[tie.c.round]}`;line=`${esc(hk.name)} v ${esc(ak.name)}${tie.k==='cont'?` · ${esc(o.lg)}`:o.div!=null?` · ${esc(divName(o.div))}`:''}`}
   else if(cu){const nt=natTeam();hk=nt;ak=cu;kick=`International call-up · ${esc(G.nat)}`;line=`${esc(nt.name)} v ${esc(cu.name)} · Friendly`}
   else{const {home,me,opp}=fixture();hk=home?me:opp;ak=home?opp:me;kick=`Week ${G.week+1} of ${G.fx.length} · ${esc(divName(G.div))}`;line=`${esc(hk.name)} v ${esc(ak.name)}`}
   const fitTxt=G.energy>=60?'Match fit':G.energy>=30?'Tired':'Exhausted',lst=G.news[G.news.length-1];
@@ -59,9 +66,10 @@ function hub(){
   const rn=$('#renew');if(rn)rn.onclick=renew;
   $$('[data-sp]').forEach(b=>b.onclick=()=>{const k=b.dataset.sp,o=G.sponOffers[k];if(!o)return;G.spon[k]={...o,left:22};delete G.sponOffers[k];G.career.spons++;R('spons',10);news(`${surname()} signs with ${o.brand}`,`${G.name} is the new face of ${o.brand} in a deal worth ${money(o.pay)} a week.`);sfx('coin');save();hub()});
   $$('[data-sx]').forEach(b=>b.onclick=()=>{delete G.sponOffers[b.dataset.sx];sfx('tap');save();hub()});
-  $$('[data-go]').forEach(b=>b.onclick=()=>({league,skills,life,shop})[b.dataset.go]())}
-function statusTab(){return `<div class="k">Season targets</div><div class="tgs">${tgProg().map(x=>`<div class="tg ${x.ok?'ok':''}"><span>${x.k}</span><b>${x.dec?x.v.toFixed(1):x.v}<small> / ${x.dec?x.t.toFixed(1):x.t}</small></b><i style="--v:${clamp(x.v/x.t,0,1).toFixed(3)}"></i></div>`).join('')}</div>
-  <div class="k" style="margin-top:12px">Cups</div><div class="cups">${['cup','cont'].filter(k=>G[k]).map(k=>{const c=G[k],C=COMP[k];return `<div class="cupr ${c.alive?'':'out'}"><span>${C.n}</span><b>${c.alive?`${C.rounds[c.round]} · week ${C.weeks[c.round]+1}`:c.round>=C.rounds.length?'Winners!':'Knocked out'}</b></div>`}).join('')}</div>
+  $$('[data-go]').forEach(b=>b.onclick=()=>({league,skills,life,shop})[b.dataset.go]());
+  if(!$('.ov')&&!$('.scr')&&!(tie&&tie.k==='tour')){const id=storyDue();if(id)setTimeout(()=>{if($('#play')&&!$('.ov')&&!$('.scr'))storyCard(id,hub);else G.st.q.push({id,w:G.wk})},350)}}
+function statusTab(){const vw=VOWS[G.st.vow];return `${vw?`<div class="vow it">Promise: ${vw[3].toLowerCase()}</div>`:''}<div class="k">Season targets</div><div class="tgs">${tgProg().map(x=>`<div class="tg ${x.ok?'ok':''}"><span>${x.k}</span><b>${x.dec?x.v.toFixed(1):x.v}<small> / ${x.dec?x.t.toFixed(1):x.t}</small></b><i style="--v:${clamp(x.v/x.t,0,1).toFixed(3)}"></i></div>`).join('')}</div>
+  <div class="k" style="margin-top:12px">Cups</div><div class="cups">${['cup','lcup','cont','tour'].filter(k=>G[k]).map(k=>{const c=G[k],C=COMP[k];return `<div class="cupr ${c.alive?'':'out'}"><span>${C.n}</span><b>${c.alive?`${C.rounds[c.round]}${C.weeks?` · week ${C.weeks[c.round]+1}`:''}`:c.round>=C.rounds.length?'Winners!':'Knocked out'}</b></div>`}).join('')}</div>
   <div class="k" style="margin-top:12px">Kit bag</div><div class="bagg">
     <button class="slot boot" id="bootSlot" aria-label="Boots">${G.boots&&G.boots.left>0?bootSVG(...G.boots.c)+`<small>${esc(G.boots.n)} · ${G.boots.left}</small>`:'<span>+ Boots</span>'}</button>
     ${[0,1,2,3].map(i=>{const D=DRINKS.find(x=>x.id===G.drinks[i]);return `<button class="slot" data-dr="${i}" aria-label="${D?'Drink '+D.n:'Empty drink slot'}">${D?canSVG(D.c)+`<small>+${D.e}</small>`:'<span>+</span>'}</button>`}).join('')}</div>
@@ -87,17 +95,23 @@ function screen(title,render){
 function buy(p,api,fn){if(G.money<p){toast(`You need ${money(p)}.`);sfx('bad');return}G.money-=p;fn();sfx('coin');save();api.refresh()}
 
 let shopTab='boots';
-function shop(){screen(shopTab==='staff'?'Hire Staff':shopTab==='boots'?'Get Boots':'Energy Drinks',api=>{const E=api.el;
-  $('.ttl',api.d).textContent=shopTab==='staff'?'Hire Staff':shopTab==='boots'?'Get Boots':'Energy Drinks';
-  let h=`<div class="tabs3">${[['staff','Staff'],['boots','Boots'],['drinks','Energy']].map(([k,l])=>`<button class="gb ${shopTab===k?'':'dk'}" data-t="${k}">${l}</button>`).join('')}</div>`;
+const SHT={staff:'Hire Staff',boots:'Get Boots',gear:'Kit Room',drinks:'Energy Drinks',look:'Barber'};
+let lookD=null;
+function shop(){screen(SHT[shopTab],api=>{const E=api.el;
+  $('.ttl',api.d).textContent=SHT[shopTab];
+  let h=`<div class="tabs3 t5" style="--n:5">${[['boots','Boots'],['gear','Gear'],['drinks','Energy'],['staff','Staff'],['look','Barber']].map(([k,l])=>`<button class="gb ${shopTab===k?'':'dk'}" data-t="${k}">${l}</button>`).join('')}</div>`;
   if(shopTab==='staff'){for(const [k,S0] of Object.entries(STAFF)){const on=G.staff[k];h+=`<div class="grp it">${S0.n}${on?` <span class="mut">· ${S0.tiers[on.tier].t} hired, ${on.left} matches left</span>`:''}</div>`;
       S0.tiers.forEach((t,i)=>{const p=price(t.p),act=on&&on.tier===i;h+=`<div class="sc ${act?'own':''}"><div class="pic">${ICON[S0.pic]}</div><div><h4>${S0.n} – ${t.t}</h4><p>${S0.d(t)}<br>Contract: ${t.m} matches</p></div><button class="price" data-s="${k}:${i}">${COIN()}${money(p).slice(1)}</button></div>`})}}
   if(shopTab==='boots'){h+=`<p class="mut" style="margin:8px 2px 0">Boots add to your skills for a set number of matches. ${G.boots&&G.boots.left>0?`You're wearing <b>${esc(G.boots.n)}</b> (${G.boots.left} matches left).`:''}</p>`;
     BOOTS.forEach(b=>{const p=price(b.p);h+=`<div class="sc"><div class="pic">${bootSVG(...b.c)}</div><div><h4>${b.n}</h4><p>Pace +${b.pace} · Power +${b.power}<br>Technique +${b.tech} · ${b.m} matches</p></div><button class="price" data-b="${b.id}">${COIN()}${money(p).slice(1)}</button>${b.tag?`<span class="rib ${b.red?'red':''}">${b.tag}</span>`:''}</div>`})}
   if(shopTab==='drinks'){h+=`<p class="mut" style="margin:8px 2px 0">Carry up to four. Tap one in your kit bag to drink it. ${G.drinks.length}/4 carried.</p>`;
     DRINKS.forEach(dk=>{const p=price(dk.p);h+=`<div class="sc"><div class="pic">${canSVG(dk.c)}</div><div><h4>${dk.n}</h4><p>+${dk.e} energy</p></div><button class="price" data-d="${dk.id}" ${G.drinks.length>=4?'disabled':''}>${COIN()}${money(p).slice(1)}</button></div>`})}
+  if(shopTab==='gear'){h+='<p class="mut" style="margin:8px 2px 0">Kit you keep for good. Each piece does one job.</p>';GEAR.forEach(g=>{const own=geared(g.id);h+=`<div class="sc ${own?'own':''}"><div class="pic wh">${ART[g.id]}</div><div><h4>${g.n}</h4><p>${g.d}</p></div><button class="price" data-g="${g.id}" ${own?'disabled':''}>${own?'Owned ✓':COIN()+money(price(g.p)).slice(1)}</button></div>`})}
+  if(shopTab==='look')h+=`<div class="plate pad" id="lkb"></div><button class="gb full" id="lkGo" style="margin-top:10px"></button>`;
   E.innerHTML=h;
-  $$('[data-t]',E).forEach(b=>b.onclick=()=>{shopTab=b.dataset.t;sfx('tab');api.refresh()});
+  if(shopTab==='look'){lookD=lookD||{...G.look};const cp=price(60),ch=()=>{const same=JSON.stringify(lookD)===JSON.stringify(G.look);$('#lkGo',E).disabled=same;$('#lkGo',E).textContent=same?'Change something above':`New look · ${money(cp)}`};lookUI($('#lkb',E),lookD,ch,'sk');ch();$('#lkGo',E).onclick=()=>buy(cp,api,()=>{G.look={...lookD};R('fans',1);toast('Looking sharp.')})}
+  $$('[data-g]',E).forEach(b=>b.onclick=()=>{const g=GEAR.find(x=>x.id===b.dataset.g);buy(price(g.p),api,()=>{G.gear.push(g.id);toast(`${g.n}: ${g.d.toLowerCase()}.`)})});
+  $$('[data-t]',E).forEach(b=>b.onclick=()=>{lookD=null;shopTab=b.dataset.t;sfx('tab');api.refresh()});
   $$('[data-s]',E).forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.s.split(':'),t=STAFF[k].tiers[+i];buy(price(t.p),api,()=>{G.staff[k]={tier:+i,left:t.m};toast(`${STAFF[k].n} hired for ${t.m} matches.`)})});
   $$('[data-b]',E).forEach(b=>b.onclick=()=>{const B=BOOTS.find(x=>x.id===b.dataset.b);buy(price(B.p),api,()=>{G.boots={id:B.id,n:B.n,pace:B.pace,power:B.power,tech:B.tech,left:B.m,c:B.c};toast(`New boots: ${B.n}.`)})});
   $$('[data-d]',E).forEach(b=>b.onclick=()=>{if(G.drinks.length>=4)return;const D=DRINKS.find(x=>x.id===b.dataset.d);buy(price(D.p),api,()=>{G.drinks.push(D.id)})})})}
@@ -160,19 +174,14 @@ function doAct(k,id){if(G.social<1)return false;const a=actList(k).find(x=>x.id=
 function lstyle(V,api){const ls=lifestyle(),tg=lsTarget();
   V.innerHTML=`<div class="plate pad" style="margin-top:8px"><div class="rl"><span>Lifestyle ${ls} / ${tg}</span><i style="--v:${Math.min(1,ls/Math.max(1,tg)).toFixed(3)};--c:linear-gradient(90deg,#d79c00,#ffd23f)"></i></div>
     <p class="mut" style="margin:8px 0 0">${ls>=tg?'Your lifestyle matches your status. Happy players recover faster.':'Fans expect a star to live like one. Below target, happiness slowly drops.'}</p></div>
-    <div class="tabs3" style="margin-top:10px">${[['items','Items'],['vehicles','Vehicles'],['property','Property']].map(([k,l])=>`<button class="gb sm ${lsTab===k?'':'dk'}" data-l="${k}">${l}</button>`).join('')}</div>
-    <div class="lgrid">${LIFE[lsTab].map(it=>{const own=G.own.includes(it.id);return `<div class="lc ${own?'own':''}"><div class="la">${ART[it.id]}</div><h4 class="it">${it.n}</h4><p>Lifestyle +${it.ls}${it.fans?` · Fans +${it.fans}`:''}${it.en?` · +${it.en} energy/wk`:''}</p><button class="price" data-i="${it.id}" ${own?'disabled':''}>${own?'Owned ✓':COIN()+money(price(it.p)).slice(1)}</button></div>`}).join('')}</div>`;
+    <div class="tabs3" style="margin-top:10px;--n:4">${[['items','Items'],['vehicles','Vehicles'],['property','Property'],['biz','Business']].map(([k,l])=>`<button class="gb sm ${lsTab===k?'':'dk'}" data-l="${k}">${l}</button>`).join('')}</div>
+    ${lsTab==='biz'?`<p class="mut" style="margin:8px 2px 0">Businesses pay you every week.${G.bizLast?` Last week: <b>${money(G.bizLast)}</b>.`:''}</p>`:''}<div class="lgrid">${lsTab==='biz'?BIZ.map(it=>{const own=G.biz[it.id];return `<div class="lc ${own?'own':''}"><div class="la">${ART[it.id]}</div><h4 class="it">${it.n}</h4><p>About ${money(it.inc*LGc().m)} a week${it.fans?` · Fans +${it.fans}`:''}</p><button class="price" data-bz="${it.id}" ${own?'disabled':''}>${own?'Owned ✓':COIN()+money(price(it.p)).slice(1)}</button></div>`}).join(''):LIFE[lsTab].map(it=>{const own=G.own.includes(it.id);return `<div class="lc ${own?'own':''}"><div class="la">${ART[it.id]}</div><h4 class="it">${it.n}</h4><p>Lifestyle +${it.ls}${it.fans?` · Fans +${it.fans}`:''}${it.en||it.ew?` · +${it.en||it.ew} energy/wk`:''}${it.hw?` · happier every week`:''}${it.tr?' · a third training session a week':''}</p><button class="price" data-i="${it.id}" ${own?'disabled':''}>${own?'Owned ✓':COIN()+money(price(it.p)).slice(1)}</button></div>`}).join('')}</div>`;
   $$('[data-l]',V).forEach(b=>b.onclick=()=>{lsTab=b.dataset.l;sfx('tab');api.refresh()});
+  $$('[data-bz]',V).forEach(b=>b.onclick=()=>{const it=BIZ.find(x=>x.id===b.dataset.bz);buy(price(it.p),api,()=>{G.biz[it.id]=1;if(it.fans)R('fans',it.fans);news(`${surname()} opens for business`,`${G.name} is the new owner of a ${it.n.toLowerCase()}.`)})});
   $$('[data-i]',V).forEach(b=>b.onclick=()=>{const it=LIFE_BY[b.dataset.i];buy(price(it.p),api,()=>{G.own.push(it.id);if(it.fans)R('fans',it.fans);G.happy=clamp(G.happy+4,0,100);news(`${surname()} splashes out`,`${G.name} has been spotted with a new ${it.n.toLowerCase()}.`)})})}
 function midTalk(){const P=tgProg(),half=x=>x.dec?x.v>=x.t-.2:x.v>=x.t*.45,on=P.filter(half).length,n=surname(),miss=P.filter(x=>!half(x)).map(x=>x.k.toLowerCase());
   if(on===3){R('boss',6);news(`Boss delighted with ${n}`,`Halfway through the season, the manager says ${G.name} is “on course for every target we set”.`)}
   else if(on>=1){news(`Boss wants more from ${n}`,`The manager has asked ${G.name} to improve: ${miss.join(' and ')} ${miss.length>1?'are':'is'} behind where they should be.`)}
   else{R('boss',-8);news(`Pressure on ${n}`,`The manager is unhappy with ${G.name}'s first half of the season. Behind on goals, games and rating.`)}}
 function benchTie(tie){const me=G.table[myIdx()],o=tie.c.opp,a=pois(1.1+(me.str-o.str)/18),b=pois(1.1+(o.str-me.str)/18);tieResult(tie.k,a,b,false);toast(`From the bench: ${a}–${b}`);save();hub()}
-/* records a cup result; returns the line for the report */
-function tieResult(k,us,them,played,myPen){const c=G[k],C=COMP[k],o=c.opp,rn=C.rounds[c.round],me=G.table[myIdx()];G.tieDone=G.week;let win=us>them,pens='';
-  if(us===them){let a=0,b=0,sh=0;const p=clamp(.74+(me.str-o.str)/200,.6,.88),q=clamp(.74+(o.str-me.str)/200,.6,.88);for(let i=0;i<5||a===b;i++){a+=(i===0&&myPen!=null?myPen:Math.random()<p)?1:0;b+=Math.random()<q?1:0;if(i>=12)break}win=a>b;pens=` (${a}–${b} on penalties)`}
-  const n=surname(),res=`${me.name} ${us}–${them} ${o.name}${pens}`;
-  if(win){c.round++;c.opp=null;if(c.round>=C.rounds.length){c.alive=0;G.career.trophies.push(`${C.n} ${G.season}`);R('fans',15);R('boss',10);G.money+=k==='cont'?G.wage*8:G.wage*3;news(`${C.n} winners!`,`${res}. ${G.name} and ${me.name} lift the ${C.n}!`);return `🏆 ${C.n} winners!`}
-    news(`${me.name} through`,`${res}. Into the ${C.rounds[c.round].toLowerCase()} of the ${C.n}.`);return `Through to the ${C.rounds[c.round].toLowerCase()}${pens}`}
-  c.alive=0;c.opp=null;news(`${C.n} exit`,`${res}. ${me.name} are out of the ${C.n} in the ${rn.toLowerCase()}.`);return `Out of the ${C.n}${pens}`}
+

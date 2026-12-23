@@ -70,21 +70,15 @@ function gHR(V,api){const HN=['Midnight Comet','Lucky Clover','Thunder Road','Si
 /* ---------- stats ---------- */
 function lstats(V,api){const pc=achPct(),cA=G.career.rn?G.career.rsum/G.career.rn:0;
   V.innerHTML=`<div class="meter ach" style="--v:${pc/100};margin:12px 0 10px 14px"><svg class="ic" viewBox="0 0 40 40"><path d="M14 4l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L14 20.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z" fill="#ffcf2e" stroke="#a66b00"/><path d="M28 14l2.6 5.3 5.8.8-4.2 4.1 1 5.8L28 27.3 22.8 30l1-5.8-4.2-4.1 5.8-.8z" fill="#ffcf2e" stroke="#a66b00"/><path d="M18 26l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#ffcf2e" stroke="#a66b00"/></svg><em></em><span>Achievements ${pc}%</span></div>
-    <div class="tabs3" style="--n:4">${[['career','Career'],['club','Club'],['trophies','Trophies'],['awards','Awards']].map(([k,l])=>`<button class="gb sm ${stTab===k?'':'dk'}" data-s="${k}">${l}</button>`).join('')}</div><div class="plate pad" style="margin-top:6px" id="sv"></div>`;
+    <div class="tabs3" style="--n:5">${[['career','Career'],['club','Clubs'],['trophies','Cups'],['awards','Awards'],['story','Story']].map(([k,l])=>`<button class="gb sm ${stTab===k?'':'dk'}" data-s="${k}">${l}</button>`).join('')}</div><div class="plate pad" style="margin-top:6px" id="sv"></div>`;
   const S2=$('#sv',V);
-  if(stTab==='career')S2.innerHTML=`<table class="stt"><tr><th>Stats</th><th>Season</th><th>Career</th><th>Int.</th></tr>${[['Apps','apps'],['Goals','goals'],['Hat-tricks','hat'],['Passes','passes'],['Assists','assists'],['Star man','starman']].map(([l,k])=>`<tr><td>${l}</td><td>${G.stat[k]||0}</td><td>${G.career[k]||0}</td><td>${G.intl[k]||0}</td></tr>`).join('')}<tr><td>Avg rating</td><td>${avg()?avg().toFixed(1):'–'}</td><td>${cA?cA.toFixed(1):'–'}</td><td>–</td></tr></table>`;
+  if(stTab==='career')S2.innerHTML=careerTab();if(stTab==='story')S2.innerHTML=storyTab();
   if(stTab==='club')S2.innerHTML=G.history.length?`<table class="stt"><tr><th>Season</th><th>Club</th><th>Pos</th><th>G</th><th>Avg</th></tr>${G.history.map(x=>`<tr><td>${x.season}</td><td style="text-align:left">${esc(x.club)}<br><small class="mut">${DIVN[x.div]}</small></td><td>${ord(x.pos)}</td><td>${x.goals}</td><td>${x.avg}</td></tr>`).join('')}</table>`:`<p class="mut">Your club history appears here at the end of each season. Currently at ${esc(G.table[myIdx()].name)}.</p>`;
   if(stTab==='trophies')S2.innerHTML=G.career.trophies.length?`<div class="troph">${G.career.trophies.map(t=>`<div>${ICON.cup}<span class="it">${esc(t)}</span></div>`).join('')}</div>`:`<p class="mut">No trophies yet. Win your league to lift one.</p>`;
   if(stTab==='awards')S2.innerHTML=`${G.awards.length?`<div class="troph">${G.awards.map(t=>`<div>${STAR('★')}<span class="it">${esc(t)}</span></div>`).join('')}</div>`:'<p class="mut" style="margin-top:0">Season awards appear here: Golden Boot, Player of the Season and Young Player of the Season.</p>'}
     <div class="k" style="margin:12px 0 6px">Achievements</div><div class="achl">${ACH.map(([n,f])=>{const ok=f();return `<div class="${ok?'ok':''}"><i>${ok?'✓':''}</i>${n}</div>`}).join('')}</div>`;
   $$('[data-s]',V).forEach(b=>b.onclick=()=>{stTab=b.dataset.s;sfx('tab');api.refresh()})}
 
-let lgTab='table';
-function league(){screen('League',api=>{const E=api.el,T=sortT(G.table),mi=myIdx();
-  let h=`<div class="tabs3" style="--n:2">${[['table','Table'],['fixtures','Fixtures']].map(([k,l])=>`<button class="gb ${lgTab===k?'':'dk'}" data-t="${k}">${l}</button>`).join('')}</div><div class="plate pad" style="margin-top:6px">`;
-  if(lgTab==='table')h+=`<div class="k">${esc(DIVN[G.div])} · Season ${G.season}</div><table style="margin-top:6px"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>GD</th><th>Pts</th></tr>${T.map((t,i)=>`<tr class="${t.mine?'mine':''}"><td class="${G.div>0&&i<2?'zone-up':G.div<3&&i>9?'zone-dn':''}">${i+1}</td><td>${esc(t.name)}</td><td>${t.p}</td><td>${t.w}</td><td>${t.gf-t.ga}</td><td>${t.pts}</td></tr>`).join('')}</table><p class="mut" style="margin:8px 0 0">${G.div>0?'Top two go up. ':''}${G.div<3?'Bottom two go down.':''} Career stats are under Life › Stats.</p>`;
-  if(lgTab==='fixtures')h+=`<table>${G.fx.map((r,w)=>{const p=r.find(x=>x.includes(mi)),home=p[0]===mi,o=G.table[home?p[1]:p[0]];return `<tr class="${w===G.week?'mine':''}"><td>${w+1}</td><td>${home?'v':'@'} ${esc(o.name)}</td><td>${home?'H':'A'}</td></tr>`}).join('')}</table>`;
-  E.innerHTML=h+'</div>';$$('[data-t]',E).forEach(b=>b.onclick=()=>{lgTab=b.dataset.t;sfx('tab');api.refresh()})})}
 const avg=()=>G.stat.ratings.length?G.stat.ratings.reduce((a,b)=>a+b,0)/G.stat.ratings.length:0;
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 
