@@ -523,6 +523,7 @@ COV.tennis=imgCov('tennis','#7cb85a');
 COV.hockey=imgCov('hockey','#c2dcec');
 COV.volleyball=imgCov('volleyball','#f2dcaa');
 COV.puttparty=imgCov('puttparty','#ffcf5c');
+COV.floppyballers=imgCov('floppyballers','#37b6f0');
 COV.turbokick=imgCov('turbokick','#2f9e55');
 COV.wobblewrestle=imgCov('wobblewrestle','#7a2a7d');
 COV.cannoncove=imgCov('cannoncove','#e8776b');

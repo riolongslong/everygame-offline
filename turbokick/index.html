@@ -21,8 +21,11 @@ header{display:flex;align-items:center;gap:7px}.wm{font:400 clamp(20px,6.4vw,28p
 body.pty #app{padding-bottom:70px}body.pty #ov:has(.menu){place-items:start center;padding-top:20px}body.pty #ov .menu{max-height:calc(100dvh - 240px)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 @media(max-width:480px){.hw{display:none}.hb{padding:7px 9px}header{gap:5px}}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:4px 0 12px}.opts button{min-height:44px;border-radius:13px;border:2px solid var(--line);background:var(--card);color:inherit;font:700 14px/1.15 var(--ui);padding:5px 8px;text-align:left}.opts button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 .cvw{border-radius:20px;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 14px 34px rgba(0,0,0,.35);line-height:0;max-width:100%}
 #toast{bottom:auto!important;top:112px}@media(max-width:480px){#wm.long{font-size:17px}#wm.xl{font-size:15px}}#cv{display:block;touch-action:none;outline:0;cursor:pointer}#cv:focus-visible{box-shadow:inset 0 0 0 4px var(--acc)}
+.pad.one{flex:1}.pad.one .bg{width:100%!important;height:76px!important;border-radius:24px;font:400 26px "Lilita One",var(--ui)!important;letter-spacing:.04em}.pads:not(.two) .pad.one{order:0}
 .wp[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
 .pads{align-items:center;justify-content:space-between;flex-wrap:nowrap}.pad{display:flex;gap:9px;flex:1}.pads:not(.two) .pad{justify-content:flex-end;order:2}.pad.p1{justify-content:flex-end}.pad button{width:66px;height:66px;border-radius:20px;background:var(--card);border:2.5px solid var(--line);font:900 22px var(--ui);touch-action:none}.pad .bg{border-radius:50%;width:78px;height:78px;background:var(--p0);color:#fff;font-size:16px;border-color:rgba(255,255,255,.75)}.red .bg,.pad.p1 .bg{background:var(--p1)}.pad .dn{transform:scale(.92);filter:brightness(1.25)}.tipx{color:var(--sub);flex:1}.two .pad{gap:5px}.two .pad button{width:52px;height:60px}.two .pad .bg{width:64px;height:64px;font-size:13px}
 :root{--bg:#24406b;--bg2:#0d1626;--ink:#ffffff;--sheet:#1b2f52;--p0:#46a6ff;--p1:#ff5b6e;--acc:#ffd23f;--accInk:#2b1d00}
@@ -426,7 +429,10 @@ const me=()=>U.hold!=null?U.hold:U.mode==='net'?U.seat:U.mode==='cpu'?0:(t=>t===
 const nm=s=>s===me()&&U.mode!=='two'?'You':U.names[s],net=()=>U.mode==='net';
 function canAct(s){if(!G||U.busy||GAME.over(G)||!$('#ov').hidden)return false;const t=GAME.turn(G);return (t===2||t===s)&&(net()?s===U.seat:U.mode==='cpu'?s===0:true)}
 function begin(seed,o,first){U.tok++;U.busy=false;U.hold=null;$('#bd').style.visibility='';U.mark=null;U.hints=3;Q=[];U.pass=-1;U.said=false;G={r:seed|0,n:0,f:first,lvl:o.lvl};GAME.init(G,o);shut();$('#toast').classList.remove('in');sfx('shuffle');GAME.fresh&&GAME.fresh();paint();next()}
-function local(){if(net())leaveNet();U.names=U.mode==='cpu'?['You',GAME.bot||'Computer']:['Player 1','Player 2'];U.first=1-U.first;begin(Math.random()*2**32,{lvl:U.lvl,mode:U.mode},U.mode==='cpu'?(GAME.meFirst?0:U.first):0)}
+/* a game may offer one extra choice in its menu: GAME.opt {name, list [[value, label]], def}. It reaches init as o.opt, with o.rd counting rounds.
+   In a party the first player's choice counts */
+const optO=o=>{if(GAME.opt){o.opt=U.opt||GAME.opt.def;o.rd=ld('rd',0);sv('rd',o.rd+1)}return o};
+function local(){if(net())leaveNet();U.names=U.mode==='cpu'?['You',GAME.bot||'Computer']:['Player 1','Player 2'];U.first=1-U.first;begin(Math.random()*2**32,optO({lvl:U.lvl,mode:U.mode}),U.mode==='cpu'?(GAME.meFirst?0:U.first):0)}
 function paint(){if(!G)return;const s=me(),over=GAME.over(G),t=GAME.turn(G),sc=GAME.score?GAME.score(G):null;
   $('#pls').innerHTML=[0,1].map(i=>`<div class="pl${!over&&(t===i||t===2)?' on':''}" style="--c:var(--p${i})"><i></i><span>${esc(nm(i))}</span>${sc?`<b>${sc[i]}</b>`:''}</div>`).join('');
   $('#hintB').hidden=!!GAME.noHint;$('#hintB').innerHTML='<span class="hw">Hint </span>💡'+U.hints;$('#hintB').disabled=!canAct(s)||U.hints<1;$('#msg').textContent=GAME.msg(G,s,over);GAME.draw($('#bd'),G,s,canAct(s))}
@@ -445,15 +451,15 @@ function result(o){const s=me(),R=GAME.result?GAME.result(G,s,o):null,w=o.w===-1
   modal(`<h2>${esc(R?R.h:w)}</h2><p>${esc(R?R.p:GAME.score?GAME.score(G).join(' – '):'')}</p><button class="btn" id="ag">Play again</button><button class="btn alt" id="lk">Look at the ${GAME.word||'board'}</button><button class="btn alt" id="mn">Menu</button>`);
   $('#ag').onclick=()=>{sfx('tap');net()?again():local()};$('#lk').onclick=()=>{shut();paint()};$('#mn').onclick=()=>{sfx('tap');menu()}}
 function menu(){const pal=D&&D.ready()&&D.seat()>=0?D.names()[1-D.seat()]:'';
-  modal(`<h1>${GAME.logo||esc(GAME.title)}</h1><p>${GAME.tag}</p><div class="lab">Play</div>${seg('sM',[['cpu',GAME.solo||'Vs computer'],['two','Two on this phone']],U.mode==='net'?'cpu':U.mode)}<div class="lab">${GAME.lvlName||'Level'}</div>${seg('sL',[['easy','Easy'],['normal','Normal'],['hard','Hard']],U.lvl)}
+  modal(`<h1>${GAME.logo||esc(GAME.title)}</h1><p>${GAME.tag}</p><div class="lab">Play</div>${seg('sM',[['cpu',GAME.solo||'Vs computer'],['two','Two on this phone']],U.mode==='net'?'cpu':U.mode)}<div class="lab">${GAME.lvlName||'Level'}</div>${seg('sL',[['easy','Easy'],['normal','Normal'],['hard','Hard']],U.lvl)}${GAME.opt?`<div class="lab">${GAME.opt.name}</div><div class="opts" id="sO">${GAME.opt.list.map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===(U.opt||GAME.opt.def)}">${n}</button>`).join('')}</div>`:''}
    <button class="btn" id="pl">Play</button>${G&&!GAME.over(G)?'<button class="btn alt" id="rs">Back to the game</button>':''}<button class="btn alt" id="hw">How to play</button>${pal?`<p style="margin:12px 0 0">Playing ${esc(pal)}? Press <b>Start with party</b>.</p>`:''}`,'menu');
-  if(U.mode==='net')U.pick='cpu';else U.pick=U.mode;bseg('sM',v=>U.pick=v);bseg('sL',v=>{U.lvl=v;sv('lvl',v)});
+  if(U.mode==='net')U.pick='cpu';else U.pick=U.mode;bseg('sM',v=>U.pick=v);bseg('sL',v=>{U.lvl=v;sv('lvl',v)});if(GAME.opt)bseg('sO',v=>{U.opt=v;sv('opt',v)});
   $('#pl').onclick=()=>{sfx('tap');const m=U.pick;if(net())leaveNet();U.mode=m;sv('mode',m);local()};if($('#rs'))$('#rs').onclick=()=>{shut();paint()};$('#hw').onclick=help}
 function help(){modal(`<h2>How to play</h2><ul>${GAME.help.map(h=>`<li>${h}</li>`).join('')}<li><b>Party:</b> you each play on your own phone. Press Start with party.</li></ul><button class="btn" id="ok">Got it</button>`);$('#ok').onclick=()=>{sfx('tap');G&&!GAME.over(G)&&G.n?(shut(),paint()):menu()}}
 function hint(){const s=me();if(!canAct(s)||U.hints<1)return;const h=GAME.hint(G,s);if(!h){toast('No hint for this one.');return}if(!h.free)U.hints--;U.mark=h;sfx('hint');paint();toast(h.t,3600)}
 /* ---------- party: the friend on their own phone ---------- */
 function again(){if(EGParty.members().length<2||!D.ready()){toast('Waiting for your party…');return}EGParty.start()}
-function host(){if(D.seat()!==0||!D.ready())return;U.first=1-U.first;const m={k:'go',g:Date.now()%1e9,seed:(Math.random()*2**32)|0,o:{lvl:U.lvl,mode:'net'},f:U.first};D.send(m);join(m)}
+function host(){if(D.seat()!==0||!D.ready())return;U.first=1-U.first;const m={k:'go',g:Date.now()%1e9,seed:(Math.random()*2**32)|0,o:optO({lvl:U.lvl,mode:'net'}),f:U.first};D.send(m);join(m)}
 function join(m){U.mode='net';U.g=m.g;U.seat=D.seat();U.names=D.names();begin(m.seed,m.o,m.f);if(U.seat>=0)toast(`You're playing ${U.names[1-U.seat]}!`);else toast(U.names.join(' v ')+'. You are watching.')}
 function leaveNet(){U.mode='cpu';G=null;Q=[];U.tok++}
 function pump(){if(!net()||U.busy||!Q.length||!G)return;const x=Q.shift();if(!GAME.loose&&x.n!==G.n+1&&GAME.turn(G)!==2){if(x.n>G.n)D.send({k:'hi'});return}act(x.m,x.s,1)}
@@ -465,7 +471,7 @@ setInterval(pump,60);
   D.onStart(host);D.onRoster(()=>{if(net())U.names=D.ready()?D.names():U.names;if($('#ov .menu'))menu()});/* back after a reload: keep asking for a while, as the connection may take a moment */
   let hn=0;const hi=setInterval(()=>{if(net()||++hn>15)return clearInterval(hi);if(D.ready())D.send({k:'hi'})},1500);
   setInterval(()=>{if(!net())return;if(D.ready())gone=0;else if(++gone===6){toast('Your friend has left the game.',4000);leaveNet();menu()}},1000)})(0);
-function boot(){U.lvl=ld('lvl','normal');U.mode=ld('mode','cpu');document.title=GAME.title;$('#wm').textContent=GAME.title;$('#wm').classList.toggle('long',GAME.title.length>10);$('#wm').classList.toggle('xl',GAME.title.length>12);$('#snd').appendChild(RG.button());$('#hintB').onclick=hint;$('#helpB').onclick=()=>{sfx('tap');help()};$('#menuB').onclick=()=>{sfx('tap');menu()};
+function boot(){U.lvl=ld('lvl','normal');if(GAME.opt){U.opt=ld('opt',GAME.opt.def);if(!GAME.opt.list.some(x=>x[0]===U.opt))U.opt=GAME.opt.def}U.mode=ld('mode','cpu');document.title=GAME.title;$('#wm').textContent=GAME.title;$('#wm').classList.toggle('long',GAME.title.length>10);$('#wm').classList.toggle('xl',GAME.title.length>12);$('#snd').appendChild(RG.button());$('#hintB').onclick=hint;$('#helpB').onclick=()=>{sfx('tap');help()};$('#menuB').onclick=()=>{sfx('tap');menu()};
   addEventListener('resize',()=>G&&GAME.draw($('#bd'),G,me(),canAct(me())));const m=U.mode;U.mode='cpu';U.names=['You',GAME.bot||'Computer'];G={r:7,n:0,f:0,lvl:U.lvl};GAME.init(G,{lvl:U.lvl,mode:'cpu'});paint();U.demo=G;G=null;U.mode=m;menu()}
 /* ===== canvas helpers for the physics games =====
    A turn-based physics game works out the whole shot at once in move() and returns frames; playback shows them.
@@ -539,17 +545,19 @@ const ev=(G,k,x,y,z)=>{G.en=(G.en||0)+1;G.ev=(G.ev||[]).concat([[G.en,k,Math.rou
 const flipV=()=>GAME.flip&&net()&&U.seat===1;
 GAME.turn=()=>2;GAME.move=()=>false;GAME.over=G=>G.w==null?null:{w:G.w};GAME.score=G=>G.sc;GAME.endWait=1500;let tipT=0;const tipO={x:0,y:0,b:0};
 /* a hint: for five seconds an arrow shows the way a strong player would go, and says when to press the button */
-GAME.hint=()=>{tipT=5;return{t:`Follow the arrow, and press ${GAME.act} when it glows.`}};GAME.noPull=true;
+GAME.hint=()=>{tipT=5;return{t:GAME.one?'Press when the yellow ring appears.':`Follow the arrow, and press ${GAME.act} when it glows.`}};GAME.noPull=true;
 GAME.fresh=()=>{evSeen=0;FX=[];acc=0;rAt=0;STK=[null,null];for(const t of[...IN,...TCH,RI])t.x=t.y=t.b=0;GAME.clear&&GAME.clear()};
 GAME.msg=(G,s,o)=>o?'':GAME.say(G);
 GAME.draw=(el,G,s)=>{stage(GAME.W,GAME.H);pads()};
 /* controls on screen: drag on the field to steer (or arrow buttons), plus one big button */
-function pads(){const two=U.mode==='two',k=U.mode+(net()?U.seat:'');if($('#ex').dataset.k===k)return;$('#ex').dataset.k=k;const b=i=>GAME.btns?`<div class="pad p${i}"><button data-i="${i}" data-c="l" aria-label="Left">◀</button><button data-i="${i}" data-c="r" aria-label="Right">▶</button><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:`<div class="pad p${i}"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`;
+function pads(){const two=U.mode==='two',k=U.mode+(net()?U.seat:'');if($('#ex').dataset.k===k)return;$('#ex').dataset.k=k;const b=i=>GAME.one?`<div class="pad p${i} one"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:GAME.btns?`<div class="pad p${i}"><button data-i="${i}" data-c="l" aria-label="Left">◀</button><button data-i="${i}" data-c="r" aria-label="Right">▶</button><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:`<div class="pad p${i}"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`;
   $('#ex').innerHTML=two?b(0)+b(1):b(0)+(GAME.btns?'':`<span class="tipx">Drag on the ${GAME.word} to steer</span>`);$('#ex').className='row pads'+(two?' two':'')+(net()&&U.seat===1?' red':'');
   $$('#ex [data-c]').forEach(e=>{const t=TCH[+e.dataset.i],c=e.dataset.c,on=v=>{if(c==='b')t.b=v;else if(v)t.x=c==='l'?-1:1;else if(t.x===(c==='l'?-1:1))t.x=0;e.classList.toggle('dn',!!v)};e.onpointerdown=x=>{x.preventDefault();try{e.setPointerCapture(x.pointerId)}catch(_){}on(1)};e.onpointerup=e.onpointercancel=()=>on(0);e.oncontextmenu=x=>x.preventDefault()})}
-GAME.down=(x,y,e)=>{if(GAME.btns)return true;const i=U.mode==='two'&&y<VH/2?1:0;if(STK[i])return true;e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}STK[i]={id:e.pointerId,x,y,cx:x,cy:y};return true};
+/* one-button games (GAME.one): anywhere on the picture is the button too, each half for one player when two share a phone */
+const ONE={};
+GAME.down=(x,y,e)=>{if(GAME.one){e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}const i=U.mode==='two'&&x>VW/2?1:0;ONE[e.pointerId]=i;TCH[i].b=1;return true}if(GAME.btns)return true;const i=U.mode==='two'&&y<VH/2?1:0;if(STK[i])return true;e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}STK[i]={id:e.pointerId,x,y,cx:x,cy:y};return true};
 GAME.over_=(x,y,e)=>{for(const i of[0,1]){const s=STK[i];if(!s||s.id!==e.pointerId)continue;s.cx=x;s.cy=y;const dx=x-s.x,dy=y-s.y,l=hyp(dx,dy),m=Math.min(1,l/34);if(l>44){s.x=x-dx/l*44;s.y=y-dy/l*44}TCH[i].x=l>5?dx/l*m:0;TCH[i].y=l>5?dy/l*m:0}return true};
-GAME.up=(x,y,e)=>{for(const i of[0,1])if(STK[i]&&STK[i].id===e.pointerId){STK[i]=null;TCH[i].x=TCH[i].y=0}};
+GAME.up=(x,y,e)=>{if(GAME.one&&e.pointerId in ONE){TCH[ONE[e.pointerId]].b=0;delete ONE[e.pointerId];return}for(const i of[0,1])if(STK[i]&&STK[i].id===e.pointerId){STK[i]=null;TCH[i].x=TCH[i].y=0}};
 addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT'||!$('#ov').hidden)return;const k=e.key.toLowerCase();if(/^arrow| |enter/.test(k))e.preventDefault();KY.add(k)});addEventListener('keyup',e=>KY.delete(e.key.toLowerCase()));addEventListener('blur',()=>KY.clear());
 function mineIn(i,o){const two=U.mode==='two',h=(...k)=>k.some(q=>KY.has(q))?1:0,wasd=i===0,ar=i===1||!two;let x=0,y=0,b=0;if(wasd){x+=h('d')-h('a');y+=h('s')-h('w');b|=h(' ')}if(ar){x+=h('arrowright')-h('arrowleft');y+=h('arrowdown')-h('arrowup');b|=h('enter');if(!two)b|=h(' ')}if(GAME.btns&&y<0)b=1;const l=hyp(x,y);if(l>1){x/=l;y/=l}const t=TCH[i];o.x=clamp(x+t.x,-1,1);o.y=clamp(y+t.y,-1,1);o.b=b||t.b?1:0;return o}
 const r2=(k,v)=>typeof v==='number'?Math.round(v*100)/100:v;

@@ -9,17 +9,19 @@ const ev=(G,k,x,y,z)=>{G.en=(G.en||0)+1;G.ev=(G.ev||[]).concat([[G.en,k,Math.rou
 const flipV=()=>GAME.flip&&net()&&U.seat===1;
 GAME.turn=()=>2;GAME.move=()=>false;GAME.over=G=>G.w==null?null:{w:G.w};GAME.score=G=>G.sc;GAME.endWait=1500;let tipT=0;const tipO={x:0,y:0,b:0};
 /* a hint: for five seconds an arrow shows the way a strong player would go, and says when to press the button */
-GAME.hint=()=>{tipT=5;return{t:`Follow the arrow, and press ${GAME.act} when it glows.`}};GAME.noPull=true;
+GAME.hint=()=>{tipT=5;return{t:GAME.one?'Press when the yellow ring appears.':`Follow the arrow, and press ${GAME.act} when it glows.`}};GAME.noPull=true;
 GAME.fresh=()=>{evSeen=0;FX=[];acc=0;rAt=0;STK=[null,null];for(const t of[...IN,...TCH,RI])t.x=t.y=t.b=0;GAME.clear&&GAME.clear()};
 GAME.msg=(G,s,o)=>o?'':GAME.say(G);
 GAME.draw=(el,G,s)=>{stage(GAME.W,GAME.H);pads()};
 /* controls on screen: drag on the field to steer (or arrow buttons), plus one big button */
-function pads(){const two=U.mode==='two',k=U.mode+(net()?U.seat:'');if($('#ex').dataset.k===k)return;$('#ex').dataset.k=k;const b=i=>GAME.btns?`<div class="pad p${i}"><button data-i="${i}" data-c="l" aria-label="Left">◀</button><button data-i="${i}" data-c="r" aria-label="Right">▶</button><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:`<div class="pad p${i}"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`;
+function pads(){const two=U.mode==='two',k=U.mode+(net()?U.seat:'');if($('#ex').dataset.k===k)return;$('#ex').dataset.k=k;const b=i=>GAME.one?`<div class="pad p${i} one"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:GAME.btns?`<div class="pad p${i}"><button data-i="${i}" data-c="l" aria-label="Left">◀</button><button data-i="${i}" data-c="r" aria-label="Right">▶</button><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`:`<div class="pad p${i}"><button class="bg" data-i="${i}" data-c="b">${GAME.act}</button></div>`;
   $('#ex').innerHTML=two?b(0)+b(1):b(0)+(GAME.btns?'':`<span class="tipx">Drag on the ${GAME.word} to steer</span>`);$('#ex').className='row pads'+(two?' two':'')+(net()&&U.seat===1?' red':'');
   $$('#ex [data-c]').forEach(e=>{const t=TCH[+e.dataset.i],c=e.dataset.c,on=v=>{if(c==='b')t.b=v;else if(v)t.x=c==='l'?-1:1;else if(t.x===(c==='l'?-1:1))t.x=0;e.classList.toggle('dn',!!v)};e.onpointerdown=x=>{x.preventDefault();try{e.setPointerCapture(x.pointerId)}catch(_){}on(1)};e.onpointerup=e.onpointercancel=()=>on(0);e.oncontextmenu=x=>x.preventDefault()})}
-GAME.down=(x,y,e)=>{if(GAME.btns)return true;const i=U.mode==='two'&&y<VH/2?1:0;if(STK[i])return true;e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}STK[i]={id:e.pointerId,x,y,cx:x,cy:y};return true};
+/* one-button games (GAME.one): anywhere on the picture is the button too, each half for one player when two share a phone */
+const ONE={};
+GAME.down=(x,y,e)=>{if(GAME.one){e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}const i=U.mode==='two'&&x>VW/2?1:0;ONE[e.pointerId]=i;TCH[i].b=1;return true}if(GAME.btns)return true;const i=U.mode==='two'&&y<VH/2?1:0;if(STK[i])return true;e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}STK[i]={id:e.pointerId,x,y,cx:x,cy:y};return true};
 GAME.over_=(x,y,e)=>{for(const i of[0,1]){const s=STK[i];if(!s||s.id!==e.pointerId)continue;s.cx=x;s.cy=y;const dx=x-s.x,dy=y-s.y,l=hyp(dx,dy),m=Math.min(1,l/34);if(l>44){s.x=x-dx/l*44;s.y=y-dy/l*44}TCH[i].x=l>5?dx/l*m:0;TCH[i].y=l>5?dy/l*m:0}return true};
-GAME.up=(x,y,e)=>{for(const i of[0,1])if(STK[i]&&STK[i].id===e.pointerId){STK[i]=null;TCH[i].x=TCH[i].y=0}};
+GAME.up=(x,y,e)=>{if(GAME.one&&e.pointerId in ONE){TCH[ONE[e.pointerId]].b=0;delete ONE[e.pointerId];return}for(const i of[0,1])if(STK[i]&&STK[i].id===e.pointerId){STK[i]=null;TCH[i].x=TCH[i].y=0}};
 addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT'||!$('#ov').hidden)return;const k=e.key.toLowerCase();if(/^arrow| |enter/.test(k))e.preventDefault();KY.add(k)});addEventListener('keyup',e=>KY.delete(e.key.toLowerCase()));addEventListener('blur',()=>KY.clear());
 function mineIn(i,o){const two=U.mode==='two',h=(...k)=>k.some(q=>KY.has(q))?1:0,wasd=i===0,ar=i===1||!two;let x=0,y=0,b=0;if(wasd){x+=h('d')-h('a');y+=h('s')-h('w');b|=h(' ')}if(ar){x+=h('arrowright')-h('arrowleft');y+=h('arrowdown')-h('arrowup');b|=h('enter');if(!two)b|=h(' ')}if(GAME.btns&&y<0)b=1;const l=hyp(x,y);if(l>1){x/=l;y/=l}const t=TCH[i];o.x=clamp(x+t.x,-1,1);o.y=clamp(y+t.y,-1,1);o.b=b||t.b?1:0;return o}
 const r2=(k,v)=>typeof v==='number'?Math.round(v*100)/100:v;

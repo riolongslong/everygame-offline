@@ -10,6 +10,7 @@
   var CAT=[
     ['shed','Shed','room','🃏','#c0392b',''],['cheat','Cheat','room','🤥','#8e44ad',''],['wildtrumps','Wild Trumps','room','🦖','#d4a017',''],
     ['blobfeast','Blob Feast','arena','🟢','#3ddc97','c'],
+    ['floppyballers','Floppy Ballers','live','🤸','#37b6f0','c'],
     ['puttparty','Putt Party','duel','⛳','#ffcf5c','c'],
     ['turbokick','Turbo Kick','live','🏎️','#2f9e55','c'],
     ['wobblewrestle','Wobble Wrestle','live','🤼','#7a2a7d','c'],
