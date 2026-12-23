@@ -166,20 +166,7 @@ function bindInput(){const st=$('#stage');if(!st||st.dataset.b)return;st.dataset
     if(S.ph==='aim'&&S.drag){const a=aim();S.drag=null;if(a.p<.06){if(S.mode==='match')setTip('Pull back further to kick it.');return}
       if(a.p<.3&&!S.pen&&S.type!=='fk'&&S.type!=='corner'&&S.mode==='match')return kick(a.ux,a.uy,a.p,0,0);strikePick(a)}};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',()=>{if(S){S.drag=null;clearTimeout(S.holdT);if(S.ph==='drib'){S.ph='aim';S.drib=null;S.defs.forEach(q=>q.wind=null)}}})}
-/* ---------- hitting a moving ball ----------
-   In open play the ball does not wait for you. It rolls across, bounces across or drops in for a header, and you strike it as it
-   crosses the ring. How it comes depends on how you got it: gentle off your own dribble, quicker from a team-mate's pass. Technique and
-   the Control of your boots slow it down; the best boots can also stop it dead (the Control button). Penalties, free kicks, corners and
-   drills keep a still ball. S.dl is this ball's movement, kept if you re-aim, so aiming again cannot fetch an easier one. */
-const HIT=.34;/* within this many ball-widths of the ring's middle is a clean strike */
-const calm=()=>clamp(eff('tech')/100*.32+bootCtl().ctl/20*.5,0,.78);
-function delivery(){if(S.dl)return S.dl;if(S.mode!=='match'||S.pen||S.type==='fk'||S.type==='corner')return S.dl={k:'still'};
-  const from=S.dlv||(S.type==='oneon'?'drib':'start'),r=Math.random(),k=from==='drib'?(r<.3?'still':r<.88?'roll':'bounce'):from==='pass'?(r<.4?'roll':r<.7?'bounce':S.ball.y<48?'high':'roll'):(r<.2?'still':r<.72?'roll':'bounce'),
-    v=(from==='drib'?1.35:from==='pass'?2.5:2)*{easy:.72,normal:1,hard:1.25}[G.lvl]*(1-calm()*.7)*rnd(.86,1.14)*((G.tips.hit||0)<3?.75:1);
-  return S.dl={k,v,dir:pick([-1,1]),ph:rnd(.05,.85),bh:rnd(1.1,1.8)}}
-/* what a strike d ball-widths off the ring does. side: -1 too early, 1 too late */
-function struck(a,d,side,k){const m=clamp((d-HIT)/1.05,0,1),t=side*(k==='high'?-1:1)*m*.24,c=Math.cos(t),n=Math.sin(t);return{ux:a.ux*c-a.uy*n,uy:a.ux*n+a.uy*c,p:clamp(a.p*(d<=HIT?1.13:1-.45*m)*(k==='high'?.74:1),.05,1.1),m,say:d<=HIT?'Clean!':d<.8?(side<0?'A bit early':'A bit late'):side<0?'Too early!':'Too late!'}}
-/* after pulling back: a full-screen close-up of the ball. Touch where to strike it; the ball turns to show the spin, then your boot hits it */
+/* the close-up ball, turned in three dimensions (the strike view itself is in g4a_strike.js) */
 const PHI=(1+Math.sqrt(5))/2,IC20=(()=>{const v=[];for(const a of [-1,1])for(const b of [-1,1]){v.push([0,a,b*PHI],[a,b*PHI,0],[b*PHI,0,a])}return v.map(q=>{const l=Math.hypot(...q);return q.map(x=>x/l)})})();
 const ICON_N=IC20.map((c,i)=>IC20.map((n,j)=>[j,c[0]*n[0]+c[1]*n[1]+c[2]*n[2]]).filter(([j,d])=>j!==i).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([j])=>j));
 const nrm=q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)},lerp3=(a,b,t)=>nrm([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);
@@ -198,82 +185,6 @@ function drawBigBall(g,cx,cy,R,m,sq){const st=G.ball||'classic',base=st==='hivis
   const sh=g.createRadialGradient(R*.35,R*.45,R*.2,0,0,R*1.08);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.7,'rgba(0,0,0,.08)');sh.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=sh;g.fillRect(-R,-R,2*R,2*R);
   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-R*.36,-R*.42,R*.2,R*.12,-.6,0,7);g.fill();g.restore();
   g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=Math.max(1.5,R*.02);g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.restore()}
-function drawBoot(g,x,y,sc,ang,col){g.save();g.translate(x,y);g.rotate(ang);g.scale(-sc,sc);
-  g.fillStyle=S&&S.myKit||'#d7263d';g.beginPath();g.moveTo(-66,-30);g.lineTo(-36,-34);g.lineTo(-20,-200);g.lineTo(-64,-200);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.85)';g.fillRect(-60,-120,34,8);
-  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(6,40,60,12,0,0,7);g.fill();
-  g.fillStyle='#1b1d20';g.beginPath();g.moveTo(-70,-8);g.quadraticCurveTo(-72,-40,-40,-44);g.lineTo(-10,-40);g.quadraticCurveTo(20,-34,48,-14);g.quadraticCurveTo(64,-4,60,10);g.lineTo(-66,14);g.closePath();g.fill();
-  g.fillStyle=col||'#b8f03c';g.beginPath();g.moveTo(-68,-6);g.quadraticCurveTo(-70,-36,-40,-40);g.lineTo(-10,-36);g.quadraticCurveTo(18,-30,44,-12);g.quadraticCurveTo(58,-3,55,6);g.lineTo(-64,10);g.closePath();g.fill();
-  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.moveTo(-30+i*12,-36+i*3);g.lineTo(-22+i*12,-18+i*2);g.stroke()}
-  g.fillStyle='#111';g.fillRect(-66,10,122,8);g.fillStyle='#d9dde0';[-54,-30,10,34].forEach(sx=>{g.beginPath();g.moveTo(sx,18);g.lineTo(sx+5,27);g.lineTo(sx+10,18);g.fill()});
-  g.restore()}
-function strikePick(a){S.ph='strike';S.pend=a;const dl=delivery(),mv=dl.k!=='still',hd=dl.k==='high',trap=mv&&!!bootCtl().trap&&!S.trapd;S.cpt={x:0,y:0};const st=$('#stage');$$('.strike,.sv',st).forEach(x=>x.remove());
-  const b=S.ball,gx=a.uy<-.2?b.x+a.ux/(-a.uy)*b.y:-99,isShot=S.mode==='match'&&b.y<44&&gx>38&&gx<72&&a.p>.3,what=S.pen?'Penalty':S.type==='corner'&&S.mode==='match'?'Corner':S.type==='fk'&&S.mode==='match'?'Free kick':isShot?'Shot':S.mode==='match'?'Pass':'Kick';
-  const d=document.createElement('div');d.className='sv';
-  d.innerHTML=`<canvas class="svc"></canvas><div class="sv-top"><b class="it">${hd?'Header':what}</b><span>Power ${Math.round(a.p*100)}%${mv?` · ${{roll:'rolling',bounce:'bouncing',high:'in the air'}[dl.k]}`:''}</span></div><div class="sv-t" id="svt"></div><div class="sv-h it" id="svh">Touch the ball where you want to strike it</div><div class="sv-r ${trap?'three':''}"><button class="gb grey" id="skc">Re-aim</button>${trap?'<button class="gb grey" id="skt">Control</button>':''}<button class="gb" id="skg">${hd?'Head it':'Strike'}</button></div>`;
-  st.appendChild(d);const c=$('.svc',d),r0=st.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1),Wv=r0.width,Hv=r0.height;c.width=Wv*dp;c.height=Hv*dp;const g=c.getContext('2d');g.scale(dp,dp);
-  const R=Math.min(Wv*.34,Hv*.25)*(mv?.74:1),zx=Wv/2,zy=Hv*(hd?.4:.56);let bx=zx,by=zy,mt=-.3,still=!mv,res=null,settle=0;const span=zx+R*1.1,tc=mv?span/(dl.v*R*1.36):0,bootC=G.boots&&G.boots.left>0&&G.boots.c?G.boots.c[0]:'#b8f03c';let m=[[1,0,0],[0,1,0],[0,0,1]];m=rotM(m,[1,.4,.2],.7);
-  let down=false,live=true,kickT=null,last=performance.now(),idleA=0;const trail=[];
-  /* where the moving ball is, t seconds after it appears; it is level with the ring at tc */
-  const place=t=>{const q=t/tc,x=zx+dl.dir*(q-1)*span;let y=zy;if(dl.k==='bounce'){const P=.72/Math.sqrt(dl.v/2),f=((t-tc)/P+dl.ph+20)%1;y=zy+R*.32-Math.sin(f*Math.PI)*R*dl.bh}if(hd)y=zy-R*1.9*(1-q*q);return[x,y]},
-    off=()=>{const x=(bx-zx)*dl.dir/R,y=(by-zy)/R;return{d:hyp(x,y*(dl.k==='bounce'?.62:.8)),side:x<0?-1:1}};
-  if(mv)[bx,by]=place(0);let arm=false;
-  if(mv){S.sv={d:()=>still?0:off().d,side:()=>off().side}}else S.sv=null;
-  const label=()=>{if(mv&&!still&&kickT==null){$('#svh',d).textContent=(G.tips.hit||0)<4?'Touch the ball as it crosses the ring':'';return}const {x,y}=S.cpt,t=[];if(y>.25)t.push(y>.6?'Big lift':'Lift');else if(y<-.25)t.push('Low and driven');if(Math.abs(x)>.25)t.push(`curls ${x>0?'left':'right'}`);$('#svh',d).textContent=t.length?t.join(', ').replace(/^./,ch=>ch.toUpperCase()):'Through the middle: straight and true'};
-  const setP=e=>{const r=c.getBoundingClientRect();let x=(e.clientX-r.left-bx)/R,y=(e.clientY-r.top-by)/R;const l=hyp(x,y);if(l>.9){x*=.9/l;y*=.9/l}S.cpt={x,y};label()};
-  const onBall=e=>{const r=c.getBoundingClientRect();return hyp(e.clientX-r.left-bx,e.clientY-r.top-by)<R*(mv&&!still?1.7:1.15)};
-  const frame=now=>{if(!live)return;if(!S||!d.isConnected){live=false;d.remove();return}const dt=Math.min(.05,(now-last)/1000);last=now;g.clearRect(0,0,Wv,Hv);
-    // the ball on the move
-    if(mv&&!still&&kickT==null){mt+=dt;[bx,by]=place(Math.max(0,mt));const o=off();if(arm&&(o.d<.6||o.side>0))settle_();else if(mt>tc&&o.side>0&&(bx-zx)*dl.dir>R*1.75){live=false;S.sv=null;d.remove();missed(a);return}}
-    if(settle>0){settle=Math.max(0,settle-dt);bx+=(zx-bx)*Math.min(1,dt*14);by+=(zy-by)*Math.min(1,dt*14)}
-    // close-up grass
-    const gr=g.createLinearGradient(0,0,0,Hv);gr.addColorStop(0,'#2d7a24');gr.addColorStop(1,'#1d5517');g.fillStyle=gr;g.fillRect(0,0,Wv,Hv);
-    for(let i=0;i<8;i++){g.fillStyle=i%2?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';g.fillRect(0,Hv*.3+i*Hv*.1,Wv,Hv*.1)}
-    g.strokeStyle='rgba(160,230,120,.16)';g.lineWidth=1;for(let i=0;i<220;i++){const x=(i*73.13%1)*Wv,y=Hv*.3+(i*37.7%1)*Hv*.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+1.5,y-6);g.stroke()}
-    if(hd&&bgCr){g.save();g.beginPath();g.rect(0,0,Wv,Hv*.62);g.clip();const im=bgCr[0],ih=Hv*.62,iw=ih*im.width/im.height;g.drawImage(im,(Wv-iw)/2,0,iw,ih);g.fillStyle='rgba(10,20,40,.45)';g.fillRect(0,0,Wv,ih);g.restore()}
-    const sky=g.createLinearGradient(0,0,0,Hv*.3);sky.addColorStop(0,'rgba(8,16,28,.85)');sky.addColorStop(1,'rgba(8,16,28,0)');g.fillStyle=sky;g.fillRect(0,0,Wv,Hv*.3);
-    // live mini view of the pitch with the flight path
-    if(cv){const iw=Math.min(Wv*.36,150),ih=iw*cv.height/cv.width*.62,ix=Wv-iw-10,iy=46;g.save();g.beginPath();g.roundRect(ix,iy,iw,ih,10);g.clip();const sy=Math.max(0,cv.height*.08);g.drawImage(cv,0,sy,cv.width,cv.height*.62,ix,iy,iw,ih);g.restore();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;g.beginPath();g.roundRect(ix,iy,iw,ih,10);g.stroke()}
-    // spin from the contact point; idle wobble otherwise
-    const {x,y}=S.cpt;let spin=0,ax=[1,.3,0];
-    if(kickT!=null){const kt=(now-kickT)/1000;spin=26;ax=[-y||.001,x,0];if(kt>.95){live=false;S.sv=null;d.remove();const A2=res||S.pend;if(mv)G.tips.hit=(G.tips.hit||0)+1;kick(A2.ux,A2.uy,A2.p,S.cpt.x,S.cpt.y,{hd,k:dl.k});return}}
-    else if(hyp(x,y)>.08){spin=hyp(x,y)*4;ax=[-y,x,0]}else if(mv&&!still){spin=dl.v*1.5;ax=[.15,dl.dir*(hd?-.6:1),hd?.6:.1]}else{idleA+=dt;spin=.5;ax=[Math.sin(idleA*.7),1,.3]}
-    m=rotM(m,ax,spin*dt);
-    // shadow, power ring, ball and boot
-    let cx=bx,cy=by,RR=R,sq=null;
-    // after contact the ball whips away across your body and off the screen, bending with the spin
-    const hS=S.pend.ux>.25?1:-1;
-    if(kickT!=null){const kt=(now-kickT)/1000;if(kt>.16&&kt<.24)sq={a:Math.atan2(-y,-x)||-Math.PI/2,k:.14};if(kt>=.2){const f=Math.min(1,(kt-.2)/.7),e=1-Math.pow(1-f,1.35);
-      cx=bx+hS*e*(Wv*.5+R*.75);cy=by-e*Hv*(.16+S.pend.p*.1)-Math.sin(f*Math.PI)*Hv*(.05+Math.max(0,y)*.24)+(-x*hS)*f*f*Hv*.16+(y<-.25?f*Hv*.05:0);RR=R*(1-e*.42);
-      trail.push([cx,cy,RR]);if(trail.length>14)trail.shift()}}
-    for(let i=0;i<trail.length;i++){const [tx2,ty2,tr]=trail[i],k=(i+1)/trail.length;g.fillStyle=`rgba(255,255,255,${k*.22})`;g.beginPath();g.arc(tx2,ty2,tr*(.55+k*.4),0,7);g.fill()}
-    if(trail.length>2){const [ax2,ay2]=trail[0],[bx2,by2]=trail[trail.length-1];g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(const o of [-.5,0,.5]){g.beginPath();g.moveTo(ax2,ay2+o*RR);g.lineTo(bx2-hS*RR*1.2,by2+o*RR);g.stroke()}}
-    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();{const gy=(mv?zy:by)+R*1.02,hi=mv?clamp((zy-by)/(R*2),0,1):0;if(!hd)g.ellipse((kickT!=null?cx:bx)+R*.1,gy,RR*(kickT!=null?.6:1-hi*.45),R*.16*(1-hi*.4),0,0,7)}g.fill();
-    if(mv&&!still&&kickT==null){const o=off(),near=o.d<HIT,ok=o.d<.8;g.lineWidth=near?9:5;g.setLineDash(near?[]:[12,9]);g.strokeStyle=near?'#7dff5a':ok?'#ffd84a':'rgba(255,255,255,.75)';g.beginPath();g.arc(zx,zy,R*1.16,0,7);g.stroke();g.setLineDash([]);if(near){g.fillStyle='rgba(125,255,90,.14)';g.fill()}}
-    if(kickT==null&&still){g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=7;g.beginPath();g.arc(bx,by,R*1.12,-Math.PI/2,Math.PI*1.5);g.stroke();g.strokeStyle=a.p>.85?'#ff8a3c':'#b8f03c';g.beginPath();g.arc(bx,by,R*1.12,-Math.PI/2,-Math.PI/2+Math.PI*2*a.p);g.stroke()}
-    drawBigBall(g,cx,cy,RR,m,sq);
-    if(hd)headIt(g,zx,zy,R,kickT==null?null:(now-kickT)/1000,bx,by,Hv);
-    else if(kickT==null||(now-kickT)/1000<.5){const kt=kickT==null?0:(now-kickT)/1000,sw=kickT==null?0:Math.min(1,kt/.18),ft=kickT==null?0:clamp((kt-.18)/.3,0,1),tx=bx+x*R*.9,ty=by+y*R*.9,rx=(mv?zx:bx)+R*1.05,ry=(mv?zy:by)+R*.95;
-      // the swing, then a follow-through that carries on across the body
-      const px=rx+(tx+R*.78-rx)*sw+hS*ft*R*1.5,py=ry+(ty+R*.12-ry)*sw-ft*R*.55;g.globalAlpha=1-ft*.7;drawBoot(g,px,py,R/150,.3-sw*.2-hS*ft*.35,bootC);g.globalAlpha=1}
-    if(kickT==null&&still){const tx=bx+x*R,ty=by+y*R;g.strokeStyle='rgba(255,60,50,.9)';g.lineWidth=2;g.beginPath();g.moveTo(bx-R*.9,by);g.lineTo(bx+R*.9,by);g.moveTo(bx,by-R*.9);g.lineTo(bx,by+R*.9);g.globalAlpha=.35;g.stroke();g.globalAlpha=1;
-      g.fillStyle='rgba(255,60,50,.35)';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(tx,ty,Math.max(12,R*.11),0,7);g.fill();g.stroke();g.fillStyle='#ff3c32';g.beginPath();g.arc(tx,ty,4,0,7);g.fill()}
-    requestAnimationFrame(frame)};
-  const go=()=>{if(kickT!=null)return;if(mv&&!still){const o=off();if(o.d>1.75){$('#svh',d).textContent=o.side<0?'Not yet: let it come to you':'';return}res=struck(S.pend,o.d,o.side,dl.k);if(dl.k==='bounce')S.cpt.y=clamp(S.cpt.y+clamp((zy-by)/R,-.3,1)*.3,-.9,.9);S.res=res;const e=$('#svt',d);e.textContent=res.say;e.style.color=o.d<=HIT?'#9dff7a':o.d<.8?'#ffd84a':'#ff8a7a';if(M){M.st=(M.st||0)+1;if(o.d<=HIT)M.cs=(M.cs||0)+1}if(o.d<=HIT)buzzK(18)}
-    kickT=performance.now();sfx('tap');$('.sv-r',d).style.visibility='hidden';$('#svh',d).textContent='';setTimeout(()=>sfx('kick'),160)};
-  d.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.closest('button'))return;if(mv&&!still){e.preventDefault();if(onBall(e)){setP(e);go()}else $('#svh',d).textContent='Touch the ball itself';return}if(onBall(e)){down=true;c.setPointerCapture(e.pointerId);setP(e)}});
-  c.addEventListener('pointermove',e=>{if(down)setP(e)});c.addEventListener('pointerup',e=>{if(!down)return;down=false;setP(e);go()});
-  $('#skg',d).onclick=go;$('#skc',d).onclick=()=>{if(kickT!=null)return;live=false;S.sv=null;d.remove();S.ph='aim';sfx('tap')};
-  /* the best boots: stop the ball dead. It takes a moment, so the defenders come a step closer */
-  if(trap)$('#skt',d).onclick=e=>{if(kickT!=null||still)return;arm=true;e.target.disabled=true;e.target.textContent='Ready';sfx('tap')};
-  const settle_=()=>{arm=false;still=true;settle=.5;S.trapd=1;S.dl={k:'still'};S.sv.d=()=>0;sfx('tap');buzzK(12);$('#skt',d)?.remove();$('.sv-r',d).classList.remove('three');for(const q of S.defs){if(q.wall)continue;const x=S.me.x-q.x,y=S.me.y-q.y,l=hyp(x,y)||1;if(l>4.2){q.x+=x/l*1.3;q.y+=y/l*1.3}}const t2=$('#svt',d);t2.textContent='Under control';t2.style.color='#d9b3ff';setTimeout(()=>{if(kickT==null)t2.textContent=''},900);label()};
-  if(mv&&(G.tips.hit||0)<1)$('#svt',d).textContent='Hit it in time!';
-  label();requestAnimationFrame(frame);if(S.keepTip)setTip('');sfx('tap')}
-const buzzK=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
-addEventListener('keydown',e=>{const b=$('#skg');if(b&&(e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();b.click()}});
-/* the ball ran past: you only get a toe on it and have to chase */
-function missed(a){S.dl=null;S.ph='aim';if(M){M.st=(M.st||0)+1;M.rating-=.03}G.tips.hit=(G.tips.hit||0)+1;kick(a.ux,a.uy,rnd(.08,.14));call('Missed it!',1);com(`${surname()} lets it run and has to chase…`);sfx('miss')}
-/* a header: the back of your head and shoulders rise to meet the ball. t: seconds since the button, or null while waiting */
-function headIt(g,zx,zy,R,t,bx,by,Hv){const j=t==null?0:t<.16?t/.16:Math.max(0,1-(t-.16)/.55),x=zx+(bx-zx)*.75*j,y=Hv*.86-j*(Hv*.86-(by+R*1.75)),k=S.myKit||'#d7263d',f=myFace(),im=HK.back(f),w=R*2,h=w*HK.GH/HK.GW;g.save();g.translate(x,y);g.lineJoin='round';g.strokeStyle='#140f12';g.lineWidth=R*.1;g.beginPath();g.moveTo(-R*1.7,R*2.6);g.quadraticCurveTo(-R*1.65,R*.75,-R*.55,R*.62);g.lineTo(R*.55,R*.62);g.quadraticCurveTo(R*1.65,R*.75,R*1.7,R*2.6);g.closePath();g.stroke();g.save();g.clip();kitFill(g,-R*1.8,R*.5,R*3.6,R*2.2,k,S.mySec||'#fff',S.myPat);g.restore();g.imageSmoothingEnabled=false;g.rotate(j*.12*(bx<zx?1:-1));g.drawImage(im,-w/2,-h*.62,w,h);g.restore()}
 /* shared ball physics, used by the game and by the flight preview */
 function ballStep(b,st,dt){const sp0=hyp(b.vx,b.vy);
   if(st.curl&&sp0>8){st.ct=(st.ct||0)+dt;const k=clamp((st.ct-.14)/.42,0,1)*(b.z>0?1:.55),nx=-b.vy/sp0,ny=b.vx/sp0;b.vx+=nx*st.curl*k*dt;b.vy+=ny*st.curl*k*dt;st.curl*=Math.exp(-.35*dt)}
@@ -284,7 +195,7 @@ function launch(ux,uy,p,cx,cy){const lift=Math.max(0,cy),top=Math.max(0,-cy),v=p
   return{vx:ux*v,vy:uy*v,vz:lift*(8+p*15)*(.85+eff('power')/300)+p*p*6.5*(1-top),curl:-cx*(26+eff('tech')*.26)*Math.min(1,p*1.4)}}
 function flight(a,c){const L0=launch(a.ux,a.uy,a.p,c.x,c.y),b={x:S.ball.x,y:S.ball.y,z:0,vx:L0.vx,vy:L0.vy,vz:L0.vz},st={curl:L0.curl},pts=[];
   for(let i=0;i<150;i++){ballStep(b,st,1/60);if(i%4===0)pts.push({x:b.x,y:b.y,z:b.z});if(b.y<-4||hyp(b.vx,b.vy)<1.5&&b.z===0)break}return pts}
-function kick(ux,uy,p,cx=0,cy=0,o){S.dl=null;S.dlv=null;S.trapd=0;const b=S.ball,tech=eff('tech'),err=(1-tech/100)*.075*(.35+p)*rnd(-1,1),c=Math.cos(err),sn=Math.sin(err),vx0=ux*c-uy*sn,vy0=ux*sn+uy*c,L0=launch(vx0,vy0,p,cx,cy);
+function kick(ux,uy,p,cx=0,cy=0,o){S.dl=null;S.dlv=null;const b=S.ball,tech=eff('tech'),err=(1-tech/100)*.075*(.35+p)*rnd(-1,1),c=Math.cos(err),sn=Math.sin(err),vx0=ux*c-uy*sn,vy0=ux*sn+uy*c,L0=launch(vx0,vy0,p,cx,cy);
   b.vx=L0.vx;b.vy=L0.vy;b.vz=L0.vz;S.curl=L0.curl;S.ct=0;S.hdr=0;if(o&&o.hd){b.z=1.9;b.vz=clamp(L0.vz*.45-1.5+cy*5,-5,8);S.curl*=.3;S.hdr=1}const vx=vx0,vy=vy0;S.kickT=S.t;S.last='me';S.ph='play';S.ghost=null;S.hintMate=null;S.mateShot=false;S.fromMyPass=false;S.over=0;
   S.cornerKick=S.type==='corner'&&!S.kicked;S.kicked=1;S.offSet=S.mates.filter(m=>offside(m,b.y));S.myAssist=false;
   S.mates.forEach(m=>{if(m.cmd){m.rn={...m.cmd};m.cmd=null}});

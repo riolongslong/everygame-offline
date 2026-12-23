@@ -19,7 +19,8 @@ const toS=(s,x,y)=>[(x-s.q[1])*s.q[0]+s.q[3]/2+s.q[5],(y-s.q[2])*s.q[0]+s.q[4]/2
 const stats={chances:0,goals:0,ends:{},skills:0,matches:[]};
 async function shoot(s){const tx=s.kx>55?49.5:60.5,dx=tx-s.b[0],dy=0-s.b[1],L=Math.hypot(dx,dy);const pull=Math.min(W*.3,150)*(s.b[1]<14?.75:.95);
   await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.mouse.move(s.bs[0]-dx/L*pull,s.bs[1]-dy/L*pull,{steps:5});await p.mouse.up();await p.waitForTimeout(120);
-  if(await p.$('#skg')){await shot('strike');await p.evaluate(near=>new Promise(r=>{const t0=performance.now(),f=()=>{const v=__wk.S&&__wk.S.sv,b=document.querySelector('#skg');if(!b)return r();if(!v||v.d()<near||performance.now()-t0>9000){b.click();return r()}requestAnimationFrame(f)};f()}),MODE==='novice'?.9:.3);await p.waitForTimeout(250);await shot('hit');await p.waitForTimeout(850)}}
+  if(await p.$('.sv')){for(let i=0;i<14&&await p.$('.sv');i++){const q=await p.evaluate(()=>__wk.S&&__wk.S.sv?__wk.S.sv.at():null);if(!q)break;const g=()=>(Math.random()-.5)*(MODE==='novice'?1.3:.5)*q.R;if(q.x<q.R*.4+20||q.y<60||i<2){if(!i)await shot('strike-'+q.k);await p.waitForTimeout(90);continue}await p.mouse.click(q.x+g(),q.y+q.R*(q.k==='high'?-.3:.1)+g());await p.waitForTimeout(110);await shot('hit-'+q.k);break}
+    await p.waitForFunction(()=>!document.querySelector('.sv'),null,{timeout:9000}).catch(()=>{})}}
 async function pass(s){// pass forward into space towards goal
   const tx=s.b[0]+(55-s.b[0])*.4,ty=s.b[1]-14,dx=tx-s.b[0],dy=ty-s.b[1],L=Math.hypot(dx,dy);await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.mouse.move(s.bs[0]-dx/L*W*.07,s.bs[1]-dy/L*W*.07,{steps:4});await p.mouse.up()}
 async function dribble(s){await p.mouse.move(s.bs[0],s.bs[1]);await p.mouse.down();await p.waitForTimeout(300);let side=Math.random()<.5?-1:1,lastWind=0;
