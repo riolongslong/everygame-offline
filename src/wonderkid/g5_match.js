@@ -1,11 +1,12 @@
 /* =================== THE MATCH =================== */
 function startMatch(intl){const tie=intl==='tie'?pendingTie():null;if(tie)intl=false;const fx=tie?{home:!tie.c.opp.home,me:tie.k==='tour'?natTeam():G.table[myIdx()],opp:tie.c.opp}:intl?{home:true,me:natTeam(),opp:G.callup}:fixture(),{home,me,opp}=fx;
-  M={comp:tie?tie.k:null,intl:!!intl,me,opp,home,us:0,them:0,n:0,i:0,min:0,rating:6,goals:0,assists:0,passes:0,lost:0,shots:0,sot:0,kp:0,drb:0,wx:'sun',pads:G.gear&&G.gear.includes('pads')?1:0,touches:0,onetwo:0,hints:L().hints+(geared('video')?2:0),sc:[],sc2:[],log:[],feed:[],kit:'home',luck:rnd(.72,1.3)*(geared('charm')?1.07:1)*(G.luck>G.wk?1.18:1),lastCh:-9};
+  M={comp:tie?tie.k:null,intl:!!intl,me,opp,home,us:0,them:0,n:0,i:0,min:0,rating:6,goals:0,assists:0,passes:0,lost:0,shots:0,sot:0,kp:0,drb:0,wx:'sun',pads:G.gear&&G.gear.includes('pads')?1:0,touches:0,onetwo:0,hints:L().hints+(geared('video')?2:0),sc:[],sc2:[],log:[],feed:[],q:[],kit:'home',luck:rnd(.72,1.3)*(geared('charm')?1.07:1)*(G.luck>G.wk?1.18:1),lastCh:-9};
   if(nearK(M.opp.kit,M.me.kit)){const k=lightK(M.me.kit)?'#222222':'#f4f4f4';M.opp={...M.opp,kit:k,sec:lightK(k)?'#1a1a1a':'#f4f4f4',pat:'plain'}}
   M.wx=pickWx();ticker(false);matchday()}
 const WR=()=>G.wr||2,FO=()=>G.focus||'both';
 const formScore=()=>{const f=(G.form||[]).slice(-5);return f.length?f.reduce((a,r)=>a+(r==='W'?3:r==='D'?1:0),0)/(f.length*3):.5};
-function chanceRate(){return .068*[0,.7,1,1.32][WR()]*{att:1.18,def:.82,both:1}[FO()]*clamp(1+(M.me.str-M.opp.str)/55,.6,1.45)*(1+(formScore()-.5)*.35)*(.85+eff('pace')/330)*M.luck}
+/* how often you get the ball: about four times a match (owner's request: the rest is commentary) */
+function chanceRate(){return .034*[0,.7,1,1.32][WR()]*{att:1.18,def:.82,both:1}[FO()]*clamp(1+(M.me.str-M.opp.str)/55,.6,1.45)*(1+(formScore()-.5)*.35)*(.85+eff('pace')/330)*M.luck}
 const rgbK=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),lightK=k=>{const [r,g,b]=rgbK(k);return r*.3+g*.59+b*.11>150},nearK=(a,b)=>{const p=rgbK(a),q=rgbK(b);return hyp(hyp(p[0]-q[0],p[1]-q[1]),p[2]-q[2])<95};
 const altKit=t=>{const k=KITS.filter(x=>x!==t.kit);return k[hash(t.name+'a')%k.length]};
 const myKitNow=()=>M.kit==='away'?altKit(M.me):M.kit==='third'?(lightK(M.me.kit)?'#111111':'#e6e6e6'):M.me.kit;
@@ -47,7 +48,7 @@ const wrHTML=()=>`<span class="hearts">${[1,2,3].map(i=>`<i class="${i<=WR()?'on
 const foHTML=()=>{const f=FO();return `<span class="foi">${f!=='def'?`<i>${ICO.sword}</i>`:''}${f!=='att'?`<i>${ICO.shield}</i>`:''}</span>`};
 const tacticTxt=()=>`Work rate ${['','low: fewer chances, saves energy','normal','high: more chances, more energy used'][WR()]}. Focus on ${FOTXT[FO()].toLowerCase()}${FO()==='att'?': chances higher up, but the team leaves gaps':FO()==='def'?': chances deeper, team tighter, bonus for a clean sheet':''}.`;
 function feedRow(r){if(r.n)return `<li class="fk it">${esc(r.t)}</li>`;const t=r.side==='us'?M.me:r.side==='them'?M.opp:null,k=t?(t===M.me?myKitNow():t.kit):'#3a4246';
-  return `<li class="fr it" style="--k:${k};--tc:${lightK(k)?'#111':'#fff'}"><span>${esc(r.t)}</span>${r.m?WATCH(r.m):''}</li>`}
+  return `<li class="fr it ${r.g?'goal':r.side?'':'neu'} ${r.g&&r===M.feed[M.feed.length-1]?'now':''}" style="--k:${k};--tc:${lightK(k)?'#111':'#fff'}"><span>${esc(r.t)}</span>${r.m?WATCH(r.m):''}</li>`}
 function feedShow(){S=null;stopLoop();
   A.innerHTML=`<div class="mt" style="padding-left:14px;margin:6px 0 10px"><div class="meter en ${G.energy<30?'lo':''}" style="grid-column:1/3;--v:${(G.energy/100).toFixed(3)}">${HEART}<em></em><span>Energy</span></div></div>
     <div class="plate fdw"><div id="sbw">${sbHTML()}</div><ol class="fl" id="fl">${M.feed.map(feedRow).join('')}</ol></div>
@@ -59,19 +60,17 @@ function feedShow(){S=null;stopLoop();
   $('#fc').onclick=()=>{G.focus={both:'att',att:'def',def:'both'}[FO()];save();$('#fc').innerHTML=`<span>Focus</span>${foHTML()}`;$('#fhint').textContent=tacticTxt();sfx('tap')}}
 const scoreTxt=()=>{const hk=M.home?M.me:M.opp,ak=M.home?M.opp:M.me;return `${hk.code} ${M.home?M.us:M.them}–${M.home?M.them:M.us} ${ak.code}`};
 function feedPush(r){M.feed.push(r);const fl=$('#fl');if(fl){fl.insertAdjacentHTML('beforeend',feedRow(r));fl.scrollTop=fl.scrollHeight}}
-function feedPaint(){const w=$('#sbw');if(w)w.innerHTML=sbHTML()}
-function teamGoal(side){const us=side==='us',t=us?M.me:M.opp,q=t.sq&&wpick(t.sq,SW),who=q?lastN(q[0]):pick(FN[G.lg]);if(q)(us?M.sc:M.sc2).push(q);feedPush({t:pick(us?[`${t.code} work it down the ${pick(['left','right'])}…`,`${t.code} win a corner…`,`${t.code} break forward…`]:[`${t.code} knock the ball forwards…`,`${t.code} break down the ${pick(['left','right'])}…`,`${t.code} win a free kick…`]),side,m:M.min});
-  if(us)M.us++;else M.them++;feedPush({t:us?pick([`GOAL! ${who} finishes it off`,`GOAL! ${who} heads it in at the far post`,`GOAL! ${who} smashes it in`]):pick([`GOAL! ${who} scores`,`GOAL! ${who} finds the bottom corner`,`GOAL! ${who} heads it in`]),side});sfx(us?'cheer':'bad')}
+function feedPaint(hit){const w=$('#sbw');if(w){w.innerHTML=sbHTML();if(hit!=null){const i=(M.home?0:1)^(hit?0:1),t=w.querySelectorAll('.t')[i];if(t)t.classList.add('hit')}}}
 function feedRun(){if(!M)return;clearTimeout(M.ft);
-  const tick=()=>{if(!M||!$('#fl'))return;
+  const tick=()=>{if(!M||!$('#fl'))return;if(feedNext(tick))return;
     if(M.min>=90){feedPush({t:`Full time · ${scoreTxt()}`,n:1});sfx('whistle');M.ft=setTimeout(finishMatch,M.ffAll?300:1300);return}
     M.min++;if(M.min===46&&!M.ht){M.ht=1;feedPush({t:'Second half',n:1})}
-    const fo=FO(),lu=Math.max(.08,(1+(M.me.str-M.opp.str)/22+(M.home?.15:0))*.7*{att:1.12,def:.88,both:1}[fo]),lt=Math.max(.08,(1.15+(M.opp.str-M.me.str)/22-(M.home?.1:0))*{att:1.15,def:.8,both:1}[fo]);
-    if(Math.random()<lu/90)teamGoal('us');else if(Math.random()<lt/90)teamGoal('them');
-    else if(Math.random()<.045){const us=Math.random()<.5,t=us?M.me:M.opp;feedPush({t:`${t.code} ${pick(['knock the ball forwards…','try their luck from distance…','swing in a cross…'])}`,side:us?'us':'them',m:M.min});feedPush({t:pick(['But the keeper smothers it','But it flies wide','Cleared by the defence']),side:us?'us':'them'})}
-    if(M.min===45)feedPush({t:`Half time · ${scoreTxt()}`,n:1});
+    const fo=FO(),lu=Math.max(.08,(1+(M.me.str-M.opp.str)/22+(M.home?.15:0))*.85*{att:1.12,def:.88,both:1}[fo]),lt=Math.max(.08,(1.15+(M.opp.str-M.me.str)/22-(M.home?.1:0))*{att:1.15,def:.8,both:1}[fo]);
+    if(Math.random()<lu/90)move('us','goal');else if(Math.random()<lt/90)move('them','goal');
+    else{const r=Math.random();if(M.min-(M.lastEv||0)>3&&r<.17){M.lastEv=M.min;const us=Math.random()<clamp(.5+(M.me.str-M.opp.str)/60,.25,.75);r<.095?move(us?'us':'them',Math.random()<.68?'shot':'fizz'):colour()}}
+    if(M.min===45)M.q.push([{t:()=>`Half time · ${scoreTxt()}`,n:1},900]);
     feedPaint();
-    if(!M.noMore&&M.n<9&&M.min<89&&M.min-M.lastCh>=5&&(Math.random()<chanceRate()||M.n<Math.floor((M.min-6)/20))){M.lastCh=M.min;feedPush({t:`${surname()} has possession`,side:'us',m:M.min});M.ff=0;M.ft=setTimeout(playChance,900);return}
+    if(!M.noMore&&!M.q.length&&M.n<6&&M.min<89&&M.min-M.lastCh>=9&&(Math.random()<chanceRate()||M.n<Math.floor((M.min-5)/25))){M.lastCh=M.min;feedPush({t:youLine(),side:'us',m:M.min,my:1});M.ff=0;M.ft=setTimeout(playChance,900);return}
     M.ft=setTimeout(tick,M.ff||M.ffAll?12:95)};tick()}
 function pitchHTML(){return `<div id="sbw" style="margin-top:4px">${sbHTML()}</div>
     <div class="minr"><span id="mn">${M.home?'Home':'Away'} · ${FOTXT[FO()]}</span><span id="mc">Chance ${M.n}</span></div>
@@ -112,9 +111,9 @@ function scene(type){const myKit=myKitNow(),clash=nearK(M.opp.kit,myKit),oppKit=
   setTip(type==='pen'?'Pull back away from your target, then strike the middle of the ball.':type==='fk'?'Pull back to aim, then strike under the ball to lift it over the wall. Hit the side to bend it.':type==='corner'?'Pull back to aim at a team-mate, then strike under the ball to float it in for a header.':type==='cross'?'A cross is coming. Tap the goal as the ring closes to hit it first time.':type==='oneon'?'One on one! Dribble round the keeper, chip him, or pick your corner.':first?'Pull back like a catapult to kick. Or hold your finger down to dribble.':'');S.keepTip=type!=='open'||first;
   if(type!=='open'&&type!=='counter')call({pen:'Penalty!',fk:'Free kick',corner:'Corner',cross:'Cross!',oneon:'One on one!'}[type],true)}
 function commentary(kind,mine){const n=surname();
-  const T={goal:mine?S.hg?[`${n} rises highest… GOAL!`,`Header! ${n} powers it in!`]:S.firstHit?[`${n} first time… GOAL!`,`What a finish! ${n} on the volley!`]:[`${n} scores! What a finish.`,`GOAL! ${n} buries it.`,`${n} finds the corner!`]:S.fromMyPass?[`Lovely ball from ${n}, and it's in!`]:[`${S.shooter&&S.shooter.nm||'Team-mate'} finishes it off.`],
-    post:[`${n} hits the post!`],bar:[`Crashes off the bar!`],wide:[`${mine?n:'The shot'} drags it wide.`],over:[`Blazed over the bar.`],out:[`Out of play.`],
-    parry:[`Good save from the keeper.`,`Pushed away by the keeper.`],catch:[`Easy for the keeper.`],blocked:[`Charged down by the wall.`],intercept:[`Read and cut out.`],offside:[`The flag is up. Offside.`],cleared:[`Headed away by the defence.`],tackle:[`${n} loses it.`,`Strong tackle. Chance gone.`],lost:[`Possession lost.`]};
+  const mt=S.shooter&&S.shooter.nm||'Team-mate',T={goal:mine?S.hg?[`GOAL! ${n} rises highest and powers the header in!`,`GOAL! A towering header from ${n}!`,`GOAL! ${n} hangs in the air and nods it home!`]:S.firstHit?[`GOAL! ${n} hits it first time, and it flies in!`,`GOAL! What a finish! ${n} on the volley!`,`GOAL! No touch needed. ${n} sweeps it in!`]:S.pen?[`GOAL! ${n} sends the penalty home!`,`GOAL! Nerves of steel from ${n} at the spot!`]:[`GOAL! ${n} buries it, and the crowd is on its feet!`,`GOAL! ${n} picks out the corner. What a finish!`,`GOAL! ${n} beats the keeper all ends up!`,`GOAL! Cool as you like from ${n}!`]:S.fromMyPass?[`GOAL! Lovely ball from ${n}, and ${mt} tucks it away!`,`GOAL! ${mt} scores, but what a pass from ${n}!`,`GOAL! ${n} sets it up on a plate for ${mt}!`]:[`GOAL! ${mt} finishes it off.`,`GOAL! ${mt} is in the right place to turn it in!`],
+    post:[`${n} hits the post! The whole ground gasps.`,`Off the woodwork! ${n} can't believe it.`],bar:[`It crashes off the crossbar! So close from ${n}.`,`The bar is still shaking from that one!`],wide:[`${mine?n:mt} drags it wide of the far post.`,`Wide. ${mine?n:mt} looks to the sky.`,`${mine?n:mt} opens his body, but it slides past the post.`],over:[`${mine?n:mt} leans back and sends it over the bar.`,`Blazed over! Someone in row Z has a souvenir.`],out:[`It runs out of play before anyone can reach it.`,`Too heavy, and it goes behind.`],
+    parry:[`The keeper flings himself across to push it away!`,`What a save! ${mine?n:mt} was already celebrating.`,`A strong hand from the keeper keeps it out.`],catch:[`Straight into the keeper's arms.`,`The keeper gathers it comfortably.`],blocked:[`Charged down by the wall.`,`The wall does its job and blocks it.`],intercept:[`The pass from ${n} is read and cut out.`,`A defender steps in to steal it. Good try from ${n}.`],offside:[`The flag is up. Offside, by half a yard.`,`Offside. The run went a moment too soon.`],cleared:[`Headed away by the defence.`,`A big defender gets there first and heads it clear.`],tackle:[`Strong tackle! ${n} is left on the ground.`,`${n} tries to go past his man, but he wins it cleanly.`],lost:[`${n} is crowded out and loses it.`,`Too many defenders around ${n}, and the chance has gone.`]};
   return pick(T[kind]||['…'])}
 function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints--;$('#hint').textContent='Hint · '+M.hints;const b=S.ball,k=S.kpr;
   const lane=(ax,ay,bx,by)=>Math.min(99,...S.defs.map(d=>{const t=clamp(((d.x-ax)*(bx-ax)+(d.y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1);return hyp(ax+(bx-ax)*t-d.x,ay+(by-ay)*t-d.y)-(d.wall?1.5:0)}));
@@ -135,7 +134,7 @@ function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints
 function bookStats(r,league){for(const o of league?[G.stat,G.career]:M.intl||M.comp==='tour'?[]:[G.career]){o.shots=(o.shots||0)+M.shots;o.sot=(o.sot||0)+M.sot;o.sg=(o.sg||0)+M.goals;o.kp=(o.kp||0)+M.kp+M.assists;o.drb=(o.drb||0)+M.drb;o.cs=(o.cs||0)+(M.cs||0);o.st=(o.st||0)+(M.st||0)}
   const B=G.rec,n=M.opp.name;G.rl.push([r,n]);if(G.rl.length>40)G.rl.shift();if(!B.r||r>B.r[0])B.r=[r,n];if(M.goals&&(!B.g||M.goals>B.g[0]))B.g=[M.goals,n];const d=M.us-M.them;if(d>0&&(!B.w||d>B.w[0]))B.w=[d,`${M.us}–${M.them}`,n];B.cur=M.goals?(B.cur||0)+1:0;B.run=Math.max(B.run||0,B.cur)}
 function finishMatch(){stopLoop();S=null;const posB=M.intl||M.comp||!G.table.some(t=>t.p)?0:sortT(G.table).findIndex(t=>t.mine)+1;
-  const r=clamp(Math.round((M.rating+(M.us>M.them?.3:M.us<M.them?-.3:0)-(G.energy<25?.4:0)+(FO()==='def'&&M.them===0?.3:0)+(WR()-2)*.1)*10)/10,3,10),score=M.home?[M.us,M.them]:[M.them,M.us],starman=r>=8.3;
+  const r=clamp(Math.round((6+(M.rating-6)*1.25+(M.us>M.them?.3:M.us<M.them?-.3:0)-(G.energy<25?.4:0)+(FO()==='def'&&M.them===0?.3:0)+(WR()-2)*.1)*10)/10,3,10),score=M.home?[M.us,M.them]:[M.them,M.us],starman=r>=8.3;
   M.r=r;bookStats(r,!M.comp&&!M.intl);logMatch(r);let vowLine='';
   const ag=staffOn('agent'),hn=M.home?M.me.name:M.opp.name,an=M.home?M.opp.name:M.me.name;let bonus=0,spGain=r>=8?2:r>=6.8?1:0;
   let tieLine='';if(M.comp){const tr=M.comp==='tour',C0=tr?G.intl:G.career;C0.apps++;C0.goals+=M.goals;C0.assists+=M.assists;C0.passes+=M.passes;if(!tr){C0.rsum+=r;C0.rn++}else if(starman)C0.starman++;if(M.goals>=3)C0.hat++;

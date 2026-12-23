@@ -77,11 +77,11 @@ function fixture(){const me=myIdx(),pair=G.fx[G.week].find(p=>p.includes(me)),ho
 function news(h,t){G.news.push({h,t,s:G.season,w:G.week});if(G.news.length>40)G.news.shift()}
 const R=(k,v)=>G.rel[k]=clamp(G.rel[k]+v,0,100);
 function migrate(){if(!G)return;G.gb??=Math.round(G.wage*.3);G.ab??=Math.round(G.wage*.15);G.cweeks??=44;G.lastRenew??=-99;G.wk??=0;G.spon??={};G.sponOffers??={};G.rel.spons??=40;G.partner??=null;G.pref??='any';
-  G.intl??={apps:0,goals:0,assists:0,passes:0,hat:0,starman:0};G.callup??=null;G.cup??={alive:1,round:0};if(G.table&&G.table.length<12){const ex=makeDiv(G.div,null).filter(t=>!G.table.some(x=>x.code===t.code||x.name===t.name));G.table.push(...ex.slice(0,12-G.table.length))}G.cont??=null;G.tieDone??=-1;G.awards??=[];G.captain??=false;G.tips??={};if(!G.tg)setTargets();if(G.social>2)G.social=2;
+  G.intl??={apps:0,goals:0,assists:0,passes:0,hat:0,starman:0};G.callup??=null;G.cup??={alive:1,round:0};if(G.table&&G.table.length<12){const ex=makeDiv(G.div,null).filter(t=>!G.table.some(x=>x.code===t.code||x.name===t.name));G.table.push(...ex.slice(0,12-G.table.length))}G.cont??=null;G.tieDone??=-1;G.awards??=[];G.captain??=false;G.tips??={};if(!G.tg)setTargets();else if(!G.tg.v2){G.tg.goals=Math.max(3,Math.round(G.tg.goals*.78));G.tg.v2=1}if(G.social>2)G.social=2;
   const c=G.career;c.passes??=0;c.hat??=0;c.starman??=0;c.promos??=0;c.spons??=0;c.maxStar??=star();c.jackpot??=0;c.rsum??=0;c.rn??=0;c.wasCaptain??=0;c.partner??=0;migrateWorld()}
 /* the boss's targets for the season: goals, games and average rating */
-function setTargets(){const st=star(),d=G.div,gb={ST:[16,14,12,10],WING:[10,9,8,7],MID:[7,6,5,4]}[G.pos||'ST'][d],n=(G.fx||[]).length||22;
-  G.tg={goals:Math.max(3,Math.round(gb*(.75+st*.1))),apps:Math.min(n-3,12+Math.floor(st/2)),avg:+(6.4+(3-d)*.12+st*.04+({easy:0,normal:0,hard:-.4}[G.lvl]||0)).toFixed(1)}}
+function setTargets(){const st=star(),d=G.div,gb={ST:[12,11,9,8],WING:[8,7,6,5],MID:[5,5,4,3]}[G.pos||'ST'][d],n=(G.fx||[]).length||22;
+  G.tg={v2:1,goals:Math.max(3,Math.round(gb*(.75+st*.1))),apps:Math.min(n-3,12+Math.floor(st/2)),avg:+(6.4+(3-d)*.12+st*.04+({easy:0,normal:0,hard:-.4}[G.lvl]||0)).toFixed(1)}}
 const tgProg=()=>{const t=G.tg,a=G.stat.ratings.length?G.stat.ratings.reduce((x,y)=>x+y,0)/G.stat.ratings.length:0;return[{k:'Goals',v:G.stat.goals,t:t.goals,ok:G.stat.goals>=t.goals},{k:'Appearances',v:G.stat.apps,t:t.apps,ok:G.stat.apps>=t.apps},{k:'Average rating',v:+a.toFixed(1),t:t.avg,ok:G.stat.apps>0&&a>=t.avg,dec:1}]};
 const tgMet=()=>tgProg().filter(x=>x.ok).length;
 const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);

@@ -192,3 +192,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 wonderkid: strike screen back to its old speed; shots and passes in flight now play in slower time (owner request).
 - 2026-12-23 floppy ballers (owner request): basketball bounces like one and springs up off the floor when touched.
 - 2026-12-23 boardroom hoops: new game (owner request), the basketball Boardroom FC: cap, trades, lottery, draft, free agency, live coaching.
+- 2026-12-23 noggin league: bigger goals, scored ball stays in the net, fairer computer. Wonderkid: fewer chances, descriptive commentary, goals pause and flash.

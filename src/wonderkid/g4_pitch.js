@@ -401,6 +401,6 @@ function end(kind){if(S.ph==='done')return;S.ph='done';if(S.mode==='match'&&M){i
   if(M.cur){M.ch=M.ch||[];M.ch.push({min:M.cur.min,type:M.cur.type,kind,mine,fromPass:!!S.fromMyPass,d:M.rating-M.cur.r0});M.cur=null}
   let t=TXT[kind];if(!mine&&kind==='goal')t=S.fromMyPass?'Assist!':'GOAL!';if(!mine&&['parry','catch'].includes(kind))t='Saved!';
   call(t,t.length>8);com(commentary(kind,mine));
-  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){M.focusNow=false;M.i++;feedPush({t:res,side:'us',m:M.min});feedShow();setTimeout(feedRun,600)}};
+  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){M.focusNow=false;M.i++;const gl=kind==='goal';M.feed.push({t:res,side:'us',m:M.min,g:gl?1:0,my:1});feedShow();if(gl)feedPaint(true);setTimeout(feedRun,gl?GOALWAIT:1000)}};
   if(kind==='goal'&&S.rec&&S.rec.length>20&&!(G.opt&&G.opt.noRep)){S.goalT=S.t;S.repStart=S.t+3.1;S.repGo=go}else setTimeout(go,kind==='goal'?2800:1300)}
 
