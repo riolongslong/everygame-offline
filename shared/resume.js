@@ -15,6 +15,7 @@ const R={
  solitaire:cur('eg-solitaire-v1'),rummy:cur('eg-rummy-v1'),dots:cur('eg-dots-v1'),
  noggin:{has:()=>{const L=J('ngl.league');return !!(L&&!L.done&&L.round>0)},clear:()=>rm('ngl.league'),detail:()=>{const L=J('ngl.league');return `Season ${L.season}, match ${L.round+1}`},lose:'your league season'},
  basketball:champ('hbb'),tennis:champ('hten'),hockey:champ('hhk'),volleyball:champ('hvb'),
+ boardhoops:{has:()=>!!J('eg.boardhoops.save'),clear:()=>rm('eg.boardhoops.save'),detail:()=>{const s=J('eg.boardhoops.save'),t=s.T[s.my];return `${t.c} ${t.n} · season ${s.y}, ${t.w}–${t.l}`},lose:'your club and every season so far'},
  boardroom:{has:()=>{const s=J('eg.boardroom.save');return !!(s&&!s.over)},clear:()=>rm('eg.boardroom.save'),detail:()=>{const s=J('eg.boardroom.save');return `${s.name} · Season ${s.season}, week ${s.week}`},lose:'your club and every season so far'},
  chess:{has:()=>{const s=J('chess.cur');return !!(s&&s.moves&&s.moves.length)},clear:()=>rm('chess.cur'),detail:()=>`Move ${Math.ceil((J('chess.cur').moves.length+1)/2)}`},
  checkers:{has:()=>{const s=J('checkers.cur');return !!(s&&s.g&&s.g.moveNo>0)},clear:()=>rm('checkers.cur')},

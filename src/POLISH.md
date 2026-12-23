@@ -191,3 +191,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 wonderkid: slower strike ball, keeper drawn to fit his goal and no longer cut by the post. Head games: six ratings per star, skill points and training, league seasons in the four sports, tennis and volleyball computers swing instead of heading everything. Prospect: 14/18/30-game seasons, shorter games and series (owner requests).
 - 2026-12-23 wonderkid: strike screen back to its old speed; shots and passes in flight now play in slower time (owner request).
 - 2026-12-23 floppy ballers (owner request): basketball bounces like one and springs up off the floor when touched.
+- 2026-12-23 boardroom hoops: new game (owner request), the basketball Boardroom FC: cap, trades, lottery, draft, free agency, live coaching.
