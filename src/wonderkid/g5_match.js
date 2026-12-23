@@ -92,7 +92,7 @@ function scene(type){const myKit=myKitNow(),clash=nearK(M.opp.kit,myKit),oppKit=
     for(let i=0;i<4;i++){const o=(i-1.5)*1.7;S.defs.push(person(wx+px*o,wy+py*o,{wall:1}))}
     S.defs.push(person(rnd(42,68),rnd(6,12)));S.defs.push(person(rnd(42,68),rnd(8,14)));S.mates.push({...person(rnd(44,66),rnd(8,15)),lane:55,off:-4});S.kpr.x=x<55?57:53}
   else if(type==='corner'){const sd=pick([-1,1]),cx=sd<0?.9:109.1;S.vw=66;S.ball={...S.ball,x:cx,y:.9};S.me=person(cx-sd*1.2,2.2);S.camFix={x:sd<0?31:79,y:'top'};
-    const spots=[[rnd(46,52),rnd(5,9)],[rnd(53,58),rnd(9,13)],[rnd(58,64),rnd(5,10)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
+    const spots=[[rnd(42,47),rnd(5,9)],[rnd(52,58),rnd(12,16)],[rnd(63,68),rnd(6,11)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
     S.defs.push(person(sd<0?50:60,2.5));S.kpr.x=sd<0?53:57}
   else if(type==='cross'){const sd=pick([-1,1]);S.me=person(55-sd*rnd(1,6),rnd(17,21));const w=person(55+sd*rnd(33,42),rnd(17,23));S.mates.push({...w,lane:w.x,off:0,role:'wing'});S.mates.push({...person(55+sd*rnd(3,8),rnd(9,13)),lane:55,off:-3,role:'nine'});
     S.defs.push(person(w.x-sd*rnd(4,6),w.y-rnd(4,6)),person(S.me.x+rnd(-3,3),S.me.y-rnd(3.6,5)),person(55-sd*rnd(5,9),rnd(6,9)));if(hard>=0)S.defs.push(person(55+sd*rnd(6,10),rnd(7,10)));S.ball={...S.ball,x:w.x-sd*.7,y:w.y-1};S.ph='mate';S.holder=S.mates[0];S.dribT=0;S.wait=9;S.last='mate'}

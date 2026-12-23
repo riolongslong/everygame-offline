@@ -1590,7 +1590,7 @@ function storyTab(){const J=[...(G.st&&G.st.log||[])].reverse();return `${G.riva
 let VW=50;const BAR=4.7,GRAV=26,GL=47.6,GR=62.4;
 let cv,ctx,W=0,H=0,s=1,dpr=1,bgc=null,bgCr=null,bgKit='',bgK=0,cam={x:55,y:50},raf=0,S=null,M=null;
 function stopLoop(){cancelAnimationFrame(raf);raf=0}
-function fit(){cv=$('#cv');if(!cv)return;const st=$('#stage');W=st.clientWidth;VW=S&&S.vw||50;const top=st.getBoundingClientRect().top,foot=S&&S.mode==='match'?92:20;
+function fit(){cv=$('#cv');if(!cv)return;const st=$('#stage');W=st.clientWidth;VW=S&&S.vw||56;const top=st.getBoundingClientRect().top,foot=S&&S.mode==='match'?92:20;
   H=Math.round(clamp(innerHeight-top-foot,Math.min(W*.95,520),W*1.75));dpr=Math.min(2,devicePixelRatio||1);s=W/VW;if(H/s<VW*1.15){s=H/(VW*1.15);VW=W/s}cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   const k=s*Math.min(dpr,1.5);if(Math.abs(k-bgK)>.01||S&&S.myKit!==bgKit){bgKit=S&&S.myKit;buildBG(k)}}
 function buildBG(k){bgK=k;const c=document.createElement('canvas');c.width=Math.ceil(150*k);c.height=Math.ceil(240*k);const g=c.getContext('2d');g.scale(k,k);g.translate(20,40);
@@ -1660,7 +1660,7 @@ function draw(){if(!ctx||!S||!bgc)return;const vh=H/s,left=cam.x-VW/2,top=cam.y-
   all.sort((a,b)=>a[0].y-b[0].y);const bY=S.ball.y;let drawn=false;
   const atFeet=S.me&&(S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&hyp(S.ball.x-S.me.x,S.ball.y-S.me.y)<2.2;
   for(const [o,t] of all){if(!drawn&&o.y>bY+.4&&S.ball.z<1&&!(atFeet&&t==='me')){drawBall();drawn=true}man(o,t);if(atFeet&&t==='me'&&!drawn){drawBall();drawn=true}}
-  if(!drawn)drawBall();goalFront();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
+  if(!drawn)drawBall();goalFront();drawNames();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
 /* when the goal is out of shot, a marker at the top edge shows where it is and how far */
 function shout(m,t){S.shouts=(S.shouts||[]).filter(x=>x.m!==m);S.shouts.push({m,t,at:S.t})}
 function drawShouts(){if(!S.shouts)return;S.shouts=S.shouts.filter(x=>S.t-x.at<1.4&&S.t>=x.at);for(const x of S.shouts){const [px,py]=P(x.m.x,x.m.y),a=1-Math.max(0,(S.t-x.at-1)/.4);ctx.save();ctx.globalAlpha=a;ctx.font='italic 800 13px "Barlow Condensed",sans-serif';const w=ctx.measureText(x.t).width+12,yy=py-s*4.3-18;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect(px-w/2,yy,w,18,9);ctx.fill();ctx.fillStyle='#0b1420';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(x.t,px,yy+9.5);ctx.restore()}}
@@ -1705,7 +1705,7 @@ function goalFront(){const [lx,ly]=P(GL,0);if(ly<-BAR*ZK*s*3||ly-BAR*s>H+40)retu
 function camTo(dt,snap){let tx,ty;const vh=H/s;
   if(S.camFix){tx=S.camFix.x;ty=S.camFix.y==='top'?vh/2-36:S.camFix.y;if(S.ph==='play'||S.ph==='done'){tx=lerpN(tx,S.ball.x,.35)}}
   else if(S.cel&&S.ph==='done'){tx=S.cel.o.x*.8+55*.2;ty=S.cel.o.y-vh*.02}
-  else{const b=S.ball;tx=b.x*.75+55*.25;ty=S.ph==='aim'||S.ph==='drib'||S.ph==='strike'?b.y-vh*.26:b.y-vh*.12;if(b.y<30)ty=Math.min(ty,b.y*.5-vh*.08)}
+  else{const b=S.ball;tx=S.type==='cross'&&S.last==='mate'&&S.me?(b.x+S.me.x)/2:b.x*.75+55*.25;ty=S.ph==='aim'||S.ph==='drib'||S.ph==='strike'?b.y-vh*.26:b.y-vh*.12;if(b.y<30)ty=Math.min(ty,b.y*.5-vh*.08)}
   if((S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&!S.camFix&&VW>GR-GL+8){const by=S.ball.y;if(by<vh*.78)tx=clamp(tx,GR+3-VW/2,GL-3+VW/2)}
   tx=clamp(tx,VW/2-6,110-VW/2+6);ty=clamp(ty,(S.camFix?-39:-30)+vh/2,190-vh/2);
   if(snap){cam.x=tx;cam.y=ty}else{const f=1-Math.exp(-4*dt);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f}}
@@ -2056,7 +2056,7 @@ function celPose(k,e){const w=Math.sin(e*9),W2=Math.sin(e*4.5);
   if(k==='shush')return{hip:0,arms:[[-.35,.95],[.12,-.42]]};
   if(k==='sad')return{hip:0,arms:[[-.2,-.52],[.2,-.52]],bow:.3};
   return{hip:0,hop:Math.abs(Math.sin(e*7+(k==='join2'?1:0)))*.45,arms:[[-.55,-.95],[.55,-.95]]}}
-function man(o,t){const [x,y0]=P(o.x,o.y),u=s*(t==='kpr'?1.9:2.02),me=t==='me',kpr=t==='kpr',ours=me||t==='mate',kit=kpr?S.kprKit:ours?S.myKit:S.oppKit,sec=kpr?'#1a1a1a':ours?S.mySec:S.oppSec,pat=kpr?'plain':ours?S.myPat:S.oppPat,b=S.ball,f=o.face0||(o.face0=HK.random(ri(1,99999))),skin=HK.SKIN[f.sk][1],skD=HK.SKIN[f.sk][2],sock=kpr?'#1a1a1a':kit,shorts=kpr?'#1a1a1a':sec;
+function man(o,t){const [x,y0]=P(o.x,o.y),u=s*(t==='kpr'?1.58:1.66),me=t==='me',kpr=t==='kpr',ours=me||t==='mate',kit=kpr?S.kprKit:ours?S.myKit:S.oppKit,sec=kpr?'#1a1a1a':ours?S.mySec:S.oppSec,pat=kpr?'plain':ours?S.myPat:S.oppPat,b=S.ball,f=o.face0||(o.face0=HK.random(ri(1,99999))),skin=HK.SKIN[f.sk][1],skD=HK.SKIN[f.sk][2],sock=kpr?'#1a1a1a':kit,shorts=kpr?'#1a1a1a':sec;
   let y=y0;const C=S.cel,mine=C&&ours===C.us;let cp=null,cel='';if(C&&S.t>=C.t&&!kpr){const e=S.t-C.t;if(o===C.o){if(C.at!=null)cp=celPose(cel=C.k,S.t-C.at)}else if(!mine&&!kpr)cp=e>.35?celPose(cel='sad',e):null;else if(mine&&C.at!=null&&!o.mv)cp=celPose(cel=o===S.me?'join':'join2',e)}
   const moving=o.mv&&(S.ph==='play'||S.ph==='drib'||S.ph==='mate'||C);let ft=cp?Math.PI/2:moving&&o.face!=null?o.face:Math.atan2(b.y-o.y,b.x-o.x);
   if(kpr){const d=angD(Math.atan2(b.y-o.y,b.x-o.x),Math.PI/2);ft=Math.PI/2+clamp(d,-.9,.9)}
@@ -2100,7 +2100,9 @@ function man(o,t){const [x,y0]=P(o.x,o.y),u=s*(t==='kpr'?1.9:2.02),me=t==='me',k
   ctx.save();ctx.translate(hx,hy);if(run)ctx.rotate(Math.sin(ph)*.05);if(kick>=0)ctx.rotate(fl*.12*Math.sin(kick*Math.PI));if(view!=='back')ctx.scale(flip,1);ctx.drawImage(img,-hw*.5,-hh*.52,hw,hh);ctx.restore();ctx.restore();
   if(!C||o===C.o)nameTag(o,t,x,y0,u)}
 /* a small name under everyone */
-function nameTag(o,t,x,y,u){const n=t==='me'?S.label:o.nm;if(!n||S.mode!=='match')return;const f=Math.round(clamp(s*(t==='me'?1.45:1.2),10,t==='me'?16:13));ctx.font=`italic 700 ${f}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';const yy=y+u*.42;ctx.strokeText(n,x,yy);ctx.fillStyle=t==='me'?'#ffd84a':t==='mate'?'#ffffff':t==='kpr'?'#d8ffd0':'#ffd0c8';ctx.fillText(n,x,yy)}
+function nameTag(o,t,x,y,u){const n=t==='me'?S.label:o.nm;if(!n||S.mode!=='match')return;const f=Math.round(clamp(s*(t==='me'?1.45:1.2),10,t==='me'?16:13));ctx.font=`italic 700 ${f}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';const yy=y+u*.42;NAMES_.push({n,x,y:yy,f,w:ctx.measureText(n).width,c:t==='me'?'#ffd84a':t==='mate'?'#ffffff':t==='kpr'?'#d8ffd0':'#ffd0c8',p:t==='me'?-9:hyp(o.x-S.ball.x,o.y-S.ball.y)+(t==='mate'?0:4)})}
+/* names go on last, nearest the ball first. One that would sit on top of another is left out, so a packed box stays readable */
+const NAMES_=[];function drawNames(){const on=[];for(const q of NAMES_.sort((a,b)=>a.p-b.p)){if(on.some(r=>Math.abs(r.x-q.x)<(r.w+q.w)/2+3&&Math.abs(r.y-q.y)<q.f+1))continue;on.push(q);ctx.font=`italic 700 ${q.f}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(q.n,q.x,q.y);ctx.fillStyle=q.c;ctx.fillText(q.n,q.x,q.y)}NAMES_.length=0}
 /* everyone on the pitch gets a name, a number and a face from the two squads */
 function castScene(){const us=M.intl?null:M.me.sq,them=M.opp.sq,took=new Set(),from=(sq,pos)=>{if(!sq)return null;let c=sq.filter(q=>pos.includes(q[1])&&!took.has(q));if(!c.length)c=sq.filter(q=>q[1]!=='GK'&&!took.has(q));if(!c.length)return null;const p=pos[0]==='FW'?c.sort((a,b)=>b[2]-a[2])[0]:pick(c);took.add(p);return p};
   const give=(o,sq,pos)=>{const p=from(sq,pos);if(p){o.sqp=p;o.nm=lastN(p[0]);o.face0=faceBy(p[3]);o.num=1+hash(p[0])%28;if(o.num===9)o.num=19}else{o.nm=pick(FN[G.lg]||FN.England);o.face0=HK.random(hash(o.nm+(M.opp.name||'')))}};
@@ -2213,7 +2215,7 @@ function scene(type){const myKit=myKitNow(),clash=nearK(M.opp.kit,myKit),oppKit=
     for(let i=0;i<4;i++){const o=(i-1.5)*1.7;S.defs.push(person(wx+px*o,wy+py*o,{wall:1}))}
     S.defs.push(person(rnd(42,68),rnd(6,12)));S.defs.push(person(rnd(42,68),rnd(8,14)));S.mates.push({...person(rnd(44,66),rnd(8,15)),lane:55,off:-4});S.kpr.x=x<55?57:53}
   else if(type==='corner'){const sd=pick([-1,1]),cx=sd<0?.9:109.1;S.vw=66;S.ball={...S.ball,x:cx,y:.9};S.me=person(cx-sd*1.2,2.2);S.camFix={x:sd<0?31:79,y:'top'};
-    const spots=[[rnd(46,52),rnd(5,9)],[rnd(53,58),rnd(9,13)],[rnd(58,64),rnd(5,10)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
+    const spots=[[rnd(42,47),rnd(5,9)],[rnd(52,58),rnd(12,16)],[rnd(63,68),rnd(6,11)]];spots.forEach(([x,y])=>{S.mates.push({...person(x,y),lane:x,off:-2});S.defs.push(person(x+rnd(-1.5,1.5),y-rnd(1,2)))});
     S.defs.push(person(sd<0?50:60,2.5));S.kpr.x=sd<0?53:57}
   else if(type==='cross'){const sd=pick([-1,1]);S.me=person(55-sd*rnd(1,6),rnd(17,21));const w=person(55+sd*rnd(33,42),rnd(17,23));S.mates.push({...w,lane:w.x,off:0,role:'wing'});S.mates.push({...person(55+sd*rnd(3,8),rnd(9,13)),lane:55,off:-3,role:'nine'});
     S.defs.push(person(w.x-sd*rnd(4,6),w.y-rnd(4,6)),person(S.me.x+rnd(-3,3),S.me.y-rnd(3.6,5)),person(55-sd*rnd(5,9),rnd(6,9)));if(hard>=0)S.defs.push(person(55+sd*rnd(6,10),rnd(7,10)));S.ball={...S.ball,x:w.x-sd*.7,y:w.y-1};S.ph='mate';S.holder=S.mates[0];S.dribT=0;S.wait=9;S.last='mate'}

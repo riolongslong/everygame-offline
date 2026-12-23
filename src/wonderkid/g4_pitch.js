@@ -3,7 +3,7 @@
 let VW=50;const BAR=4.7,GRAV=26,GL=47.6,GR=62.4;
 let cv,ctx,W=0,H=0,s=1,dpr=1,bgc=null,bgCr=null,bgKit='',bgK=0,cam={x:55,y:50},raf=0,S=null,M=null;
 function stopLoop(){cancelAnimationFrame(raf);raf=0}
-function fit(){cv=$('#cv');if(!cv)return;const st=$('#stage');W=st.clientWidth;VW=S&&S.vw||50;const top=st.getBoundingClientRect().top,foot=S&&S.mode==='match'?92:20;
+function fit(){cv=$('#cv');if(!cv)return;const st=$('#stage');W=st.clientWidth;VW=S&&S.vw||56;const top=st.getBoundingClientRect().top,foot=S&&S.mode==='match'?92:20;
   H=Math.round(clamp(innerHeight-top-foot,Math.min(W*.95,520),W*1.75));dpr=Math.min(2,devicePixelRatio||1);s=W/VW;if(H/s<VW*1.15){s=H/(VW*1.15);VW=W/s}cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   const k=s*Math.min(dpr,1.5);if(Math.abs(k-bgK)>.01||S&&S.myKit!==bgKit){bgKit=S&&S.myKit;buildBG(k)}}
 function buildBG(k){bgK=k;const c=document.createElement('canvas');c.width=Math.ceil(150*k);c.height=Math.ceil(240*k);const g=c.getContext('2d');g.scale(k,k);g.translate(20,40);
@@ -73,7 +73,7 @@ function draw(){if(!ctx||!S||!bgc)return;const vh=H/s,left=cam.x-VW/2,top=cam.y-
   all.sort((a,b)=>a[0].y-b[0].y);const bY=S.ball.y;let drawn=false;
   const atFeet=S.me&&(S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&hyp(S.ball.x-S.me.x,S.ball.y-S.me.y)<2.2;
   for(const [o,t] of all){if(!drawn&&o.y>bY+.4&&S.ball.z<1&&!(atFeet&&t==='me')){drawBall();drawn=true}man(o,t);if(atFeet&&t==='me'&&!drawn){drawBall();drawn=true}}
-  if(!drawn)drawBall();goalFront();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
+  if(!drawn)drawBall();goalFront();drawNames();drawWeather();firstRing();bubbles();dangerMarks();drawShouts();goalPointer();if(S.rep){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-22,W,22);ctx.font='italic 800 15px "Barlow Condensed",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#ffd84a';ctx.fillText('● REPLAY',10,11)}}
 /* when the goal is out of shot, a marker at the top edge shows where it is and how far */
 function shout(m,t){S.shouts=(S.shouts||[]).filter(x=>x.m!==m);S.shouts.push({m,t,at:S.t})}
 function drawShouts(){if(!S.shouts)return;S.shouts=S.shouts.filter(x=>S.t-x.at<1.4&&S.t>=x.at);for(const x of S.shouts){const [px,py]=P(x.m.x,x.m.y),a=1-Math.max(0,(S.t-x.at-1)/.4);ctx.save();ctx.globalAlpha=a;ctx.font='italic 800 13px "Barlow Condensed",sans-serif';const w=ctx.measureText(x.t).width+12,yy=py-s*4.3-18;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect(px-w/2,yy,w,18,9);ctx.fill();ctx.fillStyle='#0b1420';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(x.t,px,yy+9.5);ctx.restore()}}
@@ -118,7 +118,7 @@ function goalFront(){const [lx,ly]=P(GL,0);if(ly<-BAR*ZK*s*3||ly-BAR*s>H+40)retu
 function camTo(dt,snap){let tx,ty;const vh=H/s;
   if(S.camFix){tx=S.camFix.x;ty=S.camFix.y==='top'?vh/2-36:S.camFix.y;if(S.ph==='play'||S.ph==='done'){tx=lerpN(tx,S.ball.x,.35)}}
   else if(S.cel&&S.ph==='done'){tx=S.cel.o.x*.8+55*.2;ty=S.cel.o.y-vh*.02}
-  else{const b=S.ball;tx=b.x*.75+55*.25;ty=S.ph==='aim'||S.ph==='drib'||S.ph==='strike'?b.y-vh*.26:b.y-vh*.12;if(b.y<30)ty=Math.min(ty,b.y*.5-vh*.08)}
+  else{const b=S.ball;tx=S.type==='cross'&&S.last==='mate'&&S.me?(b.x+S.me.x)/2:b.x*.75+55*.25;ty=S.ph==='aim'||S.ph==='drib'||S.ph==='strike'?b.y-vh*.26:b.y-vh*.12;if(b.y<30)ty=Math.min(ty,b.y*.5-vh*.08)}
   if((S.ph==='aim'||S.ph==='drib'||S.ph==='strike')&&!S.camFix&&VW>GR-GL+8){const by=S.ball.y;if(by<vh*.78)tx=clamp(tx,GR+3-VW/2,GL-3+VW/2)}
   tx=clamp(tx,VW/2-6,110-VW/2+6);ty=clamp(ty,(S.camFix?-39:-30)+vh/2,190-vh/2);
   if(snap){cam.x=tx;cam.y=ty}else{const f=1-Math.exp(-4*dt);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f}}
