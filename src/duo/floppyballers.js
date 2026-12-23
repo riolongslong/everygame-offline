@@ -2,13 +2,13 @@
    leaning and swing a leg, an arm, a racket or a stick. After every point the sport changes, unless one was chosen in the menu.
    A player: x,y middle of the body, a lean, va spin, k how far the limb has swung (0-1), g on the ground, ph where the rocking is. */
 const FL=352,LB=31,HD=33,HR=14,CW=520;
-/* t goal | posts | hoop | net   r ball size, e bounce, gr gravity, dg air drag, l limb, gh goal or net height, ice slippery floor */
+/* t goal | posts | hoop | net   r ball size, e bounce, gr gravity, dg air drag, l limb, gh goal or net height, ice slippery floor, pop how hard a ball lying by the floor springs up when anyone touches it */
 const SPORT={
  football:{n:'Football',e:'⚽',t:'goal',r:11,b:.74,gr:1,dg:.12,l:'leg',gh:116},
  gridiron:{n:'American football',e:'🏈',t:'posts',r:11,b:.6,gr:.95,dg:.08,l:'leg',gh:128,odd:1},
  beach:{n:'Beach ball',e:'🏖️',t:'net',r:21,b:.8,gr:.36,dg:.55,l:'arm',gh:104},
  tennis:{n:'Tennis',e:'🎾',t:'net',r:7,b:.8,gr:.62,dg:.1,l:'bat',gh:62,two:1},
- hoops:{n:'Basketball',e:'🏀',t:'hoop',r:12,b:.78,gr:.95,dg:.08,l:'arm',gh:130},
+ hoops:{n:'Basketball',e:'🏀',t:'hoop',r:12,b:.89,gr:.86,dg:.04,l:'arm',gh:130,pop:400},
  hockey:{n:'Ice hockey',e:'🏒',t:'goal',r:8,b:.42,gr:1.05,dg:.05,l:'stick',gh:84,ice:1}};
 const SKEY=Object.keys(SPORT),TW={big:'GIANT BALL',moon:'MOON GRAVITY',ice:'SLIPPERY FLOOR',heads:'HUGE HEADS',wide:'HUGE GOALS',fast:'DOUBLE SPEED LEGS'};
 const LIMB={leg:{o:9,n:32,a0:.05,a1:1.75},arm:{o:-13,n:33,a0:.45,a1:2.75},bat:{o:-11,n:46,a0:-.5,a1:2.5,tip:11},stick:{o:-4,n:47,a0:.32,a1:1.55}};
@@ -21,10 +21,12 @@ const low=(p,hr)=>Math.max(Math.cos(p.a)*LB+2,-Math.cos(p.a)*HD+hr,9);
 /* basketball and American football need a lob, so a swing that connects is bent towards the far hoop or bar */
 function aim(G,i){const S=spd(G),o=G.o,q={hoop:.9,posts:.45}[S.t];if(!q)return;const x=S.t==='hoop'?84:24,tx=i<2?CW-x:x,ty=FL-goalH(G)-(S.t==='hoop'?6:52),T=.62+Math.abs(tx-o.x)/760,g=1150*S.gr*(G.tw==='moon'?.5:1);o.vx+=((tx-o.x)/T-o.vx)*q;o.vy+=((ty-o.y-.5*g*T*T)/T-o.vy)*q}
 function touch(G,p,i,ax,ay,bx,by,r,w,sx,sy,e){const o=G.o,R=ballR(G)+r,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,u=clamp(((o.x-ax)*dx+(o.y-ay)*dy)/l,0,1),px=ax+dx*u,py=ay+dy*u;let nx=o.x-px,ny=o.y-py,d=hyp(nx,ny);if(d>=R)return;if(!d){nx=0;ny=-1;d=1}nx/=d;ny/=d;o.x=px+nx*R;o.y=py+ny*R;
- const vx=p.vx-p.va*(py-p.y)-(w||0)*(py-sy),vy=p.vy+p.va*(px-p.x)+(w||0)*(px-sx),v=(vx-o.vx)*nx+(vy-o.vy)*ny;if(v>0){const j=v*(1+e);o.vx+=j*nx*.9;o.vy+=j*ny*.9;p.vx-=j*nx*.12;p.vy-=j*ny*.1;p.va+=clamp(-j*nx*.0016,-1.2,1.2);o.w=(o.vx*ny-o.vy*nx)*-.02;G.lt=i<2?0:1;G.bc=0;if(w!==undefined&&p.k>.15)aim(G,i);if(v>90)ev(G,'hit',px,py,Math.round(v))}}
+ const S=spd(G),pop=S.pop&&o.y>FL-ballR(G)-24&&o.vy>-S.pop*.6;
+ const vx=p.vx-p.va*(py-p.y)-(w||0)*(py-sy),vy=p.vy+p.va*(px-p.x)+(w||0)*(px-sx),v=(vx-o.vx)*nx+(vy-o.vy)*ny;if(v>0){const j=v*(1+e);o.vx+=j*nx*.9;o.vy+=j*ny*.9;p.vx-=j*nx*.12;p.vy-=j*ny*.1;p.va+=clamp(-j*nx*.0016,-1.2,1.2);o.w=(o.vx*ny-o.vy*nx)*-.02;G.lt=i<2?0:1;G.bc=0;if(w!==undefined&&p.k>.15)aim(G,i);if(v>90)ev(G,'hit',px,py,Math.round(v))}
+ if(pop&&o.vy>-S.pop){o.vy=-S.pop*(p.k>.15?1.15:1);o.vx=clamp(o.vx,-210,210)}}
 const GAME={rt:1,id:'floppyballers',title:'Floppy Ballers',word:'match',tag:'One button. Two wobbly players. The sport changes after every point.',W:CW,H:400,pad:235,btns:1,one:1,act:'JUMP!',jump:110,
  opt:{name:'Sport',list:[['mix','🔁 A new sport each point'],...SKEY.map(k=>[k,SPORT[k].e+' '+SPORT[k].n])],def:'mix'},
- help:['There is only <b>one button</b>. Both of your players rock from side to side. Press and they <b>jump the way they are leaning</b> and swing at the ball.','Hold it to keep the leg, arm, racket or stick stuck out. Timing is everything: press as they lean towards the ball.','You are <b>blue</b>, on the left (in a party, the second player is <b>red</b>, on the right). Attack the far end.','<b>Football and ice hockey:</b> into the goal. <b>Basketball:</b> through the hoop. <b>American football:</b> over the crossbar. <b>Beach ball:</b> make it land on their sand. <b>Tennis:</b> make it bounce twice on their side.','The sport changes after every point, sometimes with a silly twist. Like one best? Choose it in the menu and stay there. First to <b>five</b> wins.','On a computer press Space or W; with two of you, the second player uses Enter or the up arrow.'],
+ help:['There is only <b>one button</b>. Both of your players rock from side to side. Press and they <b>jump the way they are leaning</b> and swing at the ball.','Hold it to keep the leg, arm, racket or stick stuck out. Timing is everything: press as they lean towards the ball.','You are <b>blue</b>, on the left (in a party, the second player is <b>red</b>, on the right). Attack the far end.','<b>Football and ice hockey:</b> into the goal. <b>Basketball:</b> through the hoop; touch a ball on the floor and it springs back up. <b>American football:</b> over the crossbar. <b>Beach ball:</b> make it land on their sand. <b>Tennis:</b> make it bounce twice on their side.','The sport changes after every point, sometimes with a silly twist. Like one best? Choose it in the menu and stay there. First to <b>five</b> wins.','On a computer press Space or W; with two of you, the second player uses Enter or the up arrow.'],
  init(G,o){G.sc=[0,0];G.w=null;G.ev=[];G.en=0;const v=o&&o.opt;G.one=SPORT[v]?v:null;G.od=G.one?[]:mix(G,SKEY.slice());G.rn=0;G.fc=[0,1,2,3].map(()=>ri(G,1e6));this.round(G,-1)},
  round(G,l){G.sp=G.one||G.od[G.rn%SKEY.length];if(!G.one&&G.rn&&G.rn%SKEY.length===0){mix(G,G.od);G.sp=G.od[0]}const S=spd(G);G.tw=G.rn>1&&rnd(G)<.34?['moon','big','heads','fast',...(S.ice?[]:['ice']),...(S.t==='goal'||S.t==='hoop'?['wide']:[])][ri(G,S.t==='goal'&&!S.ice?6:5)]:null;if(G.tw==='big'&&(S.t==='hoop'||S.r>20))G.tw='moon';
   G.st='r';G.wt=G.rn?1.5:1.9;G.rt=0;G.lt=-1;G.bc=0;const X0=S.t==='net'?[82,186]:[96,196],w=rnd(G)*6;G.p=[X0[0],X0[1],CW-X0[0],CW-X0[1]].map((x,i)=>({x,y:FL-LB-2,vx:0,vy:0,a:0,va:0,k:0,kv:0,g:1,ph:w+(i%2?1.9:0)+(i>1?Math.PI:0),jb:0}));
@@ -51,7 +53,7 @@ const GAME={rt:1,id:'floppyballers',title:'Floppy Ballers',word:'match',tag:'One
     if(S.t==='hoop'){const w=G.tw==='wide'?128:112;hitSeg(o,R+2,X(56),y-62,X(56),y+14,.6);hitSeg(o,R,X(56),y,X(63),y,.5);hitSeg(o,R+2,X(w),y,X(w),y,.55);const ox=s?CW-o.x:o.x;if(G.st==='p'&&o.vy>0&&ox>63&&ox<w&&o.y>y&&o.y-o.vy*H<=y+2)this.point(G,1-s,o.x,o.y)}}
    const v=hyp(o.vx,o.vy);if(v>820){o.vx*=820/v;o.vy*=820/v}}
   /* nobody can reach it: throw the ball back in */
-  if(G.st==='p'){const c=S.t==='net'?0:hyp(o.vx,o.vy)<26?1:0;G.dl=c?(G.dl||0)+h:0;if(G.dl>3.2||G.rt>32){G.rt=0;G.dl=0;o.x=S.t==='net'?o.x:CW/2;o.y=60;o.vx=0;o.vy=0;ev(G,'new',o.x,60)}}},
+  if(G.st==='p'){const c=S.t==='net'?0:S.pop?o.y>FL-R-14:hyp(o.vx,o.vy)<26?1:0;G.dl=c?(G.dl||0)+h:0;if(G.dl>(S.pop?2:3.2)||G.rt>32){G.rt=0;G.dl=0;o.x=S.t==='net'?o.x:CW/2;o.y=60;o.vx=0;o.vy=0;ev(G,'new',o.x,60)}}},
  /* the computer imagines pressing now and not pressing, and takes the better one */
  val(c,s){const o=c.o,d=s?-1:1,S=SPORT[c.sp];let v=0;if(c.st==='g'||c.w!=null)return(c.ls===s||c.w===s?1:-1)*900;const mine=c.p.slice(s*2,s*2+2),n=Math.min(...mine.map(p=>hyp(p.x-o.x,p.y-18-o.y)));if(S.t==='net'){const own=s?o.x>CW/2:o.x<CW/2;v+=own?-120+(FL-o.y)*.35:60;v+=d*o.vx*.12;if(own)v-=n*.6}else{v+=d*(o.x-CW/2)*.5+d*o.vx*.22-n*.25;if(S.t!=='goal')v-=o.vy*d*0+Math.min(0,-o.vy*-.08)*(d*(o.x-CW/2)>0?-1:0)}return v},
  robot(G,l,h,I,s=1){const q=V['r'+s]||(V['r'+s]={t:.3,h:0});q.t-=h;if(q.h>0)q.h-=h;else I.b=0;if(q.t>0||G.st!=='p'){if(G.st!=='p')I.b=0;return}q.t={easy:.3,normal:.15,hard:.08}[l]*(.7+Math.random()*.6);if(I.b)return;
