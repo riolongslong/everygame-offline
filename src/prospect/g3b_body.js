@@ -34,15 +34,32 @@ function bodyGeo(o){const L0=new Loft(),C=h=>new T3.Color(h),sk=C(o.skin),sk2=C(
     // shoe: sole, upper, collar
     const k=(y,a,b,z,col)=>({x:lx,y,z,a,b,col,w:[[ft,1]],pw:.72,fn:(X,Z)=>[X*(Z>0?1-.12*(Z/b):1-.1*(-Z/b)),Z]});
     L0.tube([k(.56,.15,.17,-.02,shoe),k(.46,.16,.2,-.01,shoe),k(.36,.17,.32,.07,shoe),k(.26,.182,.46,.16,shoe),k(.17,.19,.5,.18,shoe),k(.165,.192,.505,.18,acc),k(.12,.195,.51,.18,acc),k(.118,.2,.52,.18,sole),k(.02,.2,.52,.18,sole),k(0,.185,.5,.18,sole)],14,{bot:1,top:1})}
-  // head: skull and jaw, ears, nose, eyes, brows, mouth
-  const hw=[[B_.hea,1]],hy=6.1;
-  L0.blob(0,hy,.03,.285,.41,.34,sk,hw,18,14,(X,Z,t)=>{const jaw=t<-.1?1-.3*Math.pow(-(t+.1)/.9,1.4):1;let z=Z;if(t<0&&Z>0)z=Z*(1+.1*-t);if(t<-.2&&Z<0)z=Z*(1+.35*(t+.2));return[X*jaw,z]});
-  for(const s of[1,-1]){L0.blob(.288*s,hy-.03,.0,.04,.1,.062,sk2,hw,7,5);L0.blob(.108*s,hy+.035,.315,.052,.032,.03,wh,hw,8,5);L0.blob(.106*s,hy+.035,.338,.022,.024,.014,dk,hw,7,4);L0.blob(.112*s,hy+.105,.325,.075,.016,.026,hr,hw,8,4)}
-  L0.blob(0,hy-.05,.365,.048,.085,.05,sk,hw,8,6);L0.blob(0,hy-.09,.375,.066,.03,.036,sk2,hw,8,5);L0.blob(0,hy-.19,o.beard?.338:.318,.088,.02,.03,lip,hw,8,4);
-  if(o.beard)L0.blob(0,hy-.265,.035,.232,.165,.312,hr,hw,16,8,(X,Z,t)=>[X*(t<0?1-.22*-t:1.02),Z>0?Z*1.02:Z*.5]);
-  // hair: 0 buzz, 1 short, 2 high top, 3 afro, 4 bun, 5 bald
-  const st=o.style|0,cap=(a,b,c,yy,zz,cut)=>{const R=[],m=9;for(let i=0;i<=m;i++){const t=i/m*cut,s=Math.max(.001,Math.sin(t));R.push({y:hy+yy+Math.cos(t)*b,z:zz-(i/m)*.02,a:a*s,b:c*s,col:hr,w:hw,fn:(X,Z)=>[X,Z>0&&i>m-3?Z*.9:Z]})}L0.tube(R,18)};
-  if(st===0)cap(.292,.42,.345,.004,.02,1.3);if(st===1){cap(.305,.45,.36,.0,.01,1.32)}if(st===2){L0.tube([[.52,.17,.2],[.5,.25,.29],[.38,.29,.34],[.2,.302,.355],[.1,.298,.35]].map(([y,a,b])=>({y:hy+y,z:.005,a,b,pw:.85,col:hr,w:hw})),16,{top:1})}if(st===3)L0.blob(0,hy+.17,-.04,.43,.4,.44,hr,hw,16,10,(X,Z,t)=>[X,Z>0&&t<.1?Z*.66:Z]);if(st===4){cap(.298,.435,.35,.0,.01,1.3);L0.blob(0,hy+.33,-.27,.13,.13,.13,hr,hw,10,7)}
+  // head: skull and jaw, ears, nose, eyes, brows, mouth. o.fs varies the jaw, length, nose and brow from face to face
+  const hw=[[B_.hea,1]],hy=6.1,F=o.fs||{j:1,l:1,n:1,b:1,e:1},blend=(a,b,k)=>C(a).lerp(C(b),k);
+  L0.blob(0,hy,.03,.285*(.5+.5*F.j),.39*F.l,.34,sk,hw,18,14,(X,Z,t)=>{const jaw=t<-.1?1-.3*(2-F.j)*Math.pow(-(t+.1)/.9,1.4):1;let z=Z;if(t<0&&Z>0)z=Z*(1+.1*-t);if(t<-.2&&Z<0)z=Z*(1+.35*(t+.2));return[X*jaw,z]});
+  for(const s of[1,-1]){L0.blob(.288*s,hy-.03,.0,.04,.1,.062,sk2,hw,7,5);L0.blob(.108*s,hy+.035,.315,.052,.032*F.e,.03,wh,hw,8,5);L0.blob(.106*s,hy+.035,.338,.022,.024,.014,dk,hw,7,4);L0.blob(.112*s,hy+.105,.325,.075,.016*F.b,.026,st5(o)?C('#1a120c'):hr,hw,8,4)}
+  L0.blob(0,hy-.05,.365,.044+.006*F.n,.085,.05,sk,hw,8,6);L0.blob(0,hy-.09,.375,.066*F.n,.032,.038,sk2,hw,8,5);L0.blob(0,hy-.19,o.beard>1?.338:.318,.088,.02,.03,lip,hw,8,4);
+  // beard: 1 stubble, 2 goatee, 3 moustache, 4 full, 5 big
+  const bd=o.beard|0,jawFn=k=>(X,Z,t)=>[X*(t<0?1-.22*-t:1.02),Z>0?Z*k:Z*.5];
+  if(bd===1)L0.blob(0,hy-.225*F.l,.028,.258*(.5+.5*F.j),.19,.306,blend(o.skin,o.hair,.36),hw,18,9,(X,Z,t)=>[X*(t<0?1-.3*-t:1),Z>0?Z*(t>.25?.9:1.01):Z*.35]);
+  if(bd===2||bd===3)L0.blob(0,hy-.148,.335,.1,.02,.034,hr,hw,10,4);
+  if(bd===2){L0.blob(0,hy-.3*F.l,.262,.085,.09,.085,hr,hw,10,6);for(const s of[1,-1])L0.blob(.095*s,hy-.21,.305,.017,.075,.03,hr,hw,6,5)}
+  if(bd===4){L0.blob(0,hy-.215*F.l,.03,.268*(.5+.5*F.j),.21,.318,hr,hw,18,9,(X,Z,t)=>[X*(t<0?1-.3*-t:1),Z>0?Z*(t>.25?.9:1.03):Z*.35]);L0.blob(0,hy-.148,.335,.105,.02,.036,hr,hw,10,4)}
+  if(bd===5){L0.blob(0,hy-.27*F.l,.06,.285,.27,.345,hr,hw,18,10,(X,Z,t)=>[X*(t<0?1-.2*-t:1),Z>0?Z*(t>.35?.88:1.05):Z*.4]);L0.blob(0,hy-.146,.34,.115,.026,.04,hr,hw,10,4)}
+  // hair: 0 buzz, 1 short, 2 high top, 3 afro, 4 bun, 5 bald, 6 curls, 7 braids, 8 twists, 9 long locs, 10 swept, 11 mullet, 12 receding
+  const st=o.style|0,cap=(a,b,c,yy,zz,cut,front,col)=>{const R=[],m=9;for(let i=0;i<=m;i++){const t=i/m*cut,s=Math.max(.001,Math.sin(t));R.push({y:hy+yy+Math.cos(t)*b,z:zz-(i/m)*.02,a:a*s,b:c*s,col:col||hr,w:hw,fn:(X,Z)=>[X,Z>0&&t>.98?Z*(front||.9):Z]})}L0.tube(R,18)};
+  const rd=k=>{const x=Math.sin((o.sd||1)*12.9+k*78.2)*43758.5;return x-Math.floor(x)},hr2=C(shade(o.hair,.16));
+  if(st===0)cap(.292,.42,.345,.004,.02,1.3,.9,blend(o.skin,o.hair,.72));if(st===1){cap(.313,.462,.372,.0,.005,1.36)}
+  if(st===2){cap(.292,.42,.345,.004,.02,1.38,.9,blend(o.skin,o.hair,.6));L0.tube([[.52,.17,.2],[.5,.25,.29],[.38,.29,.34],[.2,.302,.355],[.1,.298,.35]].map(([y,a,b])=>({y:hy+y,z:.005,a,b,pw:.85,col:hr,w:hw})),16,{top:1})}
+  if(st===3)L0.blob(0,hy+.17,-.04,.43,.4,.44,hr,hw,16,10,(X,Z,t)=>[X,Z>0&&t<.1?Z*.66:Z]);
+  if(st===4){cap(.298,.435,.35,.0,.01,1.34);L0.blob(0,hy+.33,-.27,.13,.13,.13,hr,hw,10,7)}
+  if(st===6){cap(.3,.43,.355,.0,.01,1.36,.9,blend(o.skin,o.hair,.75));for(let i=0;i<44;i++){const a=i*2.4,t=.12+Math.sqrt(i/44)*1.12,s=Math.sin(t);if(Math.sin(a)*s>.8&&t>.98)continue;L0.blob(Math.cos(a)*s*.3,hy+Math.cos(t)*.43+rd(i)*.025,Math.sin(a)*s*.35+.01,.075,.07,.075,i%3?hr:hr2,hw,6,4)}}
+  if(st===7){cap(.294,.424,.348,.004,.02,1.4,.9,blend(o.skin,o.hair,.55));for(let i=-3;i<=3;i++)for(let k=0;k<9;k++){const t=-1.05+k*.31,x=i*.082*(1-.1*Math.abs(t)),ca=Math.sqrt(Math.max(0,1-(x/.3)**2));L0.blob(x,hy+Math.cos(t)*.425*ca,.02-Math.sin(t)*.35*ca,.032,.032,.06,k%2?hr:hr2,hw,5,3)}for(let i=-3;i<=3;i++)L0.tube([[.02,.03],[-.12,.028],[-.24,.014]].map(([y,a])=>({x:i*.07,y:hy+y,z:-.33,a,b:a,col:hr,w:hw})),5,{bot:1})}
+  if(st===8){cap(.298,.43,.352,.0,.01,1.36,.9,blend(o.skin,o.hair,.7));for(let i=0;i<46;i++){const a=i*2.4,t=.1+Math.sqrt(i/46)*1.12,s=Math.sin(t);if(Math.sin(a)*s>.8&&t>.98)continue;const x=Math.cos(a)*s*.3,z=Math.sin(a)*s*.35+.01,y=hy+Math.cos(t)*.42,lx=(rd(i)-.5)*.07;L0.tube([{x:x*1.2+lx,y:y+.03+.1*Math.cos(t),z:z*1.18,a:.012,b:.012,col:hr2,w:hw},{x:x*1.1+lx*.5,y:y+.01+.06*Math.cos(t),z:z*1.09,a:.036,b:.036,col:hr,w:hw},{x,y:y-.035,z,a:.04,b:.04,col:hr,w:hw}],5,{top:1})}}
+  if(st===9){cap(.31,.45,.365,.0,.01,1.42);for(let i=0;i<17;i++){const a=Math.PI*(.98+i/16*1.04),x=Math.cos(a)*.315,z=Math.sin(a)*.36+.03,ln=.62+rd(i)*.2;L0.tube([[.2,.04,.9],[.0,.042,1.02],[-ln*.6,.036,1.1],[-ln,.016,1.12]].map(([y,r,k])=>({x:x*k,y:hy+y,z:z*k,a:r,b:r,col:i%3?hr:hr2,w:y<-.3?mix2(B_.hea,B_.nec,.35):hw})),5,{bot:1})}}
+  if(st===10||st===11){cap(.324,.475,.385,.0,-.005,1.56,.88);for(let i=0;i<8;i++){const u=(i-3.5)/3.5;L0.blob(u*.235,hy+.335-u*u*.1+(i%2)*.012,.2-u*u*.09,.072,.078,.15,i%2?hr:hr2,hw,7,5)}}
+  if(st===11)L0.tube([[-.02,.2,.1],[-.2,.215,.09],[-.42,.19,.07],[-.54,.13,.035]].map(([y,a,b])=>({y:hy+y,z:-.3,a,b,col:hr,w:y<-.3?mix2(B_.hea,B_.nec,.4):hw})),12,{bot:1});
+  if(st===12){cap(.294,.425,.348,.0,-.02,1.36,.52,blend(o.skin,o.hair,.74))}
   if(o.band){const bc=C(o.band);L0.tube([[.245,.283,.337],[.24,.305,.36],[.13,.31,.366],[.125,.29,.345]].map(([y,a,b])=>({y:hy+y,z:.025,a,b,col:bc,w:hw})),18)}
   return L0.build()}
 /* vest and shorts: one texture, u runs round the body from the left hip across the chest, v from hem to collar */
@@ -69,11 +86,22 @@ function kitCanvas(p){return mkCanvas(512,512,(g,w,h)=>{const k=p.kit,t=p.trim||
   // shorts: waistband and hem
   g.fillStyle=t;g.fillRect(0,Y(.4),w,7);g.fillRect(0,Y(.04),w,9);g.fillStyle=dk;g.fillRect(0,Y(.4)+7,w,5)})}
 
-const hsh=(n,k)=>{const x=Math.sin(n*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)};
-/* the look that goes with a shirt number: build, height, hair, extras */
-function lookOf(p){const n=(p.num||0)+(p.team==='them'?100:0)+(p.rid||0)*7,me=p.isMe,big={C:1,PF:.7,SF:.35,SG:.1,PG:-.15}[p.pos]??hsh(n,1)*.7;
-  return{skin:p.skin,hair:p.hair,style:me?((p.look||G.look).style??1):[0,1,1,2,3,4,5,0][Math.floor(hsh(n,2)*8)],band:p.band||(hsh(n,3)<.16?'#f4f4f4':''),shoe:p.shoe&&me?p.shoe:['#16181f','#f2f2f4',p.kit,'#c21f30','#2a5fd0'][Math.floor(hsh(n,4)*5)],accent:p.kit,sock:hsh(n,5)<.7?'#f2f2f4':'#1a1c24',sockH:hsh(n,6)<.4?1.3:.92,
-    beard:!me&&hsh(n,7)<.3,sleeveL:hsh(n,8)<.14?p.trim==='#111'?'#15161c':p.trim:'',sleeveR:hsh(n,9)<.16?'#15161c':'',wrist:hsh(n,10)<.4?p.trim:'',wrist2:hsh(n,11)<.4,knee:hsh(n,12)<.15?'#15161c':'',bulk:.94+big*.2,size:me?.985:.95+big*.09+hsh(n,13)*.02}}
+const hsh=(n,k)=>{const x=Math.sin(n*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)},st5=o=>(o.style|0)===5;
+/* ---------- who looks like what: heights and weights from data/heights.txt, known faces from data/faces.txt (both by name) ---------- */
+const HT0={PG:74.5,SG:77,SF:79,PF:81,C:83.5},nHash=n=>{let h=7;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return h%99991},lastName=n=>{const w=n.split(' ');return/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length-1])&&w.length>2?w.slice(-2).join(' '):w[w.length-1]};
+const lbFor=(ht,k)=>Math.round(ht*ht/6084*206+(k-.5)*26),ftin=i=>`${Math.floor(i/12)}'${Math.round(i%12)}"`;
+function physOf(n,pos){const q=NAMES.phys&&NAMES.phys[n];if(q){const[a,b]=q.split('|');return{ht:+a,lb:+b||lbFor(+a,.5)}}const h=nHash(n),ht=Math.round((HT0[pos]||79)+(hsh(h,31)+hsh(h,32)-1)*3);return{ht,lb:lbFor(ht,hsh(h,33))}}
+const myHt=()=>G.ht||Math.round(HT0[G.pos]||79),myLb=()=>lbFor(myHt(),.45);
+const FCACHE={},ST_='zshabocrdDwmt',BD_='-ugmfB';
+function faceOf(n){if(FCACHE[n])return FCACHE[n];const h=nHash(n),r=k=>hsh(h,k),c=NAMES.faces&&NAMES.faces[n],F={sd:h%97,fs:{j:.88+r(41)*.28,l:.95+r(42)*.11,n:.85+r(43)*.55,b:.8+r(44)*.7,e:.85+r(45)*.3}};
+  if(c){F.skin=SKINS[+c[0]];F.hair=HAIRS[+c[1]];F.style=Math.max(0,ST_.indexOf(c[2]));F.beard=Math.max(0,BD_.indexOf(c[3]));F.band=c.includes('H')?'#f4f4f4':c.includes('K')?'#16181f':'';F.sleeve=c.includes('S')}
+  else{const s=[2,3,4,5,1,3,4,3,0,5][h%10],lt=s<2;F.skin=SKINS[s];F.hair=HAIRS[lt?[1,2,3,2,5,1][Math.floor(r(46)*6)]:[0,0,4,1,0][Math.floor(r(46)*5)]];F.style=lt?[1,10,1,10,11,12,1,0][Math.floor(r(47)*8)]:[0,1,2,8,7,6,1,3,0,8,9,5][Math.floor(r(47)*12)];F.beard=[0,0,0,1,1,2,2,4,3,0][Math.floor(r(48)*10)];F.band=r(49)<.1?'#f4f4f4':'';F.sleeve=r(50)<.1}
+  return FCACHE[n]=F}
+/* the look that goes with a player: his own face, height and build, then shoes and accessories that stay the same all season */
+function lookOf(p){const n=p.nm&&!p.isMe?nHash(p.nm)%997:(p.num||0)+(p.team==='them'?100:0)+(p.rid||0)*7,me=p.isMe,f=me?null:p.face,ht=p.ht||Math.round(HT0[p.pos]||79),lb=p.lb||lbFor(ht,.5);
+  return{skin:p.skin,hair:p.hair,sd:f?f.sd:n%97,fs:f?f.fs:null,style:me?((p.look||G.look).style??1):f?f.style:[0,1,1,2,3,8,5,0][Math.floor(hsh(n,2)*8)],band:p.band||(f?f.band:''),shoe:p.shoe&&me?p.shoe:['#16181f','#f2f2f4',p.kit,'#c21f30','#2a5fd0'][Math.floor(hsh(n,4)*5)],accent:p.kit,sock:hsh(n,5)<.7?'#f2f2f4':'#1a1c24',sockH:hsh(n,6)<.4?1.3:.92,
+    beard:me?((p.look||G.look).beard|0):f?f.beard:0,sleeveL:f&&f.sleeve?p.trim==='#111'?'#15161c':p.trim:'',sleeveR:!f&&hsh(n,9)<.1?'#15161c':'',wrist:hsh(n,10)<.4?p.trim:'',wrist2:hsh(n,11)<.4,knee:hsh(n,12)<.15?'#15161c':'',
+    bulk:clamp(Math.sqrt(lb/(ht*ht/6084*206)),.86,1.24),size:ht/78.6}}
 
 /* ---------- a figure on court ---------- */
 const POOL=[];const V=(x,y,z)=>new T3.Vector3(x,y,z);

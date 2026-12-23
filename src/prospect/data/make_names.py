@@ -1,5 +1,6 @@
 """Writes ../r0_names.js, the one file that holds every real name in Prospect.
-   To release with original names: swap the lists in teams.py, nba.txt and ncaa.txt (same layout), then run this again."""
+   To release with original names: swap the lists in teams.py, nba.txt and ncaa.txt (same layout), empty heights.txt and faces.txt
+   (both are keyed by the real names), then run this again."""
 import json,os,re
 from teams import *
 H=os.path.dirname(os.path.abspath(__file__));J=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
@@ -14,6 +15,9 @@ def squads(fn):
 info={}
 for l in open(os.path.join(H,'nba_info.txt'),encoding='utf-8'):
     n,a,u=l.rstrip('\n').split('|');info[n]=(a,u)
+def table(fn):
+    return dict(l.rstrip('\n').split('|',1) for l in open(os.path.join(H,fn),encoding='utf-8') if '|' in l and l[0]!='#')
+phys,faces=table('heights.txt'),table('faces.txt')
 nba={}
 for c,L in squads('nba.txt').items():
     r=[]
@@ -31,7 +35,7 @@ for cf,(sd,b,tx) in NCAA.items():
 FIRST="Jordan Kai Theo Malik Ezra Leon Aaron Dami Callum Isaac Jaden Luca Marcus Noah Owen Reece Tobi Zane Femi Kofi Mason Darnell Andre Bryce Caleb Dante Elijah Finn Gavin Hassan Ivan Jalen Keenan Lamar Micah Nolan Omar Preston Quincy Rashad Silas Trent Uriah Vince Wesley Xavier Yusuf Zeke Amari Brandon Corey Devon Emmett Franklin Grant Hugo Isaiah Jonah Khalil Landon Miles Nico Otis Parker Quentin Rowan Simeon Tyrell Victor Winston Ace Blake Camden Dorian Ellis Gideon Harlan Jamal Kendrick Lorenzo Mateo Nasir Oscar Phoenix Reggie Stefan Terrance Uche Walker Adrian Boris Cedric Drew Emeka Felix Gael Ibrahim Jules Keon Leif Milo Naz Olu Pavel Rory Sekou Tariq".split()
 LAST="Okafor Bennett Hale Mensah Clarke Doyle Ferreira Grant Hughes Iwobi Kerr Lowe Moss Osei Price Quinn Reid Shaw Turner Vance Walsh Young Abbott Barlow Carver Delgado Easton Fontaine Garrison Holloway Ingles Jessup Kimball Langford Mercer Norwood Oduya Pruitt Rawlings Sterling Tillman Underwood Vaughn Whitlock Yates Ziegler Ashford Beckett Coleridge Dawkins Ellison Farrow Goodwin Hargrove Irving-Cole Jeffers Kingsley Lockhart Maddox Nwosu Ogunleye Pemberton Ransom Sinclair Thorne Upshaw Varga Wainwright Adeyemi Bristow Chukwu Dupree Eastwood Fairchild Gentry Hawthorne Ivory Jarrell Kowalski Lattimore McCray Novak Oliveira Pettway Rockwell Stanton Tremaine Ulrich Villanueva Weatherby Achebe Broussard Crenshaw Diallo-Reed Emerson Faulkner Gillard Huxley Isley Jovanovic Kincaid Ledger Merritt Nakamura Ortega Pickering Rutledge Sorrell Talbot Valentine Wilder".split()
 lg=['Academy','NCAA','NBA']
-N={'year':2026,'real':True,'lg':['US Academy League','NCAA Division I','NBA'],'lgs':lg,'teams':teams,'conf':conf,'squads':[{},ncaa,nba],
+N={'phys':phys,'faces':faces,'year':2026,'real':True,'lg':['US Academy League','NCAA Division I','NBA'],'lgs':lg,'teams':teams,'conf':conf,'squads':[{},ncaa,nba],
  'cup':[{'n':n,'cf':cf,'t':t.split()} for n,cf,t in CUP],
  'sides':[[{'k':'E','n':'East All-Stars','c':'EAST','col':'#1d4ed8'},{'k':'W','n':'West All-Stars','c':'WEST','col':'#c2321f'}],[{'k':'E','n':'Team East','c':'EAST','col':'#1d4ed8'},{'k':'W','n':'Team West','c':'WEST','col':'#c2321f'}],[{'k':'E','n':'Team East','c':'EAST','col':'#1d4ed8'},{'k':'W','n':'Team West','c':'WEST','col':'#c2321f'}]],
  'award':{'mvp':['Academy Player of the Year','NCAA Player of the Year','NBA Most Valuable Player'],'dpoy':['Academy Defensive Player of the Year','NCAA Defensive Player of the Year','NBA Defensive Player of the Year'],'roy':['Academy Newcomer of the Year','NCAA Freshman of the Year','NBA Rookie of the Year'],'six':['Academy Sixth Man','NCAA Sixth Man of the Year','NBA Sixth Man of the Year'],'mip':['Academy Most Improved','NCAA Most Improved Player','NBA Most Improved Player'],

@@ -16,7 +16,7 @@ function call(t,cls){const st=$('#stage');if(!st)return;$$('.call',st).forEach(c
 function pop(txt,col){S.pops.push({t:S.t,txt,col:col||'#fff'})}
 function shout(p,t){S.shouts=S.shouts||[];if(!S.shouts.some(s=>s.p===p))S.shouts.push({p,t,at:S.t})}
 /* a rostered player always looks the same */
-const lineLook=l=>{if(!l)return{};let h=0;for(const c of l.n)h=(h*31+c.charCodeAt(0))>>>0;return{pos:l.pos,nm:l.n.split(' ').slice(-1)[0],skin:SKINS[[2,3,4,5,1,3,4,2,0,5][h%10]],hair:HAIRS[[0,0,1,4,2,0,5,4][(h>>>4)%8]]}};
+const lineLook=l=>{if(!l)return{};const f=faceOf(l.n),b=physOf(l.n,l.pos);return{pos:l.pos,nm:lastName(l.n),skin:f.skin,hair:f.hair,face:f,ht:b.ht,lb:b.lb}};
 /* ---------- who is who ---------- */
 const offT=()=>S.os==='us'?S.us:S.th,defT=()=>S.os==='us'?S.th:S.us,allPl=()=>S.pl||[S.me,...S.mates,...S.defs,...(S.off||[])];
 const foes=p=>p.team==='us'?S.th:S.us,mine=p=>p.team==='us'?S.us:S.th,iAttack=()=>S.os==='us';
@@ -41,7 +41,7 @@ function setAct(p,k,T,o){p.act=Object.assign({k,t0:S.t,T,u:0},o);return p.act}
 /* one player's step: action root motion, or steering, plus gravity */
 function stepBody(p,dt){const A0=p.act;if(A0){A0.u=clamp((S.t-A0.t0)/A0.T,0,1);if(A0.tick)A0.tick(p,A0.u,dt);if(p.act===A0&&S.t-A0.t0>=A0.T&&!A0.stay){p.act=null;if(A0.done)A0.done(p)}}
   if(p.hang>S.t){p.z=2.45;p.vz=0;p.vx=p.vy=0;p.spd=0;p.shoot=0;return}
-  const air=p.z>0,b=p.bite&&S.t<p.bite.until?p.bite:null;let ax,ay,a=p.wa;
+  const air=p.z>0,b=p.bite&&S.t<p.bite.until?p.bite:null;let ax,ay,a=p.wa*(p.ht?clamp(1-(p.ht-78)*.009,.88,1.1):1);
   if(p.act&&p.act.root){const v=p.act.root(p,p.act.u);ax=v[0];ay=v[1];a=v[2]||90}else if(b){ax=b.x;ay=b.y;a=46}else{ax=p.wx;ay=p.wy}
   if(p.stumble>S.t||p.fall!=null&&S.t-p.fall<1.6){ax*=.12;ay*=.12;a=20}
   if(p.landT!=null&&S.t-p.landT<.16){ax*=.45;ay*=.45}
@@ -52,7 +52,7 @@ function stepBody(p,dt){const A0=p.act;if(A0){A0.u=clamp((S.t-A0.t0)/A0.T,0,1);i
   // which way he faces
   if(p.yaw==null)p.yaw=wantYaw(p);const wy=wantYaw(p),dy2=angD(wy,p.yaw),rt=(p.shoot>0||p.catT&&S.t-p.catT<.4?13:p.def?12:9.5)*dt;if(!(p.act&&p.act.yaw!=null))p.yaw+=clamp(dy2*Math.min(1,dt*13),-rt,rt);else p.yaw=p.act.yaw}
 /* bodies are solid. Weight decides who gives way: a set screen or a squared-up defender holds his ground */
-const weight=(p,q)=>{let w=p.pos==='C'?1.35:p.pos==='PF'?1.2:1;if(p.act&&p.act.k==='screen')w*=6;if(p.z>0)w*=.8;else if(p.def&&p.spd<4&&balanced(p))w*=1.7;if(p.act&&p.act.k==='ft')w=50;return w};
+const weight=(p,q)=>{let w=p.lb?clamp(p.lb/205,.82,1.42):p.pos==='C'?1.35:p.pos==='PF'?1.2:1;if(p.act&&p.act.k==='screen')w*=6;if(p.z>0)w*=.8;else if(p.def&&p.spd<4&&balanced(p))w*=1.7;if(p.act&&p.act.k==='ft')w=50;return w};
 function collide(){const P=allPl();for(let it=0;it<3;it++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],c=P[j];if(Math.abs(a.z-c.z)>4.5)continue;let dx=c.x-a.x,dy=c.y-a.y,d=hyp(dx,dy);const mn=a.rad+c.rad+(a.team!==c.team&&(a.shoot>0||c.shoot>0)?.18:0);if(d>=mn)continue;if(d<.01){dx=.01;dy=.01;d=.014}
     const nx=dx/d,ny=dy/d,ov=mn-d,wa=weight(a,c),wc=weight(c,a),ka=wc/(wa+wc),kc=1-ka;a.x-=nx*ov*ka;a.y-=ny*ov*ka;c.x+=nx*ov*kc;c.y+=ny*ov*kc;
     const vn=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;if(vn>0){a.vx-=nx*vn*ka;a.vy-=ny*vn*ka;c.vx+=nx*vn*kc;c.vy+=ny*vn*kc;if(it===0&&a.team!==c.team)contact(a,c,vn,nx,ny)}}}

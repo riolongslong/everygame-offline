@@ -12,7 +12,7 @@ function syncMe(){const p=meP(),k=G.sk,L=LG(p.l),av=L.avg||LGS[p.l].r0;G.tier=p.
   p.as=clamp(Math.round({PG:32,SG:18,SF:15}[p.p]*Math.exp((k.pas-av)*.022)),5,60);p.rb=clamp(Math.round({PG:21,SG:22,SF:33}[p.p]*Math.exp((k.ath-av)*.012)),12,60);p.st=clamp(Math.round(30+(k.hnd-av)*.6),12,60);p.bk=clamp(Math.round({PG:6,SG:9,SF:16}[p.p]+(k.ath-av)*.4),2,45);p.sh=clamp(Math.round((k.sht-av)/4),-9,9);p.d=Math.round(k.ath*.45+k.sta*.25+p.r*.3);p.ij=0;p.pt=Math.round(Math.min(97,p.r+Math.max(0,24-p.a)*2.6))}
 function news(h,t){G.news.push({h,t,s:G.season});if(G.news.length>30)G.news.shift()}
 const myRole=()=>{const p=meP(),r=rotation(p.l,myT()),j=r.findIndex(x=>x.p===p);return j===0?'Star':j<5?'Starter':j<7?'Sixth man':'Bench'};
-function newCareer(d){buildWorld();G={v:2,name:d.name,pos:d.pos,lvl:d.lvl,season:1,tier:0,sk:{...POS[d.pos].sk},sp:0,spf:0,energy:100,acts:2,wk:0,money:0,sal:0,trophies:[],hist:[],news:[],stat:STAT0(),car:{gp:0,pts:0,best:0},ach:{},tips:{},num:d.num||ri(2,35),look:d.look};
+function newCareer(d){buildWorld();G={v:2,name:d.name,pos:d.pos,lvl:d.lvl,season:1,tier:0,sk:{...POS[d.pos].sk},sp:0,spf:0,energy:100,acts:2,wk:0,money:0,sal:0,trophies:[],hist:[],news:[],stat:STAT0(),car:{gp:0,pts:0,best:0},ach:{},tips:{},num:d.num||ri(2,35),look:d.look,ht:d.ht};
   join(0,d.club??ri(0,15),16,0);news(`${G.name} joins ${myT().n}`,`The 16-year-old ${POS[G.pos].n.toLowerCase()} enrols for the ${seasonName()} season. Coaches say the youngster has "a real feel for the game".`);hookAwards();save()}
 const STAT0=()=>({gp:0,rt:0,w:0});
 /* put you on a team, in place of its last man */

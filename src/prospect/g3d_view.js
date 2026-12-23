@@ -1,7 +1,7 @@
 /* =================== CAMERA, REPLAYS AND THE FRAME ===================
    TV: the sideline broadcast camera, sliding along with the ball. Behind: over your shoulder, looking at the hoop. High: the whole half court from above. */
 const CAMS={tv:'TV',behind:'Behind',high:'High'};
-const OPT={get cam(){return localStorage.getItem('pr1.cam')||'tv'},set cam(v){localStorage.setItem('pr1.cam',v)},get rep(){return localStorage.getItem('pr1.rep')!=='0'},set rep(v){localStorage.setItem('pr1.rep',v?'1':'0')}};
+const OPT={get cam(){return localStorage.getItem('pr1.cam')||'tv'},set cam(v){localStorage.setItem('pr1.cam',v)},get names(){return localStorage.getItem('pr1.names')!=='0'},set names(v){localStorage.setItem('pr1.names',v?'1':'0')},get rep(){return localStorage.getItem('pr1.rep')!=='0'},set rep(v){localStorage.setItem('pr1.rep',v?'1':'0')}};
 const CV={p:T3&&V(60,27,20),l:T3&&V(0,3,20),f:30,init:false};
 function camGoal(){const a=W/H,b=S.ball,me=S.me,tall=a<.8,m=OPT.cam;let p,l,f;
   const bx=b.own?b.own.x:b.x,by=b.own?b.own.y:b.y;
@@ -47,10 +47,11 @@ function draw(dt){if(!R3||!ctx)return;const g=ctx,now=S.t;g.clearRect(0,0,W,H);
 function blobs(rep){let i=0;const put=(x,h,y,r)=>{const b=AR.blobs[i++];if(b){b.position.x=x;b.position.z=y;b.scale.setScalar(Math.max(.01,r*(1-h*.07)))}};for(const f of POOL)if(f.root.visible)put(f.root.position.x,f.root.position.y,f.root.position.z,3.1);const b=AR.ball.position;put(b.x,b.y,b.z,1.15);while(i<AR.blobs.length)AR.blobs[i++].scale.setScalar(.001)}
 /* labels and arrows over the picture */
 function overlay(g,now,all){const txt=(t,x,y,s,c,al,st)=>{g.font=`${st||'italic 900'} ${s}px "Barlow Condensed",sans-serif`;g.textAlign=al||'center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(3,s*.18);g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
-  for(const p of all){const h=proj(p.x,p.y,hgt(p)+(p.def?6.4:6.95)),fs=clamp(h[2]*.9,12,24);
+  for(const p of all){const h=proj(p.x,p.y,hgt(p)+(p.def?6.4:6.95)*(p.ht||79)/78.6),fs=clamp(h[2]*.9,12,24);
     if(p.isMe&&S.ph!=='over'){const y=h[1]+Math.sin(now*4)*2;g.fillStyle='#ff8a2a';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2;g.beginPath();g.moveTo(h[0],y);g.lineTo(h[0]-8,y-11);g.lineTo(h[0]+8,y-11);g.closePath();g.stroke();g.fill()}
     if(p.open&&p.team==='us'&&!p.isMe)txt('OPEN',h[0],h[1],fs,'#3fd47a');if(p.warn)txt('!',h[0],h[1]-6,fs*1.9,'#ff3b30');
     if(p.flash>now){const q=proj(p.x,p.y,0);g.strokeStyle='#3fd47a';g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],q[2]*1.7,q[2]*.7,0,0,7);g.stroke()}}
+  if(OPT.names&&S.ph!=='over')for(const p of all){if(!p.nm)continue;const q=proj(p.x,p.y,0),f=clamp(q[2]*.62,10,15);g.font=`700 ${f}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.72)';const y=q[1]+q[2]*.95+4;g.strokeText(p.nm,q[0],y);g.fillStyle=p.isMe?'#ffb066':p.team==='us'?'#fff':'#cfd6e6';g.fillText(p.nm,q[0],y)}
   drawDef(g);
   if(S.arrow>now&&S.ph==='live'){const a=proj(S.me.x,S.me.y,0),c=proj(HOOP.x,HOOP.y+2.5,0);g.save();g.globalAlpha=.75+.25*Math.sin(now*10);g.strokeStyle='#3fd47a';g.lineWidth=5;g.setLineDash([10,8]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.restore()}
   if(S.meter||(S.lastQ&&now-S.lastQ.t<1))drawMeter(g,S.me);
