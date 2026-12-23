@@ -86,7 +86,7 @@ HK.steer=(p,want,dt,ground,k=1)=>{if(p.stg>-1){p.stg-=dt;if(p.stg>0)want*=.25}co
 /* solid heads: side by side they shove, one on top bounces off and slides down the side */
 HK.clash=(a,c,ha,hc,ra,rc,lo,hi)=>{const dx=hc.x-ha.x,dy=hc.y-ha.y,d=hyp(dx,dy)||1,m=(ra+rc)*.94;if(d>=m)return;const s=Math.sign(dx)||(a.side?1:-1),o=m-d;
   if(Math.abs(dy)/d>.72){const u=dy>0?a:c,l=dy>0?c:a,k=u===a?-1:1;u.y-=o*.9;if(u.vy>-60){const v=u.vy;u.vy=-Math.max(170,Math.min(330,v*.45));if(v>200)HK.bump(l,3)}const q=s*k*2.2;u.x+=q;l.x-=q*.4}
-  else{const sd=(c.str??78)-(a.str??78),wt=Math.max(.35,Math.min(.65,.5+sd*.004)),lz=sd>0?a:c;if(Math.abs(sd)>8&&!(lz.stg>-.8))lz.stg=Math.min(.7,(Math.abs(sd)-6)*.026);const h=Math.min(o/Math.max(.35,Math.abs(dx)/d),m);a.x-=h*s*wt;c.x+=h*s*(1-wt);const va=a.vx,vc=c.vx;if((va-vc)*s>0){const v=va*(1-wt)+vc*wt;a.vx=v;c.vx=v}}
+  else{const sd=(c.str??78)-(a.str??78),wt=.5,lz=sd>0?a:c;if(Math.abs(sd)>8&&!(lz.stg>-.8))lz.stg=Math.min(.7,(Math.abs(sd)-6)*.026);const h=Math.min(o/Math.max(.35,Math.abs(dx)/d),m);a.x-=h*s*wt;c.x+=h*s*(1-wt);const va=a.vx,vc=c.vx;if((va-vc)*s>0){const v=va*(1-wt)+vc*wt;a.vx=v;c.vx=v}}
   a.x=Math.max(lo,Math.min(hi,a.x));c.x=Math.max(lo,Math.min(hi,c.x))};
 const AN=new WeakMap(),FX=[];let trail=[];
 HK.reset=()=>{FX.length=0;trail=[]};

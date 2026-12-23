@@ -571,9 +571,9 @@ const SPORT={hudBg:'rgba(8,22,44,.88)',nameCol:'#6cc3ff',timeCol:'#ff5a5a',key:'
   reset(M){this.drop(M,false);M.trail=[]},
   settle(M,dt){const b=M.ball;b.vx*=1-2*dt;b.x+=b.vx*dt;b.vy+=GRAV*.9*dt;b.y+=b.vy*dt;if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy=0}b.x=Math.max(b.r,Math.min(W-b.r,b.x))},
   gear(p,s){const h=headC(p),ang=.34-2.0*Math.sin(Math.min(1,s)*Math.PI)*(s<.5?1:.55),px=h.x+p.face*18,py=h.y+20;return{x:px+p.face*Math.cos(ang)*56,y:py+Math.sin(ang)*56,r:13,px,py,ang}},
-  body(p){if(p.swingT>0)return null;const g=this.gear(p,0);return{x:g.x,y:g.y,r:9}},
+  body(p){if(p.swingT>0)return null;const g=this.gear(p,0);return{x:g.x,y:g.y,r:p.blk||9}},
   strike(M,p,b){const tg=p.side===0?W-GX/2-6:GX/2+6,dist=Math.abs(tg-b.x),T=(.32+dist/1450)*p.powK;
-    const err=(p.ctrl==='cpu'?(1-p.skill)*.22:.07)*p.errK;lob(b,tg,GROUND-20-Math.random()*(GH-36),T);b.vx*=1+(Math.random()-.5)*err*2;b.vy*=1+(Math.random()-.5)*err*3;b.vx+=p.vx*.25;
+    const err=(p.ctrl==='cpu'?(1-p.skill)*.22:.07)*p.errK;lob(b,tg,GROUND-20-Math.random()*(GH-36),T);b.vx*=1+(Math.random()-.5)*err*2;b.vy*=1+(Math.random()-.5)*err*3;b.vx+=p.vx*.25*Math.max(0,(p.errK-.6)/.4);/* a good shot allows for his own speed */
     sfx('hit');buzz(10);M.shake=.08},
   collide(M,b){for(let g=0;g<2;g++){const x0=g===0?0:W-GX-6,x1=g===0?GX+6:W,cx=Math.max(x0,Math.min(x1,b.x)),dx=b.x-cx,dy=b.y-GOALT,d=Math.hypot(dx,dy);
       if(d<b.r+4&&d>0){const nx=dx/d,ny=dy/d;b.x=cx+nx*(b.r+4);b.y=GOALT+ny*(b.r+4);const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.6*dot*nx;b.vy-=1.6*dot*ny;sfx('rim')}}}},
@@ -585,7 +585,7 @@ const SPORT={hudBg:'rgba(8,22,44,.88)',nameCol:'#6cc3ff',timeCol:'#ff5a5a',key:'
   sim:{move(q,mv,dt){const want=mv*q.speed;if(want)q.vx+=Math.sign(want-q.vx)*Math.min(Math.abs(want-q.vx),(q.acc||1500)*dt);else q.vx*=1-2.2*dt;q.vy+=GRAV*dt;q.x=Math.max(44,Math.min(W-44,q.x+q.vx*dt));q.y+=q.vy*dt;if(q.y>=GROUND){q.y=GROUND;q.vy=0;q.onGround=true}},
     ball(b,dt){b.vy+=GRAV*.9*dt;b.vx*=1-.32*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy=Math.abs(b.vy)<180?0:-b.vy*.22}if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.8}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.8}for(const g of[0,1])if((g?b.x>W-GX-6:b.x<GX+6)&&Math.abs(b.y-GOALT)<b.r+4){b.vy=b.y<GOALT?-Math.abs(b.vy)*.6:Math.abs(b.vy)*.6;b.y=GOALT+(b.y<GOALT?-1:1)*(b.r+5)}},
     touch(q,b){const h=headC(q);collideCircle(b,h.x,h.y,HR,q.vx,q.vy,.35,20);const g=S.gear(q,0);collideCircle(b,g.x,g.y,9,q.vx,q.vy,.3,0)},
-    kick(q,b){const g=S.gear(q,.1);if(Math.hypot(b.x-g.x,b.y-g.y)>b.r+22+q.rc)return false;const tg=q.side===0?W-GX/2-6:GX/2+6;lob(b,tg,GROUND-50,.32+Math.abs(tg-b.x)/1450);b.vx+=q.vx*.25;return true},
+    kick(q,b){const g=S.gear(q,.1);if(Math.hypot(b.x-g.x,b.y-g.y)>b.r+22)return false;const tg=q.side===0?W-GX/2-6:GX/2+6;lob(b,tg,GROUND-50,.32+Math.abs(tg-b.x)/1450);b.vx+=q.vx*.25;return true},
     goal(b){return b.x+b.r<GX&&b.y>GOALT?1:b.x-b.r>W-GX&&b.y>GOALT?0:-1}},
   think(M,p,dt){const a=p.ai,s=p.skill,inp=p.inp;a.t-=dt;if(M.state==='ready'){inp.l=inp.r=inp.j=inp.k=0;return}
     if(a.t<=0){a.t=.24-.17*s+Math.random()*.07*(1.2-s);if(Math.random()<.3*(1-s)*(1-s))a.mv=Math.random()<.5?0:a.mv;else{const r=HK.plan(Object.assign({p,foe:M.p[1-p.side],b:M.ball,s},this.sim));if(r){a.mv=r.mv;a.j=r.j;a.k=r.k}}}
@@ -636,7 +636,7 @@ const SPK='hockey';
 /* ch.rt: the six ratings to play with (shared/headstats.js); the star's own if left out */
 function mkPlayer(side,ch,ctrl,skill){const rt=ch.rt||HK.rate(SPK,ch.rn||ch.name),K=HK.k;
   return{side,ch,ctrl,skill:skill??.6,x:side===0?S.startX||250:W-(S.startX||250),y:GROUND,vx:0,vy:0,face:side===0?1:-1,
-    speed:(S.runSpeed||300)*K(rt.pace,.006),acc:1500*K(rt.pace,.009),jumpV:(S.jumpV||660)*K(rt.jump,.0055),powK:K(rt.shot,-.0065),errK:Math.max(.4,K(rt.acc,-.022)),rc:(rt.stick-78)*.3,str:rt.str,stg:-1,swingT:0,swung:false,inp:{l:0,r:0,j:0,k:0},ai:{t:0,mv:0,j:0,k:0},onGround:true,bob:0}}
+    speed:(S.runSpeed||300)*K(rt.pace,.006),acc:1500*K(rt.pace,.009),jumpV:(S.jumpV||660)*K(rt.jump,.0025),blk:9+(rt.jump-78)*.25,powK:K(rt.shot,-.0065),errK:Math.max(.4,K(rt.acc,-.022)),rc:(rt.stick-78)*.3+(rt.str-78)*.25,str:rt.str,stg:-1,swingT:0,swung:false,inp:{l:0,r:0,j:0,k:0},ai:{t:0,mv:0,j:0,k:0},onGround:true,bob:0}}
 function newMatch(o){HK.reset();M={o,mode:o.mode,len:o.len,time:o.len,score:S.newScore?S.newScore():[0,0],p:[mkPlayer(0,o.me,o.c0,o.s0),mkPlayer(1,o.them,o.c1,o.s1)],
     ball:{x:W/2,y:150,vx:0,vy:0,r:S.ballR,rot:0},state:'ready',t:0,msg:'',msgT:0,last:-1,flash:0,shake:0,parts:[],hints:3,hintT:0,trail:[],onEnd:o.onEnd,ev:{}};
   S.start(M);size();draw()}
