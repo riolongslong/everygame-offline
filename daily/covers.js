@@ -31,18 +31,18 @@ function tell(g,W,H,t){
   gr=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.restore()}
 
-/* ---------------- THE BRIDGE: a chain of six words, the middle four filling in ---------------- */
+/* ---------------- THE BRIDGE: a chain of seven words, every other one missing until it fills in ---------------- */
 function bridge(g,W,H,t){
   const s=Math.min(W/320,H/200);g.save();g.scale(s,s);const ox=(W/s-320)/2,oy=(H/s-200)/2;W/=s;H/=s;
   g.fillStyle='#f4efe4';g.fillRect(0,0,W,H);g.translate(ox,oy);
-  const p=(t%6)/6,words=['FIRE','WORK','OUT','SIDE','WALK','WAY'],x0=28,x1=292,y=100;
+  const p=(t%6)/6,words=['SEA','SHELL','FISH','BOWL','CUT','BACK','PACK'],x0=26,x1=294,y=100;
   g.globalAlpha=.05;g.fillStyle='#5a4a32';for(let k=0;k<160;k++)g.fillRect((k*71)%320,(k*37)%200,1+(k%3),1);g.globalAlpha=1;
-  const xs=words.map((_,i)=>x0+(x1-x0)*i/5),k=ease(seg(p,.03,.3));
+  const xs=words.map((_,i)=>x0+(x1-x0)*i/6),k=ease(seg(p,.03,.3));
   g.strokeStyle='#b5651d';g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(x1-x0)*k,y);g.stroke();
-  words.forEach((w,i)=>{const end=i===0||i===5,lit=end||seg(p,.3+i*.1,.38+i*.1)>0;const fade=end?1:1-seg(p,.93,1);
-    g.fillStyle='#f4efe4';g.beginPath();g.ellipse(xs[i],y,24,15,0,0,7);g.fill();g.strokeStyle=end?'#141414':'#b5651d';g.lineWidth=end?1.4:1.2;g.stroke();
+  words.forEach((w,i)=>{const end=i%2===0,lit=end||seg(p,.3+i*.1,.38+i*.1)>0;const fade=end?1:1-seg(p,.93,1);
+    g.fillStyle='#f4efe4';g.beginPath();g.ellipse(xs[i],y,20.5,14,0,0,7);g.fill();g.strokeStyle=end?'#141414':'#b5651d';g.lineWidth=end?1.4:1.2;g.stroke();
     g.textAlign='center';g.textBaseline='middle';
-    if(lit&&fade>0){g.globalAlpha=end?1:fade;g.fillStyle=end?'#141414':'#b5651d';g.font=`800 ${w.length>4?9:10}px Fraunces,Georgia,serif`;g.fillText(w,xs[i],y+1);g.globalAlpha=1}
+    if(lit&&fade>0){g.globalAlpha=end?1:fade;g.fillStyle=end?'#141414':'#b5651d';g.font=`800 ${w.length>4?8:9}px Fraunces,Georgia,serif`;g.fillText(w,xs[i],y+1);g.globalAlpha=1}
     else{g.fillStyle='#141414';g.font='600 13px Fraunces,Georgia,serif';g.fillText('?',xs[i],y+1)}});
   g.textBaseline='alphabetic';g.fillStyle='#6d675d';g.font='600 9px Figtree,sans-serif';g.textAlign='center';g.fillText('EVERY WORD PAIRS WITH THE NEXT',160,150);
   g.restore()}
