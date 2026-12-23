@@ -1,7 +1,7 @@
 /* ---------- people and clubs ----------
    Faces are the pixel caricatures from shared/heads.js (HK). Stars and top clubs are spoofs of real ones, like the big-head games;
    everyone else is invented. A club: n name, c code, k kit, k2 second colour, p pattern, s strength, sq squad.
-   A squad player: [name, position, rating, face (a number seed, or a star's index as "s3"), goals, assists, games, rating total] */
+   A squad player: [name, position, rating, face (a number seed, or a star's index as "s3"), goals, assists, games, rating total, age] */
 const CLUBS={England:`Manchester Sitty|MSI|#7cc4ee|#ffffff|plain|86
 Arsenull|ARS|#e0262d|#ffffff|sleeves|86
 Liverpuddle|LIV|#c8102e|#f4f4f4|plain|85
@@ -85,7 +85,79 @@ City Slickers NYC|NYC|#6cade4|#132257|plain|73
 Atlanta Untied|ATL|#80000a|#151515|stripes|73
 Portland Lumbers|PLB|#1f5a34|#f5c400|halves|72
 Austin Tacious|AUS|#00a03c|#151515|stripes|71
-Toronto Eff Cee|TFC|#b81137|#ffffff|plain|70`};
+Toronto Eff Cee|TFC|#b81137|#ffffff|plain|70`,
+Netherlands:`Ajaxed|AJX|#f4f4f4|#d7263d|halves|83
+PSV Eindhover|PSV|#d7263d|#ffffff|stripes|83
+Feyenoodle|FEY|#d7263d|#f4f4f4|halves|82
+AZ Alkmarvel|AZA|#e0262d|#ffffff|plain|78
+FC Twenty|TWE|#c8102e|#ffffff|plain|77
+FC Utretch|UTR|#f4f4f4|#d7263d|sash|75
+SC Heerenvan|HEE|#1b4fbf|#ffffff|stripes|73
+Vitesse Cheese|VIT|#f5c400|#151515|stripes|72
+FC Groaningen|GRO|#1f9d55|#ffffff|plain|71
+Sparta Rotterdamp|SPA|#d7263d|#ffffff|stripes|71
+NEC Nijmeagain|NEC|#c8102e|#1f8a4c|plain|71
+Go Ahead Beagles|GAB|#d7263d|#f5c400|sleeves|70`,
+Portugal:`Benfiction|BEN|#d7263d|#ffffff|plain|85
+Sporting Lisbonbon|SCP|#1f8a4c|#ffffff|hoops|85
+FC Portion|POR|#1b4fbf|#ffffff|stripes|84
+SC Bragging|BRA|#c8102e|#ffffff|sleeves|79
+Vitória Gummy|VSC|#f4f4f4|#151515|plain|76
+Boavista Social Club|BOA|#151515|#ffffff|stripes|72
+Famalicious|FAM|#1b6ab0|#ffffff|plain|73
+Gil Vicentre|GIL|#d7263d|#1b4fbf|halves|71
+Rio Avenue|RIO|#1f9d55|#ffffff|stripes|71
+Estorilla|EST|#f5c400|#1b4fbf|plain|71
+Santa Clarinet|STC|#e0262d|#ffffff|plain|71
+Moreirenaissance|MRE|#1f8a4c|#ffffff|halves|70`,
+Turkey:`Galatasarong|GAL|#a32638|#f5a300|halves|83
+Fenerbacheese|FEN|#f5e000|#132257|stripes|83
+Besiktaste|BES|#151515|#ffffff|stripes|80
+Trabzonspur|TRA|#7a1f3d|#8ac3ee|stripes|78
+Basaksherbet|BAS|#ff7a00|#132257|plain|76
+Antalyasparkle|ANT|#d7263d|#ffffff|plain|72
+Konyaspork|KON|#1f8a4c|#ffffff|plain|72
+Kayserispoon|KAY|#f5c400|#d7263d|stripes|71
+Sivaspear|SIV|#d7263d|#ffffff|sash|71
+Alanyaspurt|ALY|#ff7a00|#1f8a4c|plain|71
+Gaziantop|GAZ|#c8102e|#151515|halves|70
+Kasimpasta|KAS|#132257|#ffffff|plain|70`,
+Brazil:`Flamingo|FLA|#d7263d|#151515|hoops|83
+Palmtrees|PAL|#1f8a4c|#ffffff|plain|83
+Botafogot|BOT|#151515|#ffffff|stripes|80
+São Paulolo|SAO|#f4f4f4|#d7263d|hoops|79
+Fluminensemble|FLU|#7a1f3d|#1f8a4c|stripes|78
+Corinthirsty|COR|#f4f4f4|#151515|plain|78
+Atlético Minibus|CAM|#151515|#ffffff|stripes|78
+Internacionap|ITN|#c8102e|#ffffff|plain|77
+Grêmiow|GRE|#2fa8e0|#151515|stripes|77
+Cruzeirocket|CRU|#1b4fbf|#ffffff|plain|77
+Santosaurus|SAN|#f4f4f4|#151515|stripes|75
+Vasco da Grandma|VAS|#151515|#ffffff|sash|75`,
+Argentina:`River Plates|RIV|#f4f4f4|#d7263d|sash|81
+Boca Seniors|BOC|#132257|#f5c400|hoops|80
+Racing Cub|RCB|#8ac3ee|#ffffff|stripes|78
+Independentist|IND|#d7263d|#ffffff|plain|75
+Estudiantsy|ESD|#d7263d|#ffffff|stripes|76
+Vélez Sarsaparilla|VEL|#f4f4f4|#1b4fbf|sash|75
+San Lorenzone|SLO|#1b4fbf|#c8102e|stripes|74
+Rosario Centrifuge|ROC|#1b4fbf|#f5c400|stripes|74
+Newell's Old Toys|NOT|#d7263d|#151515|halves|73
+Lanusual|LAN|#7a1f3d|#ffffff|plain|73
+Huracandle|HUR|#f4f4f4|#d7263d|plain|72
+Banfield Day|BAN|#1f8a4c|#ffffff|stripes|71`,
+'Saudi Arabia':`Al-Hilarious|HIL|#1b4fbf|#ffffff|plain|83
+Al-Nosher|NOS|#f5c400|#1b4fbf|plain|82
+Al-Ittihattrick|ITT|#f5c400|#151515|stripes|82
+Al-Ahliday|AHL|#1f8a4c|#ffffff|plain|80
+Al-Shababy|SHA|#f4f4f4|#151515|plain|75
+Al-Ettifact|ETT|#d7263d|#1f8a4c|plain|74
+Al-Taawoon|TAA|#f5c400|#1b4fbf|halves|73
+Al-Fayhalf|FAY|#ff7a00|#1b4fbf|halves|71
+Al-Raedio|RAE|#d7263d|#151515|plain|70
+Al-Khaleejump|KHA|#f5c400|#1f8a4c|stripes|70
+Al-Wehdance|WEH|#c8102e|#ffffff|plain|69
+Damacrumb|DAM|#c8102e|#f5c400|sleeves|69`};
 /* where the spoof stars play: index in HK.CAST.football -> club code */
 const STAR_AT={0:'MNU',1:'BAY',2:'LAG',3:'RMA',4:'ARS',5:'JUV',6:'PSG',7:'INT',8:'BAR',9:'MIA',10:'NAP',11:'MNU',12:'BAR',13:'BAY',14:'MUL',15:'NIC',16:'LIV',17:'MUL',18:'MSI',19:'MSI',20:'RMA',21:'LIV',22:'PSG',23:'TOT'};
 const STAR_POS={0:'FW',1:'FW',2:'MF',5:'MF',8:'MF',10:'MF',12:'MF',14:'MF',16:'DF',17:'MF',19:'MF',20:'MF'};
@@ -96,7 +168,13 @@ const FN={x:'Alex Ben Cal Dan Eddie Finn Gabe Harry Ike Jake Kit Leo Max Nate Ol
   Italy:'Colombo Ferrante Mancuso Galli Bellini Rizzo Marchetti Abate Bruni Conti Donati Esposito Fontana Greco Lombardi Moretti Neri Orsini Parisi Sartori'.split(' '),
   Germany:'Brenner Albrecht Fuchs Dorn Hartung Vogt Kessler Weber Bauer Engel Franke Geiger Hahn Jansen Krause Lorenz Metzger Neumann Pfeiffer Schuster'.split(' '),
   France:'Mercier Laurent Girardot Fontaine Chevalier Rousseau Lemaire Brunet Diallo Traoré Bamba Camara Dubois Garnier Konaté Lefèvre Moreau Ndiaye Perrin Sissoko'.split(' '),
-  USA:'Walker Reyes Coleman Brooks Hayes Jennings Ortiz Parker Ramirez Sullivan Torres Whitaker Bishop Carter Delgado Ellis Foster Griffin Hudson Mercer'.split(' ')};
+  USA:'Walker Reyes Coleman Brooks Hayes Jennings Ortiz Parker Ramirez Sullivan Torres Whitaker Bishop Carter Delgado Ellis Foster Griffin Hudson Mercer'.split(' '),
+  Netherlands:'Visser Bakker Mulder Jansen Smit Meijer Kuiper Brouwer Hendriks Dekker Koster Willems Prins Verhoeven Schouten Postma Hoekstra Kramer Timmer Bosman'.split(' '),
+  Portugal:'Almeida Carvalho Teixeira Moreira Tavares Coelho Barros Machado Freitas Antunes Pinto Nogueira Cardoso Matos Vaz Sequeira Faria Magalhães Rocha Lopes'.split(' '),
+  Turkey:'Yıldız Demir Kaya Çelik Şahin Aydın Özkan Arslan Doğan Koç Kurt Polat Erdem Aksoy Güneş Tekin Bulut Kaplan Avcı Uysal'.split(' '),
+  Brazil:'Oliveira Barbosa Ribeiro Nascimento Cavalcanti Figueiredo Pacheco Azevedo Batista Monteiro Ramos Siqueira Teles Viana Braga Duarte Farias Guedes Leal Xavier'.split(' '),
+  Argentina:'Acosta Benegas Cabrera Domínguez Escudero Figueroa Giménez Herrero Iturbe Ledesma Maidana Nievas Ocampo Peralta Quiroga Ruggeri Sosa Toledo Vera Zárate'.split(' '),
+  'Saudi Arabia':'Alharbi Alotaibi Alghamdi Alqahtani Alshehri Aldossari Alzahrani Almutairi Alomari Alsubaie Alfaraj Alamri Alasiri Albalawi Alhazmi Almalki Alnajjar Alrashid Alyami Alenezi'.split(' ')};
 const FACES={};
 /* a face from what is stored: "s5" a star, a number a made-up one, "me" you */
 function faceBy(f){if(f==='me')return myFace();if(f==='mum')return{key:'mum'+G.look.sk,sk:G.look.sk,w:.88,h:.98,jaw:.1,hair:'long',hc:G.look.sk>2?'#1a120d':'#8a5a2b',hc2:'#c98a3a',ear:.8,brow:{a:.6,t:1},eye:{h:3,c:'#3a2a1c'},nose:{w:0,l:.95},mouth:'smile',beard:'',extra:[]};const k=String(f);if(FACES[k])return FACES[k];return FACES[k]=k[0]==='s'&&HK.CAST.football[+k.slice(1)]?HK.CAST.football[+k.slice(1)].face:HK.random(+f||1)}
@@ -113,5 +191,5 @@ function headSprite(f,view,mood,px){const w=Math.max(12,Math.round(px)),k=(f.key
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(a,0,0,c.width,c.height);const ks=Object.keys(SMALL);if(ks.length>260)for(const x of ks.slice(0,90))delete SMALL[x];return SMALL[k]=c}
 const faceImg=(f,mood,cls)=>`<img class="pf ${cls||''}" src="${HK.url?HK.url(Object.assign({},f,{name:f.key||f.name}),mood):HK.face(f,mood||'n').toDataURL()}" alt="">`;
 const shortN=n=>{const p=n.split(' ');return p.length>1?p[0][0]+'. '+p.slice(1).join(' '):n},lastN=n=>n.split(' ').slice(1).join(' ')||n;
-function mkSquad(lg,code,str){const sq=[],S0=FN[lg]||FN.England,used=new Set();for(const i in STAR_AT)if(STAR_AT[i]===code){const c=HK.CAST.football[i];sq.push([c.name,STAR_POS[i]||'FW',Math.min(96,Math.round(str+7)),'s'+i,0,0,0,0])}
-  const need={FW:2,MF:2,DF:2,GK:1};for(const p in need){let n=need[p]-sq.filter(x=>x[1]===p).length;while(n-->0){let nm;do nm=pick(FN.x)+' '+pick(S0);while(used.has(nm));used.add(nm);sq.push([nm,p,Math.round(clamp(str+rnd(-6,5),35,93)),ri(1,1e6),0,0,0,0])}}return sq}
+function mkSquad(lg,code,str){const sq=[],S0=FN[lg]||FN.England,used=new Set();for(const i in STAR_AT)if(STAR_AT[i]===code){const c=HK.CAST.football[i];sq.push([c.name,STAR_POS[i]||'FW',Math.min(96,Math.round(str+7)),'s'+i,0,0,0,0,ri(24,32)])}
+  const need={FW:2,MF:2,DF:2,GK:1};for(const p in need){let n=need[p]-sq.filter(x=>x[1]===p).length;while(n-->0){let nm;do nm=pick(FN.x)+' '+pick(S0);while(used.has(nm));used.add(nm);sq.push([nm,p,Math.round(clamp(str+rnd(-6,5),35,93)),ri(1,1e6),0,0,0,0,ri(18,33)])}}return sq}

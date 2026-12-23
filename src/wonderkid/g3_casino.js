@@ -2,7 +2,7 @@
 function lcasino(V,api){if(casG)return ({bj:gBJ,ru:gRU,sl:gSL,hr:gHR})[casG](V,api);
   V.innerHTML=`<p class="mut" style="margin:8px 2px">Play with your wages. Bet sensibly: what you lose is gone.</p><div class="cgames">${[['bj','Blackjack'],['ru','Roulette'],['sl','Slots'],['hr','Horse racing']].map(([k,l])=>`<button class="cg" data-g="${k}" aria-label="${l}">${CAS[k]}</button>`).join('')}</div>`;
   $$('[data-g]',V).forEach(b=>b.onclick=()=>{casG=b.dataset.g;bet=0;sfx('tap');lcasino(V,api)})}
-function betBar(V,api,onChange){const opts=[10,50,100,500,1000,5000,25000].map(price);if(!bet||bet>G.money)bet=opts.find(o=>o<=G.money)||0;
+function betBar(V,api,onChange){const cap=Math.max(price(100),G.wage*2),opts=[10,50,100,500,1000,5000,25000].map(price).filter(o=>o<=cap);if(!bet||bet>G.money)bet=opts.find(o=>o<=G.money)||0;
   return `<div class="bets">${opts.map(o=>`<button class="chipb ${o===bet?'on':''}" data-bet="${o}" ${o>G.money?'disabled':''}>${money(o)}</button>`).join('')}</div>`}
 function bindBets(V,rer){$$('[data-bet]',V).forEach(b=>b.onclick=()=>{bet=+b.dataset.bet;sfx('tap');rer()})}
 const cback=(V,api)=>{const b=$('#cbk',V);if(b)b.onclick=()=>{casG=null;sfx('tap');lcasino(V,api)}};
@@ -73,7 +73,7 @@ function lstats(V,api){const pc=achPct(),cA=G.career.rn?G.career.rsum/G.career.r
     <div class="tabs3" style="--n:5">${[['career','Career'],['club','Clubs'],['trophies','Cups'],['awards','Awards'],['story','Story']].map(([k,l])=>`<button class="gb sm ${stTab===k?'':'dk'}" data-s="${k}">${l}</button>`).join('')}</div><div class="plate pad" style="margin-top:6px" id="sv"></div>`;
   const S2=$('#sv',V);
   if(stTab==='career')S2.innerHTML=careerTab();if(stTab==='story')S2.innerHTML=storyTab();
-  if(stTab==='club')S2.innerHTML=G.history.length?`<table class="stt"><tr><th>Season</th><th>Club</th><th>Pos</th><th>G</th><th>Avg</th></tr>${G.history.map(x=>`<tr><td>${x.season}</td><td style="text-align:left">${esc(x.club)}<br><small class="mut">${DIVN[x.div]}</small></td><td>${ord(x.pos)}</td><td>${x.goals}</td><td>${x.avg}</td></tr>`).join('')}</table>`:`<p class="mut">Your club history appears here at the end of each season. Currently at ${esc(G.table[myIdx()].name)}.</p>`;
+  if(stTab==='club'){S2.innerHTML=clubsTab();const C=clubTotals();$$('[data-h]',S2).forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.h.split(':');seasonCard(C[+i].seasons[+j])})}
   if(stTab==='trophies')S2.innerHTML=G.career.trophies.length?`<div class="troph">${G.career.trophies.map(t=>`<div>${ICON.cup}<span class="it">${esc(t)}</span></div>`).join('')}</div>`:`<p class="mut">No trophies yet. Win your league to lift one.</p>`;
   if(stTab==='awards')S2.innerHTML=`${G.awards.length?`<div class="troph">${G.awards.map(t=>`<div>${STAR('★')}<span class="it">${esc(t)}</span></div>`).join('')}</div>`:'<p class="mut" style="margin-top:0">Season awards appear here: Golden Boot, Player of the Season and Young Player of the Season.</p>'}
     <div class="k" style="margin:12px 0 6px">Achievements</div><div class="achl">${ACH.map(([n,f])=>{const ok=f();return `<div class="${ok?'ok':''}"><i>${ok?'✓':''}</i>${n}</div>`}).join('')}</div>`;
