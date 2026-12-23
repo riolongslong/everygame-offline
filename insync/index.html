@@ -27,6 +27,9 @@ body.pty #app{padding-bottom:70px}body.pty #ov:has(.menu){place-items:start cent
 .qc{width:100%;box-sizing:border-box;padding:22px 18px;border-radius:26px;background:#fff;color:#3b1673;text-align:center;box-shadow:0 12px 30px rgba(60,10,110,.3)}.qc small{color:#9a77c9;font-weight:900}.qc h2{font:400 clamp(24px,7vw,32px)/1.15 var(--disp);margin:6px 0 0}
 .dots{display:flex;gap:7px}.dots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.3)}.dots .c{background:#fff}.dots .y{background:#5ff0d0}.dots .n{background:rgba(40,0,80,.45)}
 .as{display:grid;gap:10px;width:100%}.as button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:10px 18px;border-radius:20px;background:rgba(255,255,255,.2);border:2.5px solid rgba(255,255,255,.55);font:800 18px/1.2 var(--ui);text-align:left;transition:.15s}.as button:disabled{opacity:1}.as button:not(:disabled):active{transform:scale(.97)}.as .me{background:#fff;color:#6a2bd0}.as .both{background:#5ff0d0;color:#06473a;border-color:#fff;animation:pop .4s}.as .x{opacity:.35!important;text-decoration:line-through}.as em{display:flex;gap:5px;font-style:normal}.as em b{padding:3px 10px;border-radius:99px;color:#2b0b52;font-size:13px}@keyframes pop{50%{transform:scale(1.05)}}
+.as .gd{border-color:#ffcf3f;box-shadow:0 0 0 3px #ffcf3f}.gs2 button:not(.me){border-style:dashed}.gs2 .me{background:rgba(255,255,255,.34);color:#fff}
+.gr{display:grid;gap:8px;width:100%}.gr div{display:flex;gap:10px;align-items:center;padding:9px 16px;border-radius:16px;background:rgba(40,0,80,.35);font:700 15px/1.25 var(--ui)}.gr b{font-size:19px}.gr .y{background:#5ff0d0;color:#06473a}.gr u{text-decoration:none;font-weight:900}
+.rcp{display:grid;gap:8px;width:100%}.rcp div{display:grid;gap:5px;padding:12px 14px;border-radius:16px;background:rgba(40,0,80,.32);font:700 14px/1.3 var(--ui)}.rcp .y{background:rgba(95,240,208,.28)}.rcp>div>b{font-size:15px}.rcp span b{display:inline-block;padding:1px 8px;border-radius:99px;color:#2b0b52;font-size:12px;margin-right:4px}
 </style></head><body><div id="bgd"></div>
 <div id="app"><header><span class="wm" id="wm"></span><span class="grow"></span><span id="snd"></span><button class="hb" id="hintB">Hint</button><button class="hb" id="helpB" aria-label="How to play">?</button><button class="hb" id="menuB">Menu</button></header>
 <div class="pls" id="pls"></div><div id="msg" role="status" aria-live="polite"></div><main id="bd"></main></div><div id="ov" hidden></div><div id="toast" role="status"></div>
@@ -426,10 +429,12 @@ function bseg(id,fn){$$('#'+id+' button').forEach(b=>b.onclick=()=>{$$('#'+id+' 
 const me=()=>U.hold!=null?U.hold:U.mode==='net'?U.seat:U.mode==='cpu'?0:(t=>t===2?(GAME.first2?GAME.first2(G):0):t)(GAME.turn(G));
 const nm=s=>s===me()&&U.mode!=='two'?'You':U.names[s],net=()=>U.mode==='net';
 function canAct(s){if(!G||U.busy||GAME.over(G)||!$('#ov').hidden)return false;const t=GAME.turn(G);return (t===2||t===s)&&(net()?s===U.seat:U.mode==='cpu'?s===0:true)}
-function begin(seed,o,first){U.tok++;U.busy=false;U.hold=null;$('#bd').style.visibility='';U.mark=null;U.hints=3;Q=[];U.pass=-1;U.said=false;G={r:seed|0,n:0,f:first,lvl:o.lvl};GAME.init(G,o);shut();$('#toast').classList.remove('in');sfx('shuffle');GAME.fresh&&GAME.fresh();paint();next()}
+function begin(seed,o,first){U.tok++;U.busy=false;U.hold=null;$('#bd').style.visibility='';U.mark=null;U.hints=3;Q=[];U.pass=-1;U.said=false;G={r:seed|0,n:0,f:first,lvl:o.lvl};GAME.init(G,o);if(GAME.seen){const u=GAME.seen(G);sv('seen',ld('seen',[]).filter(x=>!u.includes(x)).concat(u).slice(-GAME.keep))}shut();$('#toast').classList.remove('in');sfx('shuffle');GAME.fresh&&GAME.fresh();paint();next()}
+/* GAME.seen(G) lists the questions or words of a round: the last GAME.keep are remembered and reach init as o.seen, oldest first.
+   In a party both phones use the first player's list, so they still agree */
 /* a game may offer one extra choice in its menu: GAME.opt {name, list [[value, label]], def}. It reaches init as o.opt, with o.rd counting rounds.
    In a party the first player's choice counts */
-const optO=o=>{if(GAME.opt){o.opt=U.opt||GAME.opt.def;o.rd=ld('rd',0);sv('rd',o.rd+1)}return o};
+const optO=o=>{if(GAME.opt){o.opt=U.opt||GAME.opt.def;o.rd=ld('rd',0);sv('rd',o.rd+1)}if(GAME.seen)o.seen=ld('seen',[]);return o};
 function local(){if(net())leaveNet();U.names=U.mode==='cpu'?['You',GAME.bot||'Computer']:['Player 1','Player 2'];U.first=1-U.first;begin(Math.random()*2**32,optO({lvl:U.lvl,mode:U.mode}),U.mode==='cpu'?(GAME.meFirst?0:U.first):0)}
 function paint(){if(!G)return;const s=me(),over=GAME.over(G),t=GAME.turn(G),sc=GAME.score?GAME.score(G):null;
   $('#pls').innerHTML=[0,1].map(i=>`<div class="pl${!over&&(t===i||t===2)?' on':''}" style="--c:var(--p${i})"><i></i><span>${esc(nm(i))}</span>${sc?`<b>${sc[i]}</b>`:''}</div>`).join('');
@@ -471,26 +476,247 @@ setInterval(pump,60);
   setInterval(()=>{if(!net())return;if(D.ready())gone=0;else if(++gone===6){toast('Your friend has left the game.',4000);leaveNet();menu()}},1000)})(0);
 function boot(){U.lvl=ld('lvl','normal');if(GAME.opt){U.opt=ld('opt',GAME.opt.def);if(!GAME.opt.list.some(x=>x[0]===U.opt))U.opt=GAME.opt.def}U.mode=ld('mode','cpu');document.title=GAME.title;$('#wm').textContent=GAME.title;$('#wm').classList.toggle('long',GAME.title.length>10);$('#wm').classList.toggle('xl',GAME.title.length>12);$('#snd').appendChild(RG.button());$('#hintB').onclick=hint;$('#helpB').onclick=()=>{sfx('tap');help()};$('#menuB').onclick=()=>{sfx('tap');menu()};
   addEventListener('resize',()=>G&&GAME.draw($('#bd'),G,me(),canAct(me())));const m=U.mode;U.mode='cpu';U.names=['You',GAME.bot||'Computer'];G={r:7,n:0,f:0,lvl:U.lvl};GAME.init(G,{lvl:U.lvl,mode:'cpu'});paint();U.demo=G;G=null;U.mode=m;menu()}
-/* four answers to each: cosy, adventurous, sensible, silly (in that order). A string is a "who is more likely" question. */
-const QS=[['Best way to spend a rainy Sunday',['Film under a blanket','Walk in it anyway','Tidy the house','Build an indoor den']],['Pick a holiday',['Cabin with a log fire','Backpacking somewhere new','City break with a plan','Theme park, front row']],['Friday night dinner',['Homemade pasta','Something we can\'t pronounce','Whatever\'s in the fridge','Breakfast for dinner']],['Choose a pet',['A sleepy cat','A parrot that swears','A well-behaved dog','A very small goat']],['Dream car',['Classic camper van','Open-top sports car','Quiet electric one','Ice cream van']],['A perfect first hour of the day',['Tea back in bed','Sunrise swim','Gym and a shower','Snooze it all']],['Best date',['Cooking together','Trying a new sport','Dinner and a film','Karaoke, badly']],['You win £10,000',['Do up the bedroom','One huge trip','Put it in savings','A bouncy castle for keeps']],['Pick a superpower',['Healing hugs','Flying','Freezing time','Talking to pigeons']],['Song for the car',['Something slow','Something loud','The radio is fine','A musical, all parts']],['Snack for a film',['Hot chocolate','Spicy popcorn','Normal popcorn','Cheese on everything']],['Worst chore',['Ironing','Phone calls','Not planning ahead','Bins, in the dark']],['Best season',['Autumn','Summer','Spring','Christmas is a season']],['A new hobby together',['Baking','Climbing','A language','Puppet shows']],['Best present',['Something handmade','A surprise trip','Something on my list','A ridiculous hat']],['Best seat in the house',['Corner of the sofa','The windowsill','The desk','The floor']],['Pizza topping',['Extra cheese','Hottest one going','Ham and mushroom','Pineapple, proudly']],['Lost in a new city',['Find a café','Keep walking','Open the map','Follow a dog']],['A room of your own',['Library','Climbing wall','Tidy office','Ball pit']],['Choose a dessert',['Crumble and custard','Something on fire','Fruit salad','All of them, small']],['A power cut!',['Candles and stories','Night walk','Check the fuse box','Shadow puppets']],['Your ideal weather',['Snow outside, warm inside','A big storm','Mild and dry','Sunshine and rain at once']],['A film genre',['Romance','Action','Documentary','Cartoons']],['Where to live',['Cottage','Somewhere new each year','Near work','A boat shaped like a duck']],['Best smell',['Fresh bread','The sea','Clean washing','Petrol, sorry']],['Text style',['Hearts','Voice notes','Full stops.','Only GIFs']],['Last biscuit',['Share it','Race for it','Save it for later','Already gone']],['Best kind of party',['Four friends and food','One that ends at sunrise','Home by eleven','Fancy dress']],['Choose a drink',['Hot chocolate','Something with a flame','Water, honestly','A drink with an umbrella']],['A time machine! Go to…',['Our first day together','The far future','Last week, to fix something','The dinosaurs']],['Best sound',['Rain on the window','A crowd roaring','Silence','Someone\'s snort laugh']],['Pick a board game style',['Slow and chatty','Risky','Strategy','One with shouting']],
-'forget their keys','fall asleep during the film','cry at an advert','get lost with a map','eat the last slice','start a dance in the kitchen','talk to a stranger\'s dog','survive on a desert island','be late','win an argument','send a text to the wrong person','spend too long choosing what to watch','laugh at the wrong moment','keep a secret','become famous','burn the toast','say sorry first','book a trip on a whim','sing in the shower','remember an anniversary','fix something with tape','steal the covers','take 40 photos of the same thing','win at an arcade'];
-const KIND=['cosy things','an adventure','the sensible option','anything silly'],RN=10;
-const GAME={id:'insync',title:'In Sync',bot:'Pip',solo:'Guess Pip\'s mind',lvlName:'Choices',word:'answers',tag:'Answer in secret, at the same time. How often do you two think alike?',passFirst:1,meFirst:1,holdMs:150,
- help:['You both get the <b>same question</b> and answer it in secret.','When you have both picked, the answers are shown. A match is a point <b>for the two of you</b>.','Ten questions, then see how in sync you are.','<b>Easy</b> gives two choices, Normal three and Hard four.','Playing alone? Guess what <b>Pip</b> would say. Each game Pip has a favourite kind of thing.','<b>Hint</b> crosses out an answer the other one did not pick, once they have answered.'],
- secret:G=>!this_rev(G),
- init(G,o){const n={easy:2,normal:3,hard:4}[o.lvl]||3,solo=o.mode==='cpu',main=mix(G,QS.map((_,i)=>i).filter(i=>typeof QS[i]!=='string')).slice(0,solo?RN:RN-3),who=solo?[]:mix(G,QS.map((_,i)=>i).filter(i=>typeof QS[i]==='string')).slice(0,3);
-  G.q=mix(G,main.map(i=>[i,mix(G,[0,1,2,3]).slice(0,n)]).concat(who.map(i=>[i,[0,1]])));G.a=[[],[]];G.k=0;G.trait=ri(G,4);G.rv=0},
- turn:G=>2,first2:G=>G.rv?1:G.a[0][G.k]!=null?1:0,aiBoth:G=>!G.rv&&G.a[1][G.k]==null,think:1400,endWait:300,noScore:1,
- score:G=>{const m=G.a[0].filter((v,i)=>v!=null&&v===G.a[1][i]&&(i<G.k||G.rv)).length;return[m,m]},
- move(G,m,s){if(m.nx!=null){if(!G.rv||m.nx!==G.k)return false;G.k++;G.rv=0;sfx('slide');return}const i=m.a|0;if(G.rv||G.a[s][G.k]!=null||!G.q[G.k]||!G.q[G.k][1].includes(i))return false;G.a[s][G.k]=i;if(G.a[1-s][G.k]!=null){G.rv=1;const ok=i===G.a[1-s][G.k];sfx(ok?'good':'tick');if(ok)buzz([20,30,20])}else sfx('tap')},
- over:G=>G.k>=RN?{w:-1}:null,ai(G){const o=G.q[G.k][1];return{a:o.includes(G.trait)&&Math.random()<.78?G.trait:o[Math.random()*o.length|0]}},
- hint(G,s){const o=G.q[G.k][1],b=G.a[1-s][G.k];if(b==null)return{t:`Wait until ${nm(1-s)} has answered, then press Hint.`,free:1};if(o.length<3)return{t:U.mode==='cpu'?`Pip likes ${KIND[G.trait]}.`:'Only two choices: go with your heart.',free:1};const L=o.filter(i=>i!==b);return{x:L[Math.random()*L.length|0],t:`${nm(1-s)} did not pick the one crossed out.`}},
- msg(G,s,o){if(o)return'';if(G.rv)return G.a[0][G.k]===G.a[1][G.k]?'In sync!':'Not this time';const w=G.a[1-s][G.k]!=null;return G.a[s][G.k]!=null?`Waiting for ${nm(1-s)}…`:U.mode==='cpu'?`What would Pip say? Pip likes ${KIND[G.trait]}.`:w&&U.mode==='net'?`${nm(1-s)} has answered. Your turn!`:'Pick what feels right. No conferring!'},
- result(G){const m=this.score(G)[0];return{good:m>=(U.mode==='cpu'?6:5),h:`${m*10}% in sync`,p:m>8?'Are you two the same person?':m>6?'You finish each other\'s sentences.':m>4?'A lovely match, with a few surprises.':m>2?'Opposites attract!':'You will never run out of things to talk about.'}},
- draw(el,G,s,can){if(!G.q[G.k]){el.innerHTML='<div class="qc"><h2>All ten answered</h2></div>';return}s=Math.max(0,s);const[qi,o]=G.q[G.k],q=QS[qi],who=typeof q==='string',txt=i=>who?U.mode==='two'||U.mode==='cpu'?U.names[i]:U.names[i]:q[1][i],a=G.a[0][G.k],b=G.a[1][G.k],mine=G.a[s][G.k];
-  el.innerHTML=`<div class="dots">${Array.from({length:RN},(_,i)=>`<i class="${i<G.k||i===G.k&&G.rv?(G.a[0][i]===G.a[1][i]?'y':'n'):i===G.k?'c':''}"></i>`).join('')}</div><div class="qc"><small>Question ${G.k+1} of ${RN}</small><h2>${esc(who?`Who is more likely to ${q}?`:q[0])}</h2></div><div class="as">${o.map(i=>`<button data-a="${i}" class="${!G.rv&&mine===i?'me':''} ${G.rv&&a===i&&b===i?'both':''} ${U.mark&&U.mark.x===i?'x':''}" ${can&&!G.rv&&mine==null&&!(U.mark&&U.mark.x===i)?'':'disabled'}><span>${esc(txt(i))}</span>${G.rv?`<em>${[a,b].map((v,k)=>v===i?`<b style="background:var(--p${k})">${esc(nm(k))}</b>`:'').join('')}</em>`:''}</button>`).join('')}</div>${G.rv&&!(net()&&U.seat<0)?`<button class="btn" id="nx">${G.k===RN-1?'See your score':'Next question'}</button>`:''}`;
-  el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>go({a:+x.dataset.a}));if($('#nx'))$('#nx').onclick=()=>{const k=G.k;act({nx:k},net()?U.seat:0)}}};
-function this_rev(G){return G.rv}
+/* The questions. One a line: question|cosy or warm|bold|sensible|silly  (always in that order: it is how Pip's favourites work).
+   LIGHT is quick and fun, DEEP is about really knowing each other, LIKELY finishes "Who is more likely to…?" */
+const LIGHT=`Best way to spend a rainy Sunday|Film under a blanket|Walk in it anyway|Tidy the house|Build an indoor den
+Pick a holiday|Cabin with a log fire|Backpacking somewhere new|City break with a plan|Theme park, front row
+Friday night dinner|Homemade pasta|Something we can't pronounce|Whatever's in the fridge|Breakfast for dinner
+Choose a pet|A sleepy cat|A parrot that swears|A well-behaved dog|A very small goat
+Dream car|Classic camper van|Open-top sports car|Quiet electric one|Ice cream van
+A perfect first hour of the day|Tea back in bed|Sunrise swim|Gym and a shower|Snooze it all
+Best date|Cooking together|Trying a new sport|Dinner and a film|Karaoke, badly
+You win £10,000|Do up the bedroom|One huge trip|Put it in savings|A bouncy castle for keeps
+Pick a superpower|Healing hugs|Flying|Freezing time|Talking to pigeons
+Song for the car|Something slow|Something loud|The radio is fine|A musical, all parts
+Snack for a film|Hot chocolate|Spicy popcorn|Normal popcorn|Cheese on everything
+Worst chore|Ironing|Phone calls|Doing the bills|Bins, in the dark
+Best season|Autumn|Summer|Spring|Christmas is a season
+A new hobby together|Baking|Climbing|A language|Puppet shows
+Best present|Something handmade|A surprise trip|Something on my list|A ridiculous hat
+Best seat in the house|Corner of the sofa|The windowsill|The desk|The floor
+Pizza topping|Extra cheese|Hottest one going|Ham and mushroom|Pineapple, proudly
+Lost in a new city|Find a café|Keep walking|Open the map|Follow a dog
+A room of your own|Library|Climbing wall|Tidy office|Ball pit
+Choose a dessert|Crumble and custard|Something on fire|Fruit salad|All of them, small
+A power cut!|Candles and stories|Night walk|Check the fuse box|Shadow puppets
+Your ideal weather|Snow outside, warm inside|A big storm|Mild and dry|Sunshine and rain at once
+A film genre|Romance|Action|Documentary|Cartoons
+Where to live|Cottage|Somewhere new each year|Near work|A boat shaped like a duck
+Best smell|Fresh bread|The sea|Clean washing|Petrol, sorry
+Text style|Hearts|Voice notes|Full stops.|Only GIFs
+Last biscuit|Share it|Race for it|Save it for later|Already gone
+Best kind of party|Four friends and food|One that ends at sunrise|Home by eleven|Fancy dress
+Choose a drink|Hot chocolate|Something with a flame|Water, honestly|A drink with an umbrella
+A time machine! Go to…|Our first day together|The far future|Last week, to fix something|The dinosaurs
+Best sound|Rain on the window|A crowd roaring|Silence|Someone's snort laugh
+Pick a board game style|Slow and chatty|Risky|Strategy|One with shouting
+How do you like your eggs?|Soft with soldiers|Covered in chilli|Scrambled|Chocolate
+Best crisps|Cheese and onion|Flaming hot|Ready salted|Prawn cocktail
+Best takeaway|Fish and chips|A curry that hurts|Chinese|Three different ones at once
+Potatoes, but how?|Mashed|Loaded wedges|Boiled|Smiley faces
+Best sandwich|Toasted cheese|Something with hot sauce|Ham salad|Crisps, in bread
+Ice cream flavour|Vanilla|Salted something|Mint choc chip|Bubblegum
+Breakfast on holiday|Pancakes in bed|Whatever locals eat|Porridge and fruit|Ice cream, it's allowed
+Best thing on toast|Butter and jam|Marmite|Beans|Another piece of toast
+Pick a biscuit|Custard cream|Ginger nut|Plain digestive|Party ring
+Barbecue job|Making the salad|In charge of fire|Buying the food|Tasting
+A cheese board. You go for…|The creamy one|The smelly one|Cheddar|The grapes
+Coffee order|Milky and big|Double espresso|White, no sugar|Mostly whipped cream
+Midnight snack|Warm milk and toast|Leftover curry|Nothing, I'm asleep|Cereal from the box
+Roast dinner: best bit|The gravy|Extra hot horseradish|The vegetables|Yorkshire pudding the size of my head
+Best fruit|Strawberries|Mango, eaten messily|Apple|A banana, used as a phone
+You run a café. It's known for…|Big soft armchairs|A dish nobody finishes|Always being on time|A resident duck
+Pick a street food|Hot doughnuts|Something on a stick|A wrap|Whatever has the longest queue
+Best meal of the day|Dinner|Late-night snack|Breakfast|Second breakfast
+What goes on chips?|Gravy|Hot sauce|Salt and vinegar|More chips
+Hot drink in winter|Hot chocolate|Spiced something|Tea|Soup in a mug
+A week with no phone|Bliss, I'd read|Off to the mountains|I'd need a plan|I'd write to people by pigeon
+Best place for a picnic|Under an old tree|Top of a hill|A proper picnic table|Living room floor
+Beach day: you are…|Dozing under a towel|In the sea|Reapplying sun cream|Burying someone in sand
+How do you pack?|Extra jumpers|A tiny bag, ten minutes before|A list, days ahead|Four hats, no socks
+Plane seat|Next to you|Anything, let's go|Aisle|Window, nose on the glass
+Best way to travel|A slow train|Motorbike|Direct flight|A hot-air balloon with snacks
+A free day in Paris|Cafés and pastries|Climb everything|Museum tickets booked|Mime for money
+Holiday souvenir|Photos in an album|A scar and a story|A fridge magnet|A sombrero I'll never wear
+Camping is…|Campfire and stars|Best without a tent|Fine with a good mattress|Hiding from a badger
+Pick a landscape|Rolling hills|Volcano|Neat harbour town|Somewhere with penguins
+Hotel must-have|A huge soft bed|A view that scares me|Breakfast included|Tiny shampoos
+Road trip role|Blanket and snacks|Driver|Map and timings|DJ and singer
+Where in the world next?|Scottish cottage|Patagonia|Lisbon|Wherever has llamas
+A desert island: bring one thing|A letter from home|A machete|A water filter|A volleyball with a face
+A day at a theme park|The boat ride|The biggest coaster, twice|Queue plan by app|The teacups until I'm ill
+Best museum|Old houses|Ships and explorers|Science|One about toilets
+Winter day out|Christmas market|Ice climbing|A brisk walk|Sledging on a tea tray
+Pick a view|The village at dusk|The edge of a cliff|The garden|A field of confused cows
+Weekend plan|None at all|Say yes to anything|Written down by Wednesday|Decide by coin toss
+Best exercise|A gentle stroll|Rock climbing|The gym|Dancing with a mop
+Pick a sport to watch|Bowls, with tea|Boxing|Football|Cheese rolling
+Sport you'd win gold in|Long cuddles|Ski jump|Marathon|Competitive napping
+A new skill in a day|Knitting|Fire breathing|First aid|Juggling
+What do you do at a wedding?|Cry at the vows|First on the dance floor|Find my seat|Guard the buffet
+Karaoke song|A slow love song|Something with a scream|A duet, so it's shared|A rap I don't know
+Best era of music|Old soul|Loud rock|Whatever's in the charts|One-hit wonders
+Pick an instrument|Piano|Electric guitar|Violin, with lessons|Kazoo
+TV night|A gentle baking show|A thriller|The news and a quiz|Strangers buying bad houses
+You're in a film. You are…|The best friend|The one who does the stunts|The clever one with a plan|The talking animal
+A book for the beach|A love story|A true survival story|One I can learn from|The menu
+Best thing about the cinema|Sharing popcorn|The loudest seats|Good trailers, on time|Whispering wrong guesses
+Computer game style|Farming quietly|Boss fights|City building|Driving into the sea
+Favourite kind of joke|A gentle tease|A dare that goes wrong|A clever pun|A terrible pun
+Social media: you mostly…|Like friends' photos|Post the wild ones|Lurk|Send raccoon videos
+Pick a theme tune for your life|Something warm|Drums and trumpets|A steady beat|The one from a cartoon
+New Year's Eve|At home with a few people|Fireworks from a rooftop|Bed by ten past twelve|Counting down at the wrong time
+Birthday treat|Breakfast in bed|A skydive|Dinner booked somewhere nice|A treasure hunt round the house
+Halloween costume|Matching with someone|Actually frightening|A cape, it'll do|A very sad pumpkin
+Best Christmas bit|Pyjamas and stockings|A swim in the sea|The big meal, on time|Cracker jokes
+Best cake|Victoria sponge|One with chilli in it|Carrot, it's basically veg|One shaped like a hedgehog
+Clothes today|A big soft jumper|Something nobody expects|Clean, ironed, done|Odd socks on purpose
+Pick shoes|Slippers|Walking boots|Good trainers|Wellies in town
+Pick a colour for the front door|Warm red|Black with gold|Tidy grey|Every colour
+Haircut plan|The usual trim|Shave it off|Booked every six weeks|Do it myself with kitchen scissors
+Pick a hat|Bobble hat|Motorbike helmet|Sun hat|A crown
+Best fabric|Fleece|Leather|Cotton|Velvet, head to toe
+What's in your pockets?|An old love note|A penknife|Keys, phone, wallet|A conker
+Tidy or messy desk?|Cosy clutter|Chaos, it works|Tidy|There's a sandwich in it somewhere
+Alarm goes off. You…|Hug the pillow|Jump up|Get up on the second one|Negotiate with it
+Bedtime|Early, with a book|When the sun comes up|Same time each night|One more episode, five times
+Sofa position|Curled up|Upside down|Sitting properly|Taking up all of it
+Shower or bath?|Bath with candles|Cold shower|Quick shower|Bath with a rubber duck fleet
+Garden must-have|A swing seat|A fire pit|A shed with labels|Gnomes. So many gnomes
+A spare room becomes…|A guest room|A boxing gym|An office|A museum of spoons
+Best thing in a kitchen|A big table|A blowtorch|A good dishwasher|A drawer of mystery bits
+Best gadget|Electric blanket|Drone|Robot hoover|A toaster that prints faces
+Pick a tree|Old oak|Giant redwood|Apple, for apples|Monkey puzzle
+Pick a flower|Rose|Venus flytrap|Lavender|Dandelion, for wishes
+Pick a wild animal to meet|An otter|A tiger|An elephant, from a jeep|A blobfish
+Which dinosaur are you?|A gentle long-necked one|T. rex|A well-armoured one|One with a silly crest
+Pick a mythical creature|A unicorn|A dragon|A wise sphinx|A troll with opinions on bridges
+You find a wallet|Take it round in person|Follow the clues|Hand it in|Put a nice note in it first
+A spider in the bath|Rescue it gently|Pick it up by hand|Glass and card|Move house
+Someone's at the door, unexpected|Kettle on|Run and open it|Check who it is|Lie on the floor, silent
+The queue is huge|Chat to people in it|Find another way in|Join it and wait|Pretend to be famous
+You're late|Text a sorry with hearts|Sprint|I'm never late|Arrive with a wild excuse
+Your team is losing|Cheer louder|Everyone attack|Stay calm, change tactics|Start a conga
+Pick a school subject|English|PE|Maths|Lunch
+First job of dreams|Baker|Stunt performer|Doctor|Professional ghost
+A new shop on the high street|Bookshop|Climbing centre|Hardware shop|A shop that only sells left gloves
+Best thing to collect|Old photos|Stamps in a passport|Coins|Rocks with faces
+Pick a card game|Snap with family|Poker|Bridge|One where the rules keep changing
+A robot helper would…|Cook dinner|Race me|Do the admin|Tell jokes badly
+Someone gives you a megaphone|"I love you all"|"Follow me!"|"This way to the exit"|"Moo"
+Name a boat|After someone I love|Sea Wolf|The On Time|Boaty McSoggy
+Best dance move|Slow sway|The splits|Two-step, in time|The sprinkler
+If you were weather|Warm sunshine|Lightning|A light breeze|Raining frogs
+Pick a magic item|Endless teapot|Flying carpet|A map that knows everything|A hat with a rabbit who gives advice
+Pick a wish|Everyone home safe|To see space|Never lose anything again|A tail
+Snow day|Hot soup and films|Highest hill, fastest sledge|Clear the path first|Snowman in a dress
+Your phone background|People I love|A mountain|The one it came with|A frog in a hat
+What do you do in a lift?|Smile at everyone|Take the stairs, two at a time|Face the front|Face the back
+Best invention|The duvet|The aeroplane|The washing machine|The whoopee cushion
+Pick a number|2|100|10|37 and a half
+Morning person or night owl?|Slow mornings|All night|Up with the alarm|Neither, I'm a bat
+Pick a ride at the fair|The carousel|The one that spins upside down|Big wheel|Dodgems
+Fancy restaurant. You…|Share everything|Order the odd one|Check the menu beforehand|Ask for ketchup
+Best thing about winter|Early nights in|Frozen lakes|No hay fever|Wearing the duvet
+Best thing about summer|Long evenings with friends|Jumping in rivers|Washing dries fast|Ice lolly tongue
+Your plants are…|Loved, and named|Wild|Watered on Sundays|Plastic
+Pick a time to go shopping|Slowly, with a coffee|Two minutes before closing|Early, with a list|Asleep, online
+Lucky dip! You hope for…|Something soft|Something that explodes|A gift card|A moustache
+A robot dog or a real dog?|Real, obviously|Both, and race them|Robot, no walks|Real dog, dressed as a robot
+Bring back one thing from childhood|Bedtime stories|Climbing everything|No bills|Dressing as a dinosaur
+Your chair at the table|Next to you|The wobbly one|The same one always|The one with wheels
+Pick a planet to visit|Earth, it's nice|Jupiter's storm|Mars, with a team|Whichever has the best hats`;
+const DEEP=`What makes you feel most loved?|Being held|A big surprise|Someone remembering the details|Being laughed with
+After a bad day you want…|A long hug|To run it off|To talk it through|To be made to laugh
+When you're upset, the best thing is…|Someone close by|A change of scene|Time alone to think|A distraction
+What do you worry about most?|The people I love|Missing out|The future|Whether I left the oven on
+What are you proudest of?|How I treat people|Something brave I did|What I've worked for|Making people laugh
+What would you never change?|My family and friends|My sense of adventure|My values|My laugh
+The best compliment is…|You're so kind|You're so brave|I can rely on you|You're so funny
+What matters most in a friend?|Kindness|Up for anything|Honesty|Same sense of humour
+How do you say sorry?|With a hug|Straight away, out loud|Carefully, once I've thought|With a silly present
+In an argument you…|Want it over, quickly|Say exactly what I think|Stay calm and explain|Crack a joke too early
+Your love language|Cuddles|Adventures together|Things getting done for me|In-jokes
+What scares you a little?|Losing people|Standing still|Not being ready|Clowns, sincerely
+Money is mostly for…|Looking after people|Experiences|Feeling safe|Nonsense that makes me happy
+A perfect ordinary day has…|Everyone at the table|One thing I've never done|Everything ticked off|A joke that lasts all day
+You'd most like to be remembered for…|Being kind|Being fearless|Being someone you could trust|Being ridiculous
+What do you need more of?|Time with people I love|Adventure|Sleep|Play
+Where do you do your best thinking?|In bed|On a walk|At a desk with a list|In the shower, singing
+What would you tell your younger self?|You are loved|Be braver|It works out|Keep the weird bits
+How do you make big decisions?|By how it feels|Jump, then look|Pros and cons|Ask the dog
+A free year. You'd…|Spend it with family|Travel the world|Learn something properly|Write a terrible novel
+What do you notice first in people?|Their eyes|Their energy|How they treat others|Their shoes
+Best way to be woken up|A cuddle|Someone saying "get up, we're going"|Quietly, with tea|By a dog landing on me
+When something goes wrong…|I look after everyone|I act fast|I make a plan|I laugh, then panic
+What's hardest for you?|Letting people down|Waiting|Not being in control|Being serious for long
+What's easiest for you?|Listening|Trying new things|Being on time|Talking to anyone
+What makes a house a home?|The people|The stories it's seen|A place for everything|A drawer full of nonsense
+Your perfect age|Any, with you|Twenty-one|The one I am now|Seven
+A secret talent|Knowing when someone's sad|Staying calm in danger|Remembering dates|Animal impressions
+What do people get wrong about you?|I'm softer than I look|I'm braver than I look|I'm less sorted than I look|I'm more serious than I look
+Best memory type|A quiet moment|A wild trip|A day I achieved something|The time everything went wrong
+How do you like to celebrate good news?|Tell my favourite person|Go out, right now|A nice meal at the weekend|A victory dance
+What helps you sleep?|Someone next to me|Being worn out|Everything ready for tomorrow|A podcast about bees
+What would you grab in a fire?|The photo albums|My passport|The important papers|The good snacks
+A stranger is crying on the bus|Sit with them|Ask what happened|Offer a tissue|Offer half my sandwich
+You'd rather be…|Loved by a few|Known by millions|Respected|Known as "the funny one"
+What do you want in ten years?|A full, noisy home|Stories to tell|To feel settled|To still be this silly
+What do you find romantic?|Falling asleep mid-chat|Being whisked away|Doing the dull jobs together|Laughing until it hurts
+When do you feel most yourself?|At home, with my people|Somewhere new|When things are in order|When I'm being daft
+Big family dinner: you are…|Hugging everyone|Telling the wild story|Doing the washing-up|At the kids' table
+What do you do with a compliment?|Glow for a week|Say "I know"|Say thank you|Hide
+Your biggest strength|Heart|Nerve|Patience|Humour
+Which would you miss most?|Hugs|Travel|My own space|Daft chats at midnight
+How do you handle a secret?|Guard it for a friend|Depends how good it is|Locked away|My face gives it away
+When you were small you wanted to be…|A mum or dad, or a vet|An explorer|Something with a uniform|A dinosaur
+What kind of tired are you usually?|Cosy tired|Did-too-much tired|Busy-week tired|Up-watching-videos tired
+What would make you cry happy tears?|A reunion|Reaching the top|Finishing something hard|A puppy in a jumper
+You get one more hour a day|With my people|Outside|Catching up|Napping
+What do you admire most?|Gentleness|Courage|Discipline|Not caring what people think
+You feel most relaxed…|On the sofa together|In the water|When the list is done|Halfway through a giggle
+How do you show you care?|Food and hugs|Turning up, whatever it takes|Fixing things|Teasing
+Which old photo of you is best?|One with grandparents|One on top of something|School photo, neat hair|The one with the haircut
+What do you do when you're nervous?|Hold someone's hand|Do it anyway|Prepare more|Talk nonsense
+The perfect goodbye|A long hug|See you on the next trip|A quick wave|Finger guns
+A letter to open in twenty years says…|I love you|I hope you did it|Here is some advice|Do you still have the hat?
+What do you want to do more of together?|Slow evenings|Trips|Sorting out the house|Laughing at nothing`;
+const LIKELY=`forget their keys|fall asleep during the film|cry at an advert|get lost with a map|eat the last slice|start a dance in the kitchen|talk to a stranger's dog|survive on a desert island|be late|win an argument|send a text to the wrong person|spend too long choosing what to watch|laugh at the wrong moment|keep a secret|become famous|burn the toast|say sorry first|book a trip on a whim|sing in the shower|remember an anniversary|fix something with tape|steal the covers|take 40 photos of the same thing|win at an arcade|adopt a stray cat|answer a phone in a quiet carriage|cry laughing|order far too much food|read the instructions|leave tea to go cold|wave back at someone who wasn't waving|make friends in a queue|get a tattoo tomorrow|run a marathon|give up on a marathon at mile one|talk in their sleep|fall for a prank|plan the prank|haunt a house politely|win a quiz show|lose a phone that's in their hand|bring a jumper just in case|jump in the sea in winter|name a houseplant|cheat at a board game|be a morning person|write a book|start a business|get out of a parking ticket|save the most money|spend it on something odd|cook something amazing|set off the smoke alarm|stay calm in a crisis|scream at a spider|say yes to a dare|have ten tabs open|have ten thousand unread emails|remember everyone's birthday|give the best present|tell a story for twenty minutes|be picked out of a crowd by a magician|eat dessert first|correct someone's spelling|get a song stuck in their head all week|wear odd socks|be recognised in the street|get sunburnt|bring home a rock|become a grandparent who dances|move abroad|learn the drums at midnight|reply three days later|be good in a zombie film|be the first one out in a zombie film|talk to the telly|take the scenic route by accident|hug too long|turn up a day early`;
+/* Two ways to play. alike: you both answer for yourself and a match is a point for the pair. guess: you answer for yourself, then
+   guess what the other one said, and score for each right guess. Questions are in insync_q.js; the level is how personal they get.
+   G.a answers and G.b guesses, each [player][question]; G.q the ten questions as [id, order the four answers are shown in]. */
+const pq=(t,k)=>t.split('\n').map((l,i)=>{const[q,...a]=l.split('|');return[k+i,{q,a}]}),QB=new Map([...pq(LIGHT,'L'),...pq(DEEP,'D'),...LIKELY.split('|').map((q,i)=>['W'+i,{q:`Who is more likely to ${q}?`,who:1}])]);
+const KIND=['warm, cosy things','anything bold','the sensible option','anything silly'],RN=10;
+/* how many light, personal and "who is more likely" questions; nobody else is there to compare with when playing Pip */
+const SETS={easy:[8,0,2],normal:[5,3,2],hard:[1,7,2]};
+const GAME={id:'insync',title:'In Sync',bot:'Pip',solo:'Play with Pip',lvlName:'Questions',word:'answers',tag:'The same question, answered in secret. How well do you two match?',passFirst:1,holdMs:150,
+ opt:{name:'Mode',list:[['alike','💞 Are we alike?'],['guess','🔮 Guess each other']],def:'alike'},keep:200,seen:G=>G.q.map(q=>q[0]),
+ help:['You both get the <b>same question</b> with four answers, and choose in secret.','<b>Are we alike?</b> Answer for yourself. Every match is a point for the two of you.','<b>Guess each other:</b> answer for yourself, then guess what the other one said. Whoever guesses more wins.','<b>Easy</b> questions are quick and fun, <b>Hard</b> ones are about really knowing each other, and Normal is a mix.','Ten questions a game, and it remembers what you have had so they stay fresh.','Playing alone? <b>Pip</b> has a favourite kind of thing each game. Pip learns what you like, too.','<b>Hint</b> crosses out an answer the other one did not pick, once they have answered.'],
+ done(G,s){return G.a[s][G.k]!=null&&(!G.gm||G.b[s][G.k]!=null)},secret:G=>!G.rv,
+ init(G,o){G.gm=o.opt==='guess'?1:0;const solo=o.mode==='cpu',S=o.seen||[],n=(SETS[o.lvl]||SETS.normal).slice(),take=(k,m)=>{const L=mix(G,[...QB.keys()].filter(i=>i[0]===k)),age=i=>S.indexOf(i);return L.sort((a,b)=>age(a)-age(b)).slice(0,m)};if(solo){n[0]+=n[2];n[2]=0}
+  G.q=mix(G,[...take('L',n[0]),...take('D',n[1]),...take('W',n[2])]).map(i=>[i,QB.get(i).who?[0,1,2,3]:mix(G,[0,1,2,3])]);G.a=[[],[]];G.b=[[],[]];G.k=0;G.trait=ri(G,4);G.rv=0},
+ turn:()=>2,first2(G){const f=G.k%2;return G.rv||this.done(G,f)?1-f:f},aiBoth(G){return!G.rv&&!!G.q[G.k]&&!this.done(G,1)},think:1000,endWait:300,
+ hit(G,s,i){return G.gm?G.b[s][i]!=null&&G.b[s][i]===G.a[1-s][i]:G.a[0][i]!=null&&G.a[0][i]===G.a[1][i]},
+ score(G){return[0,1].map(s=>G.q.filter((_,i)=>(i<G.k||i===G.k&&G.rv)&&this.hit(G,s,i)).length)},
+ move(G,m,s){if(m.nx!=null){if(!G.rv||m.nx!==G.k)return false;G.k++;G.rv=0;sfx('slide');return}if(G.rv||!G.q[G.k]||m.k!=null&&m.k!==G.k)return false;const own=m.a!=null,T=own?G.a[s]:G.b[s],i=own?m.a:m.g;if(![0,1,2,3].includes(i)||T[G.k]!=null||!own&&(!G.gm||G.a[s][G.k]==null))return false;T[G.k]=i;
+  if(this.done(G,0)&&this.done(G,1)){G.rv=1;const n=this.hit(G,0,G.k)+this.hit(G,1,G.k);sfx(n?'good':'tick');if(n)buzz([20,30,20])}else sfx('tap')},
+ over(G){if(G.k<RN)return null;if(!G.gm)return{w:-1};const[a,b]=this.score(G);return{w:a>b?0:b>a?1:-1}},
+ /* Pip mostly picks its favourite kind of answer, and guesses that you will do what you have done most so far */
+ ai(G){const k=G.k;if(G.a[1][k]==null)return{k,a:Math.random()<.62?G.trait:Math.random()*4|0};const c=[0,0,0,0];G.a[0].forEach((v,i)=>i<k&&c[v]++);return{k,g:k>1&&Math.random()<.7?c.indexOf(Math.max(...c)):Math.random()*4|0}},
+ hint(G,s){const b=G.a[1-s][G.k],g=G.a[s][G.k]!=null;if(U.mode==='cpu'&&(!G.gm||g)&&!G.hinted){G.hinted=1;return{t:`Pip likes ${KIND[G.trait]}.`}}if(G.gm&&!g)return{t:'Answer for yourself first. Hints help with the guess.',free:1};if(b==null)return{t:`Wait until ${nm(1-s)} has answered, then press Hint.`,free:1};const L=[0,1,2,3].filter(i=>i!==b);return{x:L[Math.random()*4*.75|0],t:`${nm(1-s)} did not pick the one crossed out.`}},
+ msg(G,s,o){if(o)return'';s=Math.max(0,s);const h=[0,1].map(i=>this.hit(G,i,G.k)),him=nm(1-s);if(G.rv)return G.gm?h[0]&&h[1]?'You know each other!':h[0]||h[1]?`${nm(h[0]?0:1)} guessed right`:'Nobody saw that coming':h[0]?'In sync!':'Not this time';
+  if(this.done(G,s))return`Waiting for ${him}…`;if(G.gm&&G.a[s][G.k]!=null)return`Now guess: what did ${him} pick?`;return G.gm?'First, answer for yourself':this.done(G,1-s)&&U.mode==='net'?`${him} has answered. Your turn!`:'Answer for yourself. No conferring!'},
+ result(G,s){const[a,b]=this.score(G);if(!G.gm)return{good:a>=(U.mode==='cpu'?4:5),h:`${a*10}% in sync`,p:a>7?'Are you two the same person?':a>5?'You finish each other\'s sentences.':a>3?'A lovely match, with a few surprises.':a>1?'Opposites attract!':'You will never run out of things to talk about.'};
+  const w=a===b?-1:a>b?0:1;return{good:w===s&&U.mode!=='two',h:w<0?'A draw':U.mode==='two'?U.names[w]+' wins!':w===s?'You win!':U.names[w]+' wins',p:`${nm(0)} guessed ${a} of ${RN}. ${nm(1)} guessed ${b}.${a+b>12?' You two really know each other.':a+b<5?' Plenty left to find out!':''}`}},
+ txt(id,i){const q=QB.get(id);return q.who?[U.mode==='net'||U.mode==='two'?U.names[0]:'You',U.names[1],'Both of us','Neither of us'][i]:q.a[i]},
+ draw(el,G,s,can){s=Math.max(0,s);const chip=(k,t)=>`<b style="background:var(--p${k})">${esc(t||nm(k))}</b>`;
+  if(!G.q[G.k]){el.innerHTML=`<div class="rcp">${G.q.map(([id],i)=>`<div class="${this.hit(G,0,i)||this.hit(G,1,i)?'y':''}"><b>${esc(QB.get(id).q)}</b>${[0,1].map(k=>`<span>${chip(k)} ${esc(this.txt(id,G.a[k][i]))}</span>`).join('')}</div>`).join('')}</div>`;return}
+  const[id,o]=G.q[G.k],q=QB.get(id),mine=G.a[s][G.k],g2=!!G.gm&&mine!=null,open=can&&!G.rv&&!this.done(G,s),dot=i=>{if(i>G.k||i===G.k&&!G.rv)return i===G.k?'c':'';const n=this.hit(G,0,i)+this.hit(G,1,i);return G.gm?(this.hit(G,s,i)?'y':'n'):n?'y':'n'};
+  el.innerHTML=`<div class="dots">${G.q.map((_,i)=>`<i class="${dot(i)}"></i>`).join('')}</div><div class="qc"><small>Question ${G.k+1} of ${RN}${G.gm&&!G.rv?g2?` · guess ${esc(nm(1-s))}`:' · your answer':''}</small><h2>${esc(q.q)}</h2></div><div class="as${g2&&!G.rv?' gs2':''}">${o.map(i=>{const x=U.mark&&U.mark.x===i,both=G.rv&&G.a[0][G.k]===i&&G.a[1][G.k]===i;
+   return`<button data-a="${i}" class="${!G.rv&&mine===i?'me':''} ${both?'both':''} ${!G.rv&&G.b[s][G.k]===i?'gd':''} ${x?'x':''}" ${open&&!x?'':'disabled'}><span>${esc(this.txt(id,i))}</span>${G.rv?`<em>${[0,1].filter(k=>G.a[k][G.k]===i).map(k=>chip(k)).join('')}</em>`:g2&&mine===i?'<em><b style="background:#fff">You</b></em>':''}</button>`}).join('')}</div>
+   ${G.rv&&G.gm?`<div class="gr">${[0,1].map(k=>`<div class="${this.hit(G,k,G.k)?'y':''}"><b>${this.hit(G,k,G.k)?'✓':'✗'}</b><span>${esc(nm(k))} guessed <u>${esc(this.txt(id,G.b[k][G.k]))}</u></span></div>`).join('')}</div>`:''}
+   ${G.rv&&!(net()&&U.seat<0)?`<button class="btn" id="nx">${G.k===RN-1?'See how you did':'Next question'}</button>`:''}`;
+  el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>go(g2?{k:G.k,g:+x.dataset.a}:{k:G.k,a:+x.dataset.a}));if($('#nx'))$('#nx').onclick=()=>{const k=G.k;act({nx:k},net()?U.seat:0)}}};
 boot();
 </script>
 <script src="../shared/eg.js"></script>

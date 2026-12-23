@@ -18,10 +18,12 @@ function bseg(id,fn){$$('#'+id+' button').forEach(b=>b.onclick=()=>{$$('#'+id+' 
 const me=()=>U.hold!=null?U.hold:U.mode==='net'?U.seat:U.mode==='cpu'?0:(t=>t===2?(GAME.first2?GAME.first2(G):0):t)(GAME.turn(G));
 const nm=s=>s===me()&&U.mode!=='two'?'You':U.names[s],net=()=>U.mode==='net';
 function canAct(s){if(!G||U.busy||GAME.over(G)||!$('#ov').hidden)return false;const t=GAME.turn(G);return (t===2||t===s)&&(net()?s===U.seat:U.mode==='cpu'?s===0:true)}
-function begin(seed,o,first){U.tok++;U.busy=false;U.hold=null;$('#bd').style.visibility='';U.mark=null;U.hints=3;Q=[];U.pass=-1;U.said=false;G={r:seed|0,n:0,f:first,lvl:o.lvl};GAME.init(G,o);shut();$('#toast').classList.remove('in');sfx('shuffle');GAME.fresh&&GAME.fresh();paint();next()}
+function begin(seed,o,first){U.tok++;U.busy=false;U.hold=null;$('#bd').style.visibility='';U.mark=null;U.hints=3;Q=[];U.pass=-1;U.said=false;G={r:seed|0,n:0,f:first,lvl:o.lvl};GAME.init(G,o);if(GAME.seen){const u=GAME.seen(G);sv('seen',ld('seen',[]).filter(x=>!u.includes(x)).concat(u).slice(-GAME.keep))}shut();$('#toast').classList.remove('in');sfx('shuffle');GAME.fresh&&GAME.fresh();paint();next()}
+/* GAME.seen(G) lists the questions or words of a round: the last GAME.keep are remembered and reach init as o.seen, oldest first.
+   In a party both phones use the first player's list, so they still agree */
 /* a game may offer one extra choice in its menu: GAME.opt {name, list [[value, label]], def}. It reaches init as o.opt, with o.rd counting rounds.
    In a party the first player's choice counts */
-const optO=o=>{if(GAME.opt){o.opt=U.opt||GAME.opt.def;o.rd=ld('rd',0);sv('rd',o.rd+1)}return o};
+const optO=o=>{if(GAME.opt){o.opt=U.opt||GAME.opt.def;o.rd=ld('rd',0);sv('rd',o.rd+1)}if(GAME.seen)o.seen=ld('seen',[]);return o};
 function local(){if(net())leaveNet();U.names=U.mode==='cpu'?['You',GAME.bot||'Computer']:['Player 1','Player 2'];U.first=1-U.first;begin(Math.random()*2**32,optO({lvl:U.lvl,mode:U.mode}),U.mode==='cpu'?(GAME.meFirst?0:U.first):0)}
 function paint(){if(!G)return;const s=me(),over=GAME.over(G),t=GAME.turn(G),sc=GAME.score?GAME.score(G):null;
   $('#pls').innerHTML=[0,1].map(i=>`<div class="pl${!over&&(t===i||t===2)?' on':''}" style="--c:var(--p${i})"><i></i><span>${esc(nm(i))}</span>${sc?`<b>${sc[i]}</b>`:''}</div>`).join('');

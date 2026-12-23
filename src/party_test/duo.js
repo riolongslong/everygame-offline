@@ -1,6 +1,7 @@
 /* The src/duo games. node src/party_test/duo.js party|solo|two game,game|all [screenshot folder]
    party: two phones play a whole game and must agree throughout; includes a dropped connection and a reload.
-   solo: a whole game against the computer at each level. two: a whole game on one phone. */
+   solo: a whole game against the computer at each level. two: a whole game on one phone.
+   OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
 const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers';
@@ -29,7 +30,7 @@ function sig(){if(!G||U.busy)return null;if(GAME.rt)return G.sc.join()+(G.w==nul
 async function onParty(g){
   const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:dir}),[a,b]=P.pages;
   const same=()=>P.wait(async()=>{const[x,y]=await Promise.all(P.pages.map(p=>p.evaluate(sig)));return x&&x===y},6000);
-  try{await P.go(g);await P.sleep(1200);await P.shot(g+'-menu');await P.start(1);ok(g+': same start',await same());if(g==='seastrike')await P.shot(g+'-place');
+  try{await P.go(g);await P.sleep(1200);if(process.env.OPT)await a.evaluate(o=>{U.opt=o},process.env.OPT);await P.shot(g+'-menu');await P.start(1);ok(g+': same start',await same());if(g==='seastrike')await P.shot(g+'-place');
     let i=0,off=0,re=0;const t0=Date.now();
     while(Date.now()-t0<70000){
       const r=await Promise.all(P.pages.map(p=>p.evaluate(step).catch(e=>{ok(g+': move',false,e.message.slice(0,200));return 0})));if(r[0]||r[1])i++;await P.sleep(g==='pebblepits'?160:90);
@@ -39,14 +40,14 @@ async function onParty(g){
       if(await a.evaluate(()=>!!G&&!!GAME.over(G)))break}
     ok(g+': game finishes, both agree',await a.evaluate(()=>!!GAME.over(G))&&await same(),i+' moves');await P.sleep(2600);await P.shot(g+'-end');
     const T=await Promise.all(P.pages.map(p=>p.innerText('#ov')));
-    ok(g+': result on both',g==='insync'?/in sync/.test(T[0])&&T[0]===T[1]:/draw/i.test(T[0])||/you win/i.test(T[0])!==/you win/i.test(T[1]),T.join('|').slice(0,160));
+    ok(g+': result on both',g==='insync'&&process.env.OPT!=='guess'?/in sync/.test(T[0])&&T[0]===T[1]:/draw/i.test(T[0])||/you win/i.test(T[0])!==/you win/i.test(T[1]),T.join('|').slice(0,160));
     await b.click('#ag');await P.sleep(4600);ok(g+': play again',await a.evaluate(()=>net()&&!GAME.over(G))&&await same(),(await Promise.all(P.pages.map(p=>p.evaluate(()=>JSON.stringify(G).slice(0,330)+' busy '+U.busy+' ov '+$('#ov').innerText.slice(0,40))))).join(' || '));ok(g+': no errors',!P.errs.length,P.errs.slice(0,3).join(';'))
   }catch(e){ok(g+': ran',false,e.message.slice(0,300))}
   await P.end()}
 async function onPhone(g){
   const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await c.newPage(),E=[];p.on('pageerror',e=>E.push(e.message));
   for(const l of how==='solo'?['easy','normal','hard']:['normal']){
-    await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);await p.click(`#sM [data-v=${how==='solo'?'cpu':'two'}]`);await p.click(`#sL [data-v=${l}]`);await p.click('#pl');
+    await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);await p.click(`#sM [data-v=${how==='solo'?'cpu':'two'}]`);await p.click(`#sL [data-v=${l}]`);if(process.env.OPT)await p.click(`#sO [data-v=${process.env.OPT}]`);await p.click('#pl');
     await p.evaluate(()=>{if(typeof SPD!=='undefined')SPD=60;window._k=0;if(GAME.rt){SPD=8;window.BOT=U.mode==="cpu"}GAME.think=30;GAME.holdMs=60;if(GAME.anim&&typeof SPD==='undefined')GAME.anim=async()=>{}});
     let i=0,h=0;const t0=Date.now();
     while(Date.now()-t0<30000){

@@ -16,6 +16,7 @@ PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': 
         'cannoncove': ('#7a3b6d', '#241a4a', '#ffffff', '#4a2a5c'), 'slidestones': ('#2f6da3', '#12304f', '#ffffff', '#1d4a75'), 'turbokick': ('#24406b', '#0d1626', '#ffffff', '#1b2f52'),
         'ricochet': ('#a5552f', '#4a2210', '#ffffff', '#6b3318'), 'wobblewrestle': ('#5a1f86', '#1f0b3d', '#ffffff', '#4a1a75'),
         'floppyballers': ('#3fc0f5', '#1b6fc0', '#ffffff', '#174f8f')}
+WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
 LIVE = {'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}
 HEADS = {'floppyballers'}  # these also load the pixel heads (shared/heads.js)
 
@@ -27,7 +28,7 @@ def style(g):
 
 
 def script(g):
-    if g not in PHYS: return rd(H, g + '.js')
+    if g not in PHYS: return ''.join(rd(H, w) for w in WORDS.get(g, [])) + rd(H, g + '.js')
     return rd(H, 'canv.js') + (rd(H, 'puttcourses.js') if g == 'puttparty' else '') + rd(H, g + '.js') + (rd(H, 'live.js') if g in LIVE else '')
 kit0, tail = rd(SRC, '_shared', 'kit.html'), rd(SRC, '_shared', 'tail.html')
 for g, (t, col, bpm, root, sc, fl) in GAMES.items():

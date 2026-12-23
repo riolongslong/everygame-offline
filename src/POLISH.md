@@ -184,3 +184,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 puttparty: eight courses, 72 holes (ice, sand, portals, planets, lava, speed strips, ghosts), course menu and Mystery Mix.
 - 2026-12-23 floppyballers: new one-button physics game, six sports that rotate or one kept, twists, solo, two on a phone, party.
 - 2026-12-23 iq: new adaptive IQ test (patterns, numbers, memory, words and logic, space, speed), full and quick, score with a range, practice with hints at three levels, party contest; linked from the Daily.
+- 2026-12-23 insync: 282 questions (was 56), always four answers, levels are now how personal the questions are, two modes (are we alike, guess each other), a list of both your answers at the end; doodleduo: 706 words (was 90) in seven themes, other names accepted; neither repeats recent ones.
