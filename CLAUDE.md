@@ -65,6 +65,7 @@ Rarebit's daily schedule (which seven prompts fall on which day) lives in `rareb
 
 - `shared/store.js`, `shared/eg.js`, `shared/eg.css`: chips (`EGS.earn(n, why)`), achievements (`EGA.define/unlock/has`), progress and the back button.
 - `shared/covers.js`: `COV.<game>=imgCov('<game>','#hex');` for each cover.
+- `shared/leave.js`: once you have touched a game, the back arrow, "All games" links and the phone's own back (edge swipe) ask "Leave this game?" first (owner's request: it was too easy to leave by accident). The game's animation waits behind it, except in a party. Every game page loads it just before `<!--/EGBACK-->` (`src/_shared/tail.html` for built games); a new page needs it too. Rarebit and the shop go without. Test: `node src/party_test/leave.js [0-3]` (a quarter of the games each).
 - `fonts/fonts.css`: self-hosted fonts. New fonts come from `@fontsource/*` npm packages (OFL licences only), with the latin `woff2` copied into `fonts/`.
 - `sw.js`: the offline cache. `FILES` lists what is precached, and `VERSION` must change on every deploy (`src/release.py` does this).
 
