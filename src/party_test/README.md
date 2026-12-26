@@ -31,3 +31,5 @@ Each move should print `connected` in about 4 seconds (the 3-2-1 countdown plus 
 Also: `versus.js` (friend-against-friend games, real moves on both sides), `classics.js` (4 in a Row, Dots, Fiver), `trio.js three|two`, `ship.js` (Stowaway). Each prints PASS or FAIL lines and a count. After changing `shared/party.js`, run them all.
 
 `stats.js [games]` ends every kind of party game through its own rules and checks the party stats kept the right result, once, on both devices. Run a few groups of games side by side.
+
+`away.js` leaves the app mid-match: the leader's phone and then the member's go quiet for 70 seconds in Crossbar, and the match must carry on with the same seats and no reload; then 4 in a Row, where a page that really reloads must start a new match on both phones and say why.

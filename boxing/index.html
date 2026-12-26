@@ -607,14 +607,17 @@ function mkPlayer(side,ch,ctrl,skill){const rt=ch.rt||HK.rate(SPK,ch.rn||ch.name
 function newMatch(o){HK.reset();M={o,mode:o.mode,len:o.len,score:[0,0],p:[mkPlayer(0,o.me,o.c0,o.s0),mkPlayer(1,o.them,o.c1,o.s1)],ball:{x:W/2,y:300,vx:0,vy:0,r:1},rd:1,time:RT,state:'ready',t:1.5,cnt:0,ko:-1,msg:'Round 1',msgT:1.3,flash:0,shake:0,stop:0,parts:[],hints:3,hintT:0,lastScorer:-1,onEnd:o.onEnd};size();draw()}
 const RT=30,duck=p=>p.dk>.05,headC=p=>({x:p.x,y:p.y-HR-6+(p.dk>0?Math.min(1,p.dk/.09)*44:0)}),other=p=>M.p[1-p.side],gap=()=>Math.abs(M.p[0].x-M.p[1].x);
 const tired=p=>p.st<14;
-function throwIt(p,k){if(p.pt>0||p.stun>0||p.dn)return;p.pk=k;p.pt=.001;p.done=0;p.hand=1-p.hand;p.soft=tired(p)?1:0;p.st=Math.max(0,p.st-(k===2?22:12)/p.wind);p.chg=0;p.dk=0;sfx('swish')}
+const spam=p=>(p.jr||0)*Math.exp(-((M.time2||0)-(p.jl||0))/2)>4.6;
+function throwIt(p,k){if(p.pt>0||p.stun>0||p.dn)return;{const t=M.time2||0;p.jr=(p.jr||0)*Math.exp(-(t-(p.jl||t))/2)+1;p.jl=t}p.pk=k;p.pt=.001;p.done=0;p.hand=1-p.hand;p.soft=tired(p)?1:0;p.st=Math.max(0,p.st-(k===2?22:12)/p.wind);p.chg=0;p.dk=0;sfx('swish')}
 const span=(p,k)=>{const q=k===2?UPP:JAB,s=p.quick*(p.soft?1.5:1)*(p.ctrl==='cpu'&&k===1?1.25-.25*p.skill:1);return{w:q.w*s,a:q.a,r:q.r*s,reach:q.reach+p.rc}};
 /* how far through a punch: -1 to 0 pulling back, up to 1 at full stretch, then back */
 function reachOf(p){if(!p.pt)return 0;const s=span(p,p.pk);return p.pt<s.w?p.pt/s.w:p.pt<s.w+s.a?1:Math.max(0,1-(p.pt-s.w-s.a)/s.r)}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*320;M.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:.9,col})}}
 function say(t,d){M.msg=t;M.msgT=d||.8}
 function land(p,e){const up=p.pk===2,ctr=p.cw>0,low=duck(e);p.done=1;p.cw=0;let d=(up?16:4.9)*p.powK*(p.soft?.4:1)*(ctr?up?1.35:2:1)*(up&&low?1.25:1);const stopped=e.chg>.2;if(stopped)d*=1.35;
-  const h=headC(e);e.hp-=d;e.chg=0;e.dk=0;e.dc=.25;e.pt=0;e.pk=0;e.flash=.16;e.row=e.rowT>0?e.row+1:1;e.rowT=1.1;const far=up||e.row>=3||ctr;e.stun=up?.5:ctr?.4:.17;e.vx=p.face*(up?620:far?540:190);if(e.row>=3)e.row=0;
+  const h=headC(e);e.hp-=d;e.chg=0;e.dk=0;e.dc=.25;e.pt=0;e.pk=0;e.flash=.16;e.row=e.rowT>0?e.row+1:1;e.rowT=1.1;const far=up||e.row>=3||ctr;e.stun=up?.5:ctr?.4:p.soft&&spam(p)?.06:.17;e.vx=p.face*(up?620:far?540:190);
+  /* pinned on the ropes: the third punch in a row bounces the puncher back off them, so nobody can be trapped in a corner */
+  if(e.row>=3&&spam(p)&&(p.face>0?e.x>W-180:e.x<180)){p.vx=-p.face*520;p.stun=Math.max(p.stun,.12);e.vx=0;say('Off the ropes!')}if(e.row>=3)e.row=0;
   M.score[p.side]+=up?3:ctr?2:1;M.lastScorer=p.side;HK.bump(e,up?5:2.6);HK.pow((h.x*2+p.x)/3,h.y,up?46:ctr?38:24);M.stop=up?.11:ctr?.08:.035;M.shake=up?.4:ctr?.22:.06;sfx(up?'boom':'hit');buzz(up?40:12);
   if(up||ctr)burst(h.x,h.y-10,'#ffffff',up?14:8);if(ctr)say('Counter!');else if(up&&low)say('Caught ducking!');else if(stopped&&!up)say('Beat them to it!');
   if(M.state==='golden'){M.ko=p.side;M.how=2;over('Winner!');return}
@@ -646,11 +649,13 @@ const short=p=>M.mode==='net'?p.ch.name:p.ch.name.split(' ').slice(1).join(' ')|
    It shows what it is about to do (tell) before it does it, for longer on the easier levels, and sees what you do a moment late. */
 function think(p,dt){const a=p.ai,e=other(p),s=p.skill,i=p.inp,d=gap(),f=p.face;i.l=i.r=i.j=0;i.k=a.hold>0?1:0;if(a.hold>0){a.hold-=dt;if(a.hold<=0){a.hold=0;i.k=0}}
   if(M.state!=='play'&&M.state!=='golden'){a.q=0;a.tell=0;p.tell=0;a.hold=0;i.k=0;return}
-  a.rd=Math.max(0,(a.rd||0)-dt*.45);if(p.stun>0){a.next=Math.min(a.next??1,.12+.35*(1-s));a.q=0;a.tell=0;p.tell=0;a.hold=0;i.k=0;return}
+  a.rd=Math.max(0,(a.rd||0)-dt*.45);const corner=(f>0?p.x<190:p.x>W-190)&&d<JAB.reach+p.rc+40&&spam(e);a.cn=corner?(a.cn||0)+dt:0;
+  if(e.pt>0&&!a.jud){a.jud=1;if(e.pk===1)a.rd=Math.min(4,a.rd+1);a.slip=e.pk===1&&Math.random()<.02+.3*s+(p.speed/265-1)*.7+Math.max(0,a.rd-1.35)*(.1+.13*s)+(corner?.15+.6*s:0)}if(!e.pt)a.jud=0;
+  if(p.stun>0){a.next=Math.min(a.next??1,.12+.35*(1-s));a.q=0;a.tell=0;p.tell=0;a.hold=0;i.k=0;return}
   const reach=JAB.reach+p.rc,late=.3-.19*s;
   /* notice things a moment after they start */
   a.seeP=e.pt>0?(a.seeP||0)+dt:0;a.seeC=e.chg>.2?(a.seeC||0)+dt:0;a.seeD=duck(e)?(a.seeD||0)+dt:0;
-  if(e.pt>0&&!a.jud){a.jud=1;if(e.pk===1)a.rd=Math.min(4,a.rd+1);a.slip=e.pk===1&&Math.random()<.02+.3*s+(p.speed/265-1)*.7+Math.max(0,a.rd-1.35)*(.1+.13*s)}if(!e.pt)a.jud=0;/* it reads a rhythm: the third jab in a row is the one it is waiting for */
+  /* it reads a rhythm: the third jab in a row is the one it is waiting for */
   if(a.duck>0){a.duck-=dt;i.j=1;if(a.duck<=0&&p.cw>0&&Math.random()<.3+.65*s){a.tell=.02;a.q=1}return}
   if(p.cw>0&&!p.pt&&a.q!==1&&Math.random()<dt*(4+16*s)){a.q=1;a.tell=.01}
   if(a.seeC>late&&!p.pt&&!a.hold){if(d<reach-6&&Math.random()<dt*(3+14*s)){a.q=1;a.tell=.01}else if(Math.random()<.6+.4*s){a.back=.12}}
@@ -660,6 +665,7 @@ function think(p,dt){const a=p.ai,e=other(p),s=p.skill,i=p.inp,d=gap(),f=p.face;
   /* feet: hang about just out of range, step in to work, get off the ropes */
   a.mt=(a.mt||0)-dt;if(a.mt<=0){a.mt=.25+Math.random()*.5;a.rest=p.st<32||p.hp<p.mhp*.25&&Math.random()<.4;a.want=a.rest?reach+70:Math.random()<.35+.4*s?reach-34:reach+16+Math.random()*34}
   let q=d-a.want;if(a.q||a.hold)q=d-(reach-30);if(a.back>0){a.back-=dt;q=-60}const wall=f>0?p.x<150:p.x>W-150;if(wall&&q<0&&!(a.back>0))q=30;if(Math.abs(q)>14)(q>0)===(f>0)?i.r=1:i.l=1;
+  if(a.cn>.5&&!p.pt&&!a.q&&!a.hold&&p.st>20&&e.pt<=0&&Math.random()<dt*(2+10*s)){a.q=1;a.tell=.01;a.cn=0}
   if(a.slip&&e.pt>0&&d<reach+20&&p.dc<=0&&!p.pt&&!a.hold){a.slip=0;a.duck=.26;i.j=1;i.k=0;a.q=0;p.tell=0}}
 /* ---------- drawing ---------- */
 function draw(){if(!M)return;const t=performance.now()/1000,nowD=performance.now(),dtD=M.state==='paused'?0:Math.min(.05,(nowD-(draw.t||nowD))/1000);draw.t=nowD;

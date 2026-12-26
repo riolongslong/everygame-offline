@@ -48,7 +48,7 @@
   /* a message for the leader */
   function hear(d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){m=find(id);if(!m){if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,12);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
     else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
@@ -67,7 +67,8 @@
     if(r.winner)launch(r.winner,{name:'The vote'});else{push();toast('Nobody voted, so the vote closed.')}}
   function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
   setInterval(function(){if(!S)return;var now=Date.now();
-    if(api.isLeader()){var ch=false;S.members.forEach(function(m){if(m.re&&now-m.re>45000){delete m.re;m.away=true;ch=true}});if(ch)push();pollTick()}
+    if(api.isLeader()){var ch=false;S.members.forEach(function(m){if(m.re&&now-m.re>45000){delete m.re;m.away=true;m.aw=now;ch=true}});if(ch)push();pollTick()}
+    var rk=duelKey();if(rk!==lastRoster){lastRoster=rk;rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}});paint()}
     var sp=document.querySelector('#egpPoll .egk-ph2 span');if(sp&&S.poll)sp.textContent=Math.max(0,Math.ceil((S.poll.ends-now)/1000))+'s'},1000);
 
   function send(m){link&&link.send(m)}
@@ -115,7 +116,7 @@
   function deliver(m){var fs=listeners[m.ch]||[];for(var i=0;i<fs.length;i++)try{fs[i](m.d,m.from)}catch(e){console.error(e)}}
   function result(r){send({t:'res',g:game,r:r})}
   function requestGo(g){if(!S)return;send({t:'go',g:g||game})}
-  var lastFeed=0,lastRoster='';
+  var lastFeed=0,lastRoster='',duelHey=false;
   function changed(){if(!firstAt&&S)firstAt=Date.now();
     var L=S&&S.launch;
     if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);pullOff();
@@ -155,7 +156,13 @@
     location.href=url}
 
   /* ---------- two-player games ---------- */
-  function duelPlayers(){return api.members().filter(function(m){return m.at===game}).sort(function(a,b){return (a.id===S.leader?-1:0)-(b.id===S.leader?-1:0)})}
+  /* Who is in this game, in the order they joined the party: that order (not who leads right now) decides seats, so
+     seats never swap when someone else takes over the party. Someone who has only left the app (phone locked, another app open)
+     keeps their place for ten minutes and the game waits for them; leaving for another game or leaving the party frees it at once. */
+  var HOLD=600000;
+  function seated(m){return !m.away||Date.now()-(m.aw||0)<HOLD}
+  function duelPlayers(){return S?S.members.filter(function(m){return m.at===game&&seated(m)}):[]}
+  function offApp(id){var m=find(id);return !!m&&(!!m.away||!!m.re)}
   function duelKey(){if(!S)return '';return duelPlayers().map(function(m){return m.id}).join(',')}
   function duel(o){var ch='duel:'+game,must=!!(o&&o.sure),fast=o&&o.fast;kind=kind||'duel';setTimeout(paint,0);
     var d={onStart:function(fn){startFns.push(fn)},
@@ -165,13 +172,20 @@
       send:function(x){must||fast&&x&&fast.indexOf(x.k)<0?sure(ch,x):relay(ch,x)},
       on:function(fn){if(must||fast)onSure(ch,fn);if(!must)api.on(ch,fn)},
       onRoster:function(fn){rosterFns.push(fn)}};
+    /* a seated player's page that loaded afresh (it was reloaded, or the phone threw it away while in another app) can't
+       carry on the old match: tell the other player so both start a new one, with the same seats */
+    if(!duelHey){duelHey=true;var dh='dhey:'+game,rs=0;
+      api.on(dh,function(m,from){if(kind==='versus'||!rs||Date.now()-rs<10000)return;var p=duelPlayers().slice(0,2).map(function(x){return x.id});if(p.indexOf(from)<0||p.indexOf(me)<0)return;
+        var w=find(from);toast((w?w.name:'Your friend')+'\u2019s game restarted on their phone, so this match starts again.');setTimeout(function(){startFns.forEach(function(fn){try{fn({seed:(Math.random()*4294967296)|0})}catch(e){console.error(e)}})},600)});
+      (function hey(n){if(kind==='versus')return;if(connected()&&d.ready()){if(d.seat()>=0)relay(dh,{});return}if(n<60)setTimeout(function(){hey(n+1)},300)})(0);
+      setInterval(function(){rs=d.ready()?rs||Date.now():0},1000)}
     return d}
 
   /* ---------- one shared world: everyone in the game plays together, not just the first two ----------
      here() lists the players in this game, first in line first; that player's device runs the world and the
      others send their controls (see blobfeast/index.html, NET). start() is the 3-2-1 for everyone. */
   function arena(note){var ch='arena:'+game;kind='arena';arenaNote=note||'';paint();
-    return {me:me,here:here,send:function(x){relay(ch,x)},on:function(fn){api.on(ch,fn)},onRoster:function(fn){rosterFns.push(fn)},onStart:function(fn){startFns.push(fn)},
+    return {me:me,here:function(){return here().filter(function(m){return !m.away})},send:function(x){relay(ch,x)},on:function(fn){api.on(ch,fn)},onRoster:function(fn){rosterFns.push(fn)},onStart:function(fn){startFns.push(fn)},
       start:pressStart,can:canStart,result:result,name:function(){var m=find(me);return m?m.name:name},joined:function(){cardOff=true;paint()}}}
 
   /* ---------- races: everyone in the game plays the same puzzle at once ----------
@@ -181,7 +195,7 @@
   function seeded(seed,fn){var orig=Math.random;Math.random=mulberry(seed|0);try{return fn()}finally{Math.random=orig}}
   var RACE=null;
   function race(o){var ch='race:'+game,told=false,cur=null,board={},autoT=null,R;
-    function racers(){return duelPlayers()}
+    function racers(){return duelPlayers().filter(function(m){return !m.away})}
     function isHost(){var p=racers();return p.length&&p[0].id===me}
     function over(){var rs=racers();return !!cur&&rs.length>0&&rs.every(function(p){return board[p.id]&&board[p.id].done})}
     function begin(m){told=false;cur={id:m.id,seed:m.seed,cfg:m.cfg,at:Date.now()};board={};
@@ -232,22 +246,24 @@
     N.quit=function(){if(!N.on)return;D.send({k:'quit',g:gid});N.on=false;try{sessionStorage.setItem('eg.party.quit','1')}catch(e){}setTimeout(function(){location.reload()},400)};
     N.won=function(){if(!document.querySelector('script[src*="shared/eg.js"]'))result('won')};
     /* the first in line deals; with more than two in the game the pairs take turns */
-    function go(){var h=here();if(!h.length||h[0].id!==me||h.length<2)return;var n=h.length,i=n>2?count*2:0;count++;
-      var m={k:'go',g:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,p:[h[i%n].id,h[(i+1)%n].id],f:gid&&N.p&&N.f===0?1:0,c:want&&Date.now()-wantAt<20000&&!d.pref?want:d.cfg(prefs[h[(i+1)%n].id])};want=null;D.send(m);begin(m)}
+    function go(same){var h=here();if(!h.length||h[0].id!==me||h.length<2)return;var n=h.length,i=n>2?count*2:0;count++;
+      var m={k:'go',g:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,p:[h[i%n].id,h[(i+1)%n].id],f:same&&gid?N.f:gid&&N.p&&N.f===0?1:0,c:want&&Date.now()-wantAt<20000&&!d.pref?want:d.cfg(prefs[h[(i+1)%n].id])};want=null;D.send(m);begin(m)}
     function begin(m){if(m.g===gid)return;gid=m.g;Q=[];gone=0;N.p=m.p;N.f=m.f;N.seat=m.p.indexOf(me);N.names=m.p.map(nameOf);
       if(N.seat<0){if(N.on){N.on=false;location.reload();return}toast(N.names.join(' v ')+'. You are in the next one.');return}
-      N.opp=m.p[1-N.seat];N.them=N.names[1-N.seat];N.meName=N.names[N.seat];N.first=m.f===N.seat;N.on=true;N.starting=true;cardOff=true;rename();
+      N.opp=m.p[1-N.seat];N.them=N.names[1-N.seat];N.meName=N.names[N.seat];N.first=m.f===N.seat;N.on=true;N.oppOff=false;N.starting=true;cardOff=true;rename();
       try{seeded(m.seed,function(){d.start(m.c,mulberry(m.seed^0x5bd1),N)})}catch(e){console.error(e)}N.starting=false;paint();toast('You are playing '+N.them+(N.first?'. You go first.':'.'))}
     D.on(function(m,from){if(!m)return;if(m.k==='go'){begin(m);return}if(m.k==='want'){want=m.c;wantAt=Date.now();return}
       if(m.k==='pref'){prefs[from]=m.p;return}
       if(m.k==='quit'){if(N.on&&m.g===gid&&from===N.opp){toast(N.them+' has left the match.');N.on=false;if(!(d.over&&d.over()))setTimeout(function(){try{sessionStorage.setItem('eg.party.quit','1')}catch(e){}location.reload()},2600);else N.on=true}return}
-      if(m.k==='hey'){if(N.on&&from===N.opp&&here()[0]&&(here()[0].id===me||here()[0].id===from)){toast(N.them+' is back. Starting a new game.');if(here()[0].id===me)setTimeout(go,800)}
+      if(m.k==='hey'){if(N.on&&from===N.opp&&here()[0]&&(here()[0].id===me||here()[0].id===from)){toast(N.them+'’s game restarted on their phone. Starting a new game, same sides.');if(here()[0].id===me)setTimeout(function(){go(true)},800)}
         else if(here()[0]&&here()[0].id===me&&N.on)D.send({k:'busy',p:N.p});return}
       if(!N.on||m.g!==gid||from!==N.opp)return;if(m.k==='a')Q.push(m.x);else if(m.k==='f'&&d.fast)try{d.fast(m.x)}catch(e){console.error(e)}});
     startFns.push(function(){if(!d.pref){go();return}if(here()[0]&&here()[0].id===me)setTimeout(go,500);else D.send({k:'pref',p:d.pref()})});
     setInterval(function(){if(!N.on||!Q.length)return;try{if(d.ready(Q[0]))d.act(Q.shift())}catch(e){console.error(e);Q.shift()}},40);
     if(d.tick)setInterval(function(){if(N.on)try{d.tick()}catch(e){console.error(e)}},50);
-    setInterval(function(){if(!N.on||!S||!connected())return;var ok=here().some(function(m){return m.id===N.opp});gone=ok?0:gone+1;if(gone===5){toast(N.them+' has left the game.');setTimeout(function(){if(gone>=5)location.reload()},2500)}},1000);
+    setInterval(function(){if(!N.on||!S)return;var ok=here().some(function(m){return m.id===N.opp}),off=ok&&offApp(N.opp);
+      if(off!==N.oppOff){N.oppOff=off;toast(off?N.them+' has left the app. The game will wait for them.':N.them+' is back.')}
+      if(!connected())return;gone=ok?0:gone+1;if(gone===5){toast(N.them+' has left the game.');setTimeout(function(){if(gone>=5)location.reload()},2500)}},1000);
     /* a device that reloaded says so, and the pair start again */
     (function hey(n){try{if(sessionStorage.getItem('eg.party.quit')){sessionStorage.removeItem('eg.party.quit');return}}catch(e){}if(connected()&&here().length>1){D.send({k:'hey'});return}if(n<40)setTimeout(function(){hey(n+1)},300)})(0);
     /* wherever the game's own words say "the computer", say your friend's name */
@@ -268,7 +284,7 @@
   var cardOff=false,lastStart=0,cdS=null;
   function here(){return S?duelPlayers():[]}
   function connected(){return !!link&&link.connected()}
-  function canStart(){return !(SOLO[game]&&!startFns.length)&&connected()&&here().length>=2&&!NOCARD[game]}
+  function canStart(){return !(SOLO[game]&&!startFns.length)&&connected()&&here().filter(function(m){return !m.away}).length>=2&&!NOCARD[game]}
   api.on('party:start',function(m,from){beginStart(m,from)});
   function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
   function beginStart(m,from){if(!m||m.id===lastStart)return;lastStart=m.id;cardOff=true;openUI=false;paint();
