@@ -39,7 +39,7 @@
     ['ninenations','Nine Nations','contest','🏳️','#efe2c2','c'],['twisty','Twisty','contest','🌀','#6a1b9a',''],['2048','2048','contest','🔷','#edc22e',''],['memory','Memory','duel','🧠','#ad1457',''],
     ['findmatch','Find Match','live','👀','#00838f',''],['numbermatch','Number Match','contest','🔟','#5e35b1',''],['solitaire','Solitaire','contest','♠️','#1b5e20',''],
     ['jetdash','Jet Dash','contest','🚀','#2f3770','c'],['quackers','Quackers','contest','🦆','#5fc4f0','c'],['digdrop','Dig Drop','contest','💧','#6a3c1c','c'],['slicerush','Slice Rush','contest','🍉','#6e3c1c','c'],
-    ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['poppatrol','Pop Patrol','contest','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
+    ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['shortfuse','Short Fuse','contest','💣','#d9691c','c'],['poppatrol','Pop Patrol','contest','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
     ['stowaway','Stowaway','arena','🕵️','#03050c','c'],['mugshots','Mugshots','duel','🧑','#6b3f1e','c']];
   var KINDS={room:{t:'Party rooms',s:'Everyone at one table online'},arena:{t:'All in one game',s:'Everyone in the same world, up to ten'},table:{t:'At one table',s:'Up to four seats, the rest watch'},duel:{t:'Head to head',s:'Two play online, the rest watch'},
     live:{t:'Live matches',s:'Two play in real time, the rest watch'},race:{t:'Races',s:'Same puzzle for all, first to finish wins'},contest:{t:'Contests',s:'Same start for all, live scores, one winner'},all:{t:'Solo games',s:'You each play your own'}};
