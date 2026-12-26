@@ -199,3 +199,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 sand & steel: training yard's stats and buttons were hidden, fixed; drills added. Head Basketball: far fewer fireballs.
 - 2026-12-26 short fuse: new game (owner request), a bomb platformer with 20 levels.
 - 2026-12-26 rod's bingo: new game (owner request), categories against a letter wheel, with Rod talking you through it.
+- 2026-12-26 one wallet: game coins (Wild Trumps, big-head sports, Jet Dash, Rail Rush) are now the app's chips. Rod's Bingo: 13 looks to buy, up to six players and six categories.

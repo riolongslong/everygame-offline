@@ -266,6 +266,12 @@ const EGS={CAT,USES,creator:CREATOR,
     if(amt<=0)return 0;w.bal+=amt;w.earnToday+=amt;w.peak=Math.max(w.peak||0,w.bal);save(w);toast(`+${amt} chips${why?" · "+why:""}`);return amt},
   /* one-off rewards (achievements): not counted against the daily earning cap */
   grant(n,why){n=Math.max(0,Math.round(n));if(!n)return 0;const w=load();w.bal+=n;w.peak=Math.max(w.peak||0,w.bal);save(w);if(why)toast(`+${n} chips · ${why}`);return n},
+  /* money made or spent inside a game, out of the same wallet: n may be negative. Not capped like earn() */
+  adjust(n,why){n=Math.round(n);if(!n)return load().bal;const w=load();w.bal=Math.max(0,w.bal+n);w.peak=Math.max(w.peak||0,w.bal);save(w);if(why&&n>0)toast(`+${n} chips · ${why}`);return w.bal},
+  /* coins a game kept for itself before there was one wallet: added to it, once per game */
+  move(id,n){const w=load();w.moved=w.moved||{};if(w.moved[id])return 0;w.moved[id]=1;n=Math.max(0,Math.round(+n||0));w.bal+=n;w.peak=Math.max(w.peak||0,w.bal);save(w);return n},
+  /* a game's own o.coins becomes the wallet itself: reading it is the balance, += and -= pay in and out, and it is left out of the game's save */
+  link(o,key,id){if(!o)return o;const d=Object.getOwnPropertyDescriptor(o,key);if(d&&d.get)return o;const n=o[key];delete o[key];EGS.move(id,n);Object.defineProperty(o,key,{enumerable:false,configurable:true,get:()=>load().bal,set:v=>EGS.adjust(v-load().bal)});return o},
   avatarSVG,bigHead,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
   fmt:n=>CREATOR&&n>=FULL/2?"∞":Math.round(n).toLocaleString("en-GB"),
   rarity(p){return p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}

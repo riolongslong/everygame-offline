@@ -540,7 +540,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script src="../shared/heads.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
 <script>
 RG.init({game:'noggin',accent:'#ffd84d',theme:{bpm:128,root:60,scale:'mixo',prog:[0,5,3,4],flavour:'drive'}});
 document.getElementById('snd').appendChild(RG.button());
@@ -824,10 +824,11 @@ function matchAch(sc,info){if(sc[0]<=sc[1])return;ach('win1');if(sc[0]>=3)ach('h
 const cabNew=()=>({titles:[0,0,0,0],cups:0,doubles:0,seasons:0,w:0,d:0,l:0,f:0,a:0,best:null,top:0});
 function newLeague(code){
   const seen=new Set([T[code].nat]),others=TEAMS.map(t=>t.code).sort(()=>Math.random()-.5).filter(c=>!seen.has(T[c].nat)&&seen.add(T[c].nat)).slice(0,7),teams=[code,...others];const prev=L;
-  L={team:code,cash:prev?prev.cash:0,season:(prev?prev.season:0)+1,round:0,
+  L={team:code,season:(prev?prev.season:0)+1,round:0,
      div:prev?(prev.nextDiv??prev.div??0):0,perks:prev?.perks||[],perk:prev?.perk||null,cab:prev?.cab||cabNew(),
      order:others.sort(()=>Math.random()-.5),table:Object.fromEntries(teams.map(c=>[c,{p:0,w:0,d:0,l:0,f:0,a:0,pts:0}])),done:false,last:null,cup:null,phase:'league',earned:0};
-  delete L.nextDiv;sv('league',L)}
+  delete L.nextDiv;EGS.link(L,'cash','noggin');sv('league',L)}
+if(L){EGS.link(L,'cash','noggin');sv('league',L)}
 /* saves from before players had six ratings: old upgrade levels become points on the matching stat */
 if(L&&L.up){const n=(T[L.team]||TEAMS[0]).star.name;for(const[o,k]of[['speed','pace'],['jump','jump'],['kick','shot']])if(L.up[o])HK.giveUp('football',n,k,3*L.up[o]);delete L.up;sv('league',L)}
 /* saves from before the career update */
@@ -892,7 +893,7 @@ const teamPick=(sel,key)=>`<div class="picks">${TEAMS.map(t=>`<button class="pic
 const badge=d=>`<span class="dv" style="--dv:${DIVS[d].c}">${DIVS[d].n}</span>`;
 const fixHTML=(opp,tag)=>`<div class="fix"><img src="${headURL(T[L.team])}" alt=""><span class="n">${short(T[L.team].star.name)}<span>${T[L.team].nation}</span></span><span class="v">VS</span><span class="n" style="text-align:right">${short(T[opp].star.name)}<span>${T[opp].nation} · ${T[opp].nick}</span></span><img src="${headURL(T[opp])}" alt=""></div>${tag?`<p class="note" style="text-align:center">${tag}</p>`:''}`;
 const perkTag=()=>L.perk?(p=>`<span class="perkon">${p.ic} ${p.n}</span>`)(PERKS.find(p=>p.id===L.perk)):'';
-function careerLabel(){if(!L)return'';const ph=L.phase==='cup'&&L.cup&&!L.cup.done?`Noggin Cup ${RND[L.cup.round].toLowerCase()}`:L.phase==='season'||L.cup?.done?'Season over':`Match ${L.round+1} of 7`;return`${DIVS[L.div].s} · ${short(T[L.team].star.name)} · ${ph} · £${L.cash}`}
+function careerLabel(){if(!L)return'';const ph=L.phase==='cup'&&L.cup&&!L.cup.done?`Noggin Cup ${RND[L.cup.round].toLowerCase()}`:L.phase==='season'||L.cup?.done?'Season over':`Match ${L.round+1} of 7`;return`${DIVS[L.div].s} · ${short(T[L.team].star.name)} · ${ph}`}
 function render(){
   let h='';const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-opt="${k}" data-v="${v}" aria-pressed="${String(opts[k])===String(v)}">${t}</button>`).join('')}</div>`;
   if(ov==='menu'){const hd=c=>`<img src="${headURL(T[c])}" alt="">`,lead=L?L.team:'ENG',riv=lead==='ARG'?'POR':'ARG';
@@ -912,23 +913,23 @@ function render(){
     <p><b>Power-ups</b> parachute in. Grab one with your head or body, or hit it with the ball:</p>
     <p>${Object.values(POWERS).map(p=>`${p.ic} ${p.name}`).join(' · ')}</p>
     <p><b>Career:</b> start in the Bronze League and play seven rival stars. Finish in the top two to go up; the bottom two of the higher leagues go down. Every season ends with the Noggin Cup, a knockout for all eight stars.</p>
-    <p><b>Cash:</b> wins pay £300, draws £120, plus £25 a goal, and higher leagues pay more. Spend it in the locker room on training, or on a perk.</p>
+    <p><b>Chips:</b> wins pay 300, draws 120, plus 25 a goal, and higher leagues pay more. Spend it in the locker room on training, or on a perk.</p>
     <p><b>Stats:</b> every star has six, based on what the real one is famous for: pace, jump, heading, shooting, touch and strength. Finishing a season earns 2 to 5 skill points, and winning the cup earns 3 more. Each raises a stat by one for good.</p>
     <button class="btn" data-go="menu">Back</button></div>`;
-  if(ov==='newleague')h=`<div class="sheet"><h2>${L?'New career':'Pick your star'}</h2><p class="note">${L?'Starts again in the Bronze League with no cash. Your trophies stay, and so does everything your stars have learned.':'You start in the Bronze League. Every star plays to their own strengths, and keeps what you train.'}</p>${teamPick(pick.home||L?.team||'BRA','home')}
+  if(ov==='newleague')h=`<div class="sheet"><h2>${L?'New career':'Pick your star'}</h2><p class="note">${L?'Starts again in the Bronze League. Your chips are yours to keep. Your trophies stay, and so does everything your stars have learned.':'You start in the Bronze League. Every star plays to their own strengths, and keeps what you train.'}</p>${teamPick(pick.home||L?.team||'BRA','home')}
     <button class="btn" data-go="startleague">Start the season</button><button class="btn alt" data-go="menu">Back</button></div>`;
   if(ov==='league'&&L){const opp=L.order[L.round];
     h=`<div class="sheet"><div class="row" style="align-items:center">${badge(L.div)}<span class="note" style="text-align:right">Season ${L.season} · Match ${L.round+1} of ${L.order.length}</span></div>
-      <div class="row" style="align-items:center"><span class="cash">£${L.cash}</span>${perkTag()}</div>
+      <div class="row" style="align-items:center"><span class="cash">${EGS.fmt(L.cash)} chips</span>${perkTag()}</div>
       ${fixHTML(opp)}${HK.vs('football',HK.rate('football',T[L.team].star.name,1),HK.rate('football',T[opp].star.name,0,L.div*2))}
       <div class="row"><button class="btn" data-go="play">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div>${tableHTML()}<button class="btn alt" data-go="menu">Menu</button></div>`}
   if(ov==='shop'&&L){const back=pick.shopBack||'league';    const perk=p=>{const own=L.perks.includes(p.id),on=L.perk===p.id;return`<div class="up${on?' on':''}"><span class="ic">${p.ic}</span><div><b>${p.n}</b><div class="note">${p.d}</div></div>
-      ${own?`<button class="btn${on?'':' alt'}" data-perk="${p.id}">${on?'Equipped':'Equip'}</button>`:`<button class="btn${L.cash<p.cost?' alt':''}" data-perkbuy="${p.id}" ${L.cash<p.cost?'disabled':''}>£${p.cost}</button>`}</div>`};
-    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">£${L.cash}</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',T[L.team].star.name,L.cash,c=>'£'+c)}</div>
+      ${own?`<button class="btn${on?'':' alt'}" data-perk="${p.id}">${on?'Equipped':'Equip'}</button>`:`<button class="btn${L.cash<p.cost?' alt':''}" data-perkbuy="${p.id}" ${L.cash<p.cost?'disabled':''}>${p.cost} chips</button>`}</div>`};
+    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">${EGS.fmt(L.cash)} chips</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',T[L.team].star.name,L.cash,c=>c+' chips')}</div>
       <h3>Perks · one at a time</h3><div class="shop">${PERKS.map(perk).join('')}</div>
       <button class="btn" data-go="${back}">Done</button></div>`}
   if(ov==='result'&&L&&L.last){const r=L.last,res=r.sc[0]>r.sc[1]?'Win!':r.sc[0]<r.sc[1]?'Defeat':'Draw';
-    h=`<div class="sheet"><div class="res"><h2>${res}</h2><div class="sc"><span>${r.sc[0]}</span>–<em>${r.sc[1]}</em></div><p class="note">${r.golden?'Golden goal · ':''}vs ${T[r.opp].star.name} · you earned <b style="color:#7dfa9a">£${r.earn}</b></p></div>
+    h=`<div class="sheet"><div class="res"><h2>${res}</h2><div class="sc"><span>${r.sc[0]}</span>–<em>${r.sc[1]}</em></div><p class="note">${r.golden?'Golden goal · ':''}vs ${T[r.opp].star.name} · you earned <b style="color:#7dfa9a">${r.earn} chips</b></p></div>
       <h3>Other results</h3><p class="note">${r.others.map(([a,b,x,y])=>`${short(T[a].star.name)} ${x}–${y} ${short(T[b].star.name)}`).join(' · ')}</p>${tableHTML()}
       <div class="row"><button class="btn" data-go="league">Next match</button><button class="btn alt" data-go="shop">Locker room</button></div></div>`}
   if(ov==='season'&&L){const pos=L.pos||sorted().findIndex(([c])=>c===L.team)+1,nd=L.nextDiv??L.div;
@@ -937,17 +938,17 @@ function render(){
       ${move}<p class="note" style="text-align:center"><b style="color:#1f9d4c">+${L.gain||2} skill points</b> for ${T[L.team].star.name}</p>${tableHTML()}<p class="note" style="text-align:center">Next up: the Noggin Cup. Eight stars, three rounds, no draws.</p>
       <button class="btn" data-go="cupgo">Into the Noggin Cup</button><button class="btn alt" data-go="shop">Locker room</button></div>`}
   if(ov==='cup'&&L&&L.cup){const C=L.cup,t=myTie(),opp=t&&(t[0]===L.team?t[1]:t[0]);
-    h=`<div class="sheet"><div class="row" style="align-items:center"><h2>Noggin Cup</h2><span class="note" style="text-align:right">${RND[C.round]} · win £${cupPrize(C.round)}</span></div>
+    h=`<div class="sheet"><div class="row" style="align-items:center"><h2>Noggin Cup</h2><span class="note" style="text-align:right">${RND[C.round]} · win ${cupPrize(C.round)} chips</span></div>
       ${bracketHTML()}${opp?fixHTML(opp,'Level at full time? Next goal wins.')+HK.vs('football',HK.rate('football',T[L.team].star.name,1),HK.rate('football',T[opp].star.name,0,L.div*2)):''}
       <div class="row"><button class="btn" data-go="cupplay">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div><button class="btn alt" data-go="menu">Menu</button></div>`}
   if(ov==='cupres'&&L&&L.cup&&L.cup.last){const C=L.cup,r=C.last,won=r.sc[0]>r.sc[1];
     const head=C.won?'🏆 Cup winners!':won?`Through to the ${RND[r.round+1].toLowerCase()}`:`Out in the ${RND[r.round].toLowerCase()}`;
-    h=`<div class="sheet"><div class="res"><h2>${head}</h2><div class="sc"><span>${r.sc[0]}</span>–<em>${r.sc[1]}</em></div><p class="note">${r.golden?'Golden goal · ':''}vs ${T[r.opp].star.name}${r.earn?` · prize <b style="color:#7dfa9a">£${r.earn}</b>`:''}</p></div>
+    h=`<div class="sheet"><div class="res"><h2>${head}</h2><div class="sc"><span>${r.sc[0]}</span>–<em>${r.sc[1]}</em></div><p class="note">${r.golden?'Golden goal · ':''}vs ${T[r.opp].star.name}${r.earn?` · prize <b style="color:#7dfa9a">${r.earn} chips</b>`:''}</p></div>
       ${C.done&&!C.won?`<p class="note" style="text-align:center">${T[C.champ].star.name} won the cup.</p>`:''}${bracketHTML()}
       ${C.done?'<button class="btn" data-go="seasonend">Season review</button>':'<div class="row"><button class="btn" data-go="cup">Next round</button><button class="btn alt" data-go="shop">Locker room</button></div>'}</div>`}
   if(ov==='seasonend'&&L){const nd=L.nextDiv??L.div,C=L.cup||{},pos=L.pos,me=L.table[L.team];
     const lines=[[`${DIVS[L.div].n}`,`${ord(pos)}${pos===1?' · champions':''}`],['Noggin Cup',C.won?'Winners':C.last?`Out in the ${RND[C.last.round].toLowerCase()}`:'—'],
-      ['League record',`W${me.w} D${me.d} L${me.l} · ${me.f}–${me.a}`],['Cash earned',`£${L.earned}`],['Skill points',`${HK.points('football',T[L.team].star.name)} to spend`],['Next season',DIVS[nd].n]];
+      ['League record',`W${me.w} D${me.d} L${me.l} · ${me.f}–${me.a}`],['Chips earned',L.earned],['Skill points',`${HK.points('football',T[L.team].star.name)} to spend`],['Next season',DIVS[nd].n]];
     h=`<div class="sheet"><div class="trophy">${C.won&&pos===1?'🏆🏆':C.won||pos===1?'🏆':'📋'}</div><h2 style="text-align:center">Season ${L.season} review</h2>
       <div class="rev">${lines.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       <button class="btn" data-go="nextseason">Start season ${L.season+1}<small>${DIVS[nd].n}</small></button><button class="btn alt" data-go="shop">Train ${short(T[L.team].star.name)} first</button><button class="btn alt" data-go="cabinet">Trophy cabinet</button></div>`}

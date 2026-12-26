@@ -314,6 +314,7 @@ html[data-back="master"] .c .back .em,.pv.back-master i{background:#0b0b0b;color
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../shared/store.js"></script>
 <script src="photos.js"></script><script>
 /* ---------- Rooms without Claude: peer-to-peer, host keeps the table ----------
    The player who creates a room becomes its host. Everyone else connects straight to
@@ -1892,7 +1893,7 @@ const WT_ACH=[["win","First rival down","Win a ladder match",40],["bronze","Bron
 const ALLKEYS=Object.values(DECKS).flatMap(d=>d.cards.map(c=>d.id+":"+c.id));
 let CR=null;
 function crLoad(){try{CR=JSON.parse(localStorage.getItem(CK)||"null")}catch(e){CR=null}
-  if(!CR||CR.v!==1)CR={v:1,coins:300,own:{},beat:{},back:"classic",backs:["classic"],decks:{},stats:{w:0,l:0,packs:0},started:0};return CR}
+  if(!CR||CR.v!==1)CR={v:1,coins:0,own:{},beat:{},back:"classic",backs:["classic"],decks:{},stats:{w:0,l:0,packs:0},started:0};EGS.link(CR,"coins","wildtrumps");crSave();return CR}
 function crSave(){try{localStorage.setItem(CK,JSON.stringify(CR))}catch(e){}}
 let achDef=false;function wtAch(id){try{if(!window.EGA)return;if(!achDef){EGA.define("wildtrumps","Wild Trumps",WT_ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has("wildtrumps",id))EGA.unlock("wildtrumps",id)}catch(e){}}
 const cardOf=k=>{const[d,id]=k.split(":");return DECKS[d].cards[id-1]};
@@ -1924,10 +1925,10 @@ const rkey=k=>k.replace("loan:","");
 /* ---------- the career screen ---------- */
 const CUI={tab:"ladder",book:"dinos"};
 function careerOpen(){crLoad();const first=!CR.started;starter();$("shelf").hidden=true;$("table").hidden=true;$("career").hidden=false;cRender();
-  if(first)cModal(`<h2>Your career begins</h2><p>Climb four leagues of rivals, open packs, and fill your collection book.</p><p>You start with eight cards from each of the <b>Dinosaurs</b>, <b>Wild Animals</b>, <b>Supercars</b> and <b>Wonders</b> packs, and <b>300 coins</b> for your first packs.</p><p class="mut">Every rival plays one pack. You build an eight-card deck from what you own within a points budget: commons cost 1, rares 2, epics 3 and legendaries 5. Missing cards are lent to you as commons.</p><div class="row2"><button class="btn" data-x>Let's play</button></div>`)}
+  if(first)cModal(`<h2>Your career begins</h2><p>Climb four leagues of rivals, open packs, and fill your collection book.</p><p>You start with eight cards from each of the <b>Dinosaurs</b>, <b>Wild Animals</b>, <b>Supercars</b> and <b>Wonders</b> packs. Buy more with your <b>chips</b>, the same ones as everywhere else, and win more by playing.</p><p class="mut">Every rival plays one pack. You build an eight-card deck from what you own within a points budget: commons cost 1, rares 2, epics 3 and legendaries 5. Missing cards are lent to you as commons.</p><div class="row2"><button class="btn" data-x>Let's play</button></div>`)}
 function careerClose(){$("career").hidden=true;$("shelf").hidden=false}
 function cRender(){const c=$("career");const tabs=[["ladder","🏆","Ladder"],["packs","🎴","Packs"],["book","📖","Collection"]];
-  c.innerHTML=`<div class="cr-in"><header class="cr-top"><h1>Career</h1><button class="cr-back" id="crBack" aria-label="Back to quick play">Quick play</button><span class="coins" title="Coins">${CR.coins}</span></header>
+  c.innerHTML=`<div class="cr-in"><header class="cr-top"><h1>Career</h1><button class="cr-back" id="crBack" aria-label="Back to quick play">Quick play</button><span class="coins" title="Chips">${EGS.fmt(CR.coins)}</span></header>
   <nav class="cr-tabs">${tabs.map(([k,i,n])=>`<button data-t="${k}" ${CUI.tab===k?'aria-current="page"':""}><i>${i}</i>${n}</button>`).join("")}</nav><div id="crBody"></div></div>`;
   $("crBack").onclick=()=>{RG.sfx("tap");careerClose()};c.querySelectorAll(".cr-tabs button").forEach(b=>b.onclick=()=>{RG.sfx("tab");CUI.tab=b.dataset.t;cRender()});
   ({ladder:cLadder,packs:cPacks,book:cBook})[CUI.tab]($("crBody"))}
@@ -1936,7 +1937,7 @@ const bossOpen=()=>RIVALS.filter(r=>r.lg===3&&!r.boss).every(r=>CR.beat[r.id]);
 const lgWon=i=>RIVALS.filter(r=>r.lg===i).every(r=>CR.beat[r.id]);
 function cLadder(b){const tot=RIVALS.filter(r=>CR.beat[r.id]).length;
   b.innerHTML=`<div class="cr-sum"><div><b>${tot}/${RIVALS.length}</b>rivals beaten</div><div><b>${CR.stats.w}</b>wins</div><div><b>${nOwned()}/${ALLKEYS.length}</b>cards</div></div>
-  ${LEAGUES.map((L,i)=>{const open=lgOpen(i);return`<section class="lg-sec ${open?"":"locked"} lg-${L.id}"><div class="lg-h"><h2>${L.n}</h2><span>${open?`Deck budget ${L.cap} points · ${L.coin} coins a win`:"Beat 3 rivals in the league below to unlock"}</span></div>
+  ${LEAGUES.map((L,i)=>{const open=lgOpen(i);return`<section class="lg-sec ${open?"":"locked"} lg-${L.id}"><div class="lg-h"><h2>${L.n}</h2><span>${open?`Deck budget ${L.cap} points · ${L.coin} chips a win`:"Beat 3 rivals in the league below to unlock"}</span></div>
    <div class="rivals">${RIVALS.filter(r=>r.lg===i).map(r=>{const lock=!open||(r.boss&&!bossOpen()),w=CR.beat[r.id]||0,d=r.deck?DECKS[r.deck]:null;
     return`<button class="rv ${w?"beat":""} ${lock?"lock":""} ${r.boss?"boss":""}" data-r="${r.id}" ${lock?"disabled":""} style="${d?`--c1:${d.c1};--c2:${d.c2}`:""}"><span class="av">${r.av}</span><b>${r.n}</b><small>${d?d.title:"Any pack"}${w?` · beaten ${w}×`:""}</small>${lock?'<em>🔒</em>':w?'<em>✓</em>':""}</button>`}).join("")}</div></section>`}).join("")}`;
   b.querySelectorAll(".rv:not(.lock)").forEach(x=>x.onclick=()=>{RG.sfx("tap");deckBuilder(RIV[x.dataset.r])})}
@@ -1979,15 +1980,15 @@ function roundChip(){let c=$("rndChip");if(!c){c=document.createElement("div");c
 {const _go=gameOver;gameOver=function(st){_go.apply(this,arguments);try{afterGame(st)}catch(e){console.error(e)}}}
 {const _ts=toShelf;toShelf=function(){const wasC=G&&G.career;_ts.apply(this,arguments);const c=$("rndChip");if(c)c.hidden=true;if(wasC){$("shelf").hidden=true;$("career").hidden=false;cRender()}}}
 function afterGame(st){const w=winnerOf(st),o=$("over");if(!o)return;crLoad();
-  if(G.mode==="cpu"&&!G.career){if(w===0){const c={easy:15,normal:25,hard:40}[G.diff]||25;CR.coins+=c;crSave();o.querySelector("p").insertAdjacentHTML("afterend",`<p class="rw">+${c} coins for your career</p>`)}return}
+  if(G.mode==="cpu"&&!G.career){if(w===0){const c={easy:15,normal:25,hard:40}[G.diff]||25;CR.coins+=c;crSave();o.querySelector("p").insertAdjacentHTML("afterend",`<p class="rw">+${c} chips</p>`)}return}
   if(!G.career)return;const g=G.career,r=RIV[g.r],L=LEAGUES[g.lg],lines=[];
-  if(w===0){const first=!CR.beat[r.id],coins=first?L.coin:Math.round(L.coin*.5);CR.beat[r.id]=(CR.beat[r.id]||0)+1;CR.coins+=coins;CR.stats.w++;lines.push(`🪙 +${coins} coins${first?"":" (rematch)"}`);
+  if(w===0){const first=!CR.beat[r.id],coins=first?L.coin:Math.round(L.coin*.5);CR.beat[r.id]=(CR.beat[r.id]||0)+1;CR.coins+=coins;CR.stats.w++;lines.push(`🪙 +${coins} chips${first?"":" (rematch)"}`);
     if(first){const got=openPack([r.deck||g.deck]);lines.push(`🎴 Prize pack: ${got.map(x=>cardOf(x.k).name+(x.isNew?" (new)":"")).join(", ")}`);g.prize=got}
     wtAch("win");if(!g.lostRound)wtAch("sweep");if(g.min<=3)wtAch("comeback");
     for(let i=0;i<4;i++)if(lgWon(i)){const id=LEAGUES[i].id;wtAch(id==="champ"?"champ":id);giveBack(id)}
     if(r.boss)delete r._pick;
     try{if(window.EGS&&EGS.earn){const n=EGS.earn(L.chips,"Wild Trumps");if(n)lines.push(`✨ +${n} chips`)}}catch(e){}}
-  else{CR.stats.l++;CR.coins+=15;lines.push("🪙 +15 coins for turning up")}
+  else{CR.stats.l++;CR.coins+=15;lines.push("🪙 +15 chips for turning up")}
   crSave();
   const h=w<0?"A draw!":w===0?`You beat ${r.n}!`:`${r.n} wins`,cnt=`${st.hands[0].length} cards to ${st.hands[1].length}`;
   o.querySelector(".in").innerHTML=`<h2>${esc(h)}</h2><p>${st.hands[0].length&&st.hands[1].length?`Time after ${st.rounds} rounds: ${cnt}.`:`All the cards taken in ${st.rounds} rounds.`}</p>
@@ -1995,12 +1996,12 @@ function afterGame(st){const w=winnerOf(st),o=$("over");if(!o)return;crLoad();
   $("crAgain").onclick=()=>{if(w===0){toShelf()}else{const r2=RIV[g.r];toShelf();deckBuilder(r2,g.deck)}};$("crHome").onclick=()=>toShelf();$("crAgain").focus()}
 /* ---------- packs ---------- */
 const PACK_COST={theme:150,mixed:110};
-function cPacks(b){b.innerHTML=`<p class="mut">Five cards in every pack, and the fifth is always Rare or better. Duplicates turn into coins. One card in 25 is shiny.</p>
+function cPacks(b){b.innerHTML=`<p class="mut">Five cards in every pack, and the fifth is always Rare or better. Duplicates turn into chips. One card in 25 is shiny.</p>
   <div class="shop"><button class="sp mixed" data-p="mixed"><div class="art">🎲</div><b>Mixed pack</b><small>Any of the ten packs</small><span class="pr">🪙 ${PACK_COST.mixed}</span></button>
   ${Object.values(DECKS).map(d=>{const n=ownedIn(d.id).length;return`<button class="sp" data-p="${d.id}" style="--c1:${d.c1};--c2:${d.c2}"><div class="art"><img src="${art(d.cards[HERO[d.id]])}" alt=""></div><b>${d.title}</b><small>${n}/${d.cards.length} collected</small><span class="pr">🪙 ${PACK_COST.theme}</span></button>`}).join("")}</div>`;
-  b.querySelectorAll(".sp").forEach(x=>x.onclick=()=>{const p=x.dataset.p,cost=PACK_COST[p==="mixed"?"mixed":"theme"];if(CR.coins<cost){RG.sfx("error");toastC(`You need ${cost} coins. Win ladder or quick-play games to earn more.`);return}
+  b.querySelectorAll(".sp").forEach(x=>x.onclick=()=>{const p=x.dataset.p,cost=PACK_COST[p==="mixed"?"mixed":"theme"];if(CR.coins<cost){RG.sfx("error");toastC(`You need ${cost} chips. Win ladder or quick-play games to earn more.`);return}
     CR.coins-=cost;const got=openPack(p==="mixed"?Object.keys(DECKS):[p]);RG.sfx("open");packReveal(got,()=>cRender())})}
-function packReveal(got,done){const o=cModal(`<h2>Your pack</h2><div class="reveal">${got.map((x,i)=>`<button class="rvc" data-i="${i}" aria-label="Reveal card ${i+1}"><span class="bk">WILD<br>TRUMPS</span><span class="fc">${miniCard(x.k)}<em class="${x.isNew?"new":x.upgraded?"new":""}">${x.isNew?"NEW":x.upgraded?"NOW SHINY":"+"+x.dupe+" coins"}</em></span></button>`).join("")}</div>
+function packReveal(got,done){const o=cModal(`<h2>Your pack</h2><div class="reveal">${got.map((x,i)=>`<button class="rvc" data-i="${i}" aria-label="Reveal card ${i+1}"><span class="bk">WILD<br>TRUMPS</span><span class="fc">${miniCard(x.k)}<em class="${x.isNew?"new":x.upgraded?"new":""}">${x.isNew?"NEW":x.upgraded?"NOW SHINY":"+"+x.dupe+" chips"}</em></span></button>`).join("")}</div>
    <div class="row2"><button class="btn alt" id="rvAll">Reveal all</button><button class="btn" id="rvDone" hidden>Done</button></div>`,done);
   const flip=(el)=>{if(el.classList.contains("up"))return;el.classList.add("up");const x=got[+el.dataset.i],rr=RARITY[x.k];RG.sfx(rr==="legend"||x.shiny?"fanfare":rr==="epic"?"good":"flip");
     if(!o.querySelector(".rvc:not(.up)")){$("rvAll").hidden=true;$("rvDone").hidden=false;$("rvDone").focus()}};

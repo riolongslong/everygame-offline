@@ -87,7 +87,7 @@ const $=s=>document.querySelector(s);
 const sfx=n=>{try{RG.sfx(n)}catch(e){}},buzz=n=>{try{RG.buzz(n)}catch(e){}};
 const store={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem('jetdash.'+k));return v==null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('jetdash.'+k,JSON.stringify(v))}catch(e){}}};
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
-function fit(){DPR=Math.min(2.5,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);if(GAME.resize)GAME.resize(W,H)}
+function fit(){DPR=Math.min(2.5,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);if(typeof GAME!=='undefined'&&GAME.resize)GAME.resize(W,H)}
 const ARC={state:'menu',diff:store.get('diff','normal'),hints:3,raf:0,last:0,
   toast(msg,ms=1400){const t=$('#toast');t.innerHTML=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),ms)},
   hud(h){$('#hud').innerHTML=h},
@@ -502,7 +502,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script>RG.init({game:'jetdash',accent:'#2fd37a',theme:{bpm:132,root:57,scale:'minor',prog:[0,5,3,4],flavour:'drive'}});document.getElementById('snd').appendChild(RG.button());</script>
+<script src="../shared/store.js"></script><script>RG.init({game:'jetdash',accent:'#2fd37a',theme:{bpm:132,root:57,scale:'minor',prog:[0,5,3,4],flavour:'drive'}});document.getElementById('snd').appendChild(RG.button());</script>
 <script>
 /* ===== Jet Dash: hold to fly a machine-gun jetpack down an endless lab corridor ===== */
 const DIFF={easy:{v0:250,acc:4,zap:.75,missile:.55,laser:.6,gap:1.25},normal:{v0:300,acc:6,zap:1,missile:1,laser:1,gap:1},hard:{v0:350,acc:8,zap:1.25,missile:1.5,laser:1.35,gap:.85}};
@@ -653,7 +653,7 @@ const PATS=[['oooooooooo'],['oooooooo','oooooooo','oooooooo'],[' oo   oo ','oooo
 const GAME={get title(){return `<img alt="Jet Dash" src="${logo()}">`},unit:'m',hintCount:3,
   pitch:'Hold to fire your jetpack, let go to drop. Dodge zappers, missiles and lasers, grab coins, and see how far you get.',
   tips:['Press and hold anywhere (or Space) to rise. Let go to fall.','Zappers are electric beams between two posts. Some spin.','A yellow ! on the right means a missile is coming. When it turns red, it has locked on.','Red dotted lines mean lasers are charging. Get out of the way before they fire.','Grab the green shield token to survive one hit.','💡 Hint: a 3-second shield that eats one hit.'],
-  menuExtra:d=>`<div class="best">Best on ${d}: ${store.get('best.'+d,0)} m · Coins banked: ${store.get('coins',0)}</div>`,
+  menuExtra:d=>`<div class="best">Best on ${d}: ${store.get('best.'+d,0)} m · Your chips: ${EGS.fmt(EGS.balance())}</div>`,
   idle(){S=null;cancelAnimationFrame(MRAF);const f=()=>{if(ARC.state!=='menu')return;drawScene(ctx,W,H);MRAF=requestAnimationFrame(f)};MRAF=requestAnimationFrame(f)},
   resize(){geo()},
   reset(d){const k=DIFF[d];if(!COIN)geo();S={k,d,x:0,v:k.v0,py:(T0+B0)/2,vy:0,thrust:false,t:0,obs:[],coins:[],sci:[],fx:[],smoke:[],bul:[],shells:[],next:500,nextM:7,nextL:24/k.laser,nextS:2,nextTok:30,run:0,coin:0,shield:0,bubble:false,inv:0,dead:false,deadT:0,rest:0,rot:0,rotV:0,gunT:0,shake:0,best:store.get('best.'+d,0),bestShown:false,zone:0,lasers:false};ARC.hud('')},
@@ -738,8 +738,9 @@ function hit(o){const s=S;if(s.dead||s.inv>0)return;
   if(o.type==='missile'){explode(o.x,o.y,1);o.x=-999}else{s.zapFlash=.5;for(let i=0;i<18;i++)s.fx.push({x:HX,y:s.py,vx:(Math.random()-.5)*420,vy:(Math.random()-.7)*420,l:.6,c:o.type==='laser'?'#ff8090':'#fff0a0',r:2.6,spark:1})}}
 function explode(x,y,k){const s=S;s.shake=Math.max(s.shake,.7*k);for(let i=0;i<22*k;i++){const a=Math.random()*7,v=Math.random()*260;s.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.35+Math.random()*.3,c:['#fff6c0','#ffc23a','#ff6a1f'][i%3],r:6+Math.random()*10,fire:1})}
   for(let i=0;i<14*k;i++)s.smoke.push({x:x+(Math.random()-.5)*40,y:y+(Math.random()-.5)*40,r:10*SC+Math.random()*10,l:1.2,L:1.2})}
-function finish(){const s=S;store.set('coins',store.get('coins',0)+s.coin);
-  ARC.over({title:'Wrecked!',score:s.run,unit:'m',extra:`<p>${s.coin} coin${s.coin===1?'':'s'} collected · ${store.get('coins',0)} banked</p>`})}
+EGS.move('jetdash',store.get('coins',0));
+function finish(){const s=S;EGS.adjust(s.coin);
+  ARC.over({title:'Wrecked!',score:s.run,unit:'m',extra:`<p>${s.coin} coin${s.coin===1?'':'s'} collected: +${s.coin} chips · you have ${EGS.fmt(EGS.balance())}</p>`})}
 
 /* ---------- frame ---------- */
 let MRAF=0,LOGO=null;
