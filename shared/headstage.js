@@ -65,6 +65,19 @@ const SCENE={
     s=g.createLinearGradient(0,184,0,G);s.addColorStop(0,'#dceaf4');s.addColorStop(1,'#c2dcec');g.fillStyle=s;g.fillRect(0,184,w,G-184);const r=rng(9);g.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<26;i++)g.fillRect(r()*w,186+r()*46,20+r()*50,1);
     const X=(x,k)=>w/2+(x-w/2)*k,L=(x,c,lw)=>lineP(g,[[X(x,.9),184],[x,G]],c,lw);L(w/2,'#c8484c',3);L(w/2-100,'#4a78c0',3.5);L(w/2+100,'#4a78c0',3.5);L(36,'#c8484c',1.5);L(w-36,'#c8484c',1.5);g.strokeStyle='#4a78c0';g.lineWidth=1.3;g.beginPath();g.ellipse(w/2,210,40,11,0,0,TAU);g.stroke();g.strokeStyle='#c8484c';for(const x of[92,w-92]){g.beginPath();g.ellipse(x,211,32,9,0,0,TAU);g.stroke();g.fillStyle='#c8484c';g.fillRect(x-3,210,6,2)}
     wash(g,.26);strip(g,'#e6f2fa','#9ec2da','#14233a');panels(g,[[3,100],[106,96],[205,132],[340,137]],'#22395c','#54749c')},
+  boxing(g,cheer){let s=g.createLinearGradient(0,0,0,130);s.addColorStop(0,'#2a2f4c');s.addColorStop(1,'#5a628a');g.fillStyle=s;g.fillRect(0,0,w,G);
+    /* lights over the ring */
+    g.fillStyle='#3a4060';g.fillRect(70,8,w-140,5);g.fillRect(70,22,w-140,3);for(let x=74;x<w-74;x+=14)lineP(g,[[x,12],[x+7,22],[x+14,12]],'#4c5478',1.5);
+    for(let i=0;i<7;i++){const x=92+i*49;g.fillStyle='#fff8dc';g.fillRect(x-9,25,18,5);const l=g.createLinearGradient(0,30,0,190);l.addColorStop(0,'rgba(255,248,215,.3)');l.addColorStop(1,'rgba(255,248,215,0)');g.fillStyle=l;g.beginPath();g.moveTo(x-9,30);g.lineTo(x+9,30);g.lineTo(x+34,190);g.lineTo(x-34,190);g.fill()}
+    crowd(g,0,64,w,36,{seed:81,cheer,seat:'#4a3550',shirts:SHIRT,aisles:[92,238,386],slope:-.2});g.fillStyle='#c9c4d0';g.fillRect(0,100,w,5);g.fillStyle='#7c7890';g.fillRect(0,105,w,2);
+    crowd(g,0,107,w,40,{seed:83,cheer,seat:'#4a3550',shirts:SHIRT,aisles:[150,320],slope:.4,flags:['#c0504a','#e0c050','#4a7ab8']});
+    boards(g,147,12,[['Glass Jaw Dentistry','#b8484a','#fff0e4'],['Ding Ding Taxis','#ddd6cc','#8a3a3c'],['Big Head Boxing','#b8484a','#fff0e4'],['Haymaker Bakery','#ddd6cc','#8a3a3c']]);
+    /* the far side of the ring: posts, ropes and canvas */
+    const X=(x,k)=>w/2+(x-w/2)*k;g.fillStyle='#cfd6e6';g.beginPath();g.moveTo(X(0,.86),180);g.lineTo(X(w,.86),180);g.lineTo(w,G);g.lineTo(0,G);g.fill();g.fillStyle='#bcc5da';for(let i=0;i<9;i++){g.beginPath();g.moveTo(X(i*54,.86),180);g.lineTo(X(i*54+27,.86),180);g.lineTo(i*54+27,G);g.lineTo(i*54,G);g.fill()}
+    g.fillStyle='rgba(184,72,74,.45)';g.beginPath();g.ellipse(w/2,209,62,14,0,0,TAU);g.fill();lineP(g,[[X(0,.86),180],[X(w,.86),180]],'#8a94b0',2);
+    for(const[y,c]of[[132,'#d23a44'],[147,'#f2f2f4'],[162,'#3f64b8']]){lineP(g,[[34,y],[w-34,y]],'rgba(20,16,26,.5)',4);lineP(g,[[34,y],[w-34,y]],c,2.4);lineP(g,[[34,y],[0,y+16]],c,2.6);lineP(g,[[w-34,y],[w,y+16]],c,2.6)}
+    for(const x of[34,w-34]){g.fillStyle='#1c1a24';g.fillRect(x-5,122,10,60);g.fillStyle=x<100?'#d23a44':'#3f64b8';g.fillRect(x-4,123,8,46);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x-3,124,2,44)}
+    wash(g,.2);strip(g,'#8d98b8','#5c6688','#151a30');panels(g,[[3,100],[106,96],[205,132],[340,137]],'#2a3358','#5a6a9c')},
   volleyball(g,cheer){let s=g.createLinearGradient(0,0,0,130);s.addColorStop(0,'#5fb0dc');s.addColorStop(1,'#d6eef4');g.fillStyle=s;g.fillRect(0,0,w,130);g.fillStyle='#fff6d0';g.beginPath();g.arc(372,48,18,0,TAU);g.fill();cloud(g,50,36,1.2);cloud(g,200,22,1);
     g.fillStyle='#8fb0a8';g.beginPath();g.moveTo(0,122);g.lineTo(60,100);g.lineTo(130,114);g.lineTo(190,122);g.fill();
     s=g.createLinearGradient(0,120,0,150);s.addColorStop(0,'#3f9cc0');s.addColorStop(1,'#78cbd2');g.fillStyle=s;g.fillRect(0,120,w,32);const r=rng(5);g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<34;i++)g.fillRect(r()*w,122+r()*27,6+r()*16,1);

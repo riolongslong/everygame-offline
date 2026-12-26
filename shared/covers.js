@@ -521,7 +521,7 @@ COV.noggin=imgCov('noggin','#8fbf62');
 COV.basketball=imgCov('basketball','#d6a566');
 COV.tennis=imgCov('tennis','#7cb85a');
 COV.hockey=imgCov('hockey','#c2dcec');
-COV.volleyball=imgCov('volleyball','#f2dcaa');
+COV.boxing=imgCov('boxing','#2a3358');COV.volleyball=imgCov('volleyball','#f2dcaa');
 COV.puttparty=imgCov('puttparty','#ffcf5c');
 COV.iq=imgCov('iq','#f3f1ea');
 COV.floppyballers=imgCov('floppyballers','#37b6f0');

@@ -39,7 +39,7 @@
     pool:function(){return cfg.mode==='online'&&over&&PT.seat()>=0?side(over.w,PT.seat()):null},
     cambio:function(){if(!PTY.on||!G||!G.players||!G.players[0]||!G.players[0].host||G.phase!=='reveal'||G.round<OPT.rounds||!document.querySelector('#again'))return null;
       var t=G.players.map(function(p){return [p.remote||myId(),p.total]}),b=Math.min.apply(null,t.map(function(x){return x[1]}));return {p:t,w:t.filter(function(x){return x[1]===b}).map(function(x){return x[0]}),host:true}},
-    basketball:head,tennis:head,hockey:head,volleyball:head,
+    basketball:head,tennis:head,hockey:head,volleyball:head,boxing:head,
     neonhockey:function(){return mode==='net'&&!running&&(score[0]>=WIN||score[1]>=WIN)?two(score[0],score[1]):null},
     blobfeast:function(){if(!W||!W.party||!W.won||!NET.host)return null;var l=Object.keys(W.P).map(function(k){return W.P[k]}).filter(function(p){return p.hum});return l.length>1?{p:l.map(function(p){return [p.id,Math.floor(p.peak)]}),w:[(W.P[W.won]||{}).id],host:true}:null},
     rodsbingo:function(){var s=window.RODB&&RODB.st;if(!s||!s.net||s.ph!=='end'||s.host!==myId()||s.P.length<2)return null;var t=s.P.map(function(p){return [p.id,RODB.total(p.id)]}),b=Math.max.apply(null,t.map(function(x){return x[1]}));return {p:t,w:t.filter(function(x){return x[1]===b}).map(function(x){return x[0]}),host:true}},

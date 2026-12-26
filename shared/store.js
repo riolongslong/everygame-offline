@@ -259,13 +259,13 @@ const BOARDS=[
   {id:"royal",name:"Royal gold",price:6000,light:"#f6e7b4",dark:"#7a4b12",frame:"linear-gradient(145deg,#f3d89a,#9c7428)",red:["#f2c94c","#9a6b00"],blk:["#9b1b30","#4a0a15"],gold:1}];
 
 const CAT={
-  av:{label:"Characters",key:"avatar",items:AVATARS,blurb:"Who you are. Your friends see you in parties, and you play as them in the head sports and at the casino tables.",used:["Home page","Parties","Casino","Head Basketball","Head Tennis","Head Hockey","Head Volleyball"]},
+  av:{label:"Characters",key:"avatar",items:AVATARS,blurb:"Who you are. Your friends see you in parties, and you play as them in the head sports and at the casino tables.",used:["Home page","Parties","Casino","Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
   th:{label:"Themes",key:"theme",items:THEMES,blurb:"A moving scene behind the home page and the shop.",used:["Home page","Shop"]},
-  kit:{label:"Kit",key:"kit",items:KITS,blurb:"Headband, helmet and gear colours for your player in the head sports games.",used:["Head Basketball","Head Tennis","Head Hockey","Head Volleyball"]},
+  kit:{label:"Kit",key:"kit",items:KITS,blurb:"Headband, helmet, glove and gear colours for your player in the head sports games.",used:["Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
   cb:{label:"Card backs",key:"back",items:BACKS,blurb:"The back of every card you deal. House design keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   fe:{label:"Table felt",key:"felt",items:FELTS,blurb:"The cloth under your cards. House table keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   bs:{label:"Board sets",key:"board",items:BOARDS,blurb:"Squares, frame and pieces for the board games.",used:["Chess","Checkers"]}};
-const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","kit"],tennis:["av","kit"],hockey:["av","kit"],volleyball:["av","kit"]};
+const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","kit"],tennis:["av","kit"],hockey:["av","kit"],volleyball:["av","kit"],boxing:["av","kit"]};
 const FELTPANEL={solitaire:["#app",860],rummy:["#app",900]};
 const BACKSEL={solitaire:".card .bk",rummy:".back .f",shed:".card.back",cheat:".card.back",cambio:".card.bk,.bk"};
 

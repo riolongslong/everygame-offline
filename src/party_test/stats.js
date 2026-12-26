@@ -12,6 +12,7 @@ const both=2,E={
  threepeat:[0,"G.over=true;G.winner='X';finish();pushState()",'Leo* v Lila'],
  rummy:[both,"G.sc=PT.seat()?[20,104]:[104,20];G.phase='over'",'Leo* 104 v Lila 20'],
  pool:[both,"over={w:1};render()",'Leo v Lila*'],
+ boxing:[0,"M.ko=0;M.score=[9,12];finish()",'Leo* 13 v Lila 12'],
  basketball:[0,"M.score=[8,3];finish()",'Leo* 8 v Lila 3'],hockey:[0,"M.score=[2,3];finish()",'Leo 2 v Lila* 3'],tennis:[0,"M.score=[7,3];finish()",'Leo* 7 v Lila 3'],volleyball:[0,"M.score=[4,7];finish()",'Leo 4 v Lila* 7'],
  neonhockey:[0,"score=[WIN,2];running=false;end(0)",'Leo* \\d+ v Lila 2'],
  sandsteel:[both,"F.over=true;F.win=N0?1:0;finish()",'Leo* v Lila'],

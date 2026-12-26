@@ -201,3 +201,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 rod's bingo: new game (owner request), categories against a letter wheel, with Rod talking you through it.
 - 2026-12-26 one wallet: game coins (Wild Trumps, big-head sports, Jet Dash, Rail Rush) are now the app's chips. Rod's Bingo: 13 looks to buy, up to six players and six categories.
 - 2026-12-26 shop rebuilt: try things on, 34 pixel characters (17 redrawn, 17 new), 14 moving themes, daily deal, new card backs and boards; your character shows on the home page and in parties.
+- 2026-12-26 head boxing: new game (owner request) in the head sports family, with seasons, training, two players and party.
