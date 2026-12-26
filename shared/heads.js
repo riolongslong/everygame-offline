@@ -112,6 +112,8 @@ function pixels(f,m){const p=Px(),s=SKIN[f.sk],K=skull(f),ey=f.ey||29,X=38;
   (HAIR[f.hair]||HAIR.none)(p,f,K);
   for(const x of f.extra||[]){const[k,c,c2]=x.split(':');
     if(k==='band'){p.area((x,y)=>{const u=(x-29)/26,m0=15+7*(1-u*.35)*Math.max(0,1-u*u)*.0+(x<20?(20-x)*.35:0);return y>m0&&y<m0+5&&(p.tg(x|0,y|0)>0)},(x,y)=>y>(15+(x<20?(20-x)*.35:0))+3.2?mul(c,.75):c,3);if(c2)p.area((x,y)=>Math.abs(y-17.6-(x<20?(20-x)*.35:0))<.8&&x>38&&x<45&&p.tg(x|0,y|0)>0,c2,3)}
+    /* sides: thin, close-cropped hair left round the side and back of a bald head, fading out towards the top */
+    if(k==='sides'){const E=cat(EAR,6),edge=y=>y<9?10+(y-5)*1.1:y<24?14.4+(y-9)*.45:y<31?21.2:21.2-(y-31)*.9;p.area((x,y)=>{const d=edge(y)-x;return y>5&&y<49&&d>0&&!inside(E,x,y)&&(d>3||noise(x|0,y|0)<.3+d*.22)},(x,y)=>{const n=noise(x,y>>1),d=edge(y)-x;return mixc(x<13?s[3]:s[2],n<.3?c2||c:c,Math.min(.8,.36+d*.06))},null,1)}
     if(k==='thin'){p.path([[52,16],[44,12],[34,11],[24,14],[15,21],[7,25]],c)}
     if(k==='shades'){p.area((x,y)=>y>ey-3&&y<ey+5&&((x>X-13&&x<X-2)||(x>X+2&&x<X+13)),(x,y)=>y<ey?mul(c,1.5):c,3);p.line(X-2,ey-2,X+2,ey-2,'#111');p.line(9,ey-1,X-13,ey-2,'#111');p.line(X-10,ey-1,X-7,ey-1,'#fff');p.line(X+5,ey-1,X+7,ey-1,'#fff')}
     if(k==='stud'){p.dot(2,38,c);p.dot(3,38,'#fff');p.dot(2,39,c)}

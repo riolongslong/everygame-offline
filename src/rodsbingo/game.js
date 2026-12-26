@@ -36,7 +36,7 @@ const LINES=(()=>{const o=[];for(let i=0;i<5;i++){o.push([0,1,2,3,4].map(j=>[j,i
 function lines(s,p){const done=s.ph==='show'||s.ph==='end'?s.c:s.c-1;return LINES.filter(l=>l.every(([c,r])=>c<=done&&box(s,p,c,r).s==='ok'))}
 function total(s,p){let n=0,k=0;const done=s.ph==='show'||s.ph==='end'?s.c:s.c-1;for(let c=0;c<=done;c++)for(let r=0;r<5;r++){const q=pts(s,p,c,r);n+=q;if(q)k++}return n+lines(s,p).length*20+(k===25?50:0)}
 /* ---------- Rod himself: a pixel head like the head games' (shared/heads.js). Drawn from scratch after photos the owner sent of the real Rod: keep him kind ---------- */
-const RODF={key:'rod',sk:0,w:.98,h:1.03,jaw:.75,chin:1,hair:'bald',hc:'#8a8178',ear:1.9,brow:{a:-.4,t:1,up:1,c:'#b3895c'},eye:{h:3,c:'#5f8aa8'},nose:{w:2,l:1.02},mouth:'grin',mw:7,beard:'full',bc:'#8a6549',bg:'#b9b2a8',blush:1};
+const RODF={key:'rod',sk:0,w:.98,h:1.03,jaw:.75,chin:1,hair:'bald',hc:'#8a8178',ear:1.9,brow:{a:-.4,t:1,up:1,c:'#b3895c'},eye:{h:3,c:'#5f8aa8'},nose:{w:2,l:1.02},mouth:'grin',mw:7,beard:'full',bc:'#8a6549',bg:'#c2bcb3',extra:['sides:#bdb8b0:#8f8880'],blush:1};
 const RW=76,RH=78,rodM={};function rodPic(m){if(rodM[m])return rodM[m];const c=document.createElement('canvas');c.width=RW;c.height=RH;const g=c.getContext('2d'),A=HK.pixels(RODF,m);for(let y=0;y<HK.GH;y++)for(let x=0;x<HK.GW;x++){const v=A[y*HK.GW+x];if(v){g.fillStyle=v;g.fillRect(x,y,1,1)}}return rodM[m]=c}
 /* he talks: the words type themselves out and his mouth follows the letters. No sound, on purpose */
 const HUSH=matchMedia('(prefers-reduced-motion:reduce)').matches;let T={s:'',i:0,at:0,mood:'n',then:null},blink=2;
