@@ -205,3 +205,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 Rio added to every head game and as a free character (owner request).
 - 2026-12-26 calmer: home page scenes are a faint backdrop by default (setting: off, soft, full); the party start card is now a small button beside the chip.
 - 2026-12-26 parties rebuilt on our own message server: joining by code is instant, works on any network, and nobody waits for the leader.
+- 2026-12-26 hotspot: globe was a quarter turn out and made of rough shapes; now the real map with borders, names on pins, zoom on both views.

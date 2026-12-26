@@ -2,7 +2,6 @@
 /* flat satellite map: keep it bright like a paper atlas */
 #map-wrap.flat::before{box-shadow:inset 0 0 26px 4px rgba(6,10,18,.35)}
 #map-wrap.flat::after,#map-wrap.flat .map-particle{display:none}
-#map-wrap.flat #coord-hud{color:#1d3a4a;text-shadow:none;opacity:.55}
 </style></head><body><title>Hotspot</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--EGBACK--><script src="../shared/leave.js"></script><!--/EGBACK-->
@@ -53,14 +52,18 @@ header button:hover{border-color:rgba(0,212,255,.3);color:var(--cyan);box-shadow
 #map{display:block;width:100%;height:100%}
 #map-toggle{position:absolute;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px));right:12px;z-index:5;
   background:rgba(6,10,18,.5);border:1px solid rgba(0,212,255,.1);border-radius:8px;padding:6px 10px;
-  font:600 11px var(--mono);color:rgba(0,212,255,.4);cursor:pointer;letter-spacing:.03em;
+  font:600 12px var(--mono);color:#7fe6ff;cursor:pointer;letter-spacing:.03em;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .2s,color .2s,box-shadow .2s}
 #map-toggle:hover{border-color:rgba(0,212,255,.3);color:var(--cyan);box-shadow:0 0 12px rgba(0,212,255,.08)}
 
+#zoomers{position:absolute;right:12px;top:calc(max(52px,env(safe-area-inset-top,0px) + 46px) + 40px);z-index:5;display:grid;gap:6px}
+#zoomers button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(0,212,255,.25);background:rgba(6,10,18,.72);color:#7fe6ff;font:600 22px/1 var(--mono);cursor:pointer;touch-action:manipulation}#zoomers button:disabled{opacity:.4;cursor:default}
+#map-wrap #map-toggle,#map-wrap #guess-count,#map-wrap #zoomers button{background:rgba(6,10,18,.84)}
+#map-wrap.flat::before{box-shadow:inset 0 44px 34px -10px rgba(6,10,18,.72)}#map-wrap #coord-hud{opacity:.9;background:rgba(6,10,18,.72);border-radius:7px;padding:2px 7px}#map-wrap #coord-hud:empty{display:none}#map-wrap #compass{background:rgba(6,10,18,.8);border-radius:50%}#map-wrap #compass.active{opacity:.95}
 /* guess counter badge on map */
 #guess-count{position:absolute;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px));left:12px;z-index:5;
   background:rgba(6,10,18,.5);border:1px solid rgba(0,212,255,.1);border-radius:8px;padding:5px 10px;
-  font:600 11px var(--mono);color:rgba(0,212,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font:600 11px var(--mono);color:#9fd8ea;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   display:flex;align-items:center;gap:5px;pointer-events:none;letter-spacing:.05em}
 #guess-count .gc-num{color:var(--cyan);font-size:13px;text-shadow:0 0 8px rgba(0,212,255,.3)}
 
@@ -156,7 +159,7 @@ header button:hover{border-color:rgba(0,212,255,.3);color:var(--cyan);box-shadow
 
 /* ── atmosphere glow on map edges ── */
 #map-wrap::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
-  box-shadow:inset 0 0 80px 30px rgba(6,10,18,.75),inset 0 0 200px 60px rgba(6,10,18,.3);border-radius:0}
+  box-shadow:inset 0 50px 40px -16px rgba(6,10,18,.8);border-radius:0}
 
 /* ── floating particles on map ── */
 .map-particle{position:absolute;width:2px;height:2px;border-radius:50%;pointer-events:none;z-index:2;
@@ -251,7 +254,7 @@ header button:hover{border-color:rgba(0,212,255,.3);color:var(--cyan);box-shadow
     <button onclick="showStats()" aria-label="Stats">📊</button>
   </header>
 
-  <div id="map-wrap"><div id="globe-3d"></div><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺 FLAT</button><div id="guess-count"><span class="gc-num">0</span> guesses</div>
+  <div id="map-wrap"><div id="globe-3d"></div><canvas id="map"></canvas><button id="map-toggle" onclick="toggleView()">🗺️ Map</button><div id="zoomers"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>−</button></div><div id="guess-count"><span class="gc-num">0</span> guesses</div>
     <div id="coord-hud"></div>
     <div id="reticle"></div>
     <div id="compass"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="none" stroke="rgba(0,212,255,.15)" stroke-width="1"/><polygon points="30,6 33,24 30,22 27,24" fill="var(--cyan)" opacity=".8"/><polygon points="30,54 27,36 30,38 33,36" fill="rgba(255,255,255,.2)"/><polygon points="6,30 24,27 22,30 24,33" fill="rgba(255,255,255,.1)"/><polygon points="54,30 36,33 38,30 36,27" fill="rgba(255,255,255,.1)"/><text x="30" y="5" text-anchor="middle" fill="var(--cyan)" font-size="7" font-weight="700" font-family="'Space Grotesk',sans-serif" opacity=".8">N</text></svg></div>
@@ -607,10 +610,9 @@ function resizeMap(){
 function toggleView(){
   viewMode=viewMode==='globe'?'flat':'globe';
   const btn=document.getElementById('map-toggle');
-  btn.textContent=viewMode==='globe'?'🗺️ Flat':'🌍 Globe';
+  btn.textContent=viewMode==='globe'?'🗺️ Map':'🌍 Globe';
   mapWrap.classList.toggle('flat',viewMode==='flat');
-  if(g3d){if(viewMode==='globe')startGlobeLoop();else stopGlobeLoop()}
-  setTimeout(resizeMap,320); // after aspect-ratio transition
+  resizeMap();
 }
 
 /* — Flat map helpers — */
@@ -630,34 +632,34 @@ function globeProject(lat,lng){
   return{x:cx+x*radius, y:cy-y*radius, cosC};
 }
 
-/* — Globe drag — works on BOTH the 2D canvas and the 3D container */
+/* — Drag to turn or pan, pinch, wheel or the + and − buttons to zoom: the same for the globe and the flat map — */
+let zoom=1;const MAXZOOM=7,ptrs=new Map();let pinch0=0,zoom0=1;
+const wrapLng=l=>((l%360)+540)%360-180;
+function setZoom(z){zoom=Math.max(1,Math.min(MAXZOOM,z));if(g3d)resizeGlobe();drawMap();document.getElementById('zout').disabled=zoom<=1;document.getElementById('zin').disabled=zoom>=MAXZOOM}
+function dragFrom(e){if(viewMode==='flat')globeRotLat=flatView().lat;dragStartX=e.clientX;dragStartY=e.clientY;dragStartLng=globeRotLng;dragStartLat=globeRotLat}
+const spread=()=>{const[a,b]=[...ptrs.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
 function globeDragDown(e){
-  dragging=true;dragStartX=e.clientX;dragStartY=e.clientY;
-  dragStartLng=globeRotLng;dragStartLat=globeRotLat;
-  e.target.setPointerCapture(e.pointerId);
+  spin++;ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{e.target.setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===2){pinch0=spread();zoom0=zoom;dragging=false}else if(ptrs.size===1){dragging=true;dragFrom(e)}
   const r=document.getElementById('reticle');if(r)r.classList.add('show');
 }
 function globeDragMove(e){
+  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){setZoom(zoom0*spread()/pinch0);return}
   if(!dragging)return;
   const dx=e.clientX-dragStartX, dy=e.clientY-dragStartY;
-  const sens=0.4;
-  if(viewMode==='flat'){const k=Math.max(mapW/360,mapH/180);globeRotLng=dragStartLng-dx/k;globeRotLat=dragStartLat+dy/k}
-  else{globeRotLng=dragStartLng-dx*sens;globeRotLat=Math.max(-80,Math.min(80,dragStartLat+dy*sens))}
+  /* the place under your finger stays under it */
+  const k=viewMode==='flat'?flatView().k:Math.min(mapW,mapH)*GLOBE_FILL/2*zoom*Math.PI/180;
+  globeRotLng=wrapLng(dragStartLng-dx/k);globeRotLat=Math.max(-85,Math.min(85,dragStartLat+dy/k));
   drawMap();
   updateCoordHUD();
 }
-function globeDragUp(){dragging=false;const r=document.getElementById('reticle');if(r)r.classList.remove('show')}
-// Attach to 2D canvas (fallback globe)
-mapCanvas.addEventListener('pointerdown',globeDragDown);
-mapCanvas.addEventListener('pointermove',globeDragMove);
-mapCanvas.addEventListener('pointerup',globeDragUp);
-mapCanvas.addEventListener('pointercancel',globeDragUp);
-// Attach to 3D container so Three.js globe can be dragged
+function globeDragUp(e){ptrs.delete(e.pointerId);dragging=false;if(ptrs.size===1){const[x,y]=[...ptrs.values()][0];dragging=true;dragFrom({clientX:x,clientY:y})}
+  if(!ptrs.size){const r=document.getElementById('reticle');if(r)r.classList.remove('show')}}
 const g3dBox=document.getElementById('globe-3d');
-g3dBox.addEventListener('pointerdown',globeDragDown);
-g3dBox.addEventListener('pointermove',globeDragMove);
-g3dBox.addEventListener('pointerup',globeDragUp);
-g3dBox.addEventListener('pointercancel',globeDragUp);
+for(const el of[mapCanvas,g3dBox]){el.addEventListener('pointerdown',globeDragDown);el.addEventListener('pointermove',globeDragMove);el.addEventListener('pointerup',globeDragUp);el.addEventListener('pointercancel',globeDragUp);
+  el.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0016))},{passive:false})}
+document.getElementById('zin').onclick=()=>setZoom(zoom*1.6);document.getElementById('zout').onclick=()=>setZoom(zoom/1.6);
 
 function drawMap(){
   if(viewMode==='globe'&&g3d){syncGlobeRotation();return}
@@ -774,85 +776,18 @@ function drawGlobe(){
   ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
 }
 
-function flatTerrainColour(lat){
-  // Match the 3D globe's latitude-based terrain gradient
-  const a=Math.abs(lat);
-  if(a>80) return '#d0dce8'; // ice cap
-  if(a>65) return '#8bb87a'; // tundra
-  if(a>50) return '#2e8830'; // boreal forest
-  if(a>40) return '#3fa842'; // temperate
-  if(a>32) return '#7a8a3a'; // Mediterranean
-  if(a>25) return lat>0?'#c8a850':'#3fa842'; // N desert / S temperate
-  if(a>15) return '#7a9a38'; // savanna / sub-tropical
-  return '#1a8818'; // tropical
-}
-
-/* Major rivers as polylines [lng,lat] — simplified for flat map */
-const RIVERS=[
-  // Nile
-  [[31.5,-2],[31,0],[32,5],[33,10],[33,15],[31,22],[31,27],[30,30],[31,31.5]],
-  // Amazon
-  [[-73,-4],[-70,-4],[-65,-3],[-60,-3],[-55,-2],[-50,-1],[-48,0]],
-  // Mississippi
-  [[-90,47],[-92,44],[-91,40],[-91,37],[-91,34],[-91,30],[-90,29]],
-  // Danube
-  [[8,48],[12,48],[16,48],[19,47],[21,45],[25,44],[28,44],[29,44.5]],
-  // Yangtze
-  [[96,33],[100,30],[105,30],[108,30],[112,30],[116,31],[118,31],[121,31]],
-  // Congo
-  [[26,-4],[22,-4],[19,-3],[16,-2],[16,0],[18,2],[20,1],[24,1],[26,0],[28,-2],[29,-4]],
-  // Ganges
-  [[79,30],[81,27],[83,26],[85,26],[87,24],[89,23],[90,22]],
-  // Ob
-  [[69,55],[70,58],[72,60],[74,62],[72,64],[70,66],[68,68]],
-];
-
-/* Major lakes as [lng,lat,radiusLng,radiusLat] */
-const LAKES=[
-  [29.5,-2,0.8,1.8],   // Victoria
-  [30,-6,1.2,3.5],     // Tanganyika
-  [35,-12,1.5,2.8],    // Malawi
-  [-87,44,2,1.5],      // Michigan
-  [-81,44,1,1.5],      // Erie area
-  [-82,46,1.2,1.5],    // Huron
-  [-89,47,1.5,1],      // Superior
-  [49,42,2.5,1.5],     // Caspian (small part)
-  [107,52,1.2,0.6],    // Baikal
-  [33,0,0.5,0.4],      // Albert
-];
-
-/* Country labels for flat map — [name, lat, lng, fontSize] */
-const MAP_LABELS=[
-  ['Russia',58,90,9],['Canada',58,-100,9],['United States',40,-100,8],['Brazil',-12,-52,8],
-  ['China',36,100,8],['India',22,80,7],['Australia',-26,134,8],['Argentina',-35,-64,7],
-  ['Algeria',28,3,6],['DR Congo',-3,23,5],['Saudi Arabia',24,44,6],['Mexico',24,-102,6],
-  ['Indonesia',-3,115,6],['Sudan',16,30,5],['Libya',27,17,5],['Iran',32,53,6],
-  ['Mongolia',46,105,6],['Peru',-10,-76,6],['Chad',15,19,5],['Niger',17,8,5],
-  ['Angola',-12.5,18.5,5],['Mali',17,-3,5],['South Africa',-30,25,5],['Colombia',4,-72,6],
-  ['Ethiopia',8,39,5],['Bolivia',-17,-65,5],['Mauritania',20,-10,5],['Egypt',27,30,5],
-  ['Tanzania',-6,35,5],['Nigeria',10,8,5],['Venezuela',8,-66,5],['Namibia',-22,17,5],
-  ['Mozambique',-17,36,4],['Pakistan',29,68,5],['Turkey',39,35,5],['Chile',-30,-71,5],
-  ['Zambia',-14,28,5],['Myanmar',19,96,5],['Afghanistan',33,66,4],['Somalia',5,46,5],
-  ['Japan',36,138,5],['Germany',51,10,5],['France',46,2,5],['Spain',40,-4,5],
-  ['Sweden',62,16,5],['Norway',63,10,5],['Finland',64,26,5],['Poland',52,20,5],
-  ['Italy',43,12,5],['UK',55,-2,5],['Ukraine',49,32,5],['Kazakhstan',48,67,6],
-  ['Greenland',72,-42,6],['Papua New Guinea',-6,147,4],['New Zealand',-42,174,4],
-  ['Madagascar',-20,47,4],['Kenya',-1,38,4],['Iraq',33,44,5],['Thailand',15,101,5],
-  ['Vietnam',16,108,4],['Philippines',12,122,4],
-];
-
 /* — Flat map: pale satellite imagery + country borders (NASA Blue Marble, Natural Earth), no names.
    The map fills the panel's height and wraps sideways; drag to pan. — */
-const flatImg=new Image();flatImg.decoding='async';flatImg.onload=()=>{if(viewMode==='flat')drawMap()};flatImg.src='flatmap.webp';
+const flatImg=new Image();flatImg.decoding='async';flatImg.onload=()=>{paintEarth();if(viewMode==='flat')drawMap()};flatImg.src='flatmap.webp';
 let BORDERS=null;
-fetch('borders.json').then(r=>r.json()).then(a=>{BORDERS=a.map(f=>{const o=new Float32Array(f.length);let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i];y+=f[i+1];o[i]=x/20;o[i+1]=y/20}return o});if(viewMode==='flat')drawMap()}).catch(()=>{});
+fetch('borders.json').then(r=>r.json()).then(a=>{BORDERS=a.map(f=>{const o=new Float32Array(f.length);let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i];y+=f[i+1];o[i]=x/20;o[i+1]=y/20}return o});paintEarth();if(viewMode==='flat')drawMap()}).catch(()=>{});
 function flatView(){
-  const k=Math.max(mapW/360,mapH/180),MW=360*k,MH=180*k;
+  const k=Math.max(mapW/360,mapH/180)*zoom,MW=360*k,MH=180*k;
   const maxLat=Math.max(0,(MH-mapH)/2/k);
-  globeRotLat=Math.max(-maxLat,Math.min(maxLat,globeRotLat));
+  const lat=Math.max(-maxLat,Math.min(maxLat,globeRotLat));// what fits; the place itself is remembered for zooming in
   const cLng=((globeRotLng+540)%360)-180;
-  const x0=mapW/2-(cLng+180)*k, y0=mapH/2-(90-globeRotLat)*k;
-  return{k,MW,MH,x0,y0};
+  const x0=mapW/2-(cLng+180)*k, y0=mapH/2-(90-lat)*k;
+  return{k,MW,MH,x0,y0,lat};
 }
 function flatXY(v,lng,lat){let x=v.x0+(lng+180)*v.k;while(x<-v.MW/2+mapW/2-mapW)x+=v.MW;while(x>mapW/2+v.MW/2)x-=v.MW;return[x,v.y0+(90-lat)*v.k]}
 function drawFlat(){
@@ -862,7 +797,7 @@ function drawFlat(){
   const offs=[];for(let o=v.x0-Math.ceil((v.x0+v.MW)/v.MW)*v.MW;o<mapW;o+=v.MW)if(o+v.MW>0)offs.push(o);
   if(flatImg.complete&&flatImg.naturalWidth){ctx.imageSmoothingQuality='high';for(const o of offs)ctx.drawImage(flatImg,o,v.y0,v.MW,v.MH)}
   if(BORDERS){
-    ctx.strokeStyle='rgba(38,44,40,.62)';ctx.lineWidth=Math.max(.5,Math.min(1,v.k/9));ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(38,44,40,.62)';ctx.lineWidth=Math.max(.5,Math.min(1.4,v.k/9));ctx.lineJoin='round';
     for(const o of offs){ctx.beginPath();
       for(const L of BORDERS){ctx.moveTo(o+(L[0]+180)*v.k,v.y0+(90-L[1])*v.k);for(let i=2;i<L.length;i+=2){const f=Math.abs(L[i]-L[i-2])>90||(Math.abs(L[i])>179.9&&Math.abs(L[i-2])>179.9)||(L[i+1]<-89.5&&L[i-1]<-89.5);f?ctx.moveTo(o+(L[i]+180)*v.k,v.y0+(90-L[i+1])*v.k):ctx.lineTo(o+(L[i]+180)*v.k,v.y0+(90-L[i+1])*v.k)}}
       ctx.stroke()}
@@ -876,9 +811,8 @@ function drawFlat(){
       ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);ctx.fillStyle=g.colour+'40';ctx.fill();ctx.shadowBlur=0;
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=g.colour;ctx.fill();
       ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle='#fff';ctx.font='bold 11px "Space Grotesk",sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-      ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=4;
-      ctx.fillText(g.name.length>12?g.name.slice(0,10)+'…':g.name,x,y-r-6);ctx.shadowBlur=0;
+      ctx.font='bold 13px "Space Grotesk",sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      ctx.strokeStyle='#0a1220';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText(g.name,x,y-r-7);ctx.fillStyle='#fff';ctx.fillText(g.name,x,y-r-7);
     }
   }
 }
@@ -886,154 +820,20 @@ function drawFlat(){
 /* ═══════════════════ 3D GLOBE (Three.js) ═══════════════════ */
 let g3d=null;
 
-/* Geographic regions for realistic procedural texture */
-const GEO_REGIONS=[
-  // Deserts [lngMin,latMin,lngMax,latMax,colour]
-  {b:[-17,15,40,35],c:'#c8a848'},    // Sahara
-  {b:[40,15,65,35],c:'#c0a040'},     // Arabian
-  {b:[44,35,80,48],c:'#b8984a'},     // Central Asian steppe
-  {b:[65,25,80,35],c:'#c4a444'},     // Thar
-  {b:[120,-30,140,-20],c:'#c8a040'}, // Australian outback
-  {b:[110,-25,150,-15],c:'#c0983c'}, // Australian interior
-  {b:[-115,25,-105,37],c:'#c4a44a'},  // Sonoran/Chihuahuan
-  {b:[-70,-35,-65,-22],c:'#b89848'}, // Atacama/Patagonia steppe
-  {b:[58,37,70,46],c:'#b89040'},     // Karakum/Kyzylkum
-  // Ice/snow
-  {b:[-180,72,180,90],c:'#e8f0f8'},  // Arctic
-  {b:[-180,-90,180,-62],c:'#f0f4fa'},// Antarctic
-  {b:[-50,60,-10,85],c:'#dce8f0'},   // Greenland
-  // Dense tropical forest
-  {b:[-80,-15,-45,5],c:'#0e6e12'},   // Amazon
-  {b:[95,-8,140,5],c:'#107018'},     // SE Asian rainforest
-  {b:[8,-5,32,5],c:'#127014'},       // Congo basin
-  // Boreal/taiga
-  {b:[30,55,180,68],c:'#2a6e28'},    // Siberian taiga
-  {b:[-170,55,-55,65],c:'#2e7230'},  // Canadian/Alaskan boreal
-  {b:[5,55,30,65],c:'#2e7830'},      // Scandinavian forest
-  // Savanna/grassland
-  {b:[20,-20,42,5],c:'#788830'},     // East African savanna
-  {b:[-5,5,15,12],c:'#808838'},      // West African savanna
-  {b:[75,20,90,28],c:'#688028'},     // Indian plains
-  // Temperate
-  {b:[-10,40,30,55],c:'#4a9838'},    // European temperate
-  {b:[-100,30,-75,48],c:'#48943a'},  // US Eastern temperate
-  {b:[100,25,122,42],c:'#508a3a'},   // Chinese agricultural
-  // Mountain (grey-brown)
-  {b:[65,25,100,45],c:'#8a7858'},    // Himalayas/Tibet
-  {b:[-80,-40,-65,5],c:'#7a6e50'},   // Andes
-  {b:[5,43,18,48],c:'#7a7858'},      // Alps
-];
-
-function buildEarthTexture(){
-  const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;
-  const c=cv.getContext('2d');
-  // Ocean gradient by latitude — deeper, more realistic
-  const og=c.createLinearGradient(0,0,0,1024);
-  og.addColorStop(0,'#1a3050');og.addColorStop(0.08,'#1e3860');
-  og.addColorStop(0.2,'#1a4a80');og.addColorStop(0.35,'#1660a0');
-  og.addColorStop(0.5,'#1870b0');og.addColorStop(0.65,'#1660a0');
-  og.addColorStop(0.8,'#1a4a80');og.addColorStop(0.92,'#1e3860');
-  og.addColorStop(1,'#1a3050');
-  c.fillStyle=og;c.fillRect(0,0,2048,1024);
-
-  // Base land: latitude-based terrain colouring
-  const lg=c.createLinearGradient(0,0,0,1024);
-  lg.addColorStop(0,'#e8f4fa');
-  lg.addColorStop(0.06,'#c8dae8');
-  lg.addColorStop(0.12,'#6a9a60');
-  lg.addColorStop(0.2,'#2a7828');
-  lg.addColorStop(0.28,'#3a9a3e');
-  lg.addColorStop(0.35,'#8a8a3a');
-  lg.addColorStop(0.4,'#c8a84c');
-  lg.addColorStop(0.45,'#88983a');
-  lg.addColorStop(0.5,'#188818');
-  lg.addColorStop(0.55,'#2a8a2a');
-  lg.addColorStop(0.62,'#3a9a3e');
-  lg.addColorStop(0.72,'#2a7830');
-  lg.addColorStop(0.82,'#5a8858');
-  lg.addColorStop(0.92,'#c8dae8');
-  lg.addColorStop(1,'#eaf2f8');
-  c.fillStyle=lg;
-  for(const poly of LAND){
-    c.beginPath();
-    for(let i=0;i<poly.length;i++){
-      const x=(poly[i][0]+180)/360*2048,y=(90-poly[i][1])/180*1024;
-      i===0?c.moveTo(x,y):c.lineTo(x,y);
-    }
-    c.closePath();c.fill();
-  }
-
-  // Paint geographic regions over the base
-  for(const r of GEO_REGIONS){
-    const x1=(r.b[0]+180)/360*2048,y1=(90-r.b[3])/180*1024;
-    const x2=(r.b[2]+180)/360*2048,y2=(90-r.b[1])/180*1024;
-    c.save();
-    // Clip to land only
-    c.beginPath();
-    for(const poly of LAND){
-      for(let i=0;i<poly.length;i++){
-        const px=(poly[i][0]+180)/360*2048,py=(90-poly[i][1])/180*1024;
-        i===0?c.moveTo(px,py):c.lineTo(px,py);
-      }
-      c.closePath();
-    }
-    c.clip();
-    // Soft radial fill
-    const rcx=(x1+x2)/2,rcy=(y1+y2)/2,rr=Math.max(x2-x1,y2-y1)/2;
-    const rg=c.createRadialGradient(rcx,rcy,rr*0.1,rcx,rcy,rr);
-    rg.addColorStop(0,r.c);rg.addColorStop(1,r.c+'00');
-    c.fillStyle=rg;c.fillRect(x1,y1,x2-x1,y2-y1);
-    c.restore();
-  }
-
-  // Coastline/border highlight
-  c.strokeStyle='rgba(30,60,80,.35)';c.lineWidth=1.5;
-  for(const poly of LAND){
-    c.beginPath();
-    for(let i=0;i<poly.length;i++){
-      const x=(poly[i][0]+180)/360*2048,y=(90-poly[i][1])/180*1024;
-      i===0?c.moveTo(x,y):c.lineTo(x,y);
-    }
-    c.closePath();c.stroke();
-  }
-
-  // Country border dots — visible structure
-  c.save();
-  c.beginPath();
-  for(const poly of LAND){
-    for(let i=0;i<poly.length;i++){
-      const px=(poly[i][0]+180)/360*2048,py=(90-poly[i][1])/180*1024;
-      i===0?c.moveTo(px,py):c.lineTo(px,py);
-    }
-    c.closePath();
-  }
-  c.clip();
-  c.fillStyle='rgba(40,60,40,.12)';
-  for(const co of C){
-    const x=(co[2]+180)/360*2048,y=(90-co[1])/180*1024;
-    c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();
-  }
-  c.restore();
-
-  // Subtle noise for natural look
-  const img=c.getImageData(0,0,2048,1024);const d=img.data;
-  for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*8;d[i]=Math.max(0,Math.min(255,d[i]+n));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n))}
-  c.putImageData(img,0,0);
-  return cv;
+/* The globe wears the same picture as the flat map, with the borders drawn on: both are in the app, so it looks the same offline.
+   Painted again as each of the two files arrives. */
+function paintEarth(){
+  if(!g3d||!(flatImg.complete&&flatImg.naturalWidth))return;
+  const W=g3d.renderer.capabilities.maxTextureSize>=8192?4096:2048,H=W/2,cv=g3d.cv||(g3d.cv=document.createElement('canvas'));cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.drawImage(flatImg,0,0,W,H);
+  if(BORDERS){const k=W/360;c.strokeStyle='rgba(28,34,34,.72)';c.lineWidth=W/2048;c.lineJoin='round';c.beginPath();
+    for(const L of BORDERS){c.moveTo((L[0]+180)*k,(90-L[1])*k);for(let i=2;i<L.length;i+=2){const f=Math.abs(L[i]-L[i-2])>90||(Math.abs(L[i])>179.9&&Math.abs(L[i-2])>179.9)||(L[i+1]<-89.5&&L[i-1]<-89.5);c[f?'moveTo':'lineTo']((L[i]+180)*k,(90-L[i+1])*k)}}c.stroke()}
+  const old=g3d.earth.material.map,tex=asSeen(new THREE.CanvasTexture(cv));tex.anisotropy=g3d.renderer.capabilities.getMaxAnisotropy();g3d.earth.material.map=tex;g3d.earth.material.color.set(0xffffff);g3d.earth.material.needsUpdate=true;if(old)old.dispose();
+  renderGlobe();
 }
 
-/* Try loading a real satellite texture at runtime; upgrade the globe if it loads */
-function tryLoadSatelliteTexture(){
-  if(!g3d)return;
-  const img=new Image();img.crossOrigin='anonymous';
-  img.onload=function(){
-    const tex=new THREE.Texture(img);tex.needsUpdate=true;
-    tex.anisotropy=g3d.renderer.capabilities.getMaxAnisotropy();
-    g3d.earth.material.map=tex;g3d.earth.material.needsUpdate=true;
-  };
-  img.src='https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg';
-}
-
+/* newer versions of three.js count light and colour differently */
+const LIT=typeof THREE!=='undefined'&&+THREE.REVISION>=155?Math.PI:1,asSeen=t=>{if('colorSpace' in t)t.colorSpace='srgb';else t.encoding=3001;return t};
 function initGlobe3D(){
   if(typeof THREE==='undefined')return false;
   const box=document.getElementById('globe-3d');
@@ -1043,7 +843,7 @@ function initGlobe3D(){
   fitGlobeCamera(camera);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.setClearColor(0x080c14);renderer.setSize(w,h);
+  if('outputColorSpace' in renderer)renderer.outputColorSpace='srgb';else renderer.outputEncoding=3001;renderer.setClearColor(0x080c14);renderer.setSize(w,h);
   box.appendChild(renderer.domElement);
 
   // Stars
@@ -1053,68 +853,61 @@ function initGlobe3D(){
   starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
   scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({size:0.08,color:0xffffff,sizeAttenuation:true})));
 
-  // Earth texture + specular map
-  const texCanvas=buildEarthTexture();
-  const texture=new THREE.CanvasTexture(texCanvas);
-  texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  const specCv=document.createElement('canvas');specCv.width=2048;specCv.height=1024;
-  const sc=specCv.getContext('2d');sc.fillStyle='#888';sc.fillRect(0,0,2048,1024);sc.fillStyle='#080808';
-  for(const poly of LAND){sc.beginPath();for(let i=0;i<poly.length;i++){const x=(poly[i][0]+180)/360*2048,y=(90-poly[i][1])/180*1024;i===0?sc.moveTo(x,y):sc.lineTo(x,y)}sc.closePath();sc.fill()}
-  const specTex=new THREE.CanvasTexture(specCv);
-
-  // Earth mesh
-  const earthGeo=new THREE.SphereGeometry(1,64,48);
-  const earthMat=new THREE.MeshPhongMaterial({map:texture,specularMap:specTex,specular:new THREE.Color(0x5588aa),shininess:35,bumpMap:specTex,bumpScale:0.015});
-  const earth=new THREE.Mesh(earthGeo,earthMat);earth.rotation.order='XYZ';scene.add(earth);
+  // the sea, until the picture is in
+  const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshLambertMaterial({color:0x9cc6d8}));earth.rotation.order='XYZ';scene.add(earth);
 
   // Atmosphere glow layers — cyan tint
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.008,64,48),new THREE.MeshBasicMaterial({color:0x00d4ff,transparent:true,opacity:0.08,side:THREE.BackSide})));
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.05,32,32),new THREE.MeshBasicMaterial({color:0x00b8d4,transparent:true,opacity:0.05,side:THREE.BackSide})));
 
-  // Lighting: bright ambient + warm sun + cool fill + rim
-  scene.add(new THREE.AmbientLight(0x607090,1.1));
-  const sun=new THREE.DirectionalLight(0xfff4e0,1.8);sun.position.set(5,3,5);scene.add(sun);
-  const fill=new THREE.DirectionalLight(0xc0d0e8,0.4);fill.position.set(-3,2,3);scene.add(fill);
-  const rim=new THREE.DirectionalLight(0x00d4ff,0.3);rim.position.set(-2,-1,-4);scene.add(rim);
+  // soft light from over your shoulder: a round edge, and no dark side to lose a country in
+  scene.add(new THREE.AmbientLight(0xffffff,LIT*.7));
+  const sun=new THREE.DirectionalLight(0xfff6e6,LIT*.42);sun.position.set(-1.6,1.8,4);scene.add(sun);
 
-  earth.rotation.y=-globeRotLng*Math.PI/180;earth.rotation.x=globeRotLat*Math.PI/180;
-  g3d={renderer,scene,camera,earth,pins:[],animId:null};
-  startGlobeLoop();
-  tryLoadSatelliteTexture();
+  g3d={renderer,scene,camera,earth,pins:[],due:0};
+  syncGlobeRotation();paintEarth();
   return true;
 }
 
-function startGlobeLoop(){if(!g3d||g3d.animId)return;function r(){g3d.animId=requestAnimationFrame(r);g3d.renderer.render(g3d.scene,g3d.camera)}r()}
-function stopGlobeLoop(){if(!g3d||!g3d.animId)return;cancelAnimationFrame(g3d.animId);g3d.animId=null}
+/* drawn only when something has changed */
+function renderGlobe(){if(!g3d||g3d.due||viewMode!=='globe')return;g3d.due=requestAnimationFrame(()=>{g3d.due=0;
+  /* names keep one size on screen, and go when their country is round the back */
+  const h=g3d.renderer.domElement.clientHeight||1,u=2*Math.tan(g3d.camera.fov*Math.PI/360)/h/g3d.camera.zoom,edge=1/g3d.camera.position.z,v=new THREE.Vector3();g3d.earth.updateMatrixWorld();
+  for(const p of g3d.pins){p.scale.set(p.userData.w*u,p.userData.h*u,1);v.copy(p.position).applyMatrix4(g3d.earth.matrixWorld);p.visible=v.z/v.length()>edge+.03}
+  g3d.renderer.render(g3d.scene,g3d.camera)})}
 /* keep the globe a fixed share of the panel's narrower side, so tall phones and wide desktops both see the whole globe */
 const GLOBE_FILL=0.84;
 function fitGlobeCamera(cam){const t=Math.tan(cam.fov*Math.PI/360),m=Math.min(1,cam.aspect);cam.position.z=Math.sqrt(1+Math.pow(1/(GLOBE_FILL*t*m),2))}
-function resizeGlobe(){if(!g3d)return;const b=document.getElementById('globe-3d'),w=b.clientWidth,h=b.clientHeight;if(w<1||h<1)return;g3d.camera.aspect=w/h;fitGlobeCamera(g3d.camera);g3d.camera.updateProjectionMatrix();g3d.renderer.setSize(w,h)}
-function syncGlobeRotation(){if(!g3d)return;g3d.earth.rotation.y=-globeRotLng*Math.PI/180;g3d.earth.rotation.x=globeRotLat*Math.PI/180}
+function resizeGlobe(){if(!g3d)return;const b=document.getElementById('globe-3d'),w=b.clientWidth,h=b.clientHeight;if(w<1||h<1)return;g3d.camera.aspect=w/h;fitGlobeCamera(g3d.camera);g3d.camera.zoom=zoom;g3d.camera.updateProjectionMatrix();if(g3d.w!==w||g3d.h!==h){g3d.w=w;g3d.h=h;g3d.renderer.setSize(w,h)}renderGlobe()}
+/* unturned, the ball shows 90° west: hence the 90 */
+function syncGlobeRotation(){if(!g3d)return;g3d.earth.rotation.y=-(globeRotLng+90)*Math.PI/180;g3d.earth.rotation.x=globeRotLat*Math.PI/180;renderGlobe()}
 
 function addGlobePin(lat,lng,color,name,won){
   if(!g3d)return;
   const phi=(90-lat)*Math.PI/180,theta=(lng+180)*Math.PI/180,pr=1.012;
   const pos=new THREE.Vector3(-pr*Math.sin(phi)*Math.cos(theta),pr*Math.cos(phi),pr*Math.sin(phi)*Math.sin(theta));
-  const sz=won?0.028:0.018;const c=new THREE.Color(color);
-  const pin=new THREE.Mesh(new THREE.SphereGeometry(sz,12,8),new THREE.MeshBasicMaterial({color:c}));
-  pin.position.copy(pos);g3d.earth.add(pin);g3d.pins.push(pin);
-  const glow=new THREE.Mesh(new THREE.RingGeometry(sz*1.3,sz*2.4,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.2,side:THREE.DoubleSide}));
-  glow.position.copy(pos);glow.lookAt(0,0,0);g3d.earth.add(glow);g3d.pins.push(glow);
+  /* dot and name in one, the same as on the flat map */
+  const cv=document.createElement('canvas'),x=cv.getContext('2d'),F='bold 26px "Space Grotesk",sans-serif',R0=won?18:12;x.font=F;const w=Math.max(80,Math.ceil(x.measureText(name).width)+16),h=120;cv.width=w;cv.height=h;
+  x.fillStyle=color;x.globalAlpha=.3;x.beginPath();x.arc(w/2,h/2,R0+7,0,7);x.fill();x.globalAlpha=1;x.beginPath();x.arc(w/2,h/2,R0,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
+  x.font=F;x.textAlign='center';x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#0a1220';x.strokeText(name,w/2,h/2-R0-12);x.fillStyle='#fff';x.fillText(name,w/2,h/2-R0-12);
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:asSeen(new THREE.CanvasTexture(cv)),depthTest:false,transparent:true,sizeAttenuation:false}));tag.userData={w:w/2,h:h/2};tag.position.copy(pos);tag.renderOrder=5+g3d.pins.length;g3d.earth.add(tag);g3d.pins.push(tag);
+  renderGlobe();
 }
-function clearGlobePins(){if(!g3d)return;for(const p of g3d.pins){g3d.earth.remove(p);if(p.geometry)p.geometry.dispose();if(p.material)p.material.dispose()}g3d.pins=[]}
+function clearGlobePins(){if(!g3d)return;for(const p of g3d.pins){g3d.earth.remove(p);p.material.map.dispose();p.material.dispose()}g3d.pins=[];renderGlobe()}
 
 /* ═══════════════════ GLOBE ANIMATION ═══════════════════ */
+let spin=0;/* a new turn, or a finger, stops the last one */
 function animateGlobeTo(lat,lng){
-  const startLat=globeRotLat,startLng=globeRotLng;
-  const dur=500;let t0;
+  const startLat=globeRotLat,startLng=globeRotLng,way=wrapLng(lng-startLng),me=++spin;// the short way round
+  const dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:650;let t0;
   function step(ts){
+    if(me!==spin)return;
     if(!t0)t0=ts;
     const p=Math.min((ts-t0)/dur,1);
     const ease=1-Math.pow(1-p,3); // ease-out cubic
     globeRotLat=startLat+(lat-startLat)*ease;
-    globeRotLng=startLng+(lng-startLng)*ease;
-    drawMap();
+    globeRotLng=wrapLng(startLng+way*ease);
+    drawMap();updateCoordHUD();
     if(p<1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -1177,8 +970,7 @@ function submitGuess(name){
 
   guessedCountries.push({name,lat:c[1],lng:c[2],dist,colour:won?'#38ffc2':heatColour(dist,MAX_DIST),won});
   addGlobePin(c[1],c[2],won?'#38ffc2':heatColour(dist,MAX_DIST),name,won);
-  if(viewMode==='globe') animateGlobeTo(c[1],c[2]);
-  else drawMap();
+  animateGlobeTo(c[1],c[2]);
 
   // add to guess list
   const el=document.createElement('div');
