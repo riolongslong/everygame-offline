@@ -38,6 +38,7 @@
       get:function(){var g=this.g;if(!g)return null;if(g.done&&!this.f)this.f=(Date.now()-this.t)/1000;if(!g.done)this.f=0;return {s:g.done?100000-g.hints*5000-this.f:0,l:(g.done?'✓ ':'')+g.hints+(g.hints===1?' hint':' hints'),over:g.done}}},
     shortfuse:{note:'Same level. First to the lift wins.',start:function(r){SFUSE.start(r)},get:function(){return SFUSE.get()},limit:6},
     poppatrol:{note:'Same balloons. Whoever holds out longest wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;paused=false;newGame()},get:function(){return S?{s:S.round*1e5+S.popped,l:'Round '+S.round,p:S.round/LV[diff].rounds,over:S.over}:null}},
+    starsigns:{note:'Same guests, same sky, same questions. Highest score wins.',cfg:function(){return {l:STARS.lvl()}},start:function(r,c){STARS.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return STARS.get()},limit:12},
     iq:{note:'Same fifteen questions, getting harder. Harder ones are worth more.',start:function(r){partyStart(r)},get:function(){return IQT?{s:IQT.s,l:fmt(IQT.s),p:IQT.i/IQT.L.length,over:IQT.over}:null},limit:15},
     casino:{note:'Most chips won in five minutes takes it.',start:function(){this.b=W.bal+(W.seat?W.seat.stack:0)},get:function(){var s=W.bal+(W.seat?W.seat.stack:0)-this.b;return {s:s,l:(s>=0?'+':'−')+fmt(Math.abs(s))}},limit:5}
   };

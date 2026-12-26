@@ -1534,7 +1534,7 @@ COV.spinshot=imgCov('spinshot','#0c1838');
 COV.mugshots=imgCov('mugshots','#6b3f1e');
 COV.railrush=imgCov('railrush','#2f9cf2');
 COV.blobfeast=imgCov('blobfeast','#e6ebf0');
-COV.rodsbingo=imgCov('rodsbingo','#8e1836');COV.shortfuse=imgCov('shortfuse','#1b1216');COV.poppatrol=imgCov('poppatrol','#6cc04a');
+COV.starsigns=imgCov('starsigns','#2c1a4d');COV.rodsbingo=imgCov('rodsbingo','#8e1836');COV.shortfuse=imgCov('shortfuse','#1b1216');COV.poppatrol=imgCov('poppatrol','#6cc04a');
 COV.skywaddle=imgCov('skywaddle','#8fd0f6');
 COV.stowaway=imgCov('stowaway','#03050c');
 COV.bannerwar=imgCov('bannerwar','#7fb0e0');

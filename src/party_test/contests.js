@@ -13,6 +13,7 @@ const G={'2048':['JSON.stringify(tiles.map(t=>[t.v,t.r,t.c]))','score=900;over=t
  rarebit:['game.bag.slice(0,5).join()','game.i=5;game.picks=[{r:5}]','game.i=5'],skywaddle:['P.day+"/"+P.cash','P.best.d=800;P.day=6','P.best.d=200;P.day=6'],
  solitaire:['JSON.stringify(G.tab||G.t0||G.cols||Object.values(G).filter(Array.isArray).slice(0,2))','G.found[0]=Array(13).fill({});G.found[1]=G.found[2]=G.found[3]=G.found[0];G.t=100','G.found[0]=Array(13).fill({});G.found[1]=G.found[2]=G.found[3]=G.found[0];G.t=300'],
  twisty:['G.a','G.v=[...G.a];win()','G.hints=3;G.v=[...G.a];win()'],shortfuse:['SFUSE.lvl','SFUSE.test(20)','SFUSE.test(45)'],poppatrol:['S.cash+diff','S.round=9;S.over=true','S.round=4;S.over=true'],casino:['1','W.bal+=500','W.bal-=100'],
+ starsigns:['JSON.stringify(STARS.S.steps)','STARS.S.score=700;STARS.S.over=true','STARS.S.score=300;STARS.S.over=true'],
  iq:['JSON.stringify(IQT.L.map(q=>[q.q,q.a,q.num,q.opts,q.grid]))','IQT.s=900;IQT.i=15;partyNext()','IQT.s=300;IQT.i=15;partyNext()']};
 (async()=>{const list=process.argv[3]?process.argv[3].split(','):Object.keys(G);const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:process.argv[2]});const [a,b]=P.pages,{sleep,wait}=P;
 for(const g of list){const ok=(n,c,x)=>{N++;if(!c)bad++;console.log((c?'PASS ':'FAIL ')+g+': '+n+(!c&&x!=null?' — '+x:''))},E=P.errs.length;try{const [same,hi,lo]=G[g];
