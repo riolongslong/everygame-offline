@@ -198,3 +198,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 leaving a game asks first (arrow and swipe back); Cambio's home button shows again.
 - 2026-12-26 sand & steel: training yard's stats and buttons were hidden, fixed; drills added. Head Basketball: far fewer fireballs.
 - 2026-12-26 short fuse: new game (owner request), a bomb platformer with 20 levels.
+- 2026-12-26 rod's bingo: new game (owner request), categories against a letter wheel, with Rod talking you through it.

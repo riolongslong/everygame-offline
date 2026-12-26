@@ -1,7 +1,7 @@
 /* ===== Big heads: the pixel-art cast, stadiums and scoreboards shared by Noggin League and the four Head sports =====
    HK.face(spec, mood) draws one 60x64 pixel caricature, looking right, onto a small canvas scaled up without smoothing.
    A face is plain data (see FACES at the bottom): skin, head shape, hair, brows, eyes, nose, mouth, beard and extras.
-   Moods: n (neutral), e (effort), h (happy), s (sad). Every name is a spoof and every face is drawn from scratch here. */
+   Moods: n (neutral), e (effort), h (happy), s (sad); for somebody talking, a (mouth open), o (small round mouth) and b (a blink). Every name is a spoof and every face is drawn from scratch here. */
 (function(){
 const PW=60,PH=64,SC=5;
 const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]},rgb=c=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(',')+')';
@@ -63,15 +63,17 @@ const curl=f=>(x,y)=>{const a=(x+(y>>2)*2)%4,b=y%4;return a===1&&b===1?mul(f.hc,
 function bump(p,x,y,r,f){p.area((a,b)=>Math.hypot(a-x,b-y)<r,(a,b)=>{const d=Math.hypot(a-x+r*.35,b-y+r*.35);return d<r*.36?mul(f.hc,1.14):d>r?mul(f.hc,.7):f.hc},2)}
 const BEARD={
   stubble(p,f,K,s){p.area((x,y)=>y>43.5+Math.abs(x-38)*.05-Math.max(0,26-x)*.75&&x>14&&!(x>33&&x<44&&y>49&&y<51),(x,y)=>{const c=p.get(x,y);return c&&c[0]==='#'?mixc(c,f.bc||f.hc,noise(x,y)>.5?.26:.17):null},null,1)},
-  full(p,f,K,s){const h=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2);p.area((x,y)=>y>42-(x<21?(21-x)*2.4:0)-(x>47?(x-47)*1.6:0)&&x>14&&!(y<44.5&&x>28),h,null,1);p.area((x,y)=>y>=42&&y<46&&x>30&&x<46,h,null,1)},
+  full(p,f,K,s){const h0=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2),g0=f.bg&&hairCol(Object.assign({},f,{hc:f.bg}),2),/* bg: going grey, most of all at the sides */h=g0?(x,y)=>noise(x>>1,y)<(x<27?.86:y>53?.5:.16)?g0(x,y):h0(x,y):h0;p.area((x,y)=>y>42-(x<21?(21-x)*2.4:0)-(x>47?(x-47)*1.6:0)&&x>14&&!(y<44.5&&x>28),h,null,1);p.area((x,y)=>y>=42&&y<46&&x>30&&x<46,h,null,1)},
   big(p,f,K,s){const h=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2);p.blob([[16,34],[20,42],[30,43],[46,42],[53,34],[55,48],[49,60],[38,66],[24,64],[15,54]],h,3);p.area((x,y)=>y>=41&&y<46&&x>29&&x<47,h,null,1)},
   goatee(p,f,K,s){const c=f.bc||f.hc;p.area((x,y)=>Math.abs(x-38)<5.5&&y>51&&y<58,hairCol(Object.assign({},f,{hc:c}),2),null,1);p.area((x,y)=>((x>30&&x<33)||(x>43&&x<46))&&y>44&&y<54,c,null,1);p.area((x,y)=>x>31&&x<45&&y>42.5&&y<45,c,null,1)},
   mous(p,f){const c=f.bc||f.hc;p.area((x,y)=>x>30&&x<46&&y>42&&y<45.5+Math.abs(x-38)*.16,hairCol(Object.assign({},f,{hc:c}),2),null,1)},
   chin(p,f){p.area((x,y)=>Math.abs(x-38)<3.4&&y>51&&y<56,f.bc||f.hc,null,1)}
 };
-function mouth(p,f,m,s){const x=38,y=48,L=mixc(s[4],'#2a0808',.35),W='#fff8ee',lip=f.lip||mixc(s[2],'#c0504a',.35),T=m==='e'?'grit':m==='h'?'grin':m==='s'?'sad':f.mouth||'grim';
+function mouth(p,f,m,s){const x=38,y=48,L=mixc(s[4],'#2a0808',.35),W='#fff8ee',lip=f.lip||mixc(s[2],'#c0504a',.35),T=m==='e'?'grit':m==='h'?'grin':m==='s'?'sad':m==='a'||m==='o'?m:f.mouth||'grim';
   const w=f.mw||6;
-  if(T==='grim'){p.line(x-w+2,y,x+w-3,y,L);p.dot(x-w+1,y+1,L);p.dot(x+w-2,y+1,L);p.line(x-w+3,y+2,x+w-4,y+2,lip)}
+  if(T==='a'){p.area((a,b)=>((a-x)/(w-.4))**2+((b-y-1.4)/4.3)**2<1,'#5a1418',null,1);for(let i=0;i<40;i++){const q=i/40*Math.PI*2;p.dot(x-.5+Math.cos(q)*(w-.4),y+1+Math.sin(q)*4.3,L)}p.line(x-w+3,y-2,x+w-4,y-2,W);p.line(x-w+3,y-1,x+w-4,y-1,W);p.area((a,b)=>((a-x)/3.4)**2+((b-y-4)/1.7)**2<1,'#d0606a')}
+  else if(T==='o'){p.area((a,b)=>((a-x)/3.6)**2+((b-y-1)/3)**2<1,'#5a1418');for(let i=0;i<30;i++){const q=i/30*Math.PI*2;p.dot(x-.5+Math.cos(q)*3.7,y+.6+Math.sin(q)*3.1,L)}p.line(x-2,y-1,x+1,y-1,W)}
+  else if(T==='grim'){p.line(x-w+2,y,x+w-3,y,L);p.dot(x-w+1,y+1,L);p.dot(x+w-2,y+1,L);p.line(x-w+3,y+2,x+w-4,y+2,lip)}
   else if(T==='flat'){p.line(x-w+1,y,x+w-2,y,L);p.line(x-w+3,y+2,x+w-4,y+2,lip)}
   else if(T==='smirk'){p.line(x-w+1,y+1,x+w-4,y+1,L);p.dot(x+w-3,y,L);p.dot(x+w-2,y-1,L);p.line(x-w+4,y+3,x+w-4,y+3,lip)}
   else if(T==='smile'){p.line(x-w+2,y+1,x+w-3,y+1,L);p.dot(x-w+1,y,L);p.dot(x-w,y-1,L);p.dot(x+w-2,y,L);p.dot(x+w-1,y-1,L);p.line(x-w+4,y+3,x+w-5,y+3,lip)}
@@ -95,7 +97,7 @@ function pixels(f,m){const p=Px(),s=SKIN[f.sk],K=skull(f),ey=f.ey||29,X=38;
   /* eyes */
   const e=f.eye||{},hgt=m==='e'?1:m==='h'?(e.h||2)-0:e.h||2,ic=e.c||'#2b1a10',W='#fffdf6',L=s[4];
   for(const[cx,wd,far]of[[X-7,6,0],[X+7,5,1]]){const x0=cx-Math.floor(wd/2)-(far?0:1),x1=x0+wd-1;
-    if(m==='h'&&!e.wide){p.path([[x0,ey+1],[x0+1,ey],[x1-1,ey],[x1,ey+1]],L);p.line(x0+1,ey+2,x1-1,ey+2,s[2])}
+    if((m==='h'||m==='b')&&!e.wide){p.path([[x0,ey+1],[x0+1,ey],[x1-1,ey],[x1,ey+1]],L);p.line(x0+1,ey+2,x1-1,ey+2,s[2])}
     else{for(let k=0;k<hgt;k++)p.line(x0+(k&&hgt>2&&k===hgt-1?1:0),ey+k,x1,ey+k,W);const px=x1-2+(far?0:0);for(let k=0;k<hgt;k++){p.dot(px,ey+k,ic);p.dot(px+1,ey+k,k?ic:'#0d0805')}
       p.line(x0-(far?0:1),ey-1,x1+(far?1:0),ey-1,e.lash?'#120a06':L);if(e.lash){p.dot(x0-1,ey-2,'#120a06');if(!far)p.dot(x0-2,ey-2,'#120a06')}p.line(x0+1,ey+hgt,x1-1,ey+hgt,s[3]);if(e.bag)p.line(x0,ey+hgt+2,x1-1,ey+hgt+2,s[2]);if(e.hood)p.line(x0-1,ey-2,x1,ey-2,s[2])}
     /* brows: a is the slant (positive scowls), t the thickness */

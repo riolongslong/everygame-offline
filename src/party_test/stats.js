@@ -28,6 +28,7 @@ const both=2,E={
  spinshot:[both,"M.games=1;M.s=N0?[5,11]:[11,5];M.g=N0?[0,1]:[1,0];finish()",'Leo* 11 v Lila 5'],
  cambio:[0,"G.round=OPT.rounds;G.players.forEach((p,i)=>p.total=i?40:3);endRound()",'Leo* \\d+ v Lila \\d+'],
  blobfeast:[0,"W.P[W.me].peak=900;W.won=W.me",'Leo* 900 v Lila \\d+'],
+ rodsbingo:[0,"RODB.end(s=>s.P.forEach((p,i)=>{if(!i)s.A[p.id][0]=s.cats.map(c=>c.id?RODB.words(c.id,s.L[0]).l[0].n:'')}))",'Leo* \\d+ v Lila 0'],
  stowaway:[0,"G.ppl.forEach(p=>p.imp=!!p.rem);end(true,'x')",'Leo* v Lila'],
  minesweeper:[both,"if(N0)boom(0);else{G.won=true;G.secs=42;checkWin()}",'Leo* 42s v Lila out']};
 (async()=>{const list=process.argv[2]&&process.argv[2]!=='all'?process.argv[2].split(','):Object.keys(E),P=await party();
