@@ -1,0 +1,7 @@
+/* The real party server (api/party.js) for tests, as several copies that cannot see each other, with every connection dealt to one at random, as on Vercel.
+   const line=require('./line'); const L=await line(4); L.url · L.kill(pid) drops a phone's connection as sleep does · L.block(pid,true) keeps it off · L.end() */
+const net=require('net'),path=require('path'),{fork}=require('child_process');
+if(process.argv[2]==='copy'){const s=require(path.join(__dirname,'../../api/party.js'));s.listen(0,()=>process.send({port:s.address().port}));process.on('message',m=>{for(const[,r]of s.rooms)for(const[id,w]of r.m)if(id===m.kill)w.terminate()});return}
+module.exports=async(n=4)=>{const kids=[];for(let i=0;i<n;i++){const k=fork(__filename,['copy']);k.port=await new Promise(r=>k.once('message',m=>r(m.port)));kids.push(k)}
+  const blocked=new Set(),srv=net.createServer(a=>{a.once('data',d=>{const id=(/[?&]id=([a-z0-9]+)/i.exec(d.toString().split('\n')[0])||[])[1];if(blocked.has(id)){a.destroy();return}const b=net.connect(kids[Math.random()*n|0].port,'127.0.0.1',()=>{b.write(d);a.pipe(b);b.pipe(a)});const x=()=>{a.destroy();b.destroy()};a.on('error',x);b.on('error',x);a.on('close',x);b.on('close',x)});a.on('error',()=>{})});
+  await new Promise(r=>srv.listen(0,r));return{url:'ws://127.0.0.1:'+srv.address().port+'/api/party',kill:id=>kids.forEach(k=>k.send({kill:id})),block:(id,on)=>{on?blocked.add(id):blocked.delete(id);if(on)kids.forEach(k=>k.send({kill:id}))},copies:kids,end:()=>{srv.close();kids.forEach(k=>k.kill())}}};

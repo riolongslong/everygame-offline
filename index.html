@@ -1654,16 +1654,14 @@ RG.init({game:'hub',accent:'#f1eee8'});
 .ptpill{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:70;all:unset;cursor:pointer}
 .ptpill{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#ff5fa2;color:#1a0b14;font:800 14px var(--body);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 </style>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="shared/partylink.js"></script>
 <script src="shared/partyui.js"></script>
 <script src="shared/partystats.js"></script>
 <script>
 /* ===== Party: invite friends, vote on a game (or the leader picks), then everyone is sent into the same room =====
-   Peer to peer like the online card games: the party leader's phone holds the party, everyone else connects to it.
-   Nothing goes through our own server; PeerJS's public broker only introduces the phones to each other. */
+   Everyone is connected through shared/partylink.js; whoever leads keeps the party's state (S) and sends it to the others. */
 const PARTY=(()=>{
-  const ICE={config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]}};
-  const PFX="riosgames-party-",A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",L4="ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",L4="ABCDEFGHJKLMNPQRSTUVWXYZ";
   const GAMES={shed:{name:"Shed",sub:"2–5 players · online room",min:2,max:5,room:"cards"},cheat:{name:"Cheat",sub:"2–10 players · online room",min:2,max:10,room:"cards"},
     wildtrumps:{name:"Wild Trumps",sub:"2 players · online room",min:2,max:2,room:"wt"},rarebit:{name:"Rarebit",sub:"Everyone plays today's dig, compare scores",min:1,max:99},
     fiver:{name:"Fiver",sub:"Everyone plays today's word",min:1,max:99},casino:{name:"Rio's Casino",sub:"Everyone hits the casino floor",min:1,max:99}};
@@ -1671,68 +1669,35 @@ const PARTY=(()=>{
   const COLS=["#ff9ecf","#7cf0c5","#ffd23f","#9fb4ff","#ffb07a","#c9a7ff","#8fe388","#ff7a7a","#6fe3ff","#f3ead8"];
   const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
   const me=ls.get("eg.pid")||(()=>{const id="p"+Math.random().toString(36).slice(2,10);ls.set("eg.pid",id);return id})();
-  let name=ls.get("eg.name")||"",saved=ls.get("eg.party"),peer=null,conns=new Map(),host=null,S=null,status="",openUI=false,lastLaunch=ls.get("eg.party.seq")||0,retryT=null;
+  let name=ls.get("eg.name")||"",saved=ls.get("eg.party"),link=null,S=null,status="",openUI=false,lastLaunch=ls.get("eg.party.seq")||0;
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const NS=16,pid=(code,s)=>PFX+code+(s?"-"+s:""),lastSlot=code=>{const x=ls.get("eg.party.slot");return x&&x.c===code?x.s|0:-1};
-  const slotOrder=k=>{if(k<0)return[...Array(NS).keys()];const o=[(k+1)%NS,(k+1)%NS,(k+1)%NS,k%NS];for(let i=2;i<NS;i++)o.push((k+i)%NS);return o};
   const code5=()=>Array.from({length:5},()=>A[Math.random()*A.length|0]).join("");
-  const online=()=>typeof Peer==="function"&&navigator.onLine!==false;
+  const online=()=>navigator.onLine!==false;
   const isLeader=()=>S&&S.leader===me;
-  /* ---------- leader side ---------- */
-  function hostParty(code,fresh){close();status="Starting your party…";paint();
-    if(!online()){status="You need an internet connection for parties.";paint();return}
-    /* the page we came from may still hold its address for up to a minute: take the next numbered one (members try each) */
-    let tries=0,slot=fresh||!S||S.code!==code?0:((S.slot|0)+1)%NS;const attempt=()=>{const p=peer=new Peer(pid(code,slot),{debug:0,...ICE});let ok=false;
-      p.on("open",()=>{ok=true;status="";if(fresh||!S||S.code!==code)S={code,leader:me,mode:"vote",members:[{id:me,name,col:COLS[0],av:myAv()}],votes:{},pick:null,launch:null};S.slot=slot;
-        S.members.forEach(m=>{if(m.id!==me&&!m.away)m.re=Date.now()});const mm=S.members.find(m=>m.id===me);if(mm){mm.name=name;mm.away=false;mm.at="hub"}
-        ls.set("eg.party",{code,role:"leader",S});saved={code,role:"leader"};paint()});
-      p.on("connection",c=>{c.on("data",d=>hear(c,d));c.on("close",()=>{const id=[...conns].find(([,x])=>x===c)?.[0];if(id){conns.delete(id);const m=S.members.find(x=>x.id===id);if(m){m.re=Date.now();push()}}})});
-      p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
-      p.on("error",e=>{if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==="unavailable-id"&&++tries<NS*90){slot=(slot+1)%NS;if(tries>=NS){status="Reopening your party…";paint()}setTimeout(attempt,tries%NS?120:1500)}else{status="Couldn't start the party. Check your connection and try again.";paint()}})};
-    attempt()}
+  /* ---------- the connection ---------- */
+  const SAY={joining:"Joining the party…",nobody:"Nobody has that party open right now. Check the code, or wait here: you'll be let in as soon as one of them opens EveryGame.",offline:"No connection. Trying again…"};
+  function connect(code,S0){close();S=S0;link=EGLink({code,me,S:S0,hi:()=>({name:name||"Player",av:myAv(),at:"hub"}),lead:hear,
+      state:()=>{S=link.S;keep();status="";paint();maybeLaunch()},relay:()=>{},change:()=>paint(),
+      status:w=>{status=w==="ok"?"":w==="nobody"&&S?"":SAY[w]||"";paint()},
+      ended:why=>{status=why==="ended"?"The party has ended.":why==="full"?"That party is full.":"You were removed from the party.";link=null;S=null;saved=null;ls.set("eg.party",null);paint()}})}
+  const keep=()=>{saved={code:S.code,role:isLeader()?"leader":"member"};ls.set("eg.party",{...saved,S})};
+  function createParty(){const code=code5();S={code,leader:me,ep:1,mode:"vote",members:[{id:me,name,col:COLS[0],av:myAv(),at:"hub"}],votes:{},pick:null,launch:null};keep();connect(code,S);paint()}
+  function joinParty(code){status=SAY.joining;if(!online())status="You need an internet connection for parties.";saved={code,role:"member"};ls.set("eg.party",saved);connect(code,null);paint()}
   /* the character you are, for the party list */const myAv=()=>{try{return EGS.equippedId("av")}catch(e){return""}};
-  function hear(c,d){if(!S||!d||typeof d!=="object")return;const id=String(d.id||"").slice(0,20);if(!id)return;
-    if(d.t==="hi"){conns.set(id,c);let m=S.members.find(x=>x.id===id);
-      if(!m){if(S.members.length>=10){c.send({t:"full"});return}m={id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+  /* a message for the leader */
+  function hear(d){if(!S||!d)return;const id=String(d.id||"").slice(0,20);if(!id)return;
+    if(d.t==="hi"){let m=S.members.find(x=>x.id===id);
+      if(!m){if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
     else if(d.t==="go"){launchAny(String(d.g||"").slice(0,24),S.members.find(x=>x.id===id))}
     else if(d.t==="cancel"){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
     else if(d.t==="res"){const m=S.members.find(x=>x.id===id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||"").slice(0,24),r:d.r==="won"?"won":"lost",at:Date.now(),id}]).slice(-8);push()}}
-    else if(d.t==="relay"){const out={t:"relay",ch:String(d.ch||"").slice(0,40),d:d.d,from:id};for(const [k,cc] of conns)if(k!==id)try{cc.open&&cc.send(out)}catch(e){}}
     else if(d.t==="vote"&&S.mode==="vote"){if(d.g==null||EGPartyUI.has(d.g)){EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()}}
-    else if(d.t==="bye"){S.members=S.members.filter(x=>x.id!==id);delete S.votes[id];conns.delete(id);push()}}
-  function push(){ls.set("eg.party",{code:S.code,role:"leader",S});for(const c of conns.values())try{c.open&&c.send({t:"state",S})}catch(e){}paint();maybeLaunch()}
-  /* ---------- member side ---------- */
-  let joinTries=0;
-  function joinParty(code,retry){close();if(!retry)joinTries=0;joinTries++;status=joinTries>1?`Still trying to reach party ${code} (attempt ${joinTries})… Ask the leader to keep EveryGame open on screen.`:"Joining party "+code+"…";paint();
-    if(!online()){status="You need an internet connection for parties.";paint();return}
-    const p=peer=new Peer(undefined,{debug:0,...ICE});
-    let opened=false;const giveUp=setTimeout(()=>{if(opened||peer!==p)return;close();
-      if(joinTries<8){status=`Can't reach party ${code} yet. Make sure the leader has EveryGame open on screen. Trying again…`;paint();retryT=setTimeout(()=>joinParty(code,true),3500)}
-      else{status=`Couldn't reach party ${code}. Check the code, make sure the leader's app is open, then tap Join again.`;paint()}},NS*2400+4000);
-    const order=slotOrder(lastSlot(code));let oi=0,cur=null,tm=null,got=false;
-    const next=()=>{if(peer!==p||opened)return;clearTimeout(tm);if(oi>=order.length){failed();return}
-      const s0=order[oi++];if(oi>1&&order[oi-2]===s0){setTimeout(()=>go(s0),700);return}go(s0)};
-    const go=s0=>{if(peer!==p||opened)return;
-      const c=cur=p.connect(pid(code,s0),{reliable:true});tm=setTimeout(()=>{if(cur===c&&!opened){try{c.close()}catch(e){}next()}},2200);
-      c.on("error",()=>{});
-      c.on("open",()=>{if(cur!==c||opened)return;clearTimeout(tm);host=c;opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name,av:myAv(),at:"hub"});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
-      c.on("data",d=>{if(!d||host!==c)return;if(d.t==="state"){got=true;S=d.S;status="";if(S&&S.code)ls.set("eg.party.slot",{c:S.code,s:S.slot|0});if(!S.members.some(m=>m.id===me)){status=S.members.length?"You were removed from the party.":"The leader ended the party.";S=null;ls.set("eg.party",null);saved=null;close()}paint();maybeLaunch()}
-        else if(d.t==="full"){status="That party is full.";close();ls.set("eg.party",null);saved=null;paint()}});
-      c.on("close",()=>{if(host!==c)return;host=null;if(saved&&saved.role==="member"){status="Lost the party leader. Reconnecting…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(saved.code),4000)}});
-      setTimeout(()=>{if(host===c&&!got&&saved&&saved.code===code){status="Waiting for the party leader to come back…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(code),5000)}},6000)};
-    p.on("open",next);
-    /* every address tried and none answered: the leader isn't there (yet) */
-    const failed=()=>{clearTimeout(giveUp);if(joinTries<8||(saved&&saved.code===code)){status=`Party ${code} isn't open right now. Waiting for the leader to open EveryGame…`;paint();clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code,true),joinTries>3?4000:1500)}
-      else{status="No party with that code. Check it with your friend.";paint()}};
-    p.on("error",e=>{if(peer!==p)return;if(e&&e.type==="peer-unavailable"&&!opened){next();return}clearTimeout(giveUp);
-      if(e&&e.type==="peer-unavailable"){if(joinTries<8||(saved&&saved.code===code)){status=`Party ${code} isn't open right now. Waiting for the leader to open EveryGame…`;paint();clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code,true),4000)}
-        else{status="No party with that code. Check it with your friend.";paint()}}
-      else if(joinTries<8){status="Connection dropped. Trying again…";paint();clearTimeout(retryT);retryT=setTimeout(()=>joinParty(code,true),3500)}
-      else{status="Couldn't connect. Check your internet connection and tap Join again.";paint()}})}
-  function send(m){if(isLeader()){hear(null,{...m,id:me})}else if(host&&host.open)host.send({...m,id:me})}
-  function close(){clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;host=null;conns=new Map()}
-  function leave(){if(isLeader()){for(const c of conns.values())try{c.send({t:"state",S:{...S,members:[]}})}catch(e){}}else send({t:"bye"});
+    else if(d.t==="bye"){S.members=S.members.filter(x=>x.id!==id);delete S.votes[id];push()}}
+  function push(){link&&link.push()}
+  function send(m){link&&link.send(m)}
+  function close(){if(link)link.close();link=null}
+  function leave(){if(link){if(isLeader())link.cast({t:"state",S:{...S,members:[]}});else send({t:"bye"})}
     close();S=null;saved=null;ls.set("eg.party",null);status="";paint()}
   /* ---------- choosing and launching ---------- */
   const here=()=>S?S.members.filter(m=>!m.away):[];
@@ -1742,7 +1707,7 @@ const PARTY=(()=>{
   function start(){if(!isLeader())return;if(S.mode==="vote"){endPoll();return}const g=S.pick;if(!g){toastP("Pick a game first");return}
     const why=EGPartyUI.fits(g,here().length);if(why){toastP(why);return}launchAny(g,S.members.find(m=>m.id===me))}
   /* a vote closes when everyone connected has voted or after 30 seconds; the winner starts for everyone */
-  function pollTick(){if(!isLeader()||!S||!S.poll)return;const r=EGPartyUI.lead.check(S,live().map(m=>m.id),me);if(!r)return;
+  function pollTick(){if(!isLeader()||!S||!S.poll)return;/* somebody who dropped out a moment ago still gets their vote */const r=EGPartyUI.lead.check(S,here().filter(m=>!m.re||Date.now()-m.re<8000).map(m=>m.id),me);if(!r)return;
     if(r.winner)launchAny(r.winner,{name:"The vote"});else{push();toastP("Nobody voted, so the vote closed.")}}
   function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
   setInterval(()=>{if(!S)return;const now=Date.now();
@@ -1778,7 +1743,7 @@ const PARTY=(()=>{
     <label><h3>Your name</h3><input id="ptname" maxlength="16" value="${esc(name)}" placeholder="e.g. Rio" autocomplete="nickname"></label>
     <button class="b" data-a="create">Start a party</button>
     <div><h3>Got a party code?</h3><div class="row" style="margin-top:6px"><input id="ptcode" maxlength="5" placeholder="e.g. K7Q2M" style="text-transform:uppercase" autocomplete="off"><button class="b alt" data-a="join">Join</button></div></div>
-    ${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Phones connect directly to the leader's phone.</p>`}
+    ${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Anyone in the party keeps it open, so it doesn't matter if the leader's phone is locked.</p>`}
   function inParty(){const lead=isLeader(),launching=S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
     if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">${S.launch.by?esc(S.launch.by)+" picked ":"Starting "}${esc(gname(S.launch.g))}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
     const pk=S.pick&&EGPartyUI.has(S.pick)?S.pick:null,sec=S.mode==="vote"?(S.poll?`<div id="ptpoll"></div>`:`<div><h3>Start a vote</h3><p style="margin:4px 0 8px">Pick a game and everyone gets a vote on their screen, wherever they are in the app. When everyone has voted (or after 30 seconds) the winner starts for all.</p><div id="ptpick"></div></div>`)
@@ -1799,12 +1764,12 @@ const PARTY=(()=>{
       if(a==="pullgo"&&pull){clearInterval(pullT);goTo(pull.l)}
       if(a==="pullno"&&pull){try{sessionStorage.setItem("eg.party.decl",pull.l.seq)}catch(e){}pull=null;clearInterval(pullT);paint()}
       if(a==="create"||a==="join"){const n=(q("#ptname")?.value||"").trim().slice(0,16);if(!n){status="Type your name first.";paint();q("#ptname")?.focus();return}name=n;ls.set("eg.name",n);
-        if(a==="create")hostParty(code5(),true);else{const c=(q("#ptcode").value||"").trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){status="Party codes are 5 letters or numbers.";paint();return}joinParty(c)}}
+        if(a==="create")createParty();else{const c=(q("#ptcode").value||"").trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){status="Party codes are 5 letters or numbers.";paint();return}joinParty(c)}}
       if(a==="invite"){const url=location.origin+location.pathname.replace(/index\.html$/,'')+"?party="+S.code,t=`Join my EveryGame party: ${url}`;
         if(navigator.share)navigator.share({title:"EveryGame party",text:"Join my EveryGame party",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toastP("Link copied. Send it to your friends."),()=>{})}
       if(a==="start")start();if(a==="leave")leave()});
     ov.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.votes={};S.poll=null;S.pick=null;push()});
-    ov.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{const id=b.dataset.kick;S.members=S.members.filter(m=>m.id!==id);delete S.votes[id];const c=conns.get(id);push();try{c&&c.close()}catch(e){}conns.delete(id)});
+    ov.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{const id=b.dataset.kick;S.members=S.members.filter(m=>m.id!==id);delete S.votes[id];push()});
     ov.addEventListener("keydown",e=>{if(e.key==="Escape")closeUI()})}
   /* the game picker (every game) and the vote card, from shared/partyui.js */
   function mountPick(ov){const n=here().length,pk=ov.querySelector("#ptpick"),pb=ov.querySelector("#ptpoll");
@@ -1819,16 +1784,10 @@ const PARTY=(()=>{
     /* an invite link (?party=CODE) joins straight away */
     let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}
     if(linkCode&&!(saved&&saved.code===linkCode&&saved.role==="leader")){openUI=true;joinParty(linkCode)}
-    else if(saved&&saved.code){if(saved.role==="leader"){S=(ls.get("eg.party")||{}).S||null;hostParty(saved.code,false)}else joinParty(saved.code)}
+    else if(saved&&saved.code){const s0=saved.S||null;if(s0){const mm=s0.members.find(m=>m.id===me);if(mm){mm.name=name||mm.name;mm.at="hub";mm.av=myAv();mm.away=false;delete mm.re}}if(s0)connect(saved.code,s0);else joinParty(saved.code)}
     paint()}
-  addEventListener("pagehide",()=>{try{peer&&peer.destroy()}catch(e){}});
-  /* phones drop the connection in the background: reconnect the moment the page is back on screen */
-  const wake=()=>{if(document.hidden||!saved||!saved.code)return;
-    if(saved.role==="leader"){if(!peer||peer.destroyed)hostParty(saved.code,false);else if(peer.disconnected)try{peer.reconnect()}catch(e){}}
-    else if(!host||!host.open){clearTimeout(retryT);joinParty(saved.code,true)}};
-  document.addEventListener("visibilitychange",wake);addEventListener("online",wake);addEventListener("pageshow",e=>{if(e.persisted)wake()});
   init();
-  return{get state(){return S}};
+  return{get state(){return S},get connected(){return !!link&&link.connected()}};
 })();
 </script>
 <!--/PARTY-->

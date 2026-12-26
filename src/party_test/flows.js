@@ -39,10 +39,10 @@ await pb.evaluate(()=>document.querySelector('#ptov [data-a=close]').click());co
 ok('3 after 30s the vote closes and both go to Sudoku',await wait(async()=>at(pa,'sudoku').test(pa.url())&&at(pb,'sudoku').test(pb.url()),45000),((Date.now()-t3)/1000).toFixed(0)+'s');
 await wait(()=>pb.evaluate(()=>window.EGParty&&EGParty.members().length===2&&!document.querySelector('.egp-chip.off')));
 // 4. B's connection drops: A sees reconnecting, not away; B back on screen reconnects
-R.kill(pb);await pa.waitForTimeout(700);await pa.click('#egpChip');await pa.waitForTimeout(300);
+await R.sleep(pb,true);await pa.waitForTimeout(700);await pa.click('#egpChip');await pa.waitForTimeout(300);
 const w4=await pa.evaluate(()=>document.querySelector('#egpOv').innerText);ok('4 dropped member shows reconnecting, not away',/reconnecting/.test(w4)&&!/away/.test(w4));
 await pa.evaluate(()=>document.querySelector('#egpOv [data-a=x]').click());
-await pb.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));const t4=Date.now();
+await R.sleep(pb,false);await pb.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));const t4=Date.now();
 ok('4 B reconnects when back on screen',await wait(()=>pa.evaluate(()=>EGParty.members().length===2&&!EGParty.members().some(m=>m.re))),((Date.now()-t4)/1000).toFixed(1)+'s');
 // 5. B goes back to the hub alone: pulled back into Sudoku
 await pb.goto(U);ok('5 late/wandering member sees the pull',await wait(()=>pb.evaluate(()=>!!document.querySelector('#ptov .pull'))));await shot(pb,'5-pull-hub');

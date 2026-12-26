@@ -1,7 +1,9 @@
 // The party line: every phone in a party holds one WebSocket to this, and it passes their messages on.
 // It keeps no accounts and writes nothing down: a room is a five-letter code, who is connected, and the party's latest state,
 // held in memory so that somebody can join while the leader's phone is asleep. Rules live in the phones (shared/partylink.js).
-//   in:  {to?, d}   to one member, or to everybody else        "p" is a ping
+//   Vercel may run several copies of this, and copies cannot see each other: so a phone first looks (it is told who is in the room here),
+//   and joins by sending "j" only on the copy where the rest of its party is.
+//   in:  "j" join · {to?, d} to one member, or to everybody else · "p" a ping
 //   out: {from, d}  a message · {ids, inst, st?} who is here (st: the latest state, once, on joining) · "p"
 const http = require('http');
 const Server = require('./_ws/websocket-server');
@@ -20,15 +22,20 @@ const who = room => { const s = JSON.stringify({ ids: [...room.m.keys()], inst }
 wss.on('connection', (ws, req) => {
   const q = new URL(req.url, 'http://x').searchParams, code = (q.get('c') || '').toUpperCase(), id = q.get('id') || '';
   if (!/^[A-Z0-9]{5,6}$/.test(code) || !/^[a-z0-9]{4,20}$/i.test(id)) return ws.close(4000, 'bad code');
-  let room = rooms.get(code); if (!room) rooms.set(code, room = { m: new Map(), st: null, at: Date.now() });
-  const old = room.m.get(id);
-  if (!old && room.m.size >= MAXROOM) return ws.close(4002, 'full');
-  if (old) { old.gone = true; old.close(4001, 'opened somewhere else'); room.m.delete(id); }
-  room.m.set(id, ws); room.at = ws.at = Date.now(); let n = 0, sec = 0;
-  tell(ws, JSON.stringify({ ids: [...room.m.keys()], inst, st: room.st })); who(room);
+  let room = rooms.get(code), n = 0, sec = 0; ws.at = Date.now();
+  tell(ws, JSON.stringify({ look: 1, ids: room ? [...room.m.keys()] : [], inst, st: room ? room.st : null }));
+  ws.look = setTimeout(() => ws.close(4004, 'only looking'), 9000);
+  const join = () => {
+    clearTimeout(ws.look); room = rooms.get(code); if (!room) rooms.set(code, room = { m: new Map(), st: null, at: 0 });
+    const old = room.m.get(id); if (!old && room.m.size >= MAXROOM) return ws.close(4002, 'full');
+    if (old && old !== ws) { old.gone = true; old.close(4001, 'opened somewhere else'); room.m.delete(id); }
+    ws.in = true; room.m.set(id, ws); room.at = Date.now(); who(room);
+  };
   ws.on('message', (raw, bin) => {
-    if (bin) return; const now = Date.now(); ws.at = room.at = now; const s = raw.toString();
+    if (bin) return; const now = Date.now(); ws.at = now; const s = raw.toString();
     if (s === 'p') return tell(ws, 'p');
+    if (s === 'j') return ws.in ? undefined : join();
+    if (!ws.in) return; room.at = now;
     const t = now / 1000 | 0; if (t !== sec) { sec = t; n = 0; } if (++n > RATE) return;
     let m; try { m = JSON.parse(s); } catch (e) { return; }
     if (!m || typeof m !== 'object' || m.d == null) return;
@@ -37,7 +44,7 @@ wss.on('connection', (ws, req) => {
     if (m.to) { const w = room.m.get(String(m.to)); if (w) tell(w, out); } else for (const [k, w] of room.m) if (k !== id) tell(w, out);
   });
   ws.on('error', () => {});
-  ws.on('close', () => { if (ws.gone || room.m.get(id) !== ws) return; room.m.delete(id); who(room); });
+  ws.on('close', () => { clearTimeout(ws.look); if (!ws.in || ws.gone || room.m.get(id) !== ws) return; room.m.delete(id); who(room); });
 });
 // phones that went to sleep without saying goodbye, and rooms nobody has used for hours
 const sweep = setInterval(() => { const now = Date.now(); for (const [code, r] of rooms) { for (const w of r.m.values()) if (now - w.at > QUIET) w.terminate(); if (!r.m.size && now - r.at > KEEP) rooms.delete(code); } }, 5000);
