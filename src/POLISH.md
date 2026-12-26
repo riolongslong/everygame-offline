@@ -196,3 +196,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-23 hub: eleven rooms with every game in exactly one, Career Mode and Quiz & Trivia added, looks for Physics Playground and For Two, A-Z labels and dots match the rooms, search reads descriptions.
 - 2026-12-23 party stats: every party result kept on both phones, with a head-to-head screen in the party sheet.
 - 2026-12-26 leaving a game asks first (arrow and swipe back); Cambio's home button shows again.
+- 2026-12-26 sand & steel: training yard's stats and buttons were hidden, fixed; drills added. Head Basketball: far fewer fireballs.
