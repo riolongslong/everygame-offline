@@ -553,7 +553,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
 <script>RG.init({game:'basketball',accent:'#ff8a2a',theme:{bpm:118,root:57,scale:'minor',prog:[0,5,3,4],flavour:'drive'}});document.getElementById('snd').appendChild(RG.button());</script>
 <script>
 /* ===== GAME ===== */
@@ -653,7 +653,7 @@ const NATS={ENG:['England','#f5f5f5','#1b2a5a'],FRA:['France','#1f3f8f','#ffffff
 const CAST=HK.CAST.basketball.map((c,i)=>{const n=NATS[c.nat],s=HK.SKIN[c.face.sk];return Object.assign({},c,{rn:c.name,id:i+1,nation:n[0],kit:n[1],trim:n[2],px:c.face,face:null,_skin:s[1],_hair:c.face.hc})});
 const AV={};
 /* a player who has put on a face from the shop wears that; everyone else is their pixel self */
-function avatar(c){const AK=c._key||c.id;if(AV[AK])return AV[AK];if(!(c.face&&window.EGS))return AV[AK]={url:HK.url(c.px)};
+function avatar(c){const AK=c._key||c.id;if(AV[AK])return AV[AK];if(c.face&&window.EGPEOPLE)return AV[AK]={url:EGPEOPLE.url(c.face.id)};if(!(c.face&&window.EGS))return AV[AK]={url:HK.url(c.px)};
   const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -35 150 150"><svg x="-33.3" y="-31.3" width="166.7" height="166.7" viewBox="0 0 100 100" overflow="visible">${EGS.faceInner(c.face)}</svg></svg>`),im=new Image();im.src=url;return AV[AK]={url,im,k:150/88}}
 /* your shop face and kit, for the human player */
 function mine(c){const E=window.EGS;if(!E)return c;const f=E.isCustom('av')?E.equipped('av'):null,kt=E.isCustom('kit')?E.equipped('kit'):null;if(!f&&!kt)return c;
@@ -741,8 +741,8 @@ function mood(p){const over=M.state==='over';if(M.state==='point'||over){const w
   const b=M.ball,h=headC(p);return[p.swingT>0||(!p.onGround&&Math.hypot(b.x-h.x,b.y-h.y)<HR+70)?'e':'n',0]}
 function drawPlayer(p,t){const hc=headC(p),[md,cel]=mood(p),f=p.face;let hop=0;
   ctx.save();S.gearBack&&S.gearBack(ctx,p,swingPhase(p),hc);
-  if(p.ch.face&&window.EGS){const a=avatar(p.ch),s=HR*2.3*a.k;hop=cel>0?Math.abs(Math.sin(t*8))*30:0;ctx.save();ctx.translate(hc.x,hc.y-hop);if(f<0)ctx.scale(-1,1);if(a.im.complete&&a.im.naturalWidth)ctx.drawImage(a.im,-s/2,-s/2,s,s);ctx.restore()}
-  else hop=HK.head(ctx,p,p.ch.px,hc.x,hc.y,HR,{mood:md,cel,t});
+  if(p.ch.face&&window.EGS&&!window.EGPEOPLE){const a=avatar(p.ch),s=HR*2.3*a.k;hop=cel>0?Math.abs(Math.sin(t*8))*30:0;ctx.save();ctx.translate(hc.x,hc.y-hop);if(f<0)ctx.scale(-1,1);if(a.im.complete&&a.im.naturalWidth)ctx.drawImage(a.im,-s/2,-s/2,s,s);ctx.restore()}
+  else hop=HK.head(ctx,p,p.ch.face&&window.EGPEOPLE?{who:p.ch.face.id}:p.ch.px,hc.x,hc.y,HR,{mood:md,cel,t});
   ctx.translate(0,-hop);S.gearFront(ctx,p,swingPhase(p),{x:hc.x,y:hc.y});ctx.restore();
   if((M.netc?p.side===1:M.mode!=='two'&&p.ctrl==='human')&&!cel){const y=hc.y-HR-30+Math.sin(t*5)*2;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(hc.x-9,y);ctx.lineTo(hc.x+9,y);ctx.lineTo(hc.x,y+12);ctx.closePath();ctx.stroke();ctx.fill()}}
 function label(txt,x,y,size,fill,align,stroke='#000',lw=5){ctx.font=`${size}px "Lilita One","Arial Black",sans-serif`;ctx.textAlign=align;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.strokeStyle=stroke;ctx.strokeText(txt,x,y);ctx.fillStyle=fill;ctx.fillText(txt,x,y)}

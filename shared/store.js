@@ -40,6 +40,8 @@ const EYES={"#f6d2b8":"#3f7cc4","#f1c7a3":"#5a7d3a","#e3a77c":"#6b4423","#d9a07a
 let FACE_N=0;
 function avatarSVG(a,o){o=o||{};
   if(typeof a==="string")a=AVATARS.find(x=>x.id===a)||AVATARS[0];
+  if(window.EGPEOPLE&&EGPEOPLE.has(a.id)&&!o.inner){const im=EGPEOPLE.svg(a.id,o.mood),bg=a.bg||"#24305a";if(o.bare)return `<svg viewBox="0 0 100 100" aria-hidden="true">${im}</svg>`;const k="p"+(++FACE_N);
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${k}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${shadeHex(bg,1.5)}"/><stop offset=".6" stop-color="${bg}"/><stop offset="1" stop-color="${shadeHex(bg,.6)}"/></radialGradient><clipPath id="${k}c"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${k}c)"><rect width="100" height="100" fill="url(#${k})"/>${im}</g></svg>`}
   const id="f"+(++FACE_N),S=a.skin||"#f1c7a3",H=a.hair||"#5a3825",sd=k=>shadeHex(S,k),hd=k=>shadeHex(H,k);
   const eye=a.eye||EYES[S]||"#4b3420",grey=/^#e[0-9a-f]e[0-9a-f]d/.test(H)||H==="#e8e4dc";
   let defs=`<radialGradient id="${id}s" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="${sd(1.1)}"/><stop offset=".55" stop-color="${S}"/><stop offset="1" stop-color="${sd(.8)}"/></radialGradient>
@@ -177,6 +179,35 @@ AVATARS.splice(1,0,
   {id:"baller",name:"The Baller",price:400,skin:"#8d5a3b",hair:"#111",hs:"short",acc:"stubble",shirt:"#ff6a1a",bg:"#3a1a06"},
   {id:"ace",name:"The Ace",price:600,skin:"#f6d2b8",hair:"#e0b04a",hs:"long",hat:"visor",shirt:"#7b2cbf",bg:"#2a1846"},
   {id:"skipper",name:"The Skipper",price:900,skin:"#c98b62",hair:"#3a2315",hs:"short",hat:"cap",acc:"beard",shirt:"#1565c0",bg:"#0d2547"});
+AVATARS.push(
+  {id:"chef",name:"The Chef",price:500,skin:"#f1c7a3",hair:"#2a1c14",hs:"short",shirt:"#ffffff",bg:"#7a3414"},
+  {id:"party",name:"Party Animal",price:700,skin:"#c98b62",hair:"#ff5fa2",hs:"short",shirt:"#ffd23f",bg:"#5b1a78"},
+  {id:"punk",name:"The Punk",price:1200,skin:"#f6d2b8",hair:"#39e06a",hs:"short",shirt:"#22222a",bg:"#3a1030"},
+  {id:"ninja",name:"The Ninja",price:2200,skin:"#e3a77c",hair:"#17110d",hs:"short",shirt:"#262b3b",bg:"#4a1220"},
+  {id:"disco",name:"Disco Dan",price:3200,skin:"#8d5a3b",hair:"#ff5fa2",hs:"short",shirt:"#c2207e",bg:"#2a0f52"},
+  {id:"viking",name:"The Viking",price:3500,skin:"#f1c7a3",hair:"#c9652a",hs:"long",acc:"beard",shirt:"#6b4a2a",bg:"#2f4456"},
+  {id:"frog",name:"Sir Ribbit",price:4200,type:"fox",shirt:"#458f2e",bg:"#123a2a"},
+  {id:"zombie",name:"Gary (Undead)",price:4500,skin:"#9cc26a",hair:"#3a4a3a",hs:"short",shirt:"#577638",bg:"#1c2a1a"},
+  {id:"vampire",name:"The Count",price:5500,skin:"#ece6ee",hair:"#17141f",hs:"slick",shirt:"#a5143a",bg:"#2a0a18"},
+  {id:"hero",name:"Captain Obvious",price:6500,skin:"#f1c7a3",hair:"#1c1410",hs:"short",shirt:"#d3263a",bg:"#12307a"},
+  {id:"panda",name:"Bao",price:7000,type:"cat",shirt:"#2c2c36",bg:"#1f5a3a"},
+  {id:"skull",name:"Bones",price:7500,type:"robot",shirt:"#c9bfa6",bg:"#2a1c3a"},
+  {id:"alien",name:"Zorp",price:9000,type:"robot",shirt:"#5cb87c",bg:"#1a1246"},
+  {id:"dino",name:"Little Rex",price:10000,type:"fox",shirt:"#2f7f74",bg:"#5a3a12"},
+  {id:"pharaoh",name:"The Pharaoh",price:14000,skin:"#c98b62",hair:"#17110d",hs:"short",shirt:"#ffcf4a",bg:"#5a3a10"},
+  {id:"golden",name:"The Golden One",price:30000,skin:"#e3b21c",hair:"#b07a10",hs:"short",shirt:"#d9951a",bg:"#2b1a04"},
+  {id:"dragon",name:"The Dragon",price:75000,type:"fox",shirt:"#d3364a",bg:"#3a0a10"});
+/* card backs with a small pixel picture repeated: rows of letters, one letter a colour */
+const pix=(rows,pal,bg,bg2)=>{const w=rows[0].length,h=rows.length,W=w+4,H=h+4;let r=`<rect width="${W*2}" height="${H*2}" fill="${bg}"/>`;if(bg2)r+=`<rect width="${W}" height="${H}" fill="${bg2}"/><rect x="${W}" y="${H}" width="${W}" height="${H}" fill="${bg2}"/>`;for(const[ox,oy]of[[2,2],[W+2,H+2]])rows.forEach((l,y)=>{for(let x=0;x<l.length;){const c=l[x];let n=1;while(l[x+n]===c)n++;if(pal[c])r+=`<rect x="${ox+x}" y="${oy+y}" width="${n}" height="1" fill="${pal[c]}"/>`;x+=n}});
+  return `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W*2} ${H*2}" shape-rendering="crispEdges">${r}</svg>`)}') 50% 50%/${W*2*1.4}px ${H*2*1.4}px`};
+BACKS.push(
+  {id:"hearts",name:"Big hearts",price:700,fg:"transparent",bg:pix([".aa.aa.","aabaaaa","aaaaaaa",".aaaaa.","..aaa..","...a..."],{a:"#ff5f84",b:"#ffd0dc"},"#5a1230","#6b173a")},
+  {id:"pizza",name:"Pizza night",price:1000,fg:"transparent",bg:pix(["ccccccc","abaaaba",".aaaba.",".abaaa.","..aaa..","..aba..","...a..."],{a:"#ffd257",b:"#d3263a",c:"#b5652a"},"#1f5a3a","#1a4d32")},
+  {id:"paws",name:"Paw prints",price:1100,fg:"transparent",bg:pix([".a.a.a.",".a.a.a.",".......","..aaa..",".aaaaa.",".aaaaa.","..a.a.."],{a:"#ffd9b0"},"#8a4a2a","#7d4124")},
+  {id:"spooks",name:"Little spooks",price:1600,fg:"transparent",bg:pix(["..aaa..",".aaaaa.",".ababa.",".aaaaa.",".aaaaa.",".a.a.a."],{a:"#eaf2ff",b:"#1c1030"},"#2a1a4a","#241540")},
+  {id:"skulls",name:"Jolly skulls",price:2200,fg:"transparent",bg:pix([".aaaaa.","aaaaaaa","abbabba","abbabba","aaabaaa",".aaaaa.",".ababa."],{a:"#f2ecdc",b:"#17171d"},"#17171d","#22222b")},
+  {id:"fishes",name:"Fish supper",price:2600,fg:"transparent",bg:pix(["..aa....",".aaaaa.a","abaaaaaa",".aaaaa.a","..aa...."],{a:"#ff9a3c",b:"#3a1408"},"#0e4a66","#0c415b")},
+  {id:"crowns",name:"Crown jewels",price:5500,fg:"transparent",bg:pix(["a..a..a","aa.a.aa","aaaaaaa","abacaba","aaaaaaa"],{a:"#ffcf4a",b:"#e8364f",c:"#5ec8ff"},"#3b1460","#451a70")});
 BACKS.push(
   {id:"carbon",name:"Carbon fibre",price:1200,bg:"repeating-linear-gradient(45deg,#2b2f36 0 3px,#1c1f24 3px 6px),#1c1f24",fg:"#9aa4b2"},
   {id:"sunset",name:"Sunset fade",price:1800,bg:"linear-gradient(160deg,#ff7e5f,#feb47b 55%,#ffd166)",fg:"#5a1a0a"},
@@ -190,13 +221,20 @@ FELTS.push(
 BACKS[0].name="House design";FELTS[0].name="House table";
 const THEMES=[
   {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#0d0d10",text:"#f1eee8",muted:"#8e8a85",line:"rgba(255,255,255,.1)"},back:"#0d0d10",acc:"#f1eee8"},
-  {id:"daylight",name:"Daylight",price:600,dark:0,v:{bg:"#f4f1ea",text:"#1d1b19",muted:"#6b655d",line:"rgba(0,0,0,.12)"},back:"radial-gradient(90% 60% at 80% -10%,#ffe9c2,transparent 60%),linear-gradient(#faf8f3,#eee8dc)",acc:"#e86a1f"},
-  {id:"ocean",name:"Deep ocean",price:900,dark:1,v:{bg:"#06192b",text:"#e8f4ff",muted:"#8fb3cf",line:"rgba(120,200,255,.18)"},back:"radial-gradient(90% 60% at 20% -10%,#0f4c75,transparent 65%),radial-gradient(70% 50% at 100% 100%,#0b3a5c,transparent 70%),#06192b",acc:"#4fc3f7"},
-  {id:"forest",name:"Forest",price:900,dark:1,v:{bg:"#0c1a12",text:"#eef7ea",muted:"#9bb89a",line:"rgba(160,230,150,.16)"},back:"radial-gradient(80% 60% at 80% -10%,#1f4d2e,transparent 65%),#0c1a12",acc:"#8fe388"},
-  {id:"sunset",name:"Sunset strip",price:1600,dark:1,v:{bg:"#1b0d1f",text:"#fff1ea",muted:"#d7a9b4",line:"rgba(255,170,140,.2)"},back:"radial-gradient(90% 55% at 50% -15%,#ff7e5f,transparent 60%),radial-gradient(80% 60% at 100% 0%,#9b2d6b,transparent 70%),#1b0d1f",acc:"#ff9e6d"},
-  {id:"neon",name:"Neon grid",price:2500,dark:1,v:{bg:"#07021a",text:"#f5ecff",muted:"#a99ccf",line:"rgba(255,43,214,.28)"},back:"linear-gradient(rgba(34,229,255,.06) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,43,214,.06) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(80% 50% at 50% -10%,#3a1466,transparent 70%),#07021a",acc:"#ff2bd6"},
-  {id:"royal",name:"Royal gold",price:5000,dark:1,v:{bg:"#120c03",text:"#f8ecd0",muted:"#b9a27a",line:"rgba(216,178,106,.3)"},back:"radial-gradient(80% 50% at 50% -10%,rgba(216,178,106,.35),transparent 70%),repeating-linear-gradient(45deg,rgba(216,178,106,.03) 0 2px,transparent 2px 22px),#120c03",acc:"#d8b26a"},
-  {id:"aurora",name:"Aurora",price:8000,dark:1,v:{bg:"#050b16",text:"#effaff",muted:"#9fb7c9",line:"rgba(120,255,210,.18)"},back:"radial-gradient(60% 40% at 20% 0%,rgba(80,255,180,.35),transparent 70%),radial-gradient(60% 40% at 70% 5%,rgba(150,90,255,.35),transparent 70%),radial-gradient(50% 30% at 90% 30%,rgba(60,200,255,.25),transparent 70%),#050b16",acc:"#5effc0"}];
+  {id:"daylight",name:"Sunny day",price:600,sc:"daylight",dark:0,v:{bg:"#f4f1ea",text:"#1d1b19",muted:"#6b655d",line:"rgba(0,0,0,.12)"},back:"radial-gradient(90% 60% at 80% -10%,#ffe9c2,transparent 60%),linear-gradient(#faf8f3,#eee8dc)",acc:"#e86a1f"},
+  {id:"ocean",name:"Deep ocean",price:900,sc:"ocean",dark:1,v:{bg:"#06192b",text:"#e8f4ff",muted:"#8fb3cf",line:"rgba(120,200,255,.18)"},back:"radial-gradient(90% 60% at 20% -10%,#0f4c75,transparent 65%),radial-gradient(70% 50% at 100% 100%,#0b3a5c,transparent 70%),#06192b",acc:"#4fc3f7"},
+  {id:"forest",name:"Firefly forest",price:900,sc:"forest",dark:1,v:{bg:"#0c1a12",text:"#eef7ea",muted:"#9bb89a",line:"rgba(160,230,150,.16)"},back:"radial-gradient(80% 60% at 80% -10%,#1f4d2e,transparent 65%),#0c1a12",acc:"#8fe388"},
+  {id:"sunset",name:"Sunset strip",price:1600,sc:"sunset",dark:1,v:{bg:"#1b0d1f",text:"#fff1ea",muted:"#d7a9b4",line:"rgba(255,170,140,.2)"},back:"radial-gradient(90% 55% at 50% -15%,#ff7e5f,transparent 60%),radial-gradient(80% 60% at 100% 0%,#9b2d6b,transparent 70%),#1b0d1f",acc:"#ff9e6d"},
+  {id:"neon",name:"Neon city",price:2500,sc:"neon",dark:1,v:{bg:"#07021a",text:"#f5ecff",muted:"#a99ccf",line:"rgba(255,43,214,.28)"},back:"linear-gradient(rgba(34,229,255,.06) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,43,214,.06) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(80% 50% at 50% -10%,#3a1466,transparent 70%),#07021a",acc:"#ff2bd6"},
+  {id:"royal",name:"Opening night",price:5000,sc:"royal",dark:1,v:{bg:"#120c03",text:"#f8ecd0",muted:"#b9a27a",line:"rgba(216,178,106,.3)"},back:"radial-gradient(80% 50% at 50% -10%,rgba(216,178,106,.35),transparent 70%),repeating-linear-gradient(45deg,rgba(216,178,106,.03) 0 2px,transparent 2px 22px),#120c03",acc:"#d8b26a"},
+  {id:"aurora",name:"Aurora",price:8000,sc:"aurora",dark:1,v:{bg:"#050b16",text:"#effaff",muted:"#9fb7c9",line:"rgba(120,255,210,.18)"},back:"radial-gradient(60% 40% at 20% 0%,rgba(80,255,180,.35),transparent 70%),radial-gradient(60% 40% at 70% 5%,rgba(150,90,255,.35),transparent 70%),radial-gradient(50% 30% at 90% 30%,rgba(60,200,255,.25),transparent 70%),#050b16",acc:"#5effc0"},
+  {id:"snow",name:"Snowed in",price:1800,sc:"snow",dark:1,v:{bg:"#14213a",text:"#f2f8ff",muted:"#a9bfd6",line:"rgba(190,220,255,.18)"},back:"linear-gradient(#152238,#3d5f88)",acc:"#bfe4ff"},
+  {id:"blossom",name:"Cherry blossom",price:2200,sc:"blossom",dark:1,v:{bg:"#26132c",text:"#fff0f6",muted:"#d9afc4",line:"rgba(255,180,215,.2)"},back:"linear-gradient(#2a1630,#99506a)",acc:"#ff9ec4"},
+  {id:"candy",name:"Sweet shop",price:2800,sc:"candy",dark:1,v:{bg:"#321642",text:"#fff2fa",muted:"#dcb3d6",line:"rgba(255,180,230,.22)"},back:"linear-gradient(#3a1a4e,#d670a0)",acc:"#ff8fc4"},
+  {id:"haunted",name:"Haunted castle",price:3500,sc:"haunted",dark:1,v:{bg:"#0f0a1c",text:"#f4ecff",muted:"#a99cc4",line:"rgba(190,150,255,.18)"},back:"linear-gradient(#0b0716,#3d2060)",acc:"#ffc23f"},
+  {id:"arcade",name:"Arcade machine",price:4500,sc:"arcade",dark:1,v:{bg:"#050812",text:"#eafff0",muted:"#8fb8a0",line:"rgba(57,255,20,.2)"},back:"#050812",acc:"#39ff14"},
+  {id:"volcano",name:"Volcano",price:7000,sc:"volcano",dark:1,v:{bg:"#160708",text:"#fff0e6",muted:"#cf9f8c",line:"rgba(255,140,80,.2)"},back:"linear-gradient(#140609,#7a2814)",acc:"#ff8a2e"},
+  {id:"space",name:"Deep space",price:10000,sc:"space",dark:1,v:{bg:"#07061a",text:"#f1efff",muted:"#a7a2cf",line:"rgba(170,150,255,.18)"},back:"#07061a",acc:"#b79bff"}];
 const KITS=[
   {id:"nation",name:"National colours",price:0},
   {id:"crimson",name:"Crimson",price:400,kit:"#c62828",trim:"#ffffff"},
@@ -214,12 +252,15 @@ const BOARDS=[
   {id:"ice",name:"Ice",price:900,light:"#dee3e6",dark:"#8ca2ad",frame:"linear-gradient(145deg,#3c4a56,#232c35)",red:["#4fa3d1","#1d5a7a"],blk:["#2c3440","#10151b"]},
   {id:"marble",name:"Marble",price:1500,light:"#ece9e4",dark:"#9a958f",frame:"linear-gradient(145deg,#6d6a66,#3e3c39)",red:["#f4efe6","#b8ae9c"],blk:["#2b2b33","#0b0b0e"]},
   {id:"candy",name:"Candy",price:2000,light:"#ffe3f1",dark:"#ff8fc4",frame:"linear-gradient(145deg,#ff5fa8,#c2367a)",red:["#5ee6b8","#1f8f6a"],blk:["#8e5cf7","#4a2a9a"]},
+  {id:"forest",name:"Woodland",price:1100,light:"#e6e8c8",dark:"#5f8a4a",frame:"linear-gradient(145deg,#4a331f,#2a1c10)",red:["#d9822b","#8a4a10"],blk:["#2f4a2a","#14240f"]},
+  {id:"lava",name:"Lava",price:2600,light:"#f2a65a",dark:"#7a1f14",frame:"linear-gradient(145deg,#2a0f0c,#0f0605)",red:["#ffd23f","#b0700a"],blk:["#1c1214","#050304"]},
+  {id:"space",name:"Deep space",price:4500,light:"#5a5a9c",dark:"#1d1b46",frame:"linear-gradient(145deg,#0b0a22,#3a2f7d)",red:["#8ff0ff","#2f8fa8"],blk:["#b06bff","#5a2f9a"]},
   {id:"neon",name:"Neon",price:3500,light:"#262a52",dark:"#11132c",frame:"linear-gradient(145deg,#ff2bd6,#22e5ff)",red:["#22e5ff","#0a7f8f"],blk:["#ff2bd6","#8a0f74"],glow:1},
   {id:"royal",name:"Royal gold",price:6000,light:"#f6e7b4",dark:"#7a4b12",frame:"linear-gradient(145deg,#f3d89a,#9c7428)",red:["#f2c94c","#9a6b00"],blk:["#9b1b30","#4a0a15"],gold:1}];
 
 const CAT={
-  av:{label:"Faces",key:"avatar",items:AVATARS,blurb:"Your character. You'll see it at the casino tables, and as your player in the head sports games.",used:["Casino","Head Basketball","Head Tennis","Head Hockey","Head Volleyball"]},
-  th:{label:"Themes",key:"theme",items:THEMES,blurb:"The look of the games hub and the shop.",used:["Games hub","Shop"]},
+  av:{label:"Characters",key:"avatar",items:AVATARS,blurb:"Who you are. Your friends see you in parties, and you play as them in the head sports and at the casino tables.",used:["Home page","Parties","Casino","Head Basketball","Head Tennis","Head Hockey","Head Volleyball"]},
+  th:{label:"Themes",key:"theme",items:THEMES,blurb:"A moving scene behind the home page and the shop.",used:["Home page","Shop"]},
   kit:{label:"Kit",key:"kit",items:KITS,blurb:"Headband, helmet and gear colours for your player in the head sports games.",used:["Head Basketball","Head Tennis","Head Hockey","Head Volleyball"]},
   cb:{label:"Card backs",key:"back",items:BACKS,blurb:"The back of every card you deal. House design keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   fe:{label:"Table felt",key:"felt",items:FELTS,blurb:"The cloth under your cards. House table keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
@@ -259,8 +300,11 @@ const EGS={CAT,USES,creator:CREATOR,
   equippedId(cat){const w=load(),id=w[CAT[cat].key];return item(cat,id)?id:CAT[cat].items[0].id},
   equipped(cat){return item(cat,EGS.equippedId(cat))},
   isCustom(cat){return EGS.equippedId(cat)!==CAT[cat].items[0].id},
-  buy(cat,id){const w=load(),it=item(cat,id);if(!it||w.owned[cat].includes(id)||it.price===0)return true;if(w.bal<it.price)return false;
-    w.bal-=it.price;w.owned[cat].push(id);w[CAT[cat].key]=id;save(w);return true},
+  /* one thing a day is 30% off, the same for everybody that day */
+  deal(){const d=today(),L=[];for(const c in CAT)for(const it of CAT[c].items)if(it.price>=500&&it.price<=15000)L.push([c,it]);const[cat,it]=L[fnv("deal"+d)%L.length];return{cat,id:it.id,was:it.price,price:Math.round(it.price*.07)*10}},
+  price(cat,id){const it=item(cat,id),d=EGS.deal();return !it?0:d.cat===cat&&d.id===id?d.price:it.price},
+  buy(cat,id){const w=load(),it=item(cat,id);if(!it||w.owned[cat].includes(id)||it.price===0)return true;const cost=EGS.price(cat,id);if(w.bal<cost)return false;
+    w.bal-=cost;w.owned[cat].push(id);w[CAT[cat].key]=id;save(w);return true},
   equip(cat,id){const w=load();if(!EGS.owns(cat,id))return false;w[CAT[cat].key]=id;save(w);return true},
   earn(n,why){if(!(n>0))return 0;const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
     if(amt<=0)return 0;w.bal+=amt;w.earnToday+=amt;w.peak=Math.max(w.peak||0,w.bal);save(w);toast(`+${amt} chips${why?" · "+why:""}`);return amt},
@@ -308,12 +352,18 @@ function gameCSS(g){let o="";const U=USES[g]||[];
     if(b.glow)o+=`svg.pc:has(use[href^="#pc-w"]){filter:drop-shadow(0 0 3px #22e5ff) drop-shadow(0 2px 1px rgba(0,0,0,.4))!important}svg.pc:has(use[href^="#pc-b"]){filter:drop-shadow(0 0 2px #ff2bd6) drop-shadow(0 0 4px #ff2bd6)!important}`;
     if(b.gold)o+=`svg.pc:has(use[href^="#pc-w"]){filter:brightness(.8) sepia(1) saturate(3.4) hue-rotate(-6deg) drop-shadow(0 2px 1.5px rgba(0,0,0,.35))!important}`}
   return o}
-function themeCSS(){const t=EGS.equipped("th"),r=document.documentElement;
+/* the moving scene of a theme (shared/scenes.js), fetched the first time one is needed */
+let sceneAsked=false;function scene(id){if(!document.body){addEventListener("DOMContentLoaded",()=>scene(id));return}if(window.EGSCENE){id?EGSCENE.on(id):EGSCENE.off();return}if(!id||sceneAsked)return;sceneAsked=true;const s=document.createElement("script");s.src=here+"shared/scenes.js";s.onload=()=>scene(EGS.equipped("th").sc);document.head.appendChild(s)}
+/* words on the home page stay readable over the scene */
+const READ=`.az,main footer{background:color-mix(in srgb,var(--bg) 88%,transparent)!important;border-radius:22px;padding:18px 16px!important}.feat .sechead,.cont .sechead,.today2 .sechead,.chapter{background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:16px;padding:8px 14px!important;width:fit-content;max-width:100%}`;
+function themeCSS(t=EGS.equipped("th")){const r=document.documentElement;
   for(const k in t.v)r.style.setProperty("--"+k,t.v[k]);r.style.setProperty("--acc",t.acc);r.style.colorScheme=t.dark?"dark":"light";r.dataset.th=t.id;
-  return t.id==="midnight"?"":`body:not([class*="v-"]){background:${t.back}!important;background-attachment:fixed!important}`}
+  scene(t.sc);return t.id==="midnight"?"":`body:not([class*="v-"]){background:${t.back}!important;background-attachment:fixed!important}`+(t.sc&&GAME==='hub'?READ:'')}
 function apply(){css();let el=document.getElementById("egs-style");if(!el){el=document.createElement("style");el.id="egs-style";(document.head||document.documentElement).appendChild(el)}
   el.textContent=(GAME==="hub"||GAME==="shop"?themeCSS():"")+gameCSS(GAME);try{dispatchEvent(new CustomEvent("eg-equip"))}catch(e){}}
 EGS.apply=apply;
+/* the shop: see a theme before buying it (apply() goes back to your own) */
+EGS.tryTheme=id=>{const el=document.getElementById("egs-style"),t=item("th",id);if(el&&t)el.textContent=themeCSS(t)+gameCSS(GAME)};
 
 /* ---------- the shop, opened over a game ---------- */
 const here=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/shared\/store\.js.*$/,""):"../"})();

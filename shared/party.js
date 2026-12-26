@@ -40,9 +40,14 @@
   else{var sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=start;sc.onerror=function(){status='Party needs an internet connection.';paint()};(document.head||document.documentElement).appendChild(sc)}
 
   /* ---------- leader ---------- */
+  /* everybody's character (shared/people.js): which one you are comes from the shop, the drawing code is fetched once a party is on */
+  function myAv(){try{return JSON.parse(localStorage.getItem('rio-casino-v1')).avatar||'rookie'}catch(e){return 'rookie'}}
+  var base=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'');
+  function people(){if(window.EGPEOPLE||people.on)return;people.on=1;var add=function(f,then){var u=document.createElement('script');u.src=base+f;u.onload=then;document.head.appendChild(u)},go=function(){add('people.js',function(){paint()})};window.HK?go():add('heads.js',go)}
+  function face(m){return m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?'<img src="'+EGPEOPLE.url(m.av)+'" alt="">':esc((m.name||'?')[0])}
   function hostParty(){var st=ls.get('eg.party');S=(st&&st.S)||null;
     if(!S){ls.set('eg.party',null);api.active=false;return}
-    S.members.forEach(function(m){if(m.id!==me&&!m.away)m.re=Date.now()});var mm=find(me);if(mm){mm.away=false;mm.at=game}
+    S.members.forEach(function(m){if(m.id!==me&&!m.away)m.re=Date.now()});var mm=find(me);if(mm){mm.away=false;mm.at=game;mm.av=myAv()||mm.av}
     /* The page we just left may still hold its party address on the PeerJS server for up to a minute,
        so each page load takes the next of NS numbered addresses; members try them in turn. */
     var tries=0,slot=((S.slot|0)+1)%NS;(function attempt(){if(!online()){status='Offline: the party will reconnect when you are back online.';paint();return}
@@ -54,7 +59,7 @@
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   function hear(c,d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){if(c)conns[id]=c;m=find(id);if(!m){if(S.members.length>=10){c&&c.send({t:'full'});return}m={id:id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
     else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
@@ -87,7 +92,7 @@
       var s0=order[oi++],again=oi>1&&order[oi-2]===s0;if(again){setTimeout(function(){go(s0)},700);return}go(s0)}
     function go(s0){if(peer!==p||opened)return;
       var c=cur=p.connect(pid(saved.code,s0),{reliable:true});c.on('error',function(){});tm=setTimeout(function(){if(cur===c&&!opened){try{c.close()}catch(e){}next()}},2200);
-      c.on('open',function(){if(cur!==c||opened)return;clearTimeout(tm);opened=true;host=c;clearTimeout(giveUp);joinTries=0;status='';c.send({t:'hi',id:me,name:name,at:game})});
+      c.on('open',function(){if(cur!==c||opened)return;clearTimeout(tm);opened=true;host=c;clearTimeout(giveUp);joinTries=0;status='';c.send({t:'hi',id:me,name:name,av:myAv(),at:game})});
       c.on('data',function(d){if(!d||host!==c)return;
         if(d.t==='state'){S=d.S;if(S&&S.code)ls.set('eg.party.slot',{c:S.code,s:S.slot|0});if(!find(me)){status=S.members.length?'You were removed from the party.':'The leader ended the party.';S=null;ls.set('eg.party',null);api.active=false;close()}changed()}
         else if(d.t==='relay')deliver(d);
@@ -321,7 +326,7 @@
     if(SOLO[game]&&!startFns.length){var ld=S&&find(S.leader),can=api.isLeader()||S&&S.mode==='vote';c.innerHTML='<div class="t"><b>'+esc(gname(game))+' is a solo '+SOLO[game]+'</b><button type="button" class="x" aria-label="Hide">✕</button></div><small>You each play your own here. '+(can?'Want to play each other?':esc(ld?ld.name:'The leader')+' can pick a game to play together.')+'</small>'+(can?'<button type="button" class="go">Pick a game to play together</button>':'');
       c.querySelector('.x').onclick=function(){cardOff=true;paint()};if(can)c.querySelector('.go').onclick=function(){openUI=true;paint()};return}
     c.innerHTML='<div class="t"><b>Play '+esc(gname(game))+' with your party</b><button type="button" class="x" aria-label="Hide">✕</button></div>'+
-      '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
+      '<div class="who">'+ms.map(function(m){var on=ids.indexOf(m.id)>=0;return '<span class="'+(on?'':'off')+'"><i style="--c:'+m.col+'">'+face(m)+'</i>'+esc(m.id===me?'You':m.name)+(on?' ✓':'')+'</span>'}).join('')+'</div>'+
       '<button type="button" class="go"'+(ok?'':' disabled')+'>▶ Start with party</button><small>'+esc(note)+'</small>';
     c.querySelector('.x').onclick=function(){cardOff=true;paint()};c.querySelector('.go').onclick=pressStart}
 
@@ -334,7 +339,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
 .egp{width:min(460px,100%);max-height:82vh;overflow:auto;background:#17111f;color:#f3eef8;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;box-sizing:border-box}\
 @media (min-width:700px){.egp-ov{align-items:center}.egp{border-radius:18px}}\
 .egp h2{margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center}.egp h3{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b9a9cc}\
-.egp ul{list-style:none;margin:0;padding:0}.egp li{display:flex;align-items:center;gap:9px;padding:6px 0}.egp li i{width:26px;height:26px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 13px/26px system-ui;text-align:center;font-style:normal;flex:none}\
+.egp ul{list-style:none;margin:0;padding:0}.egp li{display:flex;align-items:center;gap:9px;padding:6px 0}.egp li i img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.egp li i{overflow:hidden;width:38px;height:38px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 16px/38px system-ui;text-align:center;font-style:normal;flex:none}\
 .egp li small{color:#b9a9cc}.egp li.away{opacity:.5}.egp .b{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:10px;padding:12px;border-radius:12px;background:#ff5fa2;color:#1a0b14;font-weight:900}\
 .egp .b.alt{background:rgba(255,255,255,.1);color:#fff}.egp .b:focus-visible,.egp .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.egp .x{all:unset;cursor:pointer;padding:4px 8px;border-radius:8px}.egp .note{color:#b9a9cc;font-size:13px;margin:8px 0 0}\
 .egp-ban{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:2147483002;background:#ff5fa2;color:#1a0b14;font:800 14px/1.3 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:92vw}\
@@ -368,11 +373,11 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     var n=api.members().length;chip.className='egp-chip'+(S&&(api.isLeader()?peer&&peer.open:host&&host.open)?'':' off');
     chip.innerHTML='<i></i>👥 '+(S?n:'…');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
     var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){ov&&ov.remove();return}
-    if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
+    people();if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
     var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
-      (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+esc((m.name||'?')[0])+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
+      (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+face(m)+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
       (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
       (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):'Bring everyone to '+esc(gname(game)))+'</button>':'')+

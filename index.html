@@ -63,6 +63,7 @@ main{position:relative;z-index:1}
 .chipbtn:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1.5px #f3d89a,0 10px 24px rgba(0,0,0,.3)}
 .chipbtn:focus-visible{outline:3px solid #f3d89a;outline-offset:3px}
 .chipbtn .egs-coin{width:28px;height:28px}
+.myface{display:none;width:44px;height:44px;margin:-8px -2px -8px -6px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 2px #f3d89a}.myface svg{display:block;width:100%;height:100%}.myface.on{display:block}.myface.on+.egs-coin{width:16px;height:16px;margin:22px -4px 0 -18px;z-index:1;box-shadow:0 0 0 2px #14161d}
 .chipbtn span{display:flex;flex-direction:column;line-height:1}
 .chipbtn small{font:800 9.5px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#b9a27a;margin-bottom:3px}
 .chipbtn b{font:900 17px/1 var(--body);font-variant-numeric:tabular-nums}
@@ -628,7 +629,7 @@ body.v-retro .cats button[aria-pressed="true"]{background:#ff4fd8;color:#16041f;
     <h1 class="brand" aria-label="EveryGame Offline™"><span class="kick"><i class="live" aria-hidden="true"></i>Play anywhere · no signal needed</span><b class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></b><span class="wm"><span class="w1">Every</span><span class="w2">Game</span> <span class="w3">Offline<sup class="tm">™</sup></span></span></h1>
     <p>Card games, word games, puzzles, board games and sport. All free, all with hints. Settings has music, sound, themes and colourblind modes.</p>
     <div class="tools" id="tools">
-      <a class="chipbtn" id="chipbtn" href="shop/index.html" aria-label="Open the shop"><i class="egs-coin" aria-hidden="true"></i><span><small>Chips</small><b id="chipbal">1,000</b></span><em>Shop</em></a>
+      <a class="chipbtn" id="chipbtn" href="shop/index.html" aria-label="Open the shop"><i class="myface" id="myface" aria-hidden="true"></i><i class="egs-coin" aria-hidden="true"></i><span><small>Chips</small><b id="chipbal">1,000</b></span><em>Shop</em></a>
       <button class="setbtn" id="setbtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
@@ -1628,7 +1629,7 @@ RG.init({game:'hub',accent:'#f1eee8'});
 .pt .codebox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:14px;background:#0d0d10}
 .pt .mem{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .pt .mem li{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:999px;background:#24212e;font-weight:700;font-size:14px}
-.pt .mem li i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;color:#1a0b14;background:var(--c)}
+.pt .mem li i img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.pt .mem li i{overflow:hidden;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;color:#1a0b14;background:var(--c)}
 .pt .mem li.away{opacity:.5}.pt .mem li small{color:#8e8a85;font-weight:600}
 .pt .mem button{all:unset;cursor:pointer;color:#8e8a85;padding:0 4px}
 .pt .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -1677,16 +1678,17 @@ const PARTY=(()=>{
     if(!online()){status="You need an internet connection for parties.";paint();return}
     /* the page we came from may still hold its address for up to a minute: take the next numbered one (members try each) */
     let tries=0,slot=fresh||!S||S.code!==code?0:((S.slot|0)+1)%NS;const attempt=()=>{const p=peer=new Peer(pid(code,slot),{debug:0,...ICE});let ok=false;
-      p.on("open",()=>{ok=true;status="";if(fresh||!S||S.code!==code)S={code,leader:me,mode:"vote",members:[{id:me,name,col:COLS[0]}],votes:{},pick:null,launch:null};S.slot=slot;
+      p.on("open",()=>{ok=true;status="";if(fresh||!S||S.code!==code)S={code,leader:me,mode:"vote",members:[{id:me,name,col:COLS[0],av:myAv()}],votes:{},pick:null,launch:null};S.slot=slot;
         S.members.forEach(m=>{if(m.id!==me&&!m.away)m.re=Date.now()});const mm=S.members.find(m=>m.id===me);if(mm){mm.name=name;mm.away=false;mm.at="hub"}
         ls.set("eg.party",{code,role:"leader",S});saved={code,role:"leader"};paint()});
       p.on("connection",c=>{c.on("data",d=>hear(c,d));c.on("close",()=>{const id=[...conns].find(([,x])=>x===c)?.[0];if(id){conns.delete(id);const m=S.members.find(x=>x.id===id);if(m){m.re=Date.now();push()}}})});
       p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
       p.on("error",e=>{if(ok)return;try{p.destroy()}catch(_){}if(e&&e.type==="unavailable-id"&&++tries<NS*90){slot=(slot+1)%NS;if(tries>=NS){status="Reopening your party…";paint()}setTimeout(attempt,tries%NS?120:1500)}else{status="Couldn't start the party. Check your connection and try again.";paint()}})};
     attempt()}
+  /* the character you are, for the party list */const myAv=()=>{try{return EGS.equippedId("av")}catch(e){return""}};
   function hear(c,d){if(!S||!d||typeof d!=="object")return;const id=String(d.id||"").slice(0,20);if(!id)return;
     if(d.t==="hi"){conns.set(id,c);let m=S.members.find(x=>x.id===id);
-      if(!m){if(S.members.length>=10){c.send({t:"full"});return}m={id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      if(!m){if(S.members.length>=10){c.send({t:"full"});return}m={id,col:COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
     else if(d.t==="go"){launchAny(String(d.g||"").slice(0,24),S.members.find(x=>x.id===id))}
     else if(d.t==="cancel"){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
@@ -1709,7 +1711,7 @@ const PARTY=(()=>{
     const go=s0=>{if(peer!==p||opened)return;
       const c=cur=p.connect(pid(code,s0),{reliable:true});tm=setTimeout(()=>{if(cur===c&&!opened){try{c.close()}catch(e){}next()}},2200);
       c.on("error",()=>{});
-      c.on("open",()=>{if(cur!==c||opened)return;clearTimeout(tm);host=c;opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name,at:"hub"});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
+      c.on("open",()=>{if(cur!==c||opened)return;clearTimeout(tm);host=c;opened=true;clearTimeout(giveUp);joinTries=0;c.send({t:"hi",id:me,name,av:myAv(),at:"hub"});ls.set("eg.party",{code,role:"member"});saved={code,role:"member"}});
       c.on("data",d=>{if(!d||host!==c)return;if(d.t==="state"){got=true;S=d.S;status="";if(S&&S.code)ls.set("eg.party.slot",{c:S.code,s:S.slot|0});if(!S.members.some(m=>m.id===me)){status=S.members.length?"You were removed from the party.":"The leader ended the party.";S=null;ls.set("eg.party",null);saved=null;close()}paint();maybeLaunch()}
         else if(d.t==="full"){status="That party is full.";close();ls.set("eg.party",null);saved=null;paint()}});
       c.on("close",()=>{if(host!==c)return;host=null;if(saved&&saved.role==="member"){status="Lost the party leader. Reconnecting…";paint();clearTimeout(retryT);retryT=setTimeout(()=>saved&&joinParty(saved.code),4000)}});
@@ -1780,7 +1782,7 @@ const PARTY=(()=>{
     const pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
-      <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":m.re?" <small>reconnecting…</small>":m.at&&m.at!=="hub"?` <small>in ${esc(gname(m.at))}</small>`:""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
+      <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?`<img src="${EGPEOPLE.url(m.av)}" alt="">`:esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":m.re?" <small>reconnecting…</small>":m.at&&m.at!=="hub"?` <small>in ${esc(gname(m.at))}</small>`:""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
       ${EGStats.card(S.members.map(m=>m.id))}
       <div><h3>How we choose</h3>${lead?`<div class="seg" style="margin-top:6px"><button data-mode="vote" aria-pressed="${S.mode==="vote"}">Everyone votes</button><button data-mode="leader" aria-pressed="${S.mode==="leader"}">Leader picks</button></div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":"The party leader picks the game."}</p>`}</div>
       ${sec}
@@ -2484,11 +2486,11 @@ html{scroll-behavior:smooth}
 })();
 </script><!--/EGHUB--><script src="shared/store.js"></script>
 <script src="shared/resume.js"></script>
-<script src="shared/covers.js" defer></script>
+<script src="shared/heads.js" defer></script><script src="shared/people.js" defer></script><script src="shared/covers.js" defer></script>
 <script>
 /* ---------- chips, shop and settings on the hub ---------- */
 (()=>{const E=window.EGS;if(!E)return;const bal=document.getElementById('chipbal');
-  const paint=()=>{if(bal)bal.textContent=E.fmt(E.balance())};paint();addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
+  const face=()=>{const e=document.getElementById('myface');if(e&&window.EGPEOPLE){e.innerHTML=E.avatarSVG(E.equipped('av'));e.classList.add('on')}},paint=()=>{if(bal)bal.textContent=E.fmt(E.balance());face()};paint();addEventListener('eg-people',face);addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
   const btn=document.getElementById('setbtn');if(!btn)return;
   btn.onclick=()=>{const KEY='eg.covers2',mode=(()=>{try{return localStorage.getItem(KEY)||'hover'}catch(e){return 'hover'}})();
     const own=E.CAT.th.items.filter(t=>E.owns('th',t.id)),cur=E.equippedId('th'),P=RG.prefs;

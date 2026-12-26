@@ -97,9 +97,10 @@ HK.tick=(p,dt,o)=>{const a=A(p),sp=p.speed||300,gr=o.ground??470,on=p.y>=gr-1;
   if(on&&Math.abs(p.vx-a.vx)>sp*.5&&dt>0&&p.vx*a.vx<0&&o.dust!==false)HK.puff(p.x-Math.sign(p.vx)*-10,gr-2,o.dust||'255,255,255',3,50);
   a.g=on;a.vy=p.vy;a.vx=p.vx;a.sv+=(-a.sq*430-a.sv*15)*dt;a.sq=Math.max(-.32,Math.min(.3,a.sq+a.sv*dt));a.lean+=((on?p.vx/sp*.15:p.vx/sp*.24)-a.lean)*Math.min(1,dt*11);a.st+=Math.abs(p.vx)*dt*.036;a.hit=Math.max(0,a.hit-dt);if((a.bl-=dt)<-.12)a.bl=1.4+Math.random()*3.4;return a};
 /* draw a head: R is the radius the ball bounces off; o: mood, cel (1 won the point, -1 lost it), t, flip by p.face */
-HK.head=(c,p,f,x,y,R,o)=>{const a=A(p),im=HK.face(f,o.mood||'n'),k=2.1*R/50,on=a.g,mv=Math.abs(p.vx)>25&&on;let hop=mv?Math.abs(Math.sin(a.st*2))*5:Math.sin((o.t||0)*2.6+(p.side||0)*2)*.9,rot=a.lean+(mv?Math.sin(a.st*2)*.035:0),sq=a.sq;
+/* f is a face, or {who} for one of the app's characters (shared/people.js) */
+HK.head=(c,p,f,x,y,R,o)=>{const a=A(p),im=f.who?EGPEOPLE.pic(f.who,o.mood||'n'):HK.face(f,o.mood||'n'),up=f.who?EGPEOPLE.up(f.who):0,k=2.1*R/50,on=a.g,mv=Math.abs(p.vx)>25&&on;let hop=mv?Math.abs(Math.sin(a.st*2))*5:Math.sin((o.t||0)*2.6+(p.side||0)*2)*.9,rot=a.lean+(mv?Math.sin(a.st*2)*.035:0),sq=a.sq;
   if(o.cel>0){hop=Math.abs(Math.sin(o.t*8))*30;rot=Math.sin(o.t*8)*.3;sq=Math.abs(Math.sin(o.t*8))<.25?-.1:.05}if(o.cel<0){hop=-2;rot=p.face*.2+Math.sin(o.t*5)*.05;sq=-.06}
-  c.save();c.translate(x,y+R-hop);c.rotate(rot);c.scale(p.face*(1-sq*.75),1+sq);c.imageSmoothingEnabled=false;c.drawImage(im,-(29+HK.OX)*k,-(57+HK.OY)*k,HK.GW*k,HK.GH*k);c.restore();return hop};
+  c.save();c.translate(x,y+R-hop);c.rotate(rot);c.scale(p.face*(1-sq*.75),1+sq);c.imageSmoothingEnabled=false;c.drawImage(im,-(29+HK.OX)*k,-(57+HK.OY+up)*k,HK.GW*k,(HK.GH+up)*k);c.restore();return hop};
 /* the striped boot; s 0-1 is how far through the kick */
 HK.boot=(c,p,x,y,s,o)=>{const a=A(p),mv=a.g&&Math.abs(p.vx)>25,ph=a.st*2,f=p.face;let bx=x,by=y,r=0;if(s>0)r=-1.25*s;else if(mv){bx+=Math.sin(ph)*9;by-=Math.max(0,Math.cos(ph))*7;r=Math.sin(ph)*-.35}else if(!a.g)r=.4;
   c.save();c.translate(bx,by-6);c.scale(f,1);c.rotate(r);c.translate(0,6);c.lineJoin='round';const B=()=>{c.beginPath();c.moveTo(-13,-15);c.lineTo(3,-17);c.quadraticCurveTo(7,-8,17,-6);c.quadraticCurveTo(26,-4,25,4);c.lineTo(-14,4);c.quadraticCurveTo(-18,-6,-13,-15);c.closePath()};
