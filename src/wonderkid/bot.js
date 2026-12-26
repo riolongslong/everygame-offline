@@ -9,6 +9,7 @@
 const {chromium}=require('playwright');const fs=require('fs');
 const W=+process.argv[2]||390,H=W<500?844:800,MODE=process.argv[3]||'smart',LV=process.argv[4]||'normal',N=+process.argv[5]||2,SHOTS=process.argv[6];
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:W,height:H}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
+if(process.env.WR)await p.addInitScript(w=>{setInterval(()=>{try{if(window.__wk&&__wk.G)__wk.G.wr=w}catch(e){}},200)},+process.env.WR);/* WR=1|2|3 holds that work rate */
 if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});let sn=0;const shot=async t=>{if(SHOTS)await p.screenshot({path:`${SHOTS}/${String(sn++).padStart(3,'0')}-${t}.png`})};
 await p.goto(`http://localhost:${process.env.PORT||8765}/wonderkid/index.html?wktest`);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('wk2.seen','1')});await p.reload();
 await p.click('#newc');await p.fill('#nm','Sam Walker');await p.click(`#lv [data-v=${LV}]`);for(let i=0;i<4&&await p.$('#nx');i++){await p.click('#nx');await p.waitForTimeout(80)}await p.waitForTimeout(200);

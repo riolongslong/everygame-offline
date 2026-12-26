@@ -6,7 +6,10 @@ function startMatch(intl){const tie=intl==='tie'?pendingTie():null;if(tie)intl=f
 const WR=()=>G.wr||2,FO=()=>G.focus||'both';
 const formScore=()=>{const f=(G.form||[]).slice(-5);return f.length?f.reduce((a,r)=>a+(r==='W'?3:r==='D'?1:0),0)/(f.length*3):.5};
 /* how often you get the ball: about four times a match (owner's request: the rest is commentary) */
-function chanceRate(){return .034*[0,.7,1,1.32][WR()]*{att:1.18,def:.82,both:1}[FO()]*clamp(1+(M.me.str-M.opp.str)/55,.6,1.45)*(1+(formScore()-.5)*.35)*(.85+eff('pace')/330)*M.luck}
+/* work rate decides how often the ball finds you: [odds each minute, a chance guaranteed every n minutes, fewest minutes between chances].
+   Low averages about 2 chances, normal about 3, high about 4.6 (five or six in half of matches). Normal is what season targets assume. */
+const WRP=[null,[.5,36,11],[1,25,9],[1.65,18,7]];
+function chanceRate(){return .034*WRP[WR()][0]*{att:1.18,def:.82,both:1}[FO()]*clamp(1+(M.me.str-M.opp.str)/55,.6,1.45)*(1+(formScore()-.5)*.35)*(.85+eff('pace')/330)*M.luck}
 const rgbK=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),lightK=k=>{const [r,g,b]=rgbK(k);return r*.3+g*.59+b*.11>150},nearK=(a,b)=>{const p=rgbK(a),q=rgbK(b);return hyp(hyp(p[0]-q[0],p[1]-q[1]),p[2]-q[2])<95};
 const altKit=t=>{const k=KITS.filter(x=>x!==t.kit);return k[hash(t.name+'a')%k.length]};
 const myKitNow=()=>M.kit==='away'?altKit(M.me):M.kit==='third'?(lightK(M.me.kit)?'#111111':'#e6e6e6'):M.me.kit;
@@ -46,7 +49,7 @@ const ICO={heart:'<svg viewBox="0 0 24 24"><path d="M12 21S3 15.5 3 9.3C3 6.4 5.
 const FOTXT={att:'Attack',def:'Defence',both:'Attack and defence'};
 const wrHTML=()=>`<span class="hearts">${[1,2,3].map(i=>`<i class="${i<=WR()?'on':''}">${ICO.heart}</i>`).join('')}</span>`;
 const foHTML=()=>{const f=FO();return `<span class="foi">${f!=='def'?`<i>${ICO.sword}</i>`:''}${f!=='att'?`<i>${ICO.shield}</i>`:''}</span>`};
-const tacticTxt=()=>`Work rate ${['','low: fewer chances, saves energy','normal','high: more chances, more energy used'][WR()]}. Focus on ${FOTXT[FO()].toLowerCase()}${FO()==='att'?': chances higher up, but the team leaves gaps':FO()==='def'?': chances deeper, team tighter, bonus for a clean sheet':''}.`;
+const tacticTxt=()=>`Work rate ${['','low: about two chances a match, saves energy','normal: about three chances','high: four to six chances, uses more energy'][WR()]}. Focus on ${FOTXT[FO()].toLowerCase()}${FO()==='att'?': chances higher up, but the team leaves gaps':FO()==='def'?': chances deeper, team tighter, bonus for a clean sheet':''}.`;
 function feedRow(r){if(r.n)return `<li class="fk it">${esc(r.t)}</li>`;const t=r.side==='us'?M.me:r.side==='them'?M.opp:null,k=t?(t===M.me?myKitNow():t.kit):'#3a4246';
   return `<li class="fr it ${r.g?'goal':r.side?'':'neu'} ${r.g&&r===M.feed[M.feed.length-1]?'now':''}" style="--k:${k};--tc:${lightK(k)?'#111':'#fff'}"><span>${esc(r.t)}</span>${r.m?WATCH(r.m):''}</li>`}
 function feedShow(){S=null;stopLoop();
@@ -70,7 +73,7 @@ function feedRun(){if(!M)return;clearTimeout(M.ft);
     else{const r=Math.random();if(M.min-(M.lastEv||0)>3&&r<.17){M.lastEv=M.min;const us=Math.random()<clamp(.5+(M.me.str-M.opp.str)/60,.25,.75);r<.095?move(us?'us':'them',Math.random()<.68?'shot':'fizz'):colour()}}
     if(M.min===45)M.q.push([{t:()=>`Half time · ${scoreTxt()}`,n:1},900]);
     feedPaint();
-    if(!M.noMore&&!M.q.length&&M.n<6&&M.min<89&&M.min-M.lastCh>=9&&(Math.random()<chanceRate()||M.n<Math.floor((M.min-5)/25))){M.lastCh=M.min;feedPush({t:youLine(),side:'us',m:M.min,my:1});M.ff=0;M.ft=setTimeout(playChance,900);return}
+    if(!M.noMore&&!M.q.length&&M.n<6&&M.min<89&&M.min-M.lastCh>=WRP[WR()][2]&&(Math.random()<chanceRate()||M.n<Math.floor((M.min-5)/WRP[WR()][1]))){M.lastCh=M.min;feedPush({t:youLine(),side:'us',m:M.min,my:1});M.ff=0;M.ft=setTimeout(playChance,900);return}
     M.ft=setTimeout(tick,M.ff||M.ffAll?12:95)};tick()}
 function pitchHTML(){return `<div id="sbw" style="margin-top:4px">${sbHTML()}</div>
     <div class="minr"><span id="mn">${M.home?'Home':'Away'} · ${FOTXT[FO()]}</span><span id="mc">Chance ${M.n}</span></div>
