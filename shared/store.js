@@ -354,15 +354,19 @@ function gameCSS(g){let o="";const U=USES[g]||[];
     if(b.gold)o+=`svg.pc:has(use[href^="#pc-w"]){filter:brightness(.8) sepia(1) saturate(3.4) hue-rotate(-6deg) drop-shadow(0 2px 1.5px rgba(0,0,0,.35))!important}`}
   return o}
 /* the moving scene of a theme (shared/scenes.js), fetched the first time one is needed */
-let sceneAsked=false;function scene(id){if(!document.body){addEventListener("DOMContentLoaded",()=>scene(id));return}if(window.EGSCENE){id?EGSCENE.on(id):EGSCENE.off();return}if(!id||sceneAsked)return;sceneAsked=true;const s=document.createElement("script");s.src=here+"shared/scenes.js";s.onload=()=>scene(EGS.equipped("th").sc);document.head.appendChild(s)}
+/* how much of the scene shows behind the page: soft (the default, a faint backdrop: at full strength the owner found it too much), full or off */
+const bgMode=()=>{try{const m=localStorage.getItem('eg.bg');return m==='full'||m==='off'?m:'soft'}catch(e){return 'soft'}};
+let sceneAsked=false;function scene(id){if(!document.body){addEventListener("DOMContentLoaded",()=>scene(id));return}if(window.EGSCENE){const m=bgMode();id&&m!=='off'?EGSCENE.on(id,m==='full'?1:.13):EGSCENE.off();return}if(!id||sceneAsked||bgMode()==='off')return;sceneAsked=true;const s=document.createElement("script");s.src=here+"shared/scenes.js";s.onload=()=>scene(EGS.equipped("th").sc);document.head.appendChild(s)}
 /* words on the home page stay readable over the scene */
 const READ=`.az,main footer{background:color-mix(in srgb,var(--bg) 88%,transparent)!important;border-radius:22px;padding:18px 16px!important}.feat .sechead,.cont .sechead,.today2 .sechead,.chapter{background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:16px;padding:8px 14px!important;width:fit-content;max-width:100%}`;
 function themeCSS(t=EGS.equipped("th")){const r=document.documentElement;
   for(const k in t.v)r.style.setProperty("--"+k,t.v[k]);r.style.setProperty("--acc",t.acc);r.style.colorScheme=t.dark?"dark":"light";r.dataset.th=t.id;
-  scene(t.sc);return t.id==="midnight"?"":`body:not([class*="v-"]){background:${t.back}!important;background-attachment:fixed!important}`+(t.sc&&GAME==='hub'?READ:'')}
+  scene(t.sc);const full=bgMode()==='full';return t.id==="midnight"?"":`body:not([class*="v-"]){background:${t.sc&&!full?`radial-gradient(90% 420px at 50% 0,color-mix(in srgb,${t.acc} 11%,transparent),transparent),${t.v.bg}`:t.back}!important;background-attachment:fixed!important}`+(t.sc&&full&&GAME==='hub'?READ:'')}
 function apply(){css();let el=document.getElementById("egs-style");if(!el){el=document.createElement("style");el.id="egs-style";(document.head||document.documentElement).appendChild(el)}
   el.textContent=(GAME==="hub"||GAME==="shop"?themeCSS():"")+gameCSS(GAME);try{dispatchEvent(new CustomEvent("eg-equip"))}catch(e){}}
 EGS.apply=apply;
+/* the home page's settings: soft, full or off */
+EGS.bg=m=>{if(m){try{localStorage.setItem('eg.bg',m)}catch(e){}apply()}return bgMode()};
 /* the shop: see a theme before buying it (apply() goes back to your own) */
 EGS.tryTheme=id=>{const el=document.getElementById("egs-style"),t=item("th",id);if(el&&t)el.textContent=themeCSS(t)+gameCSS(GAME)};
 

@@ -203,3 +203,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 shop rebuilt: try things on, 34 pixel characters (17 redrawn, 17 new), 14 moving themes, daily deal, new card backs and boards; your character shows on the home page and in parties.
 - 2026-12-26 head boxing: new game (owner request) in the head sports family, with seasons, training, two players and party.
 - 2026-12-26 Rio added to every head game and as a free character (owner request).
+- 2026-12-26 calmer: home page scenes are a faint backdrop by default (setting: off, soft, full); the party start card is now a small button beside the chip.

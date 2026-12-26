@@ -2506,6 +2506,7 @@ html{scroll-behavior:smooth}
     d.innerHTML=`<div class="box"><h2>Settings</h2>
       <h3>Game covers</h3>${seg('m',[['hover','On hover'],['always','Always'],['still','Off']],mode)}<p>Covers move when you point at them. Always keeps every cover moving.</p>
       <h3>Theme</h3><div class="throw">${own.map(t=>`<button type="button" data-th="${t.id}" aria-pressed="${t.id===cur}" title="${t.name}" aria-label="${t.name}" style="background:${t.back}"></button>`).join('')}<a class="more" href="shop/index.html#th">+ ${E.CAT.th.items.length-own.length} in the shop</a></div>
+      <h3>Theme background</h3>${seg('bg',[['off','Off'],['soft','Soft'],['full','Full']],E.bg())}<p>The moving picture behind this page, for themes that have one.</p>
       <h3>Sound</h3>
       <div class="srow"><span><b>Music</b><small>Soundtrack while you play</small></span>${tg('music',P.music,'Music')}</div>
       <div class="srow col"><span><b>Soundtrack</b></span>${seg('src',[['built','Built-in synth'],['own','Your own music']],P.src==='own'?'own':'built')}<div class="ownrow" id="ownrow" ${P.src==='own'?'':'hidden'}><span id="ownnm">${ownName()?'♪ '+ownName().replace(/[<>&]/g,''):'No file chosen'}</span><button type="button" data-own="pick">Choose</button><button type="button" data-own="clear">Remove</button></div><small id="ownmsg"></small></div>
@@ -2521,6 +2522,7 @@ html{scroll-behavior:smooth}
       if(b.hasAttribute('data-x'))close();
       if(b.hasAttribute('data-note')){close();window.EG_note&&EG_note()}
       if(b.dataset.m){try{localStorage.setItem(KEY,b.dataset.m)}catch(_){}window.EG_setCoverMode&&EG_setCoverMode(b.dataset.m);press('[data-m]',b)}
+      if(b.dataset.bg){E.bg(b.dataset.bg);press('[data-bg]',b)}
       if(b.dataset.th){E.equip('th',b.dataset.th);E.apply();press('[data-th]',b)}
       if(b.dataset.tg){const v=!RG.prefs[b.dataset.tg];RG.set(b.dataset.tg,v);b.setAttribute('aria-checked',v);if(b.dataset.tg==='sfx'&&v)RG.sfx('tap')}
       if(b.dataset.cb){RG.set('cb',b.dataset.cb);press('[data-cb]',b)}

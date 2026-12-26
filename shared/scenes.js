@@ -1,6 +1,6 @@
 /* ===== Moving themes: pixel scenes behind the home page and the shop (THEMES with sc in shared/store.js) =====
    EGSCENE.draw(ctx, w, h, t, id) paints one frame on a small canvas (one pixel here is about four on screen). still(): what never moves, drawn once and kept;
-   live(): what does. EGSCENE.on(id) puts the scene behind the page at about 12 frames a second, stops when the page is hidden, and stands still for people who prefer less motion.
+   live(): what does. EGSCENE.on(id, strength) puts the scene behind the page at about 12 frames a second, stops when the page is hidden, and stands still for people who prefer less motion.
    Keep the top two thirds dark and quiet: the page's words sit on them. */
 (()=>{if(window.EGSCENE)return;
 const N=(x,y)=>{const s=Math.sin(x*12.9898+y*78.233)*43758.5453;return s-Math.floor(s)},R=Math.round,F=Math.floor;
@@ -53,6 +53,6 @@ function draw(g,w,h,t,id){const s=S[id];if(!s)return;const k=id+w+'x'+h;if(!K[k]
 const hush=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function size(){if(!cv)return;const k=innerWidth>900?5:4;cv.width=Math.ceil(innerWidth/k);cv.height=Math.ceil(innerHeight/k);frame(performance.now(),true)}
 function frame(now,one){if(!one){raf=requestAnimationFrame(frame);if(now-last<80||document.hidden)return}last=now;draw(cv.getContext('2d'),cv.width,cv.height,now/1000,cur)}
-function on(id){if(!S[id]){off();return}if(!cv){cv=document.createElement('canvas');cv.id='egscene';cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated;pointer-events:none';document.body.prepend(cv);addEventListener('resize',size)}if(cur===id)return;cur=id;size();cancelAnimationFrame(raf);if(!hush())raf=requestAnimationFrame(frame)}
+function on(id,op=1){if(!S[id]){off();return}if(!cv){cv=document.createElement('canvas');cv.id='egscene';cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated;pointer-events:none';document.body.prepend(cv);addEventListener('resize',size)}cv.style.opacity=op;if(cur===id)return;cur=id;size();cancelAnimationFrame(raf);if(!hush())raf=requestAnimationFrame(frame)}
 function off(){cancelAnimationFrame(raf);cur='';if(cv){cv.remove();cv=null;removeEventListener('resize',size)}}
 window.EGSCENE={draw,on,off,has:id=>!!S[id],ids:Object.keys(S)}})();
