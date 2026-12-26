@@ -215,7 +215,7 @@ header{display:flex;align-items:center;gap:8px}
 <div id="app" data-game="crossbar">
   <header><div class="wm">Cross<b>b</b><i>a</i>r</div><div class="grow"></div><span id="snd"></span><button class="hb" id="rulesBtn">Rules</button><button class="hb" id="menuBtn">New</button></header>
   <div id="view"><div class="loading"><div>Warming up<br><span class="think">21,000 players…</span></div></div></div>
-  <p class="foot" id="foot">Player data: Transfermarkt via salimt/football-datasets (to autumn 2025) and eordo/transfermarkt-data (transfers since 1992-93), plus hand-added legends.</p>
+  <p class="foot" id="foot">Player data: Transfermarkt via salimt/football-datasets (to autumn 2025) and eordo/transfermarkt-data (transfers since 1992-93), plus hand-added legends. Hat-tricks, top scorers and caps: Wikipedia.</p>
 </div>
 
 <div class="ov" id="guessOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gT">
@@ -619,7 +619,15 @@ function rngFrom(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(
 
 /* ---------- data ---------- */
 let D=null,P=[],CAT={},FAMOUS=0;
-const AW_SHORT=['PL champion','LaLiga champion','Serie A champion','Bundesliga champion','Ligue 1 champion','Champions League winner','World Cup winner','Euro winner',"Ballon d'Or"];
+const AW_SHORT=['PL champion','LaLiga champion','Serie A champion','Bundesliga champion','Ligue 1 champion','Champions League winner','World Cup winner','Euro winner',"Ballon d'Or"].concat(['Hat-trick','4 goals in a game','20-goal season','10-assist season','10 goals + 10 assists','League top scorer','100 league goals','400 league games','10 UCL goals','10-booking season','5 red cards','100 clean sheets','3 big leagues','100 caps','30 int. goals']);
+/* feats: awards from 9 on (src/crossbar). [icon, what's on it, how a miss reads] */
+const FEAT=[['ball','3','never scored a hat-trick in the big five leagues or the Champions League'],['ball','4','never scored four in one game in the big five leagues or the Champions League'],['ball','20','never scored 20 league goals in a season'],['boot','10','never had 10 league assists in a season'],['boot','10+10','never had 10 goals and 10 assists in one league season'],['cup','1st',"was never a league's top scorer"],['ball','100','scored fewer than 100 league goals'],['shirt','400','played fewer than 400 league games'],['star','10','scored fewer than 10 Champions League goals'],['card','10','was never booked 10 times in a league season','#ffd21f'],['card','5','was sent off fewer than five times','#e5343d'],['glove','100','kept fewer than 100 league clean sheets'],['globe','3',"didn't play in three of the big five leagues"],['cap','100','won fewer than 100 caps'],['cap','30 G','scored fewer than 30 goals for his country']];
+const isFeat=c=>c.t==='a'&&c.i>=9,FEATS=FEAT.map((_,k)=>({t:'a',i:9+k}));
+/* too alike to share a grid */
+const ALIKE=[[9,10],[11,14],[11,15],[14,15],[12,13],[18,19],[22,23]];
+/* no season records for some older players: a feat we can't check is never held against you */
+let NR='';const noRecord=i=>!!(NR.charCodeAt(i>>3)>>(i&7)&1);
+const unsure=(p,c)=>isFeat(c)&&noRecord(p.i)&&!fits(p,c);
 const AW_COL=['#dfe4ec','#dfe4ec','#dfe4ec','#dfe4ec','#dfe4ec','#eef1f6','#ffd24a','#bcd3ff','#ffd24a'];
 const LEAGUES={
   eur:{name:'Europe',flag:'🇪🇺',sub:'The biggest clubs anywhere',aw:[5,6,7,8,0,1,2,3,4]},
@@ -632,7 +640,7 @@ const BIG=['ARSENAL','CHELSEA','LIVERPOOL','MAN UTD','MAN CITY','SPURS','EVERTON
 const flagOf=i=>{const f=(D.nats[i]||[])[1]||'';if(!f)return'🏳️';if(f.startsWith('gb-')){const t={'gb-eng':'gbeng','gb-sct':'gbsct','gb-wls':'gbwls'}[f];return t?'🏴'+[...t].map(c=>String.fromCodePoint(0xE0000+c.charCodeAt(0))).join('')+'\u{E007F}':'🇬🇧'}
   return[...f.slice(0,2).toUpperCase()].map(c=>String.fromCodePoint(0x1F1A5+c.charCodeAt(0))).join('')};
 async function loadData(){
-  const r=await fetch('data.json');D=await r.json();D.clubs=D.clubs.map(c=>c.slice(1)); // [name, short, kit, trim, league]
+  const r=await fetch('data.json');D=await r.json();NR=atob(D.nr||'');D.clubs=D.clubs.map(c=>c.slice(1)); // [name, short, kit, trim, league]
   P=D.p.map((a,i)=>({i,n:a[0],y:a[1],nat:a[2],c:a[3],a:a[4],f:a[5],pos:a[6]||'',al:a[7]||[],k:' '+norm(a[0]+' '+(a[7]||[]).join(' '))+' '}));
   // players are sorted best-known first, so a low index means a famous name
   FAMOUS=P.findIndex(p=>p.f<30);if(FAMOUS<0)FAMOUS=P.length;
@@ -645,11 +653,23 @@ const answers=(r,c)=>inter(CAT[catKey(r)]||[],CAT[catKey(c)]||[]);
 const fits=(p,c)=>c.t==='c'?p.c.includes(c.i):c.t==='n'?p.nat===c.i:p.a.includes(c.i);
 function catName(c){return c.t==='c'?D.clubs[c.i][0]:c.t==='n'?D.nats[c.i][0]:D.awards[c.i]}
 function catShort(c){return c.t==='c'?D.clubs[c.i][1]:c.t==='n'?D.nats[c.i][0]:AW_SHORT[c.i]}
-function failText(c){return c.t==='c'?`never played for ${D.clubs[c.i][0]}`:c.t==='n'?`isn't from ${D.nats[c.i][0]}`:c.i===8?`never won the Ballon d'Or`:`isn't a ${D.awards[c.i]}`}
+function failText(c){return c.t==='c'?`never played for ${D.clubs[c.i][0]}`:c.t==='n'?`isn't from ${D.nats[c.i][0]}`:isFeat(c)?FEAT[c.i-9][2]:c.i===8?`never won the Ballon d'Or`:`isn't a ${D.awards[c.i]}`}
 
 /* ---------- artwork ---------- */
 function shirt(col,trim){return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6 L12 10 L3 22 L11 29 L16 25 L16 58 L48 58 L48 25 L53 29 L61 22 L52 10 L42 6 Q32 13 22 6Z" fill="${col}" stroke="${trim}" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 6 Q32 15 42 6" fill="none" stroke="${trim}" stroke-width="3"/><path d="M3 22 L11 29 M61 22 L53 29" stroke="${trim}" stroke-width="3"/></svg>`}
-function trophy(i){const col=AW_COL[i];
+function featIcon(i){const [k,t,,col]=FEAT[i-9],ink='#13241b';
+  const A={ball:`<circle cx="32" cy="29" r="23" fill="#f6f4ea" stroke="${ink}" stroke-width="2.4"/><path d="M32 19 l9 7 -3.5 10.500h-11 l-3.5 -10.500z" fill="${ink}"/><path d="M32 19 V7 M41 26 l12 -5 M37.5 36.5 l7 11 M26.5 36.5 l-7 11 M23 26 l-12 -5" stroke="${ink}" stroke-width="2.4" fill="none"/>`,
+    boot:`<path d="M12 10 h14 l4 14 q14 4 24 9 q5 3 4 9 h-46z" fill="#ff7a3c" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/><path d="M29 22 l7 -4 M33 26 l7 -4 M38 28.5 l7 -4" stroke="#fff" stroke-width="2.6"/><path d="M16 42 v6 M27 42 v6 M42 42 v6 M53 42 v6" stroke="${ink}" stroke-width="4"/>`,
+    cup:`<path d="M18 5 h28 v12 c0 13 -6 19 -14 19 c-8 0 -14 -6 -14 -19z" fill="#ffd24a" stroke="${ink}" stroke-width="2.4"/><path d="M18 10 c-11 0 -10 14 2 14 M46 10 c11 0 10 14 -2 14" fill="none" stroke="#ffd24a" stroke-width="4"/>`,
+    shirt:`<path d="M22 4 L12 8 L3 20 L11 27 L16 23 V48 H48 V23 L53 27 L61 20 L52 8 L42 4 Q32 11 22 4Z" fill="#4f9cf0" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    star:`<path d="M32 3 l8 17 18 2 -13 12 4 18 -17 -9 -17 9 4 -18 -13 -12 18 -2z" fill="#9fc0ff" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    card:`<rect x="17" y="3" width="30" height="42" rx="4" fill="${col}" stroke="${ink}" stroke-width="2.4" transform="rotate(8 32 24)"/>`,
+    glove:`<path d="M17 46 V22 q0 -4 3.5 -4 t3.5 4 V9 q0 -4 3.5 -4 t3.5 4 V7 q0 -4 3.5 -4 t3.5 4 V10 q0 -4 3.5 -4 t3.5 4 V28 l5 -5 q4 -2 5 2 l-9 21z" fill="#7ee08a" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    globe:`<circle cx="32" cy="27" r="22" fill="#5cc0e8" stroke="${ink}" stroke-width="2.4"/><path d="M10 27 h44 M32 5 v44 M32 5 q-20 22 0 44 M32 5 q20 22 0 44" fill="none" stroke="${ink}" stroke-width="2"/>`,
+    cap:`<path d="M9 36 q0 -26 23 -26 t23 26z" fill="#a83246" stroke="${ink}" stroke-width="2.4"/><path d="M32 10 v26 M32 10 q-13 8 -13 26 M32 10 q13 8 13 26" fill="none" stroke="#ffd24a" stroke-width="2"/><path d="M9 36 h46 q4 8 -6 8 q-17 -5 -34 0 q-10 0 -6 -8z" fill="#7c2032" stroke="${ink}" stroke-width="2.4"/><path d="M32 10 l5 -6" stroke="#ffd24a" stroke-width="3"/>`}[k];
+  const w=Math.max(24,t.length*(t.length>4?9:11)+8);
+  return`<svg viewBox="0 0 64 64" aria-hidden="true">${A}<rect x="${32-w/2}" y="40" width="${w}" height="22" rx="6" fill="${ink}" stroke="#f3f1e6" stroke-width="2"/><text x="32" y="56.5" text-anchor="middle" font-family="'Barlow Condensed','Arial Narrow',sans-serif" font-weight="800" font-size="${t.length>4?15:18}" fill="#fff">${t}</text></svg>`}
+function trophy(i){if(i>=9)return featIcon(i);const col=AW_COL[i];
   if(i===8)return`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="26" r="17" fill="${col}" stroke="#7a5a10" stroke-width="2"/><path d="M32 13 L37 21 L46 22 L40 29 L42 38 L32 33 L22 38 L24 29 L18 22 L27 21Z" fill="#fff6c9" opacity=".75"/><path d="M24 44 h16 l3 12 h-22z" fill="#5b3d1c"/><rect x="18" y="55" width="28" height="5" rx="2" fill="#3b2612"/></svg>`;
   if(i===6)return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 C44 4 46 18 40 26 C36 31 38 36 41 40 L23 40 C26 36 28 31 24 26 C18 18 20 4 32 4Z" fill="${col}" stroke="#8a6410" stroke-width="2"/><path d="M27 12 q5 -4 10 0" stroke="#fff3b0" stroke-width="2" fill="none"/><path d="M22 40 h20 l3 10 h-26z" fill="#2f7d4a"/><rect x="17" y="50" width="30" height="7" rx="2" fill="${col}" stroke="#8a6410" stroke-width="2"/></svg>`;
   return`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8 h28 v10 c0 12 -6 18 -14 18 c-8 0 -14 -6 -14 -18z" fill="${col}" stroke="rgba(0,0,0,.35)" stroke-width="2"/><path d="M18 12 c-10 0 -10 14 2 14 M46 12 c10 0 10 14 -2 14" fill="none" stroke="${col}" stroke-width="${i===5?5:3}"/><rect x="29" y="36" width="6" height="10" fill="${col}"/><path d="M20 46 h24 v10 h-24z" fill="#3b2612"/><rect x="24" y="49" width="16" height="4" rx="1" fill="${col}" opacity=".7"/></svg>`}
@@ -670,12 +690,15 @@ function makeGrid(lg,seed,level='normal'){
   const natCount={};P.slice(0,FAMOUS*2).forEach(p=>{if(p.nat>=0)natCount[p.nat]=(natCount[p.nat]||0)+1});
   const nats=Object.keys(natCount).filter(k=>natCount[k]>=25).map(k=>({t:'n',i:+k}));
   const SHAPES=[['c','c','n'],['c','n','a'],['c','c','a'],['c','n','n'],['n','c','a'],['c','c','c'],['n','n','a']];
+  /* most games have a column of feats, some have two; the feat is chosen first and given a fair try, or the easy ones would always win */
+  const FS=[['c','n','x'],['c','c','x'],['c','a','x'],['n','a','x'],['n','n','x']],FF=[['c','x','x'],['n','x','x']],roll=rnd(),nf=level==='easy'?(roll<.45?1:0):roll<.25?0:roll<.75?1:2;let want=[];
   const minF=MIN_FAMOUS[level]||3;
   if(clubs.length<3)return null;
-  for(let tries=0;tries<1500;tries++){
+  for(let tries=0;tries<3200;tries++){
+    const useF=nf&&tries<2200;if(useF&&tries%220===0){want=[pick(FEATS)];if(nf===2&&tries<1100){let b;do b=pick(FEATS);while(b.i===want[0].i||ALIKE.some(p=>p.includes(b.i)&&p.includes(want[0].i)));want.push(b)}}
     const rows=[];while(rows.length<3){const c=pick(clubs);if(!rows.some(x=>x.i===c.i))rows.push(c)}
-    const shape=pick(SHAPES),cols=[];let bad=false;
-    for(const t of shape){const pool=t==='c'?clubs:t==='n'?nats:aw;let ok=false;
+    const shape=useF?pick(want.length>1?FF:FS):pick(SHAPES),cols=[];let bad=false,wi=0;
+    for(const t of shape){if(t==='x'){cols.push(want[wi++]);continue}const pool=t==='c'?clubs:t==='n'?nats:aw;let ok=false;
       for(let k=0;k<30&&!ok;k++){const c=pick(pool);if(!rows.concat(cols).some(x=>x.t===c.t&&x.i===c.i)){cols.push(c);ok=true}}if(!ok){bad=true;break}}
     if(bad)continue;
     if(!rows.every(r=>cols.every(c=>cellOk(r,c,minF))))continue;
@@ -844,6 +867,7 @@ function submit(p){if(!p||gK<0||!G||G.over)return;
   if(G.used.has(p.i)){say(`${esc(p.n)} is already on the board — pick someone else.`);sfx('error');return}
   const k=gK,r=G.grid.rows[Math.floor(k/3)],c=G.grid.cols[k%3],cur=G.cells[k];
   if(cur&&cur.p===p.i){sfx('error');return}
+  if((fits(p,r)||unsure(p,r))&&(fits(p,c)||unsure(p,c))&&!(fits(p,r)&&fits(p,c))){closeGuess();sfx('slide');say(`We don't have ${esc(p.n)}'s full record, so we can't check that one. Still your turn: try someone else.`);return}
   closeGuess();G.guesses++;
   const okR=fits(p,r),okC=fits(p,c);
   if(okR&&okC){const m=G.mode==='solo'?'X':G.turn,steal=!!cur;
@@ -916,7 +940,7 @@ function cpuMove(){if(G.over)return;cpuBusy=true;paintCells();paintScore();paint
       let pi=-1,wrong=null;
       if(ans.length&&Math.random()<pOk){const pool=ans.slice(0,Math.max(1,Math.min(L.pool,ans.length)));pi=pool[Math.floor(Math.random()*pool.length)]}
       else{// a believable wrong answer: fits one side but not the other
-        const half=(CAT[catKey(Math.random()<.5?r:c)]||[]).filter(i=>i<FAMOUS*1.5&&!G.used.has(i)&&!(fits(P[i],r)&&fits(P[i],c)));
+        const half=(CAT[catKey(Math.random()<.5?r:c)]||[]).filter(i=>i<FAMOUS*1.5&&!G.used.has(i)&&!(fits(P[i],r)&&fits(P[i],c))&&!unsure(P[i],r)&&!unsure(P[i],c));
         wrong=half.length?P[half[Math.floor(Math.random()*half.length)]]:null}
       const resolve=()=>{if(G!==g)return;b&&b.classList.remove('sel');cpuBusy=false;
         if(pi>=0){setMood('happy','joy');bubble(`<b>${esc(P[pi].n)}</b> ✓ ${esc(pickLine(G.lvl,'hit'))}`,'good',1500);
@@ -1057,13 +1081,14 @@ function rules(){openInfo(`<h2>How to play</h2>
   <p>Noughts and crosses, but every square costs you a footballer. Each square sits where a row and a column meet: name a player who fits <b>both</b> to claim it.</p>
   <ul><li><b>Clubs</b>: he made at least one first-team appearance for them. Youth and reserve sides don't count.</li>
   <li><b>Countries</b>: the senior national team he played for. If he never got a cap, the country he's registered with.</li>
-  <li><b>Trophies</b>: league titles count if he played in the league that season. Champions League winners include the old European Cup. World Cup and Euro winners mean he was in the squad.</li></ul>
+  <li><b>Trophies</b>: league titles count if he played in the league that season. Champions League winners include the old European Cup. World Cup and Euro winners mean he was in the squad.</li>
+  <li><b>Feats</b>: something he did at any point, for any club. A hat-trick, four goals in a game, 20 goals, 10 assists or 10 bookings in a season, 100 goals, 400 games, 5 red cards or 100 clean sheets in his career, and so on. League numbers count the big five leagues only: England, Spain, Italy, Germany and France. The Premier League starts in 1992.</li></ul>
   <p>Get three in a row, across, down or diagonally, to win. A wrong name or a skip passes the turn. Each player can only be used once per game.</p>
   <h3>Turn clock and draws</h3><p>You have a minute for each turn. When it runs out, the turn passes. You can choose 30 seconds or no clock before you start. On your turn you can also offer a draw: if the other side agrees, the game ends level.</p>
   <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>
   <h3>Levels and hints</h3><p>Against the computer you face a different manager on each level. <b>Easy</b> (Rodney) guesses wrong more often and gives you five hints; each empty square shows how many players fit, and squares that win or block a line are marked. <b>Normal</b> (Big Moss) gives you three hints. <b>Hard</b> (the Professor) rarely misses, plays the board perfectly and leaves you one hint. Two players and the daily grid get three hints each.</p><p>A hint gives the nationality, position, birth year and initials of one answer.</p>
   <h3>Daily grid</h3><p>On your own against the clock: fill all nine squares in three minutes. A wrong guess costs ten seconds. Lesser-known answers count as deep cuts.</p>
-  <h3>The player list</h3><p>About 21,000 players who appeared for the clubs on the board, from Transfermarkt data running to autumn 2025, plus legends added by hand. If someone isn't in the list he won't appear when you type, so try another name.</p>`)}
+  <h3>The player list</h3><p>About 21,000 players who appeared for the clubs on the board, from Transfermarkt data running to autumn 2025, plus legends added by hand. If someone isn't in the list he won't appear when you type, so try another name.</p><p>Season and career numbers run to October 2025. Hat-tricks, top scorers and caps are from Wikipedia's lists. For some older players we don't have season records: if we can't check one, you keep your turn.</p>`)}
 
 /* ---------- menu ---------- */
 function menuHtml(){const st=stats[cfg.lvl]||{w:0,l:0,d:0};

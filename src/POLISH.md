@@ -207,3 +207,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 parties rebuilt on our own message server: joining by code is instant, works on any network, and nobody waits for the leader.
 - 2026-12-26 hotspot: globe was a quarter turn out and made of rough shapes; now the real map with borders, names on pins, zoom on both views.
 - 2026-12-26 crossbar, threepeat, geogrid: one-minute turn clock and agreed draws, on one phone, against the computer and in a party.
+- 2026-12-26 crossbar: fifteen feats as squares (hat-trick, four in a game, 20-goal season, 100 caps and so on).
