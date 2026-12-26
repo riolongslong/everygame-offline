@@ -218,6 +218,7 @@ FELTS.push(
   {id:"sand",name:"Desert sand",price:1800,a:"#b08350",b:"#5e3f1f"},
   {id:"black",name:"High-stakes black",price:3000,a:"#2d2d33",b:"#0b0b0e"},
   {id:"crimson",name:"Crimson velvet",price:4000,a:"#9b1b30",b:"#3d0710"});
+AVATARS.splice(1,0,{id:"rio",name:"Rio",price:0,skin:"#f6d2b8",hair:"#8a6844",hs:"short",acc:"stubble",shirt:"#1d2230",bg:"#1f4a5a"});
 BACKS[0].name="House design";FELTS[0].name="House table";
 const THEMES=[
   {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#0d0d10",text:"#f1eee8",muted:"#8e8a85",line:"rgba(255,255,255,.1)"},back:"#0d0d10",acc:"#f1eee8"},

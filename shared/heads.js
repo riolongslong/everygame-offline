@@ -57,6 +57,11 @@ const HAIR={
   tail(p,f,K){cap(p,f,K,[[53,17],[45,13],[36,12],[28,14],[22,21],[18,25],[15.5,33]],{grow:1.4,nape:44});p.blob([[8,12],[2,10],[-2,18],[-1,34],[3,46],[7,44],[6,30],[9,20]],hairCol(f),2);p.path([[14,22],[24,12],[38,8]],mul(f.hc,1.3))},
   dreads(p,f,K){cap(p,f,K,[[53,18],[46,14],[37,13],[28,15],[22,22],[18,27],[17,40]],{grow:2,top:2,nape:52});for(let i=0;i<8;i++){const x=1+i*2.6,b=61-i*2.2+(i%2)*3;for(let y=16+i;y<b;y++){p.dot(x,y,(y+i)%4<1?mul(f.hc,.5):f.hc,2);p.dot(x+1,y,(y+i)%4<1?mul(f.hc,.6):mul(f.hc,1.25),2)}}},
   braids(p,f,K){cap(p,f,K,[[52,17],[46,13],[37,12],[28,14],[22,21],[18,25],[16,33]],{grow:.6,nape:45,col:(x,y)=>(Math.floor(y*.9-Math.sqrt(Math.max(0,x))*2.4)%4+4)%4<1?SKIN[f.sk][2]:noise(x>>1,y)>.7?mul(f.hc,1.5):f.hc});for(let i=0;i<4;i++)for(let y=38;y<52-i*2;y++)p.dot(4+i*3+(y>>1)%2,y,y%3?f.hc:mul(f.hc,1.6),2)},
+  /* tousled on top with loose strands over the forehead, faded short at the sides */
+  messy(p,f,K){cap(p,f,K,[[54,19],[46,17],[38,17],[30,18],[24,20],[20,25],[18,33]],{grow:.5,top:.5,nape:40,col:buzzCol(f)});const c=hairCol(f),l=mul(f.hc,1.3),d=mul(f.hc,.66);
+    p.blob([[6,24],[3,16],[7,8],[13,3],[20,0],[27,-3],[34,-2],[41,-2],[48,3],[53,9],[56,15],[51,17],[44,15],[36,16],[29,17],[22,19],[16,22],[11,25]],c,2);
+    for(const[P,k]of[[[[27,12],[33,15],[34,21],[30,17]],c],[[[34,12],[41,14],[44,21],[38,17]],c],[[[45,10],[52,13],[56,21],[49,17]],c],[[[18,14],[25,16],[23,23],[19,20]],c],[[[4,14],[0,9],[7,8]],c],[[[14,5],[13,-3],[21,1]],c],[[[29,1],[32,-6],[38,0]],c],[[[43,2],[50,-3],[51,5]],c],[[[51,9],[60,9],[55,15]],c]])p.poly(P,k,2);
+    for(const[a,b,x,y,k]of[[9,18,18,6,d],[13,20,25,5,l],[20,17,32,3,d],[25,16,37,3,l],[32,14,42,4,d],[38,14,46,6,l],[45,14,50,9,d],[17,7,26,1,l],[31,1,40,1,l],[31,15,33,20,d],[40,15,43,20,d],[51,14,54,19,d]])p.line(a,b,x,y,k)},
   mullet(p,f,K){p.blob([[4,22],[11,6],[29,1],[45,6],[52,14],[45,13],[36,12],[27,15],[21,24],[18,28],[17,46],[15,60],[4,62],[-1,50]],hairCol(f),2);cap(p,f,K,[[54,19],[48,17],[40,18],[32,16],[25,18],[21,25],[18,28]],{grow:2,top:2.5,nape:62})}
 };
 const curl=f=>(x,y)=>{const a=(x+(y>>2)*2)%4,b=y%4;return a===1&&b===1?mul(f.hc,1.13):a===3||b===3?mul(f.hc,.72):f.hc};
@@ -67,6 +72,8 @@ const BEARD={
   big(p,f,K,s){const h=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2);p.blob([[16,34],[20,42],[30,43],[46,42],[53,34],[55,48],[49,60],[38,66],[24,64],[15,54]],h,3);p.area((x,y)=>y>=41&&y<46&&x>29&&x<47,h,null,1)},
   goatee(p,f,K,s){const c=f.bc||f.hc;p.area((x,y)=>Math.abs(x-38)<5.5&&y>51&&y<58,hairCol(Object.assign({},f,{hc:c}),2),null,1);p.area((x,y)=>((x>30&&x<33)||(x>43&&x<46))&&y>44&&y<54,c,null,1);p.area((x,y)=>x>31&&x<45&&y>42.5&&y<45,c,null,1)},
   mous(p,f){const c=f.bc||f.hc;p.area((x,y)=>x>30&&x<46&&y>42&&y<45.5+Math.abs(x-38)*.16,hairCol(Object.assign({},f,{hc:c}),2),null,1)},
+  /* the little patch under the lip */
+  soul(p,f){p.area((x,y)=>Math.abs(x-38)<2.6&&y>51.4&&y<53.6,f.bc||f.hc,null,1)},
   chin(p,f){p.area((x,y)=>Math.abs(x-38)<3.4&&y>51&&y<56,f.bc||f.hc,null,1)}
 };
 function mouth(p,f,m,s){const x=38,y=48,L=mixc(s[4],'#2a0808',.35),W='#fff8ee',lip=f.lip||mixc(s[2],'#c0504a',.35),T=m==='e'?'grit':m==='h'?'grin':m==='s'?'sad':m==='a'||m==='o'?m:f.mouth||'grim';
@@ -233,4 +240,6 @@ HK.CAST.boxing=[
  N('George Fourmen','USA','The Grill Sergeant',.92,.98,1.18,{sk:5,w:1.08,h:1,jaw:.6,hair:'bald',hc:'#17110d',brow:{a:-.6,t:2},eye:{h:2},nose:{w:3,l:.95},mouth:'grin',mw:8}),
  N('Katie Tailor','IRL','Stitch In Time',1.12,1.02,1.02,{sk:0,w:.92,h:1.01,jaw:.3,hair:'tied',hc:'#3a281c',brow:{a:.2,t:1},eye:{h:3,c:'#5a7a5a',lash:1},nose:{w:0,l:.95},mouth:'flat',freck:1}),
  N('Canelloni Alvarez','MEX','Extra Cheese',1,1.02,1.12,{sk:0,w:1,h:.99,jaw:.8,hair:'short',hc:'#b5622a',brow:{a:.6,t:2,c:'#a85a28'},eye:{h:2,c:'#6a5a3a'},nose:{w:1},mouth:'smirk',beard:'full',bc:'#b5622a',freck:1})];
+/* Rio, who owns the app: drawn from photos he sent of himself. Always last, so everybody else keeps their number */
+for(const sp in HK.CAST)HK.CAST[sp].push(N('Rio','ENG','Runs The Place',1.06,1.05,1.06,{sk:0,w:.95,h:1.04,jaw:.55,hair:'messy',hc:'#8a6844',brow:{a:.35,t:2,c:'#6b4e34'},eye:{h:2,c:'#6f8a86'},nose:{w:2,l:1.05},mouth:'smile',lip:'#d8767c',beard:'stubble+mous+soul',bc:'#866848',blush:1}));
 })();

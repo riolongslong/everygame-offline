@@ -1,7 +1,7 @@
 /* ===== The app's characters: the pixel heads you can be, sold in the shop and shown on the home page, in parties, at the casino and in the head sports =====
    Needs shared/heads.js (HK). EGPEOPLE.pic(id, mood) is a canvas 76 wide and 78+up tall; moods are HK's (n h e s, and a o b for talking and blinking).
    A character is a face in HK's own plain data, or a creature drawn by critter(), plus a costume from HATS. Names, prices and backgrounds are in shared/store.js (AVATARS), under the same id.
-   Everybody here is made up: no real people. HATS are also Rod's looks in Rod's Bingo.
+   Everybody here is made up except Rio, who owns the app and asked to be in it. HATS are also Rod's looks in Rod's Bingo.
    draw(k, mood) paints over the head on its own 60x64 grid (eyes at y 29, chin at 58, top of the head at 4); up is how many rows of room a tall hat needs.
    k.area(test, colour) fills pixels and k.done() outlines them (k.done(1) does not), so a costume is drawn the way the head is. */
 (()=>{if(window.EGPEOPLE||!window.HK)return;
@@ -40,6 +40,8 @@ const tri=(k,P,c,Q,c2)=>{k.area((x,y)=>IN(P,x,y),c);k.done();if(Q){k.area((x,y)=
 const band=(k,c,c2,y0=14)=>{k.area((x,y)=>{const m=y0+Math.abs(x-34)*.08+(x<18?(18-x)*.3:0);return x>2&&x<57&&y>m-3&&y<m+3},(x,y)=>x<14?c2:c);k.done()};
 const earring=(k,c)=>{k.area(EL(4,42,2.6,3.4),c);k.done()};
 const P={
+ /* Rio, who owns the app: the same face as in the head games' casts */
+ rio:{say:'All right? Welcome to my place.',f:HK.CAST.football[HK.CAST.football.length-1].face},
  rookie:{say:'Hi! First day. Where do I put my coat?',f:{sk:1,w:.97,jaw:.4,hair:'short',hc:'#6a4527',brow:{a:-.2,t:2},eye:{h:3,c:'#4f8a4a'},nose:{w:1},mouth:'smile',freck:1}},
  baller:{say:'Ball don\'t lie.',f:{sk:5,w:.95,h:1.04,jaw:.6,hair:'curls',hc:'#17110d',extra:['band:#ff6a1a'],brow:{a:.4,t:2},eye:{h:3},nose:{w:2},mouth:'grin',beard:'chin'}},
  ace:{say:'Forty love. That\'s you with love.',f:{sk:0,w:.92,jaw:.1,hair:'tail',hc:'#e6b64a',extra:['visor:#ffffff'],brow:{a:-.1,t:1,c:'#a8792a'},eye:{h:3,c:'#4a86b0',lash:1},nose:{w:0,l:.92},mouth:'smile',lip:'#c8506a',ear:.8}},
