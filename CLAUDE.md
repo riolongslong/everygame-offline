@@ -67,6 +67,8 @@ All other games (chess, checkers, GeoGrid, Three-Peat, Crossbar and the rest) ar
 
 **Crossbar, Three-Peat and GeoGrid** share `shared/turns.js` (`EGTurns`): a minute a turn by default (30 seconds or none in each menu; out of time passes the turn) and "Offer draw" on your own turn. The clock runs on the player's own phone, and in a party whoever offered the draw has the last word, so two phones can't disagree. The computer agrees only when it can't win or the game is level late on (`agrees`). Test: `node src/party_test/turns.js solo|party [games]`.
 
+**Real team logos** in Crossbar and Three-Peat are on for now at the owner's request, as an exception to the no-logos rule: **they must go before a public release.** `python3 src/no_logos.py` turns them off (`shared/logos.js`), deletes both `logos/` folders and their `sw.js` lines; the games then draw their own shirts.
+
 **Crossbar's feats** (hat-trick, 20-goal season, 100 caps and twelve more; `FEAT` in `crossbar/index.html`, awards 9 on in `crossbar/data.json`) were worked out from real season records and Wikipedia's lists: `src/crossbar/README.md` says how. Older players without records (`noRecord`) never cost you a turn on a feat we can't check. After changing feats or `makeGrid` run `node src/crossbar/check.js`.
 
 **Hotspot's globe** (`hotspot/index.html`) wears the same picture as its flat map (`flatmap.webp` with `borders.json` drawn on, in `paintEarth`), so both match and work offline. `globeRotLng`/`globeRotLat` is the place in the middle of either view, `zoom` is shared, and the globe is drawn only when something changes (`renderGlobe`). Unturned, a three.js ball shows 90° west, which is the 90 in `syncGlobeRotation`. Test: `node src/party_test/hotspot.js`.
