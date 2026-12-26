@@ -24,6 +24,7 @@
 .acts{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .acts button{font:600 13px var(--body);color:var(--gold);padding:8px 14px;border-radius:9px;border:1px solid var(--gold-dim)}
 .acts button:disabled{opacity:.35}
+@media(max-width:500px){.acts{gap:6px}.acts button{padding:9px 9px;white-space:nowrap}.acts .mode-lbl{order:9;width:100%;text-align:center}}
 .mode-lbl{font:500 11px var(--body);color:var(--muted);text-align:center;flex:1}
 .hint-txt{padding:0 16px 8px;text-align:center;font:600 13px var(--body);color:var(--gold);min-height:0}
 .hint-txt:empty{display:none}
@@ -192,16 +193,16 @@ header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-botto
   </header>
 
   <div class="vs"><div class="pl px" id="pX"><span class="mk-i">✕</span><div><b>You</b><small>0 squares</small></div></div><div class="vsm">vs</div><div class="pl po" id="pO"><div><b>Computer</b><small>0 squares</small></div><span class="mk-i">◯</span></div></div>
-  <div class="turn-msg" id="turnMsg"></div>
+  <div class="turn-msg"><span id="turnMsg"></span><span class="tclk" data-tclk></span></div>
   <div class="grid" id="grid"></div>
-  <div class="acts"><button id="passBtn">Pass turn</button><span class="mode-lbl" id="modeLbl"></span><button id="menuBtn">New game · Archive</button></div>
+  <div class="acts"><button id="passBtn">Pass turn</button><button data-draw>Offer draw</button><span class="mode-lbl" id="modeLbl"></span><button id="menuBtn">New game · Archive</button></div>
 </div>
 
 <!-- Search modal -->
 <div class="modal" id="searchModal" hidden>
   <div class="modal-bg" id="searchBg"></div>
   <div class="modal-body">
-    <div class="modal-hdr"><span id="cellCats">Select a country</span><button class="modal-close" id="searchClose">&times;</button></div>
+    <div class="modal-hdr"><span id="cellCats">Select a country</span><span class="tclk" data-tclk></span><button class="modal-close" id="searchClose">&times;</button></div>
     <div class="cell-hint" id="cellHint"></div><div class="hint-txt" id="hintTxt"></div>
     <div class="search-wrap"><input type="text" id="searchInput" placeholder="Type a country name..." autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="results" id="results"></div>
@@ -220,7 +221,7 @@ header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-botto
   <div class="results-card" id="resultsCard"></div>
 </div>
 
-<script src="../shared/eg.js"></script><script src="../shared/sfx.js"></script>
+<script src="../shared/turns.js"></script><script src="../shared/eg.js"></script><script src="../shared/sfx.js"></script>
 <script>
 'use strict';
 
@@ -409,7 +410,7 @@ function generateBoard(dateStr){
 // Wrong answer or a pass hands the turn over. Three in a row wins.
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const LV={easy:{n:'Easy',p:.5,hints:3},normal:{n:'Normal',p:.72,hints:2},hard:{n:'Hard',p:.9,hints:1}};
-const loadCfg=()=>{try{return Object.assign({mode:'cpu',lvl:'normal'},JSON.parse(localStorage.getItem('geogrid_cfg'))||{})}catch(e){return{mode:'cpu',lvl:'normal'}}};
+const loadCfg=()=>{try{return Object.assign({mode:'cpu',lvl:'normal',clock:60},JSON.parse(localStorage.getItem('geogrid_cfg'))||{})}catch(e){return{mode:'cpu',lvl:'normal',clock:60}}};
 let cfg=loadCfg();
 let board,M,today,cellRarities,activeCell=-1,cpuTimer=0;
 const saveCfg=()=>{try{localStorage.setItem('geogrid_cfg',JSON.stringify(cfg))}catch(e){}};
@@ -474,7 +475,14 @@ function cpuMove(){
   const ok=claim(pickC,name);
   flash(pickC,ok);toast(ok?'Computer: '+name+' ✓':'Computer: '+name+' ✗ not a match');
   endTurn()}
-function pass(){if(M.done||isCpuTurn())return;SFX('flip');M.misses++;M.turns++;M.log.push({p:M.turn,pass:true});toast(who(M.turn)+(M.mode==='cpu'?' pass':' passes'));endTurn()}
+/* a minute a turn, and agreed draws: shared/turns.js. settling: a guess is on show and the turn is about to change */
+let settling=false;
+const TURN=EGTurns({key:()=>M&&!M.done?[M,M.turn]:null,limit:()=>isCpuTurn()&&!(TURN.net&&TURN.net())?0:+cfg.clock||0,paint:()=>{},tock:()=>SFX('tick'),
+  mine:()=>!isCpuTurn(),mode:()=>TURN.net&&TURN.net()?'net':M.mode,busy:()=>settling,paused:()=>!$('setupOv').hidden||!$('resultsOv').hidden,
+  onTime:()=>{closeSearch();const w=who(M.turn);pass();toast('Time’s up. '+(w==='You'?'Your turn is over.':w+'’s turn is over.'))},
+  cells:()=>M.cells.map(c=>c&&c.o),lvl:()=>M.lvl,names:()=>[who(M.turn),who(M.turn==='X'?'O':'X')],say:t=>toast(t),send:m=>TURN.send(m),
+  end:()=>{closeSearch();M.done=true;M.result='draw';M.agreed=true;recordResult();save();renderAll();setTimeout(showResults,500)}});
+function pass(){if(M.done||isCpuTurn()||settling)return;SFX('flip');M.misses++;M.turns++;M.log.push({p:M.turn,pass:true});toast(who(M.turn)+(M.mode==='cpu'?' pass':' passes'));endTurn()}
 
 /* ═══════════════════ RENDERING ═══════════════════ */
 const $=id=>document.getElementById(id);
@@ -488,9 +496,9 @@ function renderTurn(state){
   x.querySelector('b').textContent=who('X');o.querySelector('b').textContent=who('O');
   const sq=o2=>{const n=M.cells.filter(c=>c&&c.o===o2).length;return n+' square'+(n===1?'':'s')};x.querySelector('small').textContent=sq('X');o.querySelector('small').textContent=sq('O');
   x.classList.toggle('on',!M.done&&M.turn==='X');o.classList.toggle('on',!M.done&&M.turn==='O');
-  const msg=M.done?(M.result==='draw'?'It’s a draw':who(M.result)+(M.mode==='cpu'&&M.result==='X'?' win!':' wins!')):state==='thinking'?'Computer is thinking…':M.mode==='cpu'?'Your turn: tap a square':'Player '+M.turn+': tap a square';
+  const msg=M.done?(M.result==='draw'?(M.agreed?'Draw agreed':'It’s a draw'):who(M.result)+(M.mode==='cpu'&&M.result==='X'?' win!':' wins!')):state==='thinking'?'Computer is thinking…':M.mode==='cpu'?'Your turn: tap a square':'Player '+M.turn+': tap a square';
   $('turnMsg').textContent=msg;
-  $('passBtn').disabled=M.done||isCpuTurn();$('modeLbl').textContent=(M.mode==='cpu'?'Vs computer · '+LV[M.lvl].n:'Two players');
+  $('passBtn').disabled=M.done||isCpuTurn();TURN.btn();$('modeLbl').textContent=(M.mode==='cpu'?'Vs computer · '+LV[M.lvl].n:'Two players');
 }
 const MARK={X:'<svg viewBox="0 0 40 40" class="mk mx" aria-hidden="true"><path d="M9 9 L31 31 M31 9 L9 31"/></svg>',O:'<svg viewBox="0 0 40 40" class="mk mo" aria-hidden="true"><circle cx="20" cy="20" r="12"/></svg>'};
 function renderGrid(){
@@ -509,7 +517,7 @@ function flash(ci,ok){SFX(ok?'claim':'bad');if(!ok&&window.EGSFX)EGSFX.buzz(40);
 /* ═══════════════════ SEARCH MODAL ═══════════════════ */
 let hlIdx=-1;
 function openSearch(ci){SFX('tap');
-  if(M.done||isCpuTurn()||M.cells[ci])return;activeCell=ci;
+  if(M.done||isCpuTurn()||settling||M.cells[ci])return;activeCell=ci;
   const[rc,cc]=cellCats(ci),rl=CAT_LABELS[rc],cl=CAT_LABELS[cc];
   $('cellCats').textContent=(M.mode==='two'?'Player '+M.turn+': ':'')+rl[1]+' + '+cl[1];
   $('cellHint').innerHTML='<span class="chip">'+rl[0]+' '+rl[1]+'</span><span class="chip">'+cl[0]+' '+cl[1]+'</span><button class="chip hintb" id="hintBtn">Hint ('+M.hints[M.turn]+')</button>';
@@ -527,16 +535,16 @@ function renderResults(query){
   el.querySelectorAll('.res-item:not(.used)').forEach(item=>item.addEventListener('click',()=>submitGuess(item.dataset.name)))}
 function highlightMatch(name,q){if(!q)return name;const i=name.toLowerCase().indexOf(q);if(i<0)return name;return name.slice(0,i)+'<b style="color:var(--gold)">'+name.slice(i,i+q.length)+'</b>'+name.slice(i+q.length)}
 function submitGuess(name){
-  if(activeCell<0||M.done||isCpuTurn())return;const ci=activeCell;closeSearch();
+  if(activeCell<0||M.done||isCpuTurn()||settling)return;const ci=activeCell;closeSearch();settling=true;
   const ok=claim(ci,name);flash(ci,ok);
   if(!ok){const e=document.querySelector('[data-ci="'+ci+'"]');if(e)e.classList.add('wrong');toast(name+' doesn’t fit. '+(M.mode==='cpu'?'Computer’s turn':'Player '+(M.turn==='X'?'O':'X')+'’s turn'))}
-  setTimeout(endTurn,ok?250:650)}
+  const m=M;setTimeout(()=>{settling=false;if(M===m)endTurn()},ok?250:650)}
 
 /* ═══════════════════ RESULTS ═══════════════════ */
 function showResults(){
   const s=loadStats(),won=M.result==='X'&&M.mode==='cpu';SFX(M.result==='draw'?'draw':M.mode==='cpu'?(won?'win':'lose'):'win');
   let g='<div class="rgrid">';for(let i=0;i<9;i++){const c=M.cells[i];g+='<i class="'+(c?'r'+c.o:'')+(M.line&&M.line.includes(i)?' w':'')+'">'+(c?c.o==='X'?'✕':'◯':'')+'</i>'}g+='</div>';
-  const title=M.result==='draw'?'Draw':M.mode==='cpu'?(won?'You win!':'Computer wins'):'Player '+M.result+' wins!';
+  const title=M.result==='draw'?(M.agreed?'Draw agreed':'Draw'):M.mode==='cpu'?(won?'You win!':'Computer wins'):'Player '+M.result+' wins!';
   $('resultsCard').innerHTML='<h2>'+title+'</h2><div class="rsub">'+(board.random?'Practice board':'GeoGrid #'+board.boardNum)+' · '+(M.mode==='cpu'?'vs computer, '+LV[M.lvl].n:'two players')+'</div>'+g+
     (M.mode==='cpu'&&!board.random?'<div class="stats-row"><div class="stat"><div class="sv">'+s.played+'</div><div class="sl">Played</div></div><div class="stat"><div class="sv">'+s.wins+'</div><div class="sl">Won</div></div><div class="stat"><div class="sv">'+s.streak+'</div><div class="sl">Streak</div></div><div class="stat"><div class="sv">'+s.maxStreak+'</div><div class="sl">Best</div></div></div>':'')+
     (board.random?'':'<button class="rbtn share-btn" id="shareBtn">Share result</button>')+
@@ -558,13 +566,14 @@ function toast(msg){document.querySelectorAll('.toast').forEach(t=>t.remove());c
 /* ═══════════════════ SET-UP AND ARCHIVE ═══════════════════ */
 function openSetup(){
   const sh=$('setupCard'),d=getToday(),sv=loadGame(d),st=sv&&sv.v===2?(sv.done?(sv.result==='X'?'won':sv.result==='draw'?'drawn':'lost'):'in progress'):'not played';
-  sh.innerHTML='<h2>GeoGrid</h2><p class="lede">Noughts and crosses with countries. Name a country that fits the row and the column to claim a square. Get it wrong and your turn is over. Three in a row wins.</p>'+
+  sh.innerHTML='<h2>GeoGrid</h2><p class="lede">Noughts and crosses with countries. Name a country that fits the row and the column to claim a square. Get it wrong and your turn is over. Three in a row wins, and on your turn you can offer a draw.</p>'+
     '<div class="lab">Opponent</div><div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="'+(cfg.mode==='cpu')+'">Computer</button><button data-v="two" aria-pressed="'+(cfg.mode==='two')+'">Friend (pass the phone)</button></div>'+
     '<div class="lab">Difficulty</div><div class="seg" id="lvlSeg">'+Object.entries(LV).map(([k,L])=>'<button data-v="'+k+'" aria-pressed="'+(cfg.lvl===k)+'">'+L.n+'</button>').join('')+'</div><p class="lvh">Sets how often the computer answers correctly, and how many hints you get.</p>'+
+    '<div class="lab">Turn clock</div><div class="seg" id="clkSeg">'+[[60,'1 minute'],[30,'30 seconds'],[0,'No clock']].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(+cfg.clock===v)+'">'+n+'</button>').join('')+'</div>'+
     '<button class="rbtn share-btn" id="playDaily">Today’s board #'+getBoardNum(d)+' <small>('+st+')</small></button><button class="rbtn stats-btn" id="playRandom">Random board</button><button class="rbtn stats-btn" id="openArc">Archive</button>';
   $('setupOv').hidden=false;
   const seg=(id,key)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg[key]=b.dataset.v;saveCfg();$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  seg('modeSeg','mode');seg('lvlSeg','lvl');
+  seg('modeSeg','mode');seg('lvlSeg','lvl');seg('clkSeg','clock');
   $('playDaily').onclick=()=>{$('setupOv').hidden=true;const s=loadGame(d);initGame(d,{fresh:!(s&&s.v===2&&!s.done&&s.mode===cfg.mode&&s.lvl===cfg.lvl)&&!(s&&s.v===2&&s.done)})};
   $('playRandom').onclick=()=>{$('setupOv').hidden=true;initGame('random')};
   $('openArc').onclick=openArchive}

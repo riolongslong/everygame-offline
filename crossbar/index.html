@@ -220,7 +220,7 @@ header{display:flex;align-items:center;gap:8px}
 
 <div class="ov" id="guessOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gT">
   <button class="xclose" data-close aria-label="Close">×</button>
-  <h2 id="gT">Name a player</h2>
+  <h2><span id="gT">Name a player</span><span class="tclk" data-tclk></span></h2>
   <div class="pair" id="gPair"></div>
   <input class="inp" id="gIn" type="text" placeholder="Start typing a name…" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Player name">
   <ul class="sugs" id="gSugs" role="listbox"></ul>
@@ -230,6 +230,7 @@ header{display:flex;align-items:center;gap:8px}
 
 <div class="ov mid" id="infoOv" hidden><div class="sheet" role="dialog" aria-modal="true" id="infoBody"></div></div>
 
+<script src="../shared/turns.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -686,7 +687,7 @@ function makeGrid(lg,seed,level='normal'){
 }
 
 /* ---------- state ---------- */
-let cfg=Object.assign({mode:'cpu',lg:'eur',lvl:'normal',steals:false,clock:0},ld('cfg',{}));cfg.steals=false;
+let cfg=Object.assign({mode:'cpu',lg:'eur',lvl:'normal',steals:false,clock:0},ld('cfg',{}));cfg.steals=false;if(!cfg.ck){cfg.ck=1;cfg.clock=60}/* a minute a turn unless you say otherwise */
 let stats=ld('stats',{});
 let G=null,timerId=null,cpuBusy=false;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -706,9 +707,14 @@ function newGame(keepStarter){
 function startClock(){clearInterval(timerId);timerId=null;
   if(!G||G.over)return;
   if(G.mode==='solo'){timerId=setInterval(()=>{G.solo.left--;if(G.solo.left<=10&&G.solo.left>0)sfx('tick');if(G.solo.left<=0){G.solo.left=0;endSolo()}paintScore()},1000);return}
-  if(!cfg.clock)return;G.clockLeft=cfg.clock;
-  timerId=setInterval(()=>{if(G.over||cpuBusy||(G.mode==='cpu'&&G.turn==='O'))return;G.clockLeft--;if(G.clockLeft<=5&&G.clockLeft>0)sfx('tick');
-    if(G.clockLeft<=0){closeGuess();say(`<span class="bad">Time's up</span> for ${esc(G.names[G.turn])}.`);sfx('buzzer');passTurn(1)}paintScore()},1000)}
+  if(G.mode!=='solo')return}
+/* a minute a turn, and agreed draws: shared/turns.js */
+const turnClock=()=>cfg.clock;
+const TURN=EGTurns({key:()=>G&&!G.over&&G.grid&&G.mode!=='solo'?[G,G.turn]:null,limit:()=>G.mode==='cpu'&&G.turn==='O'&&!(TURN.net&&TURN.net())?0:turnClock(),
+  paint:n=>{G.clockLeft=n;paintScore()},tock:()=>sfx('tick'),mine:()=>!(G.mode==='cpu'&&G.turn==='O'),mode:()=>TURN.net&&TURN.net()?'net':G.mode,busy:()=>cpuBusy,paused:()=>!$('#infoOv').hidden,
+  onTime:()=>{closeGuess();if(G.turn==='X')G.xMiss++;say(`<span class="bad">Time's up</span> for ${esc(G.names[G.turn])}.`);sfx('buzzer');passTurn(1)},
+  cells:()=>G.cells.map(c=>c&&c.m),lvl:()=>G.lvl,names:()=>[G.names[G.turn],G.names[other(G.turn)]].map(n=>n.replace(' (you)','')),say:t=>say(esc(t)),send:m=>TURN.send(m),
+  end:()=>{closeGuess();G.over=true;G.winner=null;G.agreed=true;finish()}});
 
 /* ---------- rendering ---------- */
 function render(){
@@ -752,11 +758,11 @@ function paintScore(){const el=$('#score');if(!el||!G)return;
   const cpuO=m=>G.mode==='cpu'&&m==='O';
   const side=m=>{const on=!G.over&&G.turn===m;return`<div class="pl ${m}${m==='O'?' r':''}${on?' on':''}">${cpuO(m)?`<span class="face"><span class="fs">${faceSvg(G.lvl,mood)}</span><span class="om">O</span></span>`:`<span class="mk">${m}</span>`}<div style="min-width:0"><div class="nm">${esc(G.names[m])}</div><div class="sub">${cpuO(m)?esc((MGR[G.lvl]||MGR.normal).t):(G.steals[m]&&cfg.steals?G.steals[m]+' steal'+(G.steals[m]===1?'':'s')+' · ':'')+G.hints[m]+' hint'+(G.hints[m]===1?'':'s')}</div></div></div>`};
   const keep=el.querySelector('.bub');
-  const mid=G.over?`Full time<b>${G.winner?G.winner:'Draw'}</b>`:cfg.clock&&!(G.mode==='cpu'&&G.turn==='O')?`To play<b class="clock${G.clockLeft<=5?' low':''}">${G.clockLeft}s</b>`:`To play<b>${G.turn}</b>`;
+  const mid=G.over?`Full time<b>${G.winner?G.winner:'Draw'}</b>`:cfg.clock&&(!(G.mode==='cpu'&&G.turn==='O')||TURN.net&&TURN.net())?`To play<b class="clock${G.clockLeft<=5?' low':''}">${G.clockLeft}s</b>`:`To play<b>${G.turn}</b>`;
   el.innerHTML=side('X')+`<div class="tb">${mid}</div>`+side('O');if(keep)el.appendChild(keep)}
 function paintActs(){const a=$('#acts');if(!a)return;
   if(G.over)a.innerHTML=`<button class="btn x" id="againBtn">${G.mode==='solo'?'Play again':'Rematch'}</button><button class="btn ghost" id="ansBtn">Show answers</button><button class="btn ghost" id="menu2">Change game</button>`;
-  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${G.mode==='cpu'&&G.turn==='O'?' disabled':''}>Skip turn</button>`;
+  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${G.mode==='cpu'&&G.turn==='O'?' disabled':''}>Skip turn</button><button class="btn ghost" data-draw>Offer draw</button>`;TURN.btn();
   const on=(id,f)=>{const b=document.getElementById(id);b&&b.addEventListener('click',f)};
   on('againBtn',()=>{if(G.mode==='solo'){cfg.soloRun=(cfg.soloRun||0)+1}newGame()});on('ansBtn',showAnswers);on('menu2',()=>{G=null;clearInterval(timerId);render()});
   on('passBtn',()=>{sfx('tap');if(G.turn==='X')G.xMiss++;say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)});on('giveBtn',()=>endSolo());
@@ -797,7 +803,7 @@ function fullBoardCheck(){if(G.over||G.mode==='solo'||!G.cells.every(Boolean))re
 function winLine(){for(const l of LINES){const a=G.cells[l[0]];if(a&&l.every(k=>G.cells[k]&&G.cells[k].m===a.m))return l}return null}
 function finish(){clearInterval(timerId);paintCells();paintScore();paintActs();
   if(G.mode==='cpu'){const s=stats[G.lvl]||(stats[G.lvl]={w:0,l:0,d:0});if(G.winner==='X')s.w++;else if(G.winner==='O')s.l++;else s.d++;sv('stats',stats)}
-  const txt=G.winner?(G.mode==='cpu'?(G.winner==='X'?'You win!':`${G.names.O} wins`):`${G.names[G.winner]} wins!`):'Draw — the board is full';
+  const txt=G.winner?(G.mode==='cpu'?(G.winner==='X'?'You win!':`${G.names.O} wins`):`${G.names[G.winner]} wins!`):G.agreed?'Draw agreed':'Draw — the board is full';
   winFx();
   if(G.mode==='cpu'){G.quote=pickLine(G.lvl,G.winner==='O'?'win':G.winner==='X'?'lose':'pass');if(!G.winner)G.quote=G.lvl==='hard'?'A draw. Statistically likely.':G.lvl==='easy'?'A draw! Everyone wins!':'A draw. Fair enough.';
     setMood(G.winner==='O'?'happy':G.winner==='X'?'sad':'smug',G.winner==='O'?'joy':'shake');bubble(esc(G.quote),G.winner==='O'?'good':'',1800);
@@ -1053,6 +1059,7 @@ function rules(){openInfo(`<h2>How to play</h2>
   <li><b>Countries</b>: the senior national team he played for. If he never got a cap, the country he's registered with.</li>
   <li><b>Trophies</b>: league titles count if he played in the league that season. Champions League winners include the old European Cup. World Cup and Euro winners mean he was in the squad.</li></ul>
   <p>Get three in a row, across, down or diagonally, to win. A wrong name or a skip passes the turn. Each player can only be used once per game.</p>
+  <h3>Turn clock and draws</h3><p>You have a minute for each turn. When it runs out, the turn passes. You can choose 30 seconds or no clock before you start. On your turn you can also offer a draw: if the other side agrees, the game ends level.</p>
   <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>
   <h3>Levels and hints</h3><p>Against the computer you face a different manager on each level. <b>Easy</b> (Rodney) guesses wrong more often and gives you five hints; each empty square shows how many players fit, and squares that win or block a line are marked. <b>Normal</b> (Big Moss) gives you three hints. <b>Hard</b> (the Professor) rarely misses, plays the board perfectly and leaves you one hint. Two players and the daily grid get three hints each.</p><p>A hint gives the nationality, position, birth year and initials of one answer.</p>
   <h3>Daily grid</h3><p>On your own against the clock: fill all nine squares in three minutes. A wrong guess costs ten seconds. Lesser-known answers count as deep cuts.</p>
@@ -1071,7 +1078,7 @@ function menuHtml(){const st=stats[cfg.lvl]||{w:0,l:0,d:0};
   <div class="chips">${Object.entries(LEAGUES).map(([k,l])=>opt('lg',k,`<span class="f">${l.flag}</span>${l.name}`,cfg.lg===k)).join('')}</div>
   ${cfg.mode==='cpu'?`<div class="lab">Your opponent</div><div class="mgrs">${['easy','normal','hard'].map(l=>`<button class="opt" data-lvl="${l}" aria-pressed="${cfg.lvl===l}">${faceSvg(l,cfg.lvl===l?'happy':'idle')}<b>${l[0].toUpperCase()+l.slice(1)}</b><small>${esc(MGR[l].n)} · ${HINTS[l]} hint${HINTS[l]===1?'':'s'}</small></button>`).join('')}</div><p class="stat">Your record on ${cfg.lvl}: ${st.w} won · ${st.d} drawn · ${st.l} lost</p>`:''}
   ${cfg.mode!=='solo'?`<div class="lab">Turn clock</div>
-  <div class="chips">${[0,30,60].map(s=>opt('clock',s,s?`${s}s turns`:'No turn clock',cfg.clock===s)).join('')}</div>`:`<p class="stat">Same grid for everyone today in each league. Today's best: ${ld('best.'+new Date().toISOString().slice(0,10)+'.'+cfg.lg,'—')}</p>`}
+  <div class="chips">${[60,30,0].map(s=>opt('clock',s,s===60?'1 minute':s?s+' seconds':'No clock',cfg.clock===s)).join('')}</div>`:`<p class="stat">Same grid for everyone today in each league. Today's best: ${ld('best.'+new Date().toISOString().slice(0,10)+'.'+cfg.lg,'—')}</p>`}
   <div class="lab">Team badges</div><div class="chips">${opt('badge','art','Game art',cfg.badge!=='files')}${opt('badge','files','My logo files',cfg.badge==='files')}</div>${cfg.badge==='files'?`<p class="stat">Put PNG files in the <b>crossbar/logos</b> folder, named like <b>${LOGO_SLUG(D.clubs[0][0])}.png</b>. Any team without a file shows the game art. <a href="#" id="logoList">See every file name</a></p>`:''}
   <button class="btn x go" id="playBtn">${cfg.mode==='solo'?"Play today's grid":'Kick off'}</button></div>`}
 function bindMenu(){const v=$('#view');

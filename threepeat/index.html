@@ -171,7 +171,7 @@ header{display:flex;align-items:center;gap:8px}
 
 <div class="ov" id="guessOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gT">
   <button class="xclose" data-close aria-label="Close">×</button>
-  <h2 id="gT">Name a player</h2>
+  <h2><span id="gT">Name a player</span><span class="tclk" data-tclk></span></h2>
   <div class="pair" id="gPair"></div>
   <input class="inp" id="gIn" type="text" placeholder="Start typing a name…" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Player name">
   <ul class="sugs" id="gSugs" role="listbox"></ul>
@@ -181,6 +181,7 @@ header{display:flex;align-items:center;gap:8px}
 
 <div class="ov mid" id="infoOv" hidden><div class="sheet" role="dialog" aria-modal="true" id="infoBody"></div></div>
 
+<script src="../shared/turns.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -589,10 +590,11 @@ function partyHook(){let tries=0;
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
     PT.D=EGParty.duel({sure:true});
     PT.D.on(m=>{if(!m)return;if(!PT.on&&PT.D.ready()&&m.k==='new')PT.on=true;if(!PT.on)return;
-      if(m.k==='new'&&m.o){newOnline({seed:String(m.o.seed),lg:ERAS[m.o.lg]?m.o.lg:'all',starter:m.o.starter==='O'?'O':'X'})}
+      if(m.k==='new'&&m.o){newOnline({seed:String(m.o.seed),lg:ERAS[m.o.lg]?m.o.lg:'all',starter:m.o.starter==='O'?'O':'X',clk:m.o.clk==null?60:+m.o.clk})}
+      else if(m.k==='dr'){if(PT.sym())TURN.got(m.m)}
       else if(m.k==='again'&&PT.seat()===0)hostNew();
       else if(m.k==='st'&&G&&G.online&&m.g){PT.R=true;try{const g=m.g;closeGuess();
-        G.cells=g.cells;G.turn=g.turn;G.used=new Set(g.used||[]);G.passes=g.passes||0;G.line=g.line;G.winner=g.winner;
+        G.cells=g.cells;G.turn=g.turn;G.used=new Set(g.used||[]);G.passes=g.passes||0;G.line=g.line;G.winner=g.winner;G.agreed=!!g.agreed;
         const ended=g.over&&!G.over;G.over=!!g.over;paintCells();paintScore();paintActs();if(g.msg)say(g.msg);sfx('tap');if(ended)finish()}finally{PT.R=false}}});
     PT.D.onRoster(roster);PT.D.onStart(()=>{PT.on=false;roster()});roster()}
   hook()}
@@ -662,7 +664,7 @@ function makeGrid(era,seed,level='normal'){
 }
 
 /* ---------- state ---------- */
-let cfg=Object.assign({mode:'cpu',lg:'all',lvl:'normal',steals:false,clock:0},ld('cfg',{}));cfg.steals=false;if(!ERAS[cfg.lg])cfg.lg='all';
+let cfg=Object.assign({mode:'cpu',lg:'all',lvl:'normal',steals:false,clock:0},ld('cfg',{}));cfg.steals=false;if(!cfg.ck){cfg.ck=1;cfg.clock=60}/* a minute a turn unless you say otherwise */if(!ERAS[cfg.lg])cfg.lg='all';
 let stats=ld('stats',{});
 let G=null,timerId=null,cpuBusy=false;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -671,10 +673,10 @@ const PT={D:null,on:false,R:false,seat:()=>PT.D?PT.D.seat():-1,sym:()=>PT.seat()
 function newOnline(o){const grid=makeGrid(o.lg,o.seed,'normal')||makeGrid(o.lg,o.seed+'b','easy');const n=PT.D.names();
   G={mode:'two',online:true,lg:o.lg,lvl:'normal',grid,cells:Array(9).fill(null),turn:o.starter,starter:o.starter,used:new Set(),
     steals:{X:0,O:0},hints:{X:3,O:3},over:false,winner:null,line:null,msg:'',sel:-1,guesses:0,wrong:0,passes:0,t0:Date.now(),clockLeft:0,solo:null,lastSeed:o.seed,
-    names:{X:(n[0]||'Player 1')+(PT.seat()===0?' (you)':''),O:(n[1]||'Player 2')+(PT.seat()===1?' (you)':'')}};
+    clk:o.clk==null?60:o.clk,names:{X:(n[0]||'Player 1')+(PT.seat()===0?' (you)':''),O:(n[1]||'Player 2')+(PT.seat()===1?' (you)':'')}};
   const ov=$('#infoOv');if(ov)ov.hidden=true;closeGuess();sfx('whistle');render();clearInterval(timerId)}
-function hostNew(){const o={seed:Math.random().toString(36).slice(2),lg:cfg.lg,starter:G&&G.online?other(G.starter):'X'};PT.D.send({k:'new',o});newOnline(o)}
-function pushState(){if(!G||!G.online||PT.R||!PT.D)return;PT.D.send({k:'st',g:{cells:G.cells,turn:G.turn,used:[...G.used],passes:G.passes,over:G.over,winner:G.winner,line:G.line,msg:G.msg}})}
+function hostNew(){const o={seed:Math.random().toString(36).slice(2),lg:cfg.lg,clk:cfg.clock,starter:G&&G.online?other(G.starter):'X'};PT.D.send({k:'new',o});newOnline(o)}
+function pushState(){if(!G||!G.online||PT.R||!PT.D)return;PT.D.send({k:'st',g:{cells:G.cells,turn:G.turn,used:[...G.used],passes:G.passes,over:G.over,winner:G.winner,agreed:G.agreed,line:G.line,msg:G.msg}})}
 function newGame(keepStarter){
   if(G&&G.online&&PT.on){if(PT.seat()===0)hostNew();else if(PT.seat()===1){PT.D.send({k:'again'});say('Asked for a rematch…')}return}
   const seed=cfg.mode==='solo'?'tp-daily'+new Date().toISOString().slice(0,10)+cfg.lg:Math.random().toString(36).slice(2);
@@ -691,9 +693,14 @@ function newGame(keepStarter){
 function startClock(){clearInterval(timerId);timerId=null;
   if(!G||G.over)return;
   if(G.mode==='solo'){timerId=setInterval(()=>{G.solo.left--;if(G.solo.left<=10&&G.solo.left>0)sfx('tick');if(G.solo.left<=0){G.solo.left=0;endSolo()}paintScore()},1000);return}
-  if(!cfg.clock)return;G.clockLeft=cfg.clock;
-  timerId=setInterval(()=>{if(G.over||cpuBusy||(G.mode==='cpu'&&G.turn==='O'))return;G.clockLeft--;if(G.clockLeft<=5&&G.clockLeft>0)sfx('tick');
-    if(G.clockLeft<=0){closeGuess();say(`<span class="bad">Time's up</span> for ${esc(G.names[G.turn])}.`);sfx('buzzer');passTurn(1)}paintScore()},1000)}
+  if(G.mode!=='solo')return}
+/* a minute a turn, and agreed draws: shared/turns.js */
+const turnClock=()=>(G.online?G.clk:cfg.clock);
+const TURN=EGTurns({key:()=>G&&!G.over&&G.grid&&G.mode!=='solo'?[G,G.turn]:null,limit:()=>G.mode==='cpu'&&G.turn==='O'&&!(false)?0:turnClock(),
+  paint:n=>{G.clockLeft=n;paintScore()},tock:()=>sfx('tick'),mine:()=>G.online?PT.sym()===G.turn:!(G.mode==='cpu'&&G.turn==='O'),mode:()=>G.online?'net':G.mode,busy:()=>cpuBusy,paused:()=>!$('#infoOv').hidden,
+  onTime:()=>{closeGuess();say(`<span class="bad">Time's up</span> for ${esc(G.names[G.turn])}.`);sfx('buzzer');passTurn(1)},
+  cells:()=>G.cells.map(c=>c&&c.m),lvl:()=>G.lvl,names:()=>[G.names[G.turn],G.names[other(G.turn)]].map(n=>n.replace(' (you)','')),say:t=>say(esc(t)),send:m=>PT.D.send({k:'dr',m}),
+  end:()=>{closeGuess();G.over=true;G.winner=null;G.agreed=true;finish()}});
 
 /* ---------- rendering ---------- */
 function render(){
@@ -732,11 +739,11 @@ function paintScore(){const el=$('#score');if(!el||!G)return;
       <div class="tb">Daily grid<b class="clock${G.solo.left<=20?' low':''}">${m}:${s}</b></div>
       <div class="pl O r"><span class="mk">★</span><div><div class="nm">${deepCuts()} deep cut${deepCuts()===1?'':'s'}</div><div class="sub">Lesser-known picks</div></div></div>`;return}
   const side=m=>{const on=!G.over&&G.turn===m;return`<div class="pl ${m}${m==='O'?' r':''}${on?' on':''}"><span class="mk">${m}</span><div style="min-width:0"><div class="nm">${esc(G.names[m])}</div><div class="sub">${G.steals[m]&&cfg.steals?G.steals[m]+' steal'+(G.steals[m]===1?'':'s')+' · ':''}${G.hints[m]} hint${G.hints[m]===1?'':'s'}</div></div></div>`};
-  const mid=G.over?`Full time<b>${G.winner?G.winner:'Draw'}</b>`:cfg.clock&&!(G.mode==='cpu'&&G.turn==='O')?`To play<b class="clock${G.clockLeft<=5?' low':''}">${G.clockLeft}s</b>`:`To play<b>${G.turn}</b>`;
+  const mid=G.over?`Full time<b>${G.winner?G.winner:'Draw'}</b>`:turnClock()&&!(G.mode==='cpu'&&G.turn==='O')?`To play<b class="clock${G.clockLeft<=5?' low':''}">${G.clockLeft}s</b>`:`To play<b>${G.turn}</b>`;
   el.innerHTML=side('X')+`<div class="tb">${mid}</div>`+side('O')}
 function paintActs(){const a=$('#acts');if(!a)return;
   if(G.over)a.innerHTML=`<button class="btn x" id="againBtn">${G.mode==='solo'?'Play again':'Rematch'}</button><button class="btn ghost" id="ansBtn">Show answers</button><button class="btn ghost" id="menu2">Change game</button>`;
-  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${(G.mode==='cpu'&&G.turn==='O')||(G.online&&G.turn!==PT.sym())?' disabled':''}>Skip turn</button>`;
+  else a.innerHTML=G.mode==='solo'?`<button class="btn ghost" id="giveBtn">Give up</button>`:`<button class="btn ghost" id="passBtn"${(G.mode==='cpu'&&G.turn==='O')||(G.online&&G.turn!==PT.sym())?' disabled':''}>Skip turn</button><button class="btn ghost" data-draw>Offer draw</button>`;TURN.btn();
   const on=(id,f)=>{const b=document.getElementById(id);b&&b.addEventListener('click',f)};
   on('againBtn',()=>{if(G.mode==='solo'){cfg.soloRun=(cfg.soloRun||0)+1}newGame()});on('ansBtn',showAnswers);on('menu2',()=>{G=null;clearInterval(timerId);render()});
   on('passBtn',()=>{sfx('tap');say(`${esc(G.names[G.turn])} skipped.`);passTurn(1)});on('giveBtn',()=>endSolo());
@@ -776,7 +783,7 @@ function fullBoardCheck(){if(G.over||G.mode==='solo'||!G.cells.every(Boolean))re
 function winLine(){for(const l of LINES){const a=G.cells[l[0]];if(a&&l.every(k=>G.cells[k]&&G.cells[k].m===a.m))return l}return null}
 function finish(){clearInterval(timerId);paintCells();paintScore();paintActs();
   if(G.mode==='cpu'){const s=stats[G.lvl]||(stats[G.lvl]={w:0,l:0,d:0});if(G.winner==='X')s.w++;else if(G.winner==='O')s.l++;else s.d++;sv('stats',stats)}
-  const txt=G.winner?(G.online&&PT.sym()?(G.winner===PT.sym()?'You win!':`${G.names[G.winner]} wins. You lost this one.`):G.mode==='cpu'?(G.winner==='X'?'You win!':'Computer wins'):`${G.names[G.winner]} wins!`):'Draw — the board is full';
+  const txt=G.winner?(G.online&&PT.sym()?(G.winner===PT.sym()?'You win!':`${G.names[G.winner]} wins. You lost this one.`):G.mode==='cpu'?(G.winner==='X'?'You win!':'Computer wins'):`${G.names[G.winner]} wins!`):G.agreed?'Draw agreed':'Draw — the board is full';
   if(G.winner&&!(G.mode==='cpu'&&G.winner==='O')){sfx('fanfare')}else if(G.winner)sfx('lose');else sfx('whistle');
   say(`<b>${esc(txt)}</b>`);
   setTimeout(()=>{if(G&&G.over)resultSheet(txt)},900)}
@@ -917,6 +924,7 @@ function rules(){openInfo(`<h2>How to play</h2>
   <li><b>200 THREES</b>: made 200+ threes in a season. <b>6+ TEAMS</b>: played for six or more franchises.</li>
   <li><b>Colleges</b>: where he played college basketball. NO COLLEGE means he went straight to the pros or came from overseas.</li></ul>
   <p>Get three in a row, across, down or diagonally, to win. A wrong name or a skip passes the turn. Each player can only be used once per game.</p>
+  <h3>Turn clock and draws</h3><p>You have a minute for each turn. When it runs out, the turn passes. You can choose 30 seconds or no clock before you start. On your turn you can also offer a draw: if the other side agrees, the game ends level.</p>
   <h3>Claimed squares</h3><p>Once a square is claimed with a correct answer it's locked. Your opponent can't take it.</p>
   <h3>Hints</h3><p>Three per side. A hint gives the position, the years played and the initials of one answer.</p>
   <h3>Daily grid</h3><p>On your own against the clock: fill all nine squares in three minutes. A wrong guess costs ten seconds. Lesser-known answers count as deep cuts.</p>
@@ -935,7 +943,7 @@ function menuHtml(){const st=stats[cfg.lvl]||{w:0,l:0,d:0};
   <div class="chips">${Object.entries(ERAS).map(([k,l])=>opt('lg',k,l.name,cfg.lg===k)).join('')}</div><p class="stat">${esc(ERAS[cfg.lg].sub)}. The computer and the board lean towards players from this era; anyone who fits still counts.</p>
   ${cfg.mode==='cpu'?`<div class="lab">Computer</div><div class="chips">${['easy','normal','hard'].map(l=>opt('lvl',l,l,cfg.lvl===l)).join('')}</div><p class="stat">Your record on ${cfg.lvl}: ${st.w} won · ${st.d} drawn · ${st.l} lost</p>`:''}
   ${cfg.mode!=='solo'?`<div class="lab">Turn clock</div>
-  <div class="chips">${[0,30,60].map(s=>opt('clock',s,s?`${s}s turns`:'No turn clock',cfg.clock===s)).join('')}</div>`:`<p class="stat">Same grid for everyone today in each era. Today's best: ${ld('best.'+new Date().toISOString().slice(0,10)+'.'+cfg.lg,'—')}</p>`}
+  <div class="chips">${[60,30,0].map(s=>opt('clock',s,s===60?'1 minute':s?s+' seconds':'No clock',cfg.clock===s)).join('')}</div>`:`<p class="stat">Same grid for everyone today in each era. Today's best: ${ld('best.'+new Date().toISOString().slice(0,10)+'.'+cfg.lg,'—')}</p>`}
   <div class="lab">Team badges</div><div class="chips">${opt('badge','art','Game art',cfg.badge!=='files')}${opt('badge','files','My logo files',cfg.badge==='files')}</div>${cfg.badge==='files'?`<p class="stat">Put PNG files in the <b>threepeat/logos</b> folder, named like <b>${LOGO_SLUG(D.teams[0][0])}.png</b>. Any team without a file shows the game art. <a href="#" id="logoList">See every file name</a></p>`:''}
   <button class="btn x go" id="playBtn">${cfg.mode==='solo'?"Play today's grid":'Tip off'}</button></div>`}
 function bindMenu(){const v=$('#view');

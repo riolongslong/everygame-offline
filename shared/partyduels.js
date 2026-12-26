@@ -13,6 +13,8 @@
 (function(){
   var q=function(s){return document.querySelector(s)},N=null,hooked=false;
   function once(f){if(!hooked){hooked=true;f()}}
+  /* the noughts-and-crosses games: the clock and draw offers (shared/turns.js) go between the two phones */
+  function turns(){TURN.net=function(){return !!N&&N.on};TURN.send=function(m){N.act(m)}}
   var off=function(){},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   /* ---------- the war games ----------
      The first player's device runs the battle; the other one gets it several times a second, mirrored, so both of you
@@ -121,16 +123,16 @@
           newMatch=function(){if(N.on&&!N.starting)return N.again();m0();G.p[1].n=N.them;if(!N.first){G.turn=G.starter=1;msg(N.them+' throws first.')}paint()}});
         newMatch();q('#undoB').style.display='none'},
       ready:function(){return !busy&&!G.pause&&!G.over&&G.turn===1},act:function(m){aim={x:m.x,y:m.y,on:true,cpu:true};throwAt(+m.x,+m.y,false)}},
-    geogrid:{note:'You take turns on the same board.',cfg:function(){return {l:cfg.lvl}},
-      start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.mode='cpu';cpuMove=off;['setupOv','resultsOv'].forEach(function(i){$(i).hidden=true});
+    geogrid:{note:'You take turns on the same board.',cfg:function(){return {l:cfg.lvl,k:cfg.clock}},
+      start:function(c,r,n){N=n;turns();cfg.lvl=c.l;cfg.clock=c.k==null?60:c.k;cfg.mode='cpu';cpuMove=off;['setupOv','resultsOv'].forEach(function(i){$(i).hidden=true});
         once(function(){var s0=submitGuess,p0=pass,i0=initGameWithBoard,g0=initGame;
-          submitGuess=function(name){if(N.on&&activeCell>=0&&!M.done&&!isCpuTurn())N.act({c:activeCell,n:name});s0(name)};
-          pass=function(){if(N.on&&!M.done&&!isCpuTurn())N.act({p:1});p0()};$('passBtn').onclick=function(){pass()};
+          submitGuess=function(name){if(N.on&&activeCell>=0&&!M.done&&!isCpuTurn()&&!settling)N.act({c:activeCell,n:name});s0(name)};
+          pass=function(){if(N.on&&!M.done&&!isCpuTurn()&&!settling)N.act({p:1});p0()};$('passBtn').onclick=function(){pass()};
           initGameWithBoard=function(b){if(N.on&&!N.starting)return N.again();i0(b);if(!N.first){M.turn=M.first='O';renderAll();renderTurn('thinking')}};
           initGame=function(){if(N.on)return N.again();return g0.apply(this,arguments)}});
         initGameWithBoard(randomBoard())},
-      ready:function(){return isCpuTurn()&&!this.w},
-      act:function(m){var me=this;if(m.p){M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
+      ready:function(m){return m.d?!this.w:isCpuTurn()&&!this.w},
+      act:function(m){var me=this;if(m.d)return TURN.got(m);if(m.p){M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
         var ok=claim(m.c|0,String(m.n));flash(m.c|0,ok);toast(N.them+': '+m.n+(ok?' ✓':' ✗ not a match'));me.w=1;setTimeout(function(){me.w=0;endTurn()},ok?250:650)}},
     memory:{note:'You take turns at the same cards. Most pairs wins.',cfg:function(){return {s:cfg.size,t:cfg.theme}},
       start:function(c,r,n){N=n;if(SIZES[c.s])cfg.size=c.s;if(THEMES[c.t])cfg.theme=c.t;cfg.mode='cpu';cpu=off;ov=null;overlay();
@@ -180,14 +182,14 @@
         N.lead0=N.seat===0;newGame()},
       ready:function(m){return !G.over&&!busy&&(m.a?G.phase==='answer'&&G.leader===0:m.l!=null?G.phase==='lead'&&G.leader===1:true)},
       act:function(m){if(m.s!=null)swapCard(1,m.s);else if(m.l!=null)doLead(1,m.l);else if(m.a){if(m.a.length===2)toast('DOUBLE UP!');doAnswer(1,m.a)}}},
-    crossbar:{note:'You take turns on the same grid.',cfg:function(){return {l:cfg.lvl,g:cfg.lg}},
-      start:function(c,r,n){N=n;cfg.lvl=c.l;cfg.lg=c.g;cfg.mode='cpu';cpuMove=off;bubble=off;react=off;ach=off;Object.keys(MGR).forEach(function(k){for(var j in MGR[k].say)MGR[k].say[j]=['Good game!']});closeGuess();q('#infoOv').hidden=true;
+    crossbar:{note:'You take turns on the same grid.',cfg:function(){return {l:cfg.lvl,g:cfg.lg,k:cfg.clock}},
+      start:function(c,r,n){N=n;turns();cpuBusy=false;cfg.clock=c.k==null?60:c.k;cfg.lvl=c.l;cfg.lg=c.g;cfg.mode='cpu';cpuMove=off;bubble=off;react=off;ach=off;Object.keys(MGR).forEach(function(k){for(var j in MGR[k].say)MGR[k].say[j]=['Good game!']});closeGuess();q('#infoOv').hidden=true;
         once(function(){var p0=place,t0=passTurn,g0=newGame;place=function(k,m,pi){if(N.on&&m==='X')N.act({k:k,p:pi});return p0(k,m,pi)};
           passTurn=function(s){if(N.on&&s&&!G.over&&G.turn==='X')N.act({s:1});t0(s)};
           newGame=function(a){if(N.on&&!N.starting)return N.again();G=null;g0(a);G.names.O=N.them;if(!N.first)G.turn=G.starter='O';render();startClock()}});
         newGame()},
-      ready:function(){return !!G&&!G.over&&G.turn==='O'},
-      act:function(m){if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
+      ready:function(m){return !!G&&(!!m.d||!G.over&&G.turn==='O')},
+      act:function(m){if(m.d)return TURN.got(m);if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
     noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len,h:pick.home,a:pick.away}},
       start:function(c,r,n){N=n;var me=this,home=T[c.h]||T.ENG,away=T[c.a]||T.BRA;if(away===home)away=T[home===T.BRA?'ENG':'BRA'];var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
         var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};me.host=N.seat===0;
