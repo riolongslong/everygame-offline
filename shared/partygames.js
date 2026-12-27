@@ -14,9 +14,9 @@
   window.EGContests={
     '2048':{note:'Highest score wins.',cfg:function(){return {m:mode==='daily'?'normal':mode}},
       start:function(r,c){persist();var m=c&&MODES[c.m]?c.m:'normal';if(m!==mode)mode=m;q('#tiles').innerHTML='';ov2048();newGame();layout();draw()},get:function(){return {s:score,l:fmt(score),over:over}},limit:10},
-    digdrop:{note:'Same level for everyone. Most stars wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},
+    digdrop:{note:'Same level for everyone. Most oranges wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},
       get:function(){if(!S)return null;if(ARC.state==='over'&&S.over&&/happy|done/i.test(q('#overCard h1').textContent)&&!this.f)this.f=(Date.now()-this.t)/1000;
-        return this.f?{s:1000+S.seeds*1000-Math.min(900,this.f),l:'★'.repeat(S.seeds)+' '+Math.round(this.f)+'s',over:true}:{s:S.seeds||0,l:S.seeds+'★',p:S.target?Math.min(1,(S.got||0)/S.target):0}},limit:5},
+        return this.f?{s:1000+S.seeds*1000-Math.min(900,this.f),l:'🍊'.repeat(S.seeds)+' '+Math.round(this.f)+'s',over:true}:{s:S.seeds||0,l:S.seeds+' 🍊',p:S.target?Math.min(1,(S.got||0)/S.target):0}},limit:5},
     gotcha:{note:'Same questions. Whoever gets furthest wins.',cfg:function(){return {d:G.diff}},start:function(r,c){try{closeModal()}catch(e){}start(DIFF[c&&c.d]?c.d:'normal',0)},get:function(){return {s:G.i,l:'Q'+(G.i+1),p:G.i/QS.length,over:G.lives<=0||G.i>=QS.length}}},
     higherlower:{note:'Same players in the same order. Longest streak wins.',cfg:function(){return {c:cfg.cat,l:cfg.lvl}},start:function(r,c){if(c&&CATS[c.c]&&LV[c.l]){cfg.cat=c.c;cfg.lvl=c.l}if(!this.o)this.o=pickNext;pickNext=share(this.o,r);try{close()}catch(e){}start();setTimeout(function(){try{close()}catch(e){}},60)},get:function(){return G?{s:G.streak,l:fmt(G.streak),over:G.lives<=0}:null}},
     hotspot:{note:'Same mystery country. Fewest guesses wins.',start:function(r){var d=new Date(Date.now()-(2+Math.floor(r()*600))*864e5),k;this.save=saveState;playDayFresh(d)},

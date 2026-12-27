@@ -216,3 +216,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 jetdash: a look of its own for each place with moving parts and light, score in the top bar, bigger workshop with a live stage and ride colours, new cover.
 - 2026-12-27 jetdash: chunky pixel look after the owner's reference, worn steel, fire and smoke, crowds, bigger machines, the Big Kettle ride, sideways play.
 - 2026-12-27 skywaddle: rebuilt from src/skywaddle: new hand-drawn look, 23 named pieces of gear, moody clouds, four things to smash, medals, Morris's stall, balance by simulation.
+- 2026-12-27 digdrop: rebuilt from src/digdrop: smooth digging, real flowing water, Barnaby and his barrel, 20 checked levels, moss, goo, taps and vents, hats.
