@@ -28,8 +28,11 @@ header a,header .hb{color:var(--muted);text-decoration:none;font-weight:700;font
 .stage{display:grid;grid-template-columns:1fr 44px;gap:10px;min-height:0}
 canvas{width:100%;height:100%;display:block;touch-action:none;border-radius:18px}
 .power{position:relative;border-radius:22px;background:var(--panel);border:1px solid var(--line);touch-action:none;cursor:ns-resize;overflow:hidden}
-.power .fill{position:absolute;left:4px;right:4px;bottom:4px;border-radius:18px;background:linear-gradient(to top,#5ad38b,#e8b44c 55%,#ff5a3c);height:0}
-.power .grip{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:11px;color:var(--muted);writing-mode:vertical-rl;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
+.power .fill{position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:18px;background:linear-gradient(to bottom,#5ad38b,#e8b44c 55%,#ff5a3c);clip-path:inset(0 0 100% 0 round 18px);will-change:clip-path}
+/* the little cue in the bar goes down with your finger */
+.power .stk{position:absolute;left:50%;top:8px;width:10px;margin-left:-5px;height:46%;border-radius:4px 4px 6px 6px;background:linear-gradient(90deg,rgba(255,255,255,.35),transparent 45%,rgba(0,0,0,.35)),linear-gradient(#3a6ad8 0 3px,#f4f0e6 3px 11px,#d8b47a 11px 58%,#c8a23a 58% 60%,#1a0e06 60%);box-shadow:0 3px 8px rgba(0,0,0,.5);will-change:transform;pointer-events:none}
+.power .pc{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:800 13px var(--body,system-ui);color:#fff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .15s;pointer-events:none}.power.on .pc{opacity:1}.power.on .grip{opacity:0}
+.power .grip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:11px;color:var(--muted);writing-mode:vertical-rl;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
 .bar{display:flex;gap:8px;align-items:center}
 .msg{flex:1;font-weight:700;min-width:0;font-size:14px}
 .hintb{background:transparent;border:1.5px dashed var(--gold);color:var(--gold)}
@@ -70,7 +73,7 @@ body{background:#120d0a;background-image:radial-gradient(48% 46% at 50% 48%,rgba
 <div id="app">
   <header><div class="wm">Pool</div><div class="grow"></div><span id="snd"></span><button class="hb" id="menuBtn">Menu</button><a href="../index.html">All games</a></header>
   <div class="players" id="players"></div>
-  <div class="stage"><canvas id="cv" aria-label="Pool table. Drag on the table to aim, then pull the power bar down and let go to shoot."></canvas><div class="power" id="power" aria-label="Power: drag down and let go to shoot"><div class="fill" id="fill"></div><span class="grip">Pull to shoot</span></div></div>
+  <div class="stage"><canvas id="cv" aria-label="Pool table. Drag to turn the cue, or tap where you want to aim, then pull the power bar down and let go to shoot."></canvas><div class="power" id="power" aria-label="Power: drag down and let go to shoot"><div class="fill" id="fill"></div><i class="stk" id="stk"></i><span class="grip">Pull to shoot</span><span class="pc" id="pc"></span></div></div>
   <div class="bar"><div class="msg" id="msg"></div><button class="hintb" id="hint">Hint (3)</button></div>
 </div>
 <div id="ov"></div>
@@ -457,6 +460,8 @@ const POCKETS=[[0,0,PC],[TW,0,PC],[0,TL/2,PM],[TW,TL/2,PM],[0,TL,PC],[TW,TL,PC]]
 const ld=(k,d)=>{try{const v=localStorage.getItem('pool.'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem('pool.'+k,JSON.stringify(v))}catch(e){}};
 let cfg=ld('cfg',{mode:'cpu',level:'normal'});
+/* aim and power are what will be played; aimV and pullV are what is drawn, which glides after them. strike: the stick on its way to the ball; gone: how far it has faded after */
+let aimV=-Math.PI/2,pullV=0,strike=null,gone=0,dirty=true;
 let balls,turn,groups,aim=-Math.PI/2,power=0,moving=false,shot=null,ballInHand=false,over=null,hints=3,hintShot=null,ov='menu',msgT='';
 const COL=()=>({red:RG.c('#d6332f'),yel:RG.c('#f2c419'),black:'#151515',white:'#f7f3ea',cloth:RG.c('#1f6b45'),cloth2:RG.c('#185638'),rail:'#4a2a17'});
 const PT={D:null,on:false,remote:false,seat:()=>PT.D?PT.D.seat():-1,prev:'cpu'};
@@ -469,8 +474,8 @@ function rack(){
   let k=0,id=1;const apex=TL*.27,dy=R*2*Math.sqrt(3)/2+.02;
   for(let row=0;row<5;row++)for(let i=0;i<=row;i++){b.push({id:id++,x:TW/2+(i-row/2)*(R*2+.02),y:apex-row*dy,vx:0,vy:0,c:order[k++],in:false})}
   return b}
-function newGame(){balls=rack();turn=0;groups=[null,null];over=null;ballInHand=false;hints=3;hintShot=null;aim=-Math.PI/2;moving=false;
-  say(cfg.mode==='online'?(PT.seat()===0?'Your break. Drag on the table to aim, then pull the bar.':`${names()[0]} to break.`):cfg.mode==='cpu'?'Your break. Drag on the table to aim, then pull the bar.':'Player 1 to break.');render();}
+function newGame(){balls=rack();turn=0;groups=[null,null];over=null;ballInHand=false;hints=3;hintShot=null;aim=aimV=-Math.PI/2;moving=false;strike=null;power=pullV=0;gone=0;
+  say(cfg.mode==='online'?(PT.seat()===0?'Your break. Drag to turn the cue, or tap to aim. Then pull the bar.':`${names()[0]} to break.`):cfg.mode==='cpu'?'Your break. Drag to turn the cue, or tap to aim. Then pull the bar.':'Player 1 to break.');render();}
 const cue=()=>balls[0];
 const live=()=>balls.filter(b=>!b.in);
 const groupLeft=g=>balls.filter(b=>b.c===g&&!b.in).length;
@@ -479,9 +484,8 @@ function say(t){msgT=t;$('#msg').textContent=t}
 /* ---------- physics ---------- */
 function shoot(angle,pow){
   if(moving||over)return;const v=Math.max(.05,Math.min(1,pow))*MAXV;
-  const c=cue();c.vx=Math.cos(angle)*v;c.vy=Math.sin(angle)*v;
+  /* the ball goes when the stick gets there (loop) */strike={t:0,d:.075+.04*(1-pow),from:Math.max(pullV,.12+pow*.5),a:angle,v};aim=aimV=angle;power=0;
   shot={first:null,potted:[],cueIn:false,rails:0,player:turn};moving=true;ballInHand=false;hintShot=null;
-  RG.sfx('clack');RG.buzz(12);
 }
 let lastClack=0;
 function step(dt){
@@ -511,7 +515,7 @@ function step(dt){
 }
 function cushion(b){if(shot&&b.id!==0)shot.rails++;const s=Math.hypot(b.vx,b.vy);if(s>8)RG.sfx('place')}
 function potted(b){RG.sfx('pocket');RG.buzz(18);if(b.id===0){shot.cueIn=true}else shot.potted.push(b)}
-function settled(){return live().every(b=>!b.vx&&!b.vy)}
+function settled(){return !strike&&live().every(b=>!b.vx&&!b.vy)}
 
 /* ---------- rules after each shot ---------- */
 function judge(){
@@ -569,31 +573,37 @@ function cpuTurn(){
     a=t?Math.atan2(t.y-c.y,t.x-c.x):Math.random()*6.28;pow=.45}
   const err={easy:.07,normal:.025,hard:.008}[L];a+=(Math.random()-.5)*2*err;pow*=1+(Math.random()-.5)*(L==='easy'?.4:.15);
   // show the aim for a moment, then shoot
-  aim=a;say('Computer is lining up…');render();setTimeout(()=>{if(!over&&turn===1)shoot(a,pow)},900);
+  aim=a;say('Computer is lining up…');render();setTimeout(()=>{if(!over&&turn===1&&!moving)power=pow},520);setTimeout(()=>{if(!over&&turn===1)shoot(a,pow)},1050);
 }
 function hint(){if(moving||over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1))return;const p=plans(turn)[0];
   if(!p){say('No clean pot. Try nudging your ball behind theirs.');RG.sfx('error');return}
   hints=EGH.take(hints);hintShot=p;aim=p.a;power=0;RG.sfx('hint');say(`Aim set for a pot. Use about ${Math.round(p.pow*100)}% power.`);render()}
 
 /* ---------- drawing ---------- */
-let S=1,OX=0,OY=0,DPR=1;
-function size(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();cv.width=r.width*DPR;cv.height=r.height*DPR;
+let S=1,OX=0,OY=0,DPR=1,VR={width:1,height:1};
+function size(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;VR={width:r.width,height:r.height};cv.width=r.width*DPR;cv.height=r.height*DPR;
   const pad=7.2;S=Math.min(r.width/(TW+pad*2),r.height/(TL+pad*2));OX=(r.width-TW*S)/2;OY=(r.height-TL*S)/2;render()}
 const X=x=>OX+x*S,Y=y=>OY+y*S;
-function render(){
-  const k=COL(),r=cv.getBoundingClientRect();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,r.width,r.height);
+/* ask for a redraw: however many times it is asked, it happens once, on the next frame */
+function render(){dirty=true}
+function paint(){
+  const k=COL(),r=VR;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,r.width,r.height);
   // table: cached mahogany frame, cushions, pockets and baize
   const key=[r.width,r.height,DPR,k.cloth,k.cloth2].join();if(!TBL||TBL.key!==key){TBL=paintTable(r.width,r.height,k);TBL.key=key}ctx.drawImage(TBL,0,0,r.width,r.height);
   // aim guide
   const c=cue(),myTurn=!moving&&!over&&!(cfg.mode==='cpu'&&turn===1);
-  if(!moving&&!over&&!c.in){
-    const hit=rayHit(c.x,c.y,aim,c),lenFac={easy:1,normal:.7,hard:.4}[cfg.level]||.8;
-    const t=hit?hit.t:wallT(c.x,c.y,aim);
-    ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(c.x),Y(c.y));ctx.lineTo(X(c.x+Math.cos(aim)*t),Y(c.y+Math.sin(aim)*t));ctx.stroke();ctx.setLineDash([]);
+  const showCue=!over&&!c.in&&(!moving||strike||gone<1);
+  if(!moving&&showCue){
+    const hit=rayHit(c.x,c.y,aimV,c),lenFac={easy:1,normal:.7,hard:.4}[cfg.level]||.8;
+    const t=hit?hit.t:wallT(c.x,c.y,aimV);
+    ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(c.x),Y(c.y));ctx.lineTo(X(c.x+Math.cos(aimV)*t),Y(c.y+Math.sin(aimV)*t));ctx.stroke();ctx.setLineDash([]);
     if(hit){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(X(hit.cx),Y(hit.cy),R*S,0,7);ctx.stroke();
       if(cfg.mode!=='cpu'||cfg.level!=='hard'){const nx=hit.b.x-hit.cx,ny=hit.b.y-hit.cy,nd=Math.hypot(nx,ny);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.moveTo(X(hit.b.x),Y(hit.b.y));ctx.lineTo(X(hit.b.x+nx/nd*12*lenFac),Y(hit.b.y+ny/nd*12*lenFac));ctx.stroke()}}
-    // cue stick
-    const back=2.2+power*10;ctx.save();ctx.translate(X(c.x),Y(c.y));ctx.rotate(aim);
+  }
+  if(showCue){
+    // cue stick: drawn back by the pull, through the ball when it strikes, then away
+    const at=stickAt||c;let back=2.2+pullV*10;if(strike)back=2.2+strike.from*10-(strike.from*10+.85)*Math.min(1,strike.t/strike.d)**2;else if(moving)back=1.35-Math.min(1,gone*2.2)*1.6+Math.max(0,gone-.45)*5;
+    ctx.save();ctx.globalAlpha=moving&&!strike?Math.max(0,1-gone):1;ctx.translate(X(at.x),Y(at.y));ctx.rotate(aimV);
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.moveTo(-back*S+S*.4,S*.9);ctx.lineTo(-(back+46)*S,S*1.6);ctx.lineTo(-(back+46)*S,S*2.6);ctx.lineTo(-back*S+S*.4,S*1.25);ctx.fill();
     const L=46,tipW=.3,buttW=.62,cs=ctx.createLinearGradient(0,-buttW*S,0,buttW*S);cs.addColorStop(0,'#f0d8a8');cs.addColorStop(.5,'#d8b47a');cs.addColorStop(1,'#9a7240');ctx.fillStyle=cs;
     ctx.beginPath();ctx.moveTo(-back*S,-tipW*S);ctx.lineTo(-(back+L)*S,-buttW*S);ctx.lineTo(-(back+L)*S,buttW*S);ctx.lineTo(-back*S,tipW*S);ctx.closePath();ctx.fill();
@@ -615,7 +625,7 @@ function render(){
   if(hintShot){const [px,py]=hintShot.pocket;ctx.strokeStyle=RG.c('#5ad38b');ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(px),Y(py),PC*S*1.3,0,7);ctx.stroke()}
   renderPlayers();
 }
-let TBL=null;
+let TBL=null,stickAt=null,PLK='';
 function paintTable(w,h,k){const o=document.createElement('canvas');o.width=Math.round(w*DPR);o.height=Math.round(h*DPR);const c=o.getContext('2d');c.scale(DPR,DPR);let sd=21;const Rn=()=>(sd=sd*16807%2147483647)/2147483647;
   const x0=X(0),y0=Y(0),x1=X(TW),y1=Y(TL),cu=1.15*S,fr=5*S,ou=fr+cu;
   // floor shadow and outer frame
@@ -659,41 +669,57 @@ function dot(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 function shade(h){if(h[0]!=='#')return h;const v=[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*.55));return`rgb(${v})`}
 function renderPlayers(){
   const N=names(),k=COL();
-  $('#players').innerHTML=[0,1].map(p=>{const g=groups[p];const dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join(''):'<span style="color:var(--muted);font-size:12px">Open table</span>';
-    return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');
-  $('#hint').textContent=`Hint (${EGH.n(hints)})`;$('#hint').disabled=moving||!!over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1)||(cfg.mode==='online'&&turn!==PT.seat());
+  const h=[0,1].map(p=>{const g=groups[p];const dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join(''):'<span style="color:var(--muted);font-size:12px">Open table</span>';
+    return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');if(h!==PLK){PLK=h;$('#players').innerHTML=h}
+  const ht=`Hint (${EGH.n(hints)})`,hb=$('#hint');if(hb.textContent!==ht)hb.textContent=ht;hb.disabled=moving||!!over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1)||(cfg.mode==='online'&&turn!==PT.seat());
 }
 
 /* ---------- loop ---------- */
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
-  if(moving){for(let i=0;i<8;i++)step(dt/8);if(settled())judge()}
-  if(moving||dragging||ballInHand)render();
+  if(strike){strike.t+=dt;dirty=true;if(strike.t>=strike.d){const c=cue(),q=strike;stickAt={x:c.x,y:c.y};c.vx=Math.cos(q.a)*q.v;c.vy=Math.sin(q.a)*q.v;strike=null;gone=0;pullV=0;RG.sfx('clack');RG.buzz(12)}}
+  else if(moving){gone=Math.min(1,gone+dt*3.2);dirty=true;for(let i=0;i<8;i++)step(dt/8);if(settled())judge()}
+  if(!moving){stickAt=null;
+    /* arrow keys: a tap is a hair, holding speeds up */if(turnKey&&canAct()){turnT+=dt;aim+=turnKey*dt*(turnT<.18?.12:Math.min(1.3,.25+(turnT-.18)*.9));hintShot=null;dirty=true}
+    const d=Math.atan2(Math.sin(aim-aimV),Math.cos(aim-aimV));if(dragging==='aim'&&!glide||Math.abs(d)<.0004){if(d){aimV=aim;dirty=true}glide=false}else{aimV+=d*(1-Math.exp(-dt*13));dirty=true}
+    const e=power-pullV;if(Math.abs(e)>.002){pullV+=e*(1-Math.exp(-dt*(pwStart!=null?34:9)));dirty=true}else pullV=power}
+  if(dirty){dirty=false;paint()}
   requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
 
 /* ---------- input: aim by touching the table, place the ball in hand, pull the power bar ---------- */
-let dragging=null;
-function toTable(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-OX)/S,y:(e.clientY-r.top-OY)/S}}
+/* A drag turns the cue by how far your finger goes round the white, from wherever it was, so touching the table never makes it jump. Slow fingers turn it finely.
+   A quick tap swings it round to point where you tapped. */
+let dragging=null,ptr=null,glide=false,turnKey=0,turnT=0;
 const canAct=()=>!moving&&!over&&!ov&&!(cfg.mode==='cpu'&&turn===1)&&!(cfg.mode==='online'&&turn!==PT.seat());
-cv.addEventListener('pointerdown',e=>{if(!canAct())return;cv.setPointerCapture(e.pointerId);const p=toTable(e),c=cue();
-  dragging=(ballInHand&&Math.hypot(p.x-c.x,p.y-c.y)<R*3)?'place':'aim';move(e)});
-cv.addEventListener('pointermove',e=>{if(dragging)move(e)});
-cv.addEventListener('pointerup',()=>{dragging=null;render()});
-function move(e){const p=toTable(e),c=cue();
-  if(dragging==='place'){const x=Math.max(R,Math.min(TW-R,p.x)),y=Math.max(R,Math.min(TL-R,p.y));if(live().every(b=>b===c||Math.hypot(b.x-x,b.y-y)>2*R+.05)){c.x=x;c.y=y}}
-  else{aim=Math.atan2(p.y-c.y,p.x-c.x);hintShot=null}
-  render()}
-const pw=$('#power');let pwStart=null;
-pw.addEventListener('pointerdown',e=>{if(!canAct())return;pw.setPointerCapture(e.pointerId);pwStart=e.clientY;power=0;setPow()});
-pw.addEventListener('pointermove',e=>{if(pwStart==null)return;power=Math.max(0,Math.min(1,(e.clientY-pwStart)/(pw.clientHeight*.75)));setPow();render()});
-pw.addEventListener('pointerup',()=>{if(pwStart==null)return;pwStart=null;const p=power;power=0;setPow();if(p>.04)shoot(aim,p);render()});
-function setPow(){$('#fill').style.height=(power*96)+'%'}
-addEventListener('keydown',e=>{if(!canAct())return;if(e.key==='ArrowLeft'){aim-=.01;render()}if(e.key==='ArrowRight'){aim+=.01;render()}if(e.key===' '){e.preventDefault();shoot(aim,.6)}});
+let BOX=null;const toTable=e=>({x:(e.clientX-BOX.left-OX)/S,y:(e.clientY-BOX.top-OY)/S});
+cv.addEventListener('pointerdown',e=>{if(!canAct()||ptr)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}BOX=cv.getBoundingClientRect();const p=toTable(e),c=cue();
+  dragging=(ballInHand&&Math.hypot(p.x-c.x,p.y-c.y)<R*4)?'place':'aim';ptr={id:e.pointerId,x:p.x,y:p.y,t:e.timeStamp,t0:e.timeStamp,far:0,ox:c.x-p.x,oy:c.y-p.y};render()});
+cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;const L=dragging==='aim'&&e.getCoalescedEvents?e.getCoalescedEvents():[];if(L.length>1)for(const q of L)move(q);else move(e)});
+const letGo=e=>{if(!ptr||e.pointerId!==ptr.id)return;const q=ptr,was=dragging;ptr=null;dragging=null;if(e.type==='pointerup'&&was==='aim'&&q.far*S<9&&e.timeStamp-q.t0<320&&canAct()){const p=toTable(e),c=cue();if(Math.hypot(p.x-c.x,p.y-c.y)>R*1.5){aim=Math.atan2(p.y-c.y,p.x-c.x);glide=true;hintShot=null}}aimSent(true);render()};
+cv.addEventListener('pointerup',letGo);cv.addEventListener('pointercancel',letGo);cv.addEventListener('lostpointercapture',letGo);
+let aimSent=()=>{};
+function move(e){const p=toTable(e),c=cue(),q=ptr;if(!q||!canAct())return;
+  if(dragging==='place'){placeAt(p.x+q.ox,p.y+q.oy)}
+  else{const dx=p.x-q.x,dy=p.y-q.y,go=Math.hypot(dx,dy)*S,dt=Math.max(4,e.timeStamp-q.t);q.far+=Math.hypot(dx,dy);
+    if(go>0){const ax=q.x-c.x,ay=q.y-c.y,bx=p.x-c.x,by=p.y-c.y,far=Math.max(16,(Math.hypot(ax,ay)+Math.hypot(bx,by))/2),speed=q.v=(q.v??go/dt)*.7+go/dt*.3,gain=Math.min(1,.3+speed*1.9);
+      /* the part of the movement that goes round the ball, as an angle; close to the ball it is no wilder than further out */
+      if(q.far*S>3){aim+=Math.max(-.6,Math.min(.6,(ax*by-ay*bx)/Math.max(R,(Math.hypot(ax,ay)+Math.hypot(bx,by))/2)/far))*gain;glide=false;hintShot=null}}
+    q.x=p.x;q.y=p.y;q.t=e.timeStamp}
+  aimSent();render()}
+/* the ball in hand slides round other balls instead of sticking */
+function placeAt(x,y){const c=cue(),fit=()=>{x=Math.max(R,Math.min(TW-R,x));y=Math.max(R,Math.min(TL-R,y))};fit();for(let k=0;k<8;k++){let ok=true;for(const b of live()){if(b===c)continue;const dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy);if(d<2*R+.06){ok=false;const n=d||1;x=b.x+(d?dx/n:1)*(2*R+.08);y=b.y+(d?dy/n:0)*(2*R+.08);fit()}}if(ok){c.x=x;c.y=y;return}}}
+const pw=$('#power');let pwStart=null,pwId=null;
+pw.addEventListener('pointerdown',e=>{if(!canAct()||pwStart!=null)return;try{pw.setPointerCapture(e.pointerId)}catch(_){}pwId=e.pointerId;pwStart=e.clientY;pwH=pw.clientHeight;power=0;setPow()});
+let pwH=300;pw.addEventListener('pointermove',e=>{if(pwStart==null||e.pointerId!==pwId)return;const u=Math.max(0,Math.min(1,(e.clientY-pwStart)/(pwH*.62)));/* finer at the soft end */power=u*(.72+.28*u);setPow();aimSent();render()});
+const pwEnd=e=>{if(pwStart==null||e.pointerId!==pwId)return;pwStart=null;const p=power;power=0;setPow();if(e.type==='pointerup'&&p>.04&&canAct())shoot(aim,p);else aimSent(true);render()};
+pw.addEventListener('pointerup',pwEnd);pw.addEventListener('pointercancel',pwEnd);
+function setPow(){const on=pwStart!=null;$('#fill').style.clipPath=`inset(0 0 ${(1-power)*100}% 0 round 18px)`;$('#stk').style.transform=`translateY(${power*pwH*.48}px)`;$('#stk').style.transition=on?'none':'transform .16s cubic-bezier(.3,1.6,.5,1)';pw.classList.toggle('on',on&&power>.04);$('#pc').textContent=on&&power>.04?Math.round(power*100)+'%':''}
+addEventListener('keydown',e=>{if(!canAct())return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const k=e.key==='ArrowLeft'?-1:1;if(turnKey!==k){turnKey=k;turnT=0;aim+=k*.0035;render()}}if(e.key===' '&&!e.repeat&&!strike){e.preventDefault();shoot(aim,.6)}});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'&&turnKey<0||e.key==='ArrowRight'&&turnKey>0)turnKey=0});addEventListener('blur',()=>{turnKey=0});
 
 function overlay(){
   let h='';const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]===v}">${t}</button>`).join('')}</div>`;
-  if(ov==='menu')h=`<div class="overlay"><div class="sheet"><h2>8-Ball Pool</h2><p>Pot all your colour, reds or yellows, then the black. Touch the table to aim, then pull the power bar down and let go.</p>
+  if(ov==='menu')h=`<div class="overlay"><div class="sheet"><h2>8-Ball Pool</h2><p>Pot all your colour, reds or yellows, then the black. Drag anywhere to turn the cue: slowly for tiny changes. Or tap where you want to aim. Then pull the power bar down and let go.</p>
     <span class="lbl">Play</span>${seg('mode',[['cpu','Vs computer'],['two','Two players']])}
     ${cfg.mode==='cpu'?`<span class="lbl">Computer</span>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}<p style="font-size:13px">Easy shows the longest aiming line; Hard the shortest.</p>`:''}
     <div class="row"><button class="go" data-a="start">Rack them up</button></div></div></div>`;
@@ -707,7 +733,7 @@ document.addEventListener('click',e=>{
 $('#menuBtn').onclick=()=>{ov='menu';overlay()};$('#hint').onclick=hint;
 RG.onChange(()=>render());
 addEventListener('resize',size);
-balls=rack();groups=[null,null];turn=0;size();overlay();
+balls=rack();groups=[null,null];turn=0;size();overlay();if(window.ResizeObserver)new ResizeObserver(size).observe(cv);requestAnimationFrame(loop);
 // the break shot counts as open: groups are picked from the first clean pot after it
 const _shoot=shoot;shoot=(a,p)=>{const brk=balls.filter(b=>b.id&&!b.in).length===15;if(cfg.mode==='online'&&!PT.remote&&!moving&&!over){const c=cue();PT.D.send({k:'shot',a,p,cx:c.x,cy:c.y})}_shoot(a,p);if(shot)shot.isBreak=brk&&groups[0]==null};
 /* ---------- party: two people from a party at the pool table play each other ----------
@@ -717,7 +743,7 @@ const _shoot=shoot;shoot=(a,p)=>{const brk=balls.filter(b=>b.id&&!b.in).length==
     if(cfg.mode==='online'&&shotFromRemote){moving=false;shotFromRemote=false;render();return}
     _judge();
     if(cfg.mode==='online'&&PT.D)PT.D.send({k:'snap',balls:balls.map(b=>({id:b.id,x:b.x,y:b.y,in:b.in,c:b.c})),turn,groups,over,ballInHand,msg:msgT})};
-  const _move=move;move=function(e){_move(e);if(cfg.mode==='online'&&PT.D&&Date.now()-lastAim>120){lastAim=Date.now();const c=cue();PT.D.send({k:'aim',a:aim,cx:c.x,cy:c.y})}};
+  aimSent=now=>{if(cfg.mode==='online'&&PT.D&&!moving&&turn===PT.seat()&&(now||Date.now()-lastAim>110)){lastAim=Date.now();const c=cue();PT.D.send({k:'aim',a:aim,cx:c.x,cy:c.y,p:Math.round(power*100)/100})}};
   function start(){ov=null;overlay();newGame()}
   function roster(){const ready=PT.D.ready();
     if(ready&&!PT.on){PT.on=true;PT.prev=cfg.mode;cfg.mode='online';start();if(PT.seat()===0)PT.D.send({k:'new'})}
@@ -728,7 +754,7 @@ const _shoot=shoot;shoot=(a,p)=>{const brk=balls.filter(b=>b.id&&!b.in).length==
     PT.D.on(m=>{if(!m)return;if(m.k==='new'&&!PT.on&&PT.D.ready()){PT.on=true;PT.prev=cfg.mode;cfg.mode='online'}if(cfg.mode!=='online')return;
       if(m.k==='new')start();
       else if(m.k==='again'&&PT.seat()===0){PT.D.send({k:'new'});start()}
-      else if(m.k==='aim'&&!moving&&turn!==PT.seat()){aim=+m.a||0;const c=cue();if(ballInHand){c.x=+m.cx;c.y=+m.cy}render()}
+      else if(m.k==='aim'&&!moving&&turn!==PT.seat()){aim=+m.a||0;power=Math.max(0,Math.min(1,+m.p||0));const c=cue();if(ballInHand){c.x=+m.cx;c.y=+m.cy}render()}
       else if(m.k==='shot'&&!moving&&!over){const c=cue();c.x=+m.cx;c.y=+m.cy;c.in=false;aim=+m.a;shotFromRemote=true;PT.remote=true;try{shoot(+m.a,+m.p)}finally{PT.remote=false}}
       else if(m.k==='snap'&&Array.isArray(m.balls)){const go=()=>{if(moving){setTimeout(go,60);return}
           for(const s of m.balls){const b=balls.find(x=>x.id===s.id);if(b){b.x=+s.x;b.y=+s.y;b.in=!!s.in;b.vx=b.vy=0}}
