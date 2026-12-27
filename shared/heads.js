@@ -233,13 +233,15 @@ HK.CAST.boxing=[
  N('Muhammad Allie-Oop','USA','Float Like A Boat',1.12,1.05,1.06,{sk:4,w:.95,h:1.02,jaw:.6,hair:'crop',hc:'#17110d',brow:{a:.1,t:2,up:1},eye:{h:3},nose:{w:2,l:.95},mouth:'grin',mw:7}),
  N('Mike Typhoon','USA','Pigeon Fancier',1.02,1,1.16,{sk:4,w:1.04,h:.98,jaw:.9,hair:'buzz',hc:'#17110d',brow:{a:1.2,t:2},eye:{h:2,hood:1},nose:{w:2,l:.9},mouth:'grin',gap:1,beard:'stubble'}),
  N('Tyson Furry','ENG','The Singing King',.98,1.04,1.06,{sk:0,w:1.02,h:1.08,jaw:.5,hair:'bald',hc:'#3a281c',brow:{a:.3,t:2},eye:{h:2,c:'#4a6a86'},nose:{w:1},mouth:'grin',beard:'big',bc:'#3f2c1e'}),
- N('Anthony Joshing','ENG','Just Kidding',.98,1.04,1.12,{sk:4,w:.98,h:1.03,jaw:.8,hair:'short',hc:'#17110d',brow:{a:.2,t:2},eye:{h:2},nose:{w:2,l:1},mouth:'grin',beard:'stubble'}),
+ N('Anthony Joshing','ENG',"I'm Heavy",.98,1.04,1.12,{sk:4,w:.98,h:1.03,jaw:.8,hair:'short',hc:'#17110d',brow:{a:.2,t:2},eye:{h:2},nose:{w:2,l:1},mouth:'grin',beard:'stubble'}),
  N('Oleksandr Unique','UKR','Dancing Feet',1.1,1.04,1.04,{sk:1,w:.96,h:1.02,jaw:.7,hair:'mohawk',hc:'#6a5040',hc2:'#4a3626',brow:{a:.9,t:2},eye:{h:2,c:'#5b7a94'},nose:{w:1,l:1.05},mouth:'smirk',gap:1,beard:'stubble'}),
  N('Floyd Mayfeather','USA','Light As One',1.08,1.08,.96,{sk:4,w:.94,h:1,jaw:.5,hair:'bald',hc:'#17110d',brow:{a:0,t:2},eye:{h:2},nose:{w:2,l:.95},mouth:'smirk',beard:'stubble',extra:['stud:#cfe8ff']}),
  N('Manny Packedlunch','PHI','Eight Sandwich Champion',1.12,1.02,1.06,{sk:2,w:.97,h:1,jaw:.4,hair:'fringe',hc:'#17110d',brow:{a:-.2,t:2},eye:{h:2},nose:{w:1,l:.95},mouth:'smile',beard:'goatee'}),
  N('George Fourmen','USA','The Grill Sergeant',.92,.98,1.18,{sk:5,w:1.08,h:1,jaw:.6,hair:'bald',hc:'#17110d',brow:{a:-.6,t:2},eye:{h:2},nose:{w:3,l:.95},mouth:'grin',mw:8}),
  N('Katie Tailor','IRL','Stitch In Time',1.12,1.02,1.02,{sk:0,w:.92,h:1.01,jaw:.3,hair:'tied',hc:'#3a281c',brow:{a:.2,t:1},eye:{h:3,c:'#5a7a5a',lash:1},nose:{w:0,l:.95},mouth:'flat',freck:1}),
  N('Canelloni Alvarez','MEX','Extra Cheese',1,1.02,1.12,{sk:0,w:1,h:.99,jaw:.8,hair:'short',hc:'#b5622a',brow:{a:.6,t:2,c:'#a85a28'},eye:{h:2,c:'#6a5a3a'},nose:{w:1},mouth:'smirk',beard:'full',bc:'#b5622a',freck:1})];
-/* Rio, who owns the app: drawn from photos he sent of himself. Always last, so everybody else keeps their number */
+/* Rio, who owns the app: drawn from photos he sent of himself. Always after the original cast, so everybody else keeps their number */
 for(const sp in HK.CAST)HK.CAST[sp].push(N('Rio','ENG','Runs The Place',1.06,1.05,1.06,{sk:0,w:.95,h:1.04,jaw:.55,hair:'messy',hc:'#8a6844',brow:{a:.35,t:2,c:'#6b4e34'},eye:{h:2,c:'#6f8a86'},nose:{w:2,l:1.05},mouth:'smile',lip:'#d8767c',beard:'stubble+mous+soul',bc:'#866848',blush:1}));
+/* newcomers go after Rio, for the same reason: saved seasons remember people by number */
+HK.CAST.boxing.push(N('Conor McSwagger','IRL','Billion Dollar Strut',1.06,1.04,1.1,{sk:0,w:.97,h:1.02,jaw:.75,hair:'swept',fade:1,hc:'#8a5230',brow:{a:.7,t:2,c:'#7a4526'},eye:{h:2,c:'#5b7fa0'},nose:{w:1,l:1},mouth:'grin',beard:'full',bc:'#a5602f'}));
 })();

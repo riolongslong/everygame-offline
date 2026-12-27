@@ -2,10 +2,10 @@
    The stand-in sees everything a quarter of a second late. node src/party_test/boxing.js [fights] [checks: person,tricks,stats,stars] (stars: everyone against everyone, computer v computer) */
 const {chromium}=require('playwright'),path=require('path'),N=+process.argv[2]||40,W=(process.argv[3]||'person,tricks,stats').split(',');
 (async()=>{const b=await chromium.launch(),J=[];if(W.includes('person'))for(const l of['easy','normal','hard'])J.push(['person',l]);if(W.includes('tricks'))for(const l of['jab','upper','duck','none'])J.push(['trick',l]);if(W.includes('stats'))for(const l of['pow','fast','chin','puff','foot','reach','all'])J.push(['stat',l]);
-if(W.includes('stars'))for(let i=0;i<11;i++)J.push(['star',i]);
+if(W.includes('stars'))for(let i=0;i<12;i++)J.push(['star',i]);
 const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+path.join(__dirname,'../../boxing/index.html'));await p.waitForTimeout(300);for(let j;j=J.shift();)console.log(await p.evaluate(async([kind,l,N])=>{
  window.requestAnimationFrame=()=>0;draw=()=>{};RG.sfx=()=>{};HK.pow=HK.puff=()=>{};let now=1e6,w=0,ko=0,kod=0,time=0,hits=[0,0],n=0,dr=0;const base=Object.fromEntries(HK.SIX.boxing.map(k=>[k[0],80])),tm=performance.now(),cpu=kind==='stat'||kind==='star';
- for(let i=0;i<N&&performance.now()-tm<20000;i++){const sk=LV[kind==='person'?l:'normal'],A=CAST[kind==='star'?l:i%CAST.length],B=CAST[kind==='star'?(+l+1+i%10)%11:(i*3+1)%CAST.length],r0={...base},r1={...base};let sw=0;if(kind==='stat'){sw=i%2;for(const k of l==='all'?Object.keys(base):[l]){(sw?r1:r0)[k]=l==='all'?88:95;(sw?r0:r1)[k]=l==='all'?72:65}}
+ for(let i=0;i<N&&performance.now()-tm<20000;i++){const sk=LV[kind==='person'?l:'normal'],A=CAST[kind==='star'?l:i%CAST.length],B=CAST[kind==='star'?(+l+1+i%11)%12:(i*3+1)%CAST.length],r0={...base},r1={...base};let sw=0;if(kind==='stat'){sw=i%2;for(const k of l==='all'?Object.keys(base):[l]){(sw?r1:r0)[k]=l==='all'?88:95;(sw?r0:r1)[k]=l==='all'?72:65}}
   opts.level=kind==='person'?l:'normal';let end=null;newMatch({mode:'quick',len:3,me:Object.assign({},A,kind==='stat'?{rt:r0}:{}),them:Object.assign({},B,kind==='stat'?{rt:r1}:{}),c0:cpu?'cpu':'bot',c1:'cpu',s0:.6,s1:cpu?.6:sk,onEnd(){}});ov=null;
   const past=[],me=M.p[0],f=M.p[1];let hold=0,cool=0,dk=0;
   if(!cpu)readInput=p=>{const i=p.inp;i.l=i.r=i.j=0;past.push({t:f.tell>0?1:0,pt:f.pt,pk:f.pk,c:f.chg,d:f.dk,cw:me.cw});const s=past.length>15?past[past.length-15]:{};const d=gap();cool-=.017;if(p.dn){i.k=Math.floor(now/75)%2;return}

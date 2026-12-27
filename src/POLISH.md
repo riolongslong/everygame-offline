@@ -221,3 +221,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 stowaway: rebuilt from src/stowaway: crew who remember, talk, lie and vote, characters, trips, sabotage, you can speak, votes shown, new look. ricochet: tanks no longer stand off.
 - 2026-12-27 hints: the creator code now gives unlimited hints in every game (shared/hints.js).
 - 2026-12-27 boxing: heights and arm spans, which set starting reach and show in the ring.
+- 2026-12-27 boxing: Conor McSwagger joins, long names fit the phone scoreboard.
