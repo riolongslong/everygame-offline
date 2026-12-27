@@ -108,7 +108,7 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - [x] sandsteel
 - [ ] shed
 - [ ] shop
-- [ ] skywaddle
+- [x] skywaddle
 - [ ] slicerush
 - [ ] soccer
 - [ ] solitaire
@@ -215,3 +215,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 jetdash: fair layout with a way through, six places, three rides, missions, workshop, close-shave bonus, pause and two-finger fixes.
 - 2026-12-27 jetdash: a look of its own for each place with moving parts and light, score in the top bar, bigger workshop with a live stage and ride colours, new cover.
 - 2026-12-27 jetdash: chunky pixel look after the owner's reference, worn steel, fire and smoke, crowds, bigger machines, the Big Kettle ride, sideways play.
+- 2026-12-27 skywaddle: rebuilt from src/skywaddle: new hand-drawn look, 23 named pieces of gear, moody clouds, four things to smash, medals, Morris's stall, balance by simulation.
