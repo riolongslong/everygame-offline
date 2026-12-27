@@ -10,7 +10,7 @@ HK.SIX={
  tennis:[['pace','SPD','Speed','Quicker along the baseline','👟'],['jump','JMP','Jump','Higher for the smash','🦘'],['serve','SRV','Serve','Faster serves that land in','🚀'],['power','POW','Power','Shots come through quicker','💥'],['ctl','CTL','Control','Shots land where you aim','🎯'],['reach','RCH','Reach','Gets a racket on wider balls','🧤']],
  hockey:[['pace','SKA','Skating','Faster, and quicker to turn','⛸️'],['jump','BLK','Blocking','Stops more pucks, on the ice and in the air','🧤'],['shot','SHO','Shot power','The puck gets there sooner','💥'],['acc','ACC','Accuracy','Fewer wild shots, even at full speed','🎯'],['stick','STK','Stickwork','A longer reach with the stick','🏒'],['str','STR','Strength','Knocks rivals off balance and wins loose balls','💪']],
  volleyball:[['pace','SPD','Speed','Covers more sand','👟'],['jump','JMP','Jump','Higher at the net','🦘'],['spike','SPK','Spike','Spikes come down harder','💥'],['serve','SRV','Serve','Lower, quicker serves','🚀'],['ctl','CTL','Control','Balls land where you aim','🎯'],['reach','RCH','Reach','Gets a hand to more','🧤']],
- boxing:[['pow','POW','Power','Punches hurt more','💥'],['fast','SPD','Hand speed','Punches get there sooner','⚡'],['chin','CHN','Chin','Can take more punishment','🗿'],['puff','STA','Stamina','Gets puffed out less, and recovers quicker','🫁'],['foot','FTW','Footwork','Quicker round the ring','👟'],['reach','RCH','Reach','Punches land from further away','🧤']]};
+ boxing:[['pow','POW','Power','Punches hurt more','💥'],['fast','SPD','Hand speed','Punches get there sooner','⚡'],['chin','CHN','Chin','Can take more punishment','🗿'],['puff','STA','Stamina','Gets puffed out less, and recovers quicker','🫁'],['foot','FTW','Footwork','Quicker round the ring','👟'],['reach','RCH','Reach','Punches land from further away. Taller boxers start with more','🧤']]};
 /* in the same order as the casts in heads.js */
 const R={
  football:['82 76 80 90 85 90','70 78 88 93 84 84','76 68 62 91 93 68','97 80 72 89 92 77','94 78 70 90 91 79','74 80 86 88 97 82','90 66 60 84 95 58','94 76 74 94 94 83','88 72 64 88 98 76','88 62 58 92 99 64','89 64 62 88 98 80','90 97 95 94 88 84','76 60 52 74 97 60','80 76 84 86 80 72','56 60 60 84 97 62','82 84 80 91 80 91','80 94 93 68 76 96','84 92 93 88 87 92','92 90 92 95 76 95','75 66 62 93 92 76','78 62 54 80 96 62','93 72 64 89 88 74','72 90 88 94 91 95','90 70 64 91 86 68','86 84 80 86 88 82'],
@@ -19,6 +19,12 @@ const R={
  hockey:['86 66 78 95 99 54','84 72 78 84 93 93','96 74 86 94 88 66','82 74 93 96 87 80','80 72 88 88 95 94','84 74 99 90 82 97','90 72 85 90 96 86','99 76 84 86 97 68','62 96 48 52 88 84','66 98 46 50 92 70','86 82 85 86 86 82'],
  volleyball:['88 88 88 84 97 82','86 88 94 88 88 80','88 93 90 95 90 84','82 92 88 78 88 97','80 98 97 97 80 94','82 88 94 97 78 88','97 78 80 86 98 72','92 88 88 86 92 80','84 78 68 84 96 80','82 97 98 88 76 94','86 85 84 84 87 84'],
  boxing:['82 95 93 92 98 86','99 95 84 74 88 68','84 82 95 88 84 98','95 86 74 78 80 94','82 92 90 98 97 86','74 97 92 94 96 82','88 98 86 97 94 74','99 68 94 70 62 90','78 96 90 97 95 72','92 88 97 80 78 72','85 88 85 86 88 84']};
+/* Boxers' heights and arm spans in cm, in cast order, from the people they are based on (the last, Rio, is a guess until he says).
+   The arm span sets the starting reach; the height is how big they are drawn in the ring */
+const TALL=[[191,198],[178,180],[206,216],[198,208],[191,198],[173,183],[166,170],[192,199],[165,168],[173,179],[188,194]];
+R.boxing=R.boxing.map((r,i)=>r.replace(/\d+$/,Math.min(99,Math.round(80+(TALL[i][1]-188)*.7))));
+HK.tall=n=>TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
+HK.feet=cm=>{const i=Math.round(cm/2.54);return Math.floor(i/12)+'ft '+i%12+'in'};
 const B={};for(const sp in R){B[sp]={};HK.CAST[sp].forEach((c,i)=>{const v=R[sp][i].split(' ').map(Number);B[sp][c.name]=Object.fromEntries(HK.SIX[sp].map((s,j)=>[s[0],v[j]]))})}
 const lsKey=sp=>'heads.grow.'+sp,CAP=15;/* a stat can rise 15 above where the player started, and never past 99 */
 let mem={};const load=sp=>mem[sp]||(mem[sp]=(()=>{try{return JSON.parse(localStorage.getItem(lsKey(sp)))||{}}catch(e){return{}}})()),save=sp=>{try{localStorage.setItem(lsKey(sp),JSON.stringify(load(sp)))}catch(e){}};
