@@ -6,7 +6,7 @@
    EGLink({code, me, S, hi, lead, state, relay, ended, status, change, grace})
      S       the party as this phone last knew it, or null when joining by code        hi()        {name, av, at} about me
      lead(d) a message for the leader to act on (d.id says who); it changes link.S and calls link.push()
-     state() link.S is new · relay({ch,d,from}) a game's message · ended(why) 'ended' | 'removed' | 'full' · status(what, tries) 'joining' | 'nobody' | 'offline' | 'ok'
+     state() link.S is new · relay({ch,d,from}) a game's message · ended(why) 'ended' | 'removed' | 'full' | 'locked' · status(what, tries) 'joining' | 'nobody' | 'offline' | 'ok'
    Two leaders can never last: S.ep goes up each time somebody takes over, and the higher one (or, level, the earlier id) wins. */
 (function(){if(window.EGLink)return;
 const URL_=()=>window.EGRELAY||(location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/party',nap=ms=>new Promise(r=>setTimeout(r,ms));
@@ -50,7 +50,7 @@ window.EGLink=function(o){
       if(L.isLeader()){if(S.leader===o.me||!better(S,L.S)){push();return}}else if(L.S&&ep(S)<ep(L.S))return;
       const me=S.members.some(m=>m.id===o.me);if(!me){if(wasIn&&L.S&&S.leader===L.S.leader&&Date.now()-hiAt>2500){end('removed');return}if(L.isLeader()||wasIn){L.S=S}else L.S0=S;hello();return}
       wasIn=true;L.S=S;leaderAt=Date.now();o.status('ok');o.state();return}
-    if(d.t==='full'){end('full');return}
+    if(d.t==='full'){end('full');return}if(d.t==='no'){end(d.w==='locked'?'locked':'removed');return}
     if(d.t==='hi?'){if(!L.isLeader())hello();return}
     if(d.t==='relay'){o.relay({ch:String(d.ch||'').slice(0,40),d:d.d,from});return}
     if(L.isLeader()){d.id=from;o.lead(d)}else if(d.t==='hi'&&L.S&&!L.S.members.some(m=>m.id===from))door=Date.now()}

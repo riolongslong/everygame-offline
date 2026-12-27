@@ -1684,7 +1684,7 @@ const PARTY=(()=>{
   function connect(code,S0){close();S=S0;link=EGLink({code,me,S:S0,hi:()=>({name:name||"Player",av:myAv(),at:"hub"}),lead:hear,
       state:()=>{S=link.S;keep();status="";paint();maybeLaunch()},relay:()=>{},change:()=>paint(),
       status:w=>{status=w==="ok"?"":w==="nobody"&&S?"":SAY[w]||"";paint()},
-      ended:why=>{status=why==="ended"?"The party has ended.":why==="full"?"That party is full.":"You were removed from the party.";link=null;S=null;saved=null;ls.set("eg.party",null);paint()}})}
+      ended:why=>{status=why==="ended"?"The party has ended.":why==="full"?"That party is full.":why==="locked"?"The leader has locked that party.":"You were removed from the party.";link=null;S=null;saved=null;ls.set("eg.party",null);paint()}})}
   const keep=()=>{saved={code:S.code,role:isLeader()?"leader":"member"};ls.set("eg.party",{...saved,S})};
   function createParty(){const code=code5();S={code,leader:me,ep:1,mode:"vote",members:[{id:me,name,col:COLS[0],av:myAv(),at:"hub"}],votes:{},pick:null,launch:null};keep();connect(code,S);paint()}
   function joinParty(code){status=SAY.joining;if(!online())status="You need an internet connection for parties.";saved={code,role:"member"};ls.set("eg.party",saved);connect(code,null);paint()}
@@ -1692,12 +1692,13 @@ const PARTY=(()=>{
   /* a message for the leader */
   function hear(d){if(!S||!d)return;const id=String(d.id||"").slice(0,20);if(!id)return;
     if(d.t==="hi"){let m=S.members.find(x=>x.id===id);
-      if(!m){if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,110);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      if(!m){const no=EGPartyUI.lead.locked(S,id);if(no){link.to(id,{t:"no",w:no});return}if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,110);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
-    else if(d.t==="go"){launchAny(String(d.g||"").slice(0,24),S.members.find(x=>x.id===id))}
+    else if(d.t==="go"){const m=S.members.find(x=>x.id===id),g=String(d.g||"").slice(0,24);if(!m)return;if(S.mode==="leader"&&id!==S.leader){S.sug={n:m.name,g,at:Date.now(),id};push()}else launchAny(g,m)}
+    else if(d.t==="out"){if(EGPartyUI.lead.self(S,id,!!d.v))push()}
     else if(d.t==="cancel"){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
     else if(d.t==="res"){const m=S.members.find(x=>x.id===id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||"").slice(0,24),r:d.r==="won"?"won":"lost",at:Date.now(),id}]).slice(-8);push()}}
-    else if(d.t==="vote"&&S.mode==="vote"){if(d.g==null||EGPartyUI.has(d.g)){EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()}}
+    else if(d.t==="vote"&&S.mode==="vote"){if(!playing().some(m=>m.id===id))return;if(d.g==null||EGPartyUI.has(d.g)){EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()}}
     else if(d.t==="bye"){S.members=S.members.filter(x=>x.id!==id);delete S.votes[id];push()}}
   function push(){link&&link.push()}
   function send(m){link&&link.send(m)}
@@ -1707,12 +1708,17 @@ const PARTY=(()=>{
   /* ---------- choosing and launching ---------- */
   const here=()=>S?S.members.filter(m=>!m.away):[];
   const live=()=>here().filter(m=>!m.re);
-  const fits=g=>!EGPartyUI.fits(g,here().length);
+  /* sitting out: still in the party, but not taken along, seated or asked to vote */
+  const playing=()=>here().filter(EGPartyUI.plays),mine=()=>S&&S.members.find(m=>m.id===me),iOut=()=>!!(mine()||{}).out;
+  /* where the party is: the leader, or whoever is playing if the leader sits out */
+  const guide=g=>{const l=S.members.find(m=>m.id===S.leader);return l&&!l.out?l:S.members.find(m=>!m.out&&m.id!==me&&!m.away&&m.at===g)};
+  const act=(k,id)=>{if(!isLeader())return;if(EGPartyUI.lead.act(S,k,id)){if(k==="crown"){link.cast({t:"state",S});keep()}else push()}paint()};
+  const fits=g=>!EGPartyUI.fits(g,playing().length);
   /* leader picks: the leader starts the picked game. Everyone votes: the leader can close the vote early */
   function start(){if(!isLeader())return;if(S.mode==="vote"){endPoll();return}const g=S.pick;if(!g){toastP("Pick a game first");return}
-    const why=EGPartyUI.fits(g,here().length);if(why){toastP(why);return}launchAny(g,S.members.find(m=>m.id===me))}
+    const why=EGPartyUI.fits(g,playing().length);if(why){toastP(why);return}launchAny(g,S.members.find(m=>m.id===me))}
   /* a vote closes when everyone connected has voted or after 30 seconds; the winner starts for everyone */
-  function pollTick(){if(!isLeader()||!S||!S.poll)return;/* somebody who dropped out a moment ago still gets their vote */const r=EGPartyUI.lead.check(S,here().filter(m=>!m.re||Date.now()-m.re<8000).map(m=>m.id),me);if(!r)return;
+  function pollTick(){if(!isLeader()||!S||!S.poll)return;/* somebody who dropped out a moment ago still gets their vote */const r=EGPartyUI.lead.check(S,playing().filter(m=>!m.re||Date.now()-m.re<8000).map(m=>m.id),me);if(!r)return;
     if(r.winner)launchAny(r.winner,{name:"The vote"});else{push();toastP("Nobody voted, so the vote closed.")}}
   function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
   setInterval(()=>{if(!S)return;const now=Date.now();
@@ -1720,23 +1726,23 @@ const PARTY=(()=>{
     const sp=document.querySelector("#ptov .egk-ph2 span");if(sp&&S.poll)sp.textContent=Math.max(0,Math.ceil((S.poll.ends-now)/1000))+"s"},1000);
   function launchAny(g,by){if(!S||!g)return;
     const room=g==="shed"||g==="cheat"?Array.from({length:4},()=>L4[Math.random()*L4.length|0]).join(""):g==="wildtrumps"?code5():null;
-    S.launch={g,room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:""};S.votes={};S.poll=null;push()}
+    S.launch={g,room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:"",h:EGPartyUI.lead.host(S)};S.votes={};S.poll=null;S.sug=null;push()}
   function requestGo(g){if(isLeader())launchAny(g,S.members.find(m=>m.id===me));else send({t:"go",g})}
-  function goTo(l){const nm=encodeURIComponent(name||"Player");let url=l.g+"/index.html";if(l.room)url+="#party-"+(isLeader()?"host":"join")+"-"+l.room+"-"+nm;location.href=url}
-  function maybeLaunch(){const l=S&&S.launch;if(!l||l.seq<=lastLaunch||Date.now()-l.at>60000)return maybePull();lastLaunch=l.seq;ls.set("eg.party.seq",l.seq);if(l.g==="hub")return;
+  function goTo(l){const nm=encodeURIComponent(name||"Player");let url=l.g+"/index.html";if(l.room)url+="#party-"+((l.h?l.h===me:isLeader())?"host":"join")+"-"+l.room+"-"+nm;location.href=url}
+  function maybeLaunch(){const l=S&&S.launch;if(!l||l.seq<=lastLaunch||Date.now()-l.at>60000)return maybePull();lastLaunch=l.seq;ls.set("eg.party.seq",l.seq);if(l.g==="hub")return;if(iOut()){paint();toastP(`The others are off to ${gname(l.g)}. You're sitting out.`);return}
     pull=null;openUI=true;paint();setTimeout(()=>goTo(l),Math.max(0,l.at-Date.now()))}
   /* someone who arrives late (or wanders off) while the party is in a game is taken there, unless they say not now */
   let pull=null,pullT=null;
-  function maybePull(){if(!S||isLeader()||pull||S.poll)return;const l=S.launch;if(!l||l.g==="hub")return;
-    const ld=S.members.find(m=>m.id===S.leader);if(!ld||ld.away||ld.at!==l.g)return;let dec=0;try{dec=+sessionStorage.getItem("eg.party.decl")||0}catch(e){}if(dec===l.seq)return;
+  function maybePull(){if(!S||isLeader()||iOut()||pull||S.poll)return;const l=S.launch;if(!l||l.g==="hub")return;
+    const ld=guide(l.g);if(!ld||ld.away||ld.at!==l.g)return;let dec=0;try{dec=+sessionStorage.getItem("eg.party.decl")||0}catch(e){}if(dec===l.seq)return;
     pull={l,at:Date.now()+5000};openUI=true;paint();clearInterval(pullT);
-    pullT=setInterval(()=>{const L1=S&&S.members.find(m=>m.id===S.leader);
-      if(!pull||!S||!S.launch||S.launch.seq!==l.seq||!L1||L1.at!==l.g||S.poll){pull=null;clearInterval(pullT);paint();return}
+    pullT=setInterval(()=>{const L1=S&&S.launch&&guide(l.g);
+      if(!pull||iOut()||!S||!S.launch||S.launch.seq!==l.seq||!L1||L1.at!==l.g||S.poll){pull=null;clearInterval(pullT);paint();return}
       if(Date.now()>=pull.at){clearInterval(pullT);goTo(l)}else paint()},500)}
   /* ---------- UI ---------- */
   let toastT;function toastP(t){const o=document.querySelector(".pt .note.tt");if(o){o.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>{o.textContent=""},2600)}}
-  function paint(){if(S&&S.poll&&S.mode==="vote"&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;const btn=document.getElementById("partyBtn");if(btn)btn.innerHTML=S?`👥 Party <b>${here().length}</b>`:"👥 Party";
-    let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("button");pill.id="ptpill";pill.className="ptpill";pill.onclick=()=>{openUI=true;paint()};document.body.appendChild(pill)}pill.textContent=`👥 Party ${S.code} · ${here().length} here${S.launch&&S.launch.at>Date.now()?" · starting":""}`}else if(pill)pill.remove();
+  function paint(){if(S&&S.poll&&S.mode==="vote"&&!iOut()&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;const btn=document.getElementById("partyBtn");if(btn)btn.innerHTML=S?`👥 Party <b>${here().length}</b>`:"👥 Party";
+    let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("button");pill.id="ptpill";pill.className="ptpill";pill.onclick=()=>{openUI=true;paint()};document.body.appendChild(pill)}pill.textContent=`👥 Party ${S.code} · ${here().length} here${S.launch&&S.launch.at>Date.now()?" · starting":iOut()?" · sitting out":S.sug&&isLeader()?` · ${S.sug.n} wants ${gname(S.sug.g)}`:""}`}else if(pill)pill.remove();
     let ov=document.getElementById("ptov");if(!openUI){if(ov)ov.remove();return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
     const keepFocus=document.activeElement&&document.activeElement.id;
@@ -1744,25 +1750,26 @@ const PARTY=(()=>{
     if(keepFocus){const f=document.getElementById(keepFocus);if(f&&f.tagName==="INPUT"){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}}}
   let skipPoll=0;function closeUI(){openUI=false;if(S&&S.poll)skipPoll=S.poll.id;paint()}
   function lobbyUI(){return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>
-    <p>Get friends together and play anything. In a party, whoever taps a game takes everyone with them. Two-player games seat the first two people in; everyone else watches or races the same puzzle.</p>
+    <p>Get friends together and play anything. The leader decides how games get picked and who plays. Two-player games seat the first two people in; everyone else watches or races the same puzzle.</p>
     <label><h3>Your name</h3><input id="ptname" maxlength="16" value="${esc(name)}" placeholder="e.g. Rio" autocomplete="nickname"></label>
     <button class="b" data-a="create">Start a party</button>
     <div><h3>Got a party code?</h3><div class="row" style="margin-top:6px"><input id="ptcode" maxlength="5" placeholder="e.g. K7Q2M" style="text-transform:uppercase" autocomplete="off"><button class="b alt" data-a="join">Join</button></div></div>
     ${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Anyone in the party keeps it open, so it doesn't matter if the leader's phone is locked.</p>`}
-  function inParty(){const lead=isLeader(),launching=S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
+  function inParty(){const lead=isLeader(),launching=!iOut()&&S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
     if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">${S.launch.by?esc(S.launch.by)+" picked ":"Starting "}${esc(gname(S.launch.g))}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
     const pk=S.pick&&EGPartyUI.has(S.pick)?S.pick:null,sec=S.mode==="vote"?(S.poll?`<div id="ptpoll"></div>`:`<div><h3>Start a vote</h3><p style="margin:4px 0 8px">Pick a game and everyone gets a vote on their screen, wherever they are in the app. When everyone has voted (or after 30 seconds) the winner starts for all.</p><div id="ptpick"></div></div>`)
-      :lead?`<div><h3>Pick the game</h3><div id="ptpick" style="margin-top:6px"></div></div><button class="b" data-a="start" ${pk?"":"aria-disabled=\"true\""}>${pk?`Start ${esc(gname(pk))} for everyone`:"Pick a game first"}</button>`
-      :`<div><h3>The leader picks</h3>${pk?`<div class="pkd">${EGPartyUI.thumb(pk,"")}<b>${esc(gname(pk))}</b></div>`:`<p style="margin-top:4px">Waiting for the leader to pick a game.</p>`}</div>`;
-    const pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
+      :S.mode==="free"?`<div><h3>Pick a game</h3><p style="margin:4px 0 8px">Whoever picks first takes everyone there.</p><div id="ptpick"></div></div>`
+      :lead?`<div><h3>Pick the game</h3><div id="ptpick" style="margin-top:6px"></div></div><button class="b" data-a="start" ${pk?"":"aria-disabled=\"true\""}>${pk?`Start ${esc(gname(pk))} for ${playing().length===here().length?"everyone":playing().length}`:"Pick a game first"}</button>`
+      :`<div><h3>The leader picks</h3>${pk?`<div class="pkd">${EGPartyUI.thumb(pk,"")}<b>${esc(gname(pk))}</b></div>`:`<p style="margin-top:4px">Waiting for the leader to pick a game.</p>`}<div style="margin-top:8px"><div id="ptpick"></div></div></div>`;
+    const next=lead&&S.members.find(m=>m.id!==me&&!m.away&&!m.re),pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
-      <div><h3>In the party (${here().length})</h3><ul class="mem" style="margin-top:6px">${S.members.map(m=>`<li class="${m.away?"away":""}"><i style="--c:${m.col}">${m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?`<img src="${EGPEOPLE.url(m.av)}" alt="">`:esc((m.name||"?")[0])}</i>${esc(m.name||"Player")}${m.id===S.leader?" 👑":""}${m.id===me?" <small>you</small>":""}${m.away?" <small>away</small>":m.re?" <small>reconnecting…</small>":m.at&&m.at!=="hub"?` <small>in ${esc(gname(m.at))}</small>`:""}${lead&&m.id!==me?`<button data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>`:""}</li>`).join("")}</ul></div>
+      <div><h3>In the party (${here().length})</h3><div id="ptcrew" style="margin-top:6px"></div>
       ${EGStats.card(S.members.map(m=>m.id))}
-      <div><h3>How we choose</h3>${lead?`<div class="seg" style="margin-top:6px"><button data-mode="vote" aria-pressed="${S.mode==="vote"}">Everyone votes</button><button data-mode="leader" aria-pressed="${S.mode==="leader"}">Leader picks</button></div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":"The party leader picks the game."}</p>`}</div>
+      <div><h3>How we choose</h3>${lead?`<div style="margin-top:6px">${EGPartyUI.modes(S)}</div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":S.mode==="free"?"Anyone can pick, and everyone goes.":"The party leader picks the game. You can suggest one."}</p>`}</div>
       ${sec}
       <p class="note tt" aria-live="polite">${esc(status)}</p>
-      <button class="b alt" data-a="leave">${lead?"End the party":"Leave the party"}</button>`}
+      <button class="b alt" data-a="leave">${lead?"End the party for everyone":"Leave the party"}</button>${next?`<button class="b alt" data-a="hand">Leave, and ${esc(next.name)} leads</button>`:""}`}
   function wire(ov){const q=s=>ov.querySelector(s);
     ov.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==="close")closeUI();
@@ -1772,19 +1779,22 @@ const PARTY=(()=>{
         if(a==="create")createParty();else{const c=(q("#ptcode").value||"").trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){status="Party codes are 5 letters or numbers.";paint();return}joinParty(c)}}
       if(a==="invite"){const url=location.origin+location.pathname.replace(/index\.html$/,'')+"?party="+S.code,t=`Join my EveryGame party: ${url}`;
         if(navigator.share)navigator.share({title:"EveryGame party",text:"Join my EveryGame party",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toastP("Link copied. Send it to your friends."),()=>{})}
+      if(a==="hand"){const c=EGPartyUI.lead.handOver(S,me);if(c&&link){link.cast({t:"state",S:c});close();S=null;saved=null;ls.set("eg.party",null);status="";paint()}}
       if(a==="start")start();if(a==="leave")leave()});
-    ov.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.votes={};S.poll=null;S.pick=null;push()});
-    ov.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{const id=b.dataset.kick;S.members=S.members.filter(m=>m.id!==id);delete S.votes[id];push()});
+    ov.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.votes={};S.poll=null;S.pick=null;S.sug=null;push()});
     ov.addEventListener("keydown",e=>{if(e.key==="Escape")closeUI()})}
   /* the game picker (every game) and the vote card, from shared/partyui.js */
-  function mountPick(ov){const n=here().length,pk=ov.querySelector("#ptpick"),pb=ov.querySelector("#ptpoll");
-    if(pk&&S.mode==="vote")EGPartyUI.picker(pk,{id:"hub",n,label:"Pick a game to vote for",onPick:g=>send({t:"vote",g}),onBlocked:toastP});
+  function mountPick(ov){const n=playing().length,cw=ov.querySelector("#ptcrew"),pk=ov.querySelector("#ptpick"),pb=ov.querySelector("#ptpoll");
+    if(cw)EGPartyUI.crew(cw,{S,me,gname,face:m=>m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?`<img src="${EGPEOPLE.url(m.av)}" alt="">`:esc((m.name||"?")[0]),where:m=>m.away?"away":m.re?"reconnecting…":m.at&&m.at!=="hub"?"in "+gname(m.at):"on the home screen",pick:requestGo,act,self:v=>send({t:"out",v})});
+    if(pk&&iOut()){pk.innerHTML=mine().out==="lead"?"":"<p>You're sitting out. Tap your name to join back in.</p>"}
+    else if(pk&&S.mode==="vote")EGPartyUI.picker(pk,{id:"hub",n,label:"Pick a game to vote for",onPick:g=>send({t:"vote",g}),onBlocked:toastP});
+    else if(pk&&(S.mode==="free"||!isLeader()))EGPartyUI.picker(pk,{id:"hub",n,label:S.mode==="free"?"Choose a game":"Suggest a game",onPick:g=>{requestGo(g);if(S.mode==="leader")toastP("Sent to the leader.")},onBlocked:toastP});
     else if(pk)EGPartyUI.picker(pk,{id:"hub",n,value:S.pick,label:"Choose a game",onPick:g=>{S.pick=g;push()},onBlocked:toastP});
-    if(pb)EGPartyUI.poll(pb,{S,me,present:here(),leader:S.leader,canEnd:isLeader(),onVote:g=>send({t:"vote",g}),onEnd:endPoll,onBlocked:toastP})}
-  document.addEventListener("click",e=>{if(!S||here().length<2||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey)return;
+    if(pb)EGPartyUI.poll(pb,{S,me,present:playing(),leader:S.leader,canEnd:isLeader(),onVote:g=>send({t:"vote",g}),onEnd:endPoll,onBlocked:toastP})}
+  document.addEventListener("click",e=>{if(!S||here().length<2||iOut()||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey)return;
     const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.closest("#ptov"))return;
     const m=(a.getAttribute("href")||"").match(/^(?:\.\/)?([a-z0-9]+)\/index\.html/);if(!m||m[1]==="shop")return;
-    e.preventDefault();e.stopPropagation();if(S.mode==="vote")send({t:"vote",g:m[1]});else requestGo(m[1]);openUI=true;paint()},true);
+    e.preventDefault();e.stopPropagation();if(S.mode==="vote")send({t:"vote",g:m[1]});else requestGo(m[1]);openUI=true;paint();if(S.mode==="leader"&&!isLeader())toastP("Sent to the leader.")},true);
   function init(){const top=document.getElementById("tools")||document.querySelector(".top");if(top&&!document.getElementById("partyBtn")){const b=document.createElement("button");b.id="partyBtn";b.className="partybtn";b.type="button";b.onclick=()=>{openUI=true;paint()};top.appendChild(b)}
     /* an invite link (?party=CODE) joins straight away */
     let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}

@@ -228,3 +228,5 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 Elira is a secret character, unlocked by typing her name in the note box.
 - 2026-12-27 pool: the cue turns smoothly with your finger, never jumps, and strikes the ball; redraws once a frame.
 - 2026-12-27 pool, after a full review: new physics (spin, a break that opens the pack, honest pockets), a computer that plans ahead, saved games, a cup, trick shots, cues and cloths, records, and a sideways table on wide screens.
+- 2026-12-27 pool: the Cue Room, a full shop with 105 things in eight parts, nine sets, a live table to see them on and a practice table to try them.
+- 2026-12-27 party: the leader can sit people out, hand over, remove, lock, and choose who picks games; others can suggest.

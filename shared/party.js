@@ -43,28 +43,36 @@
     link=EGLink({code:saved.code,me:me,S:S,hi:function(){return {name:name,av:myAv(),at:game}},lead:hear,grace:function(){return 15000},
       state:function(){S=link.S;keep();status='';changed()},relay:deliver,change:function(){paint()},
       status:function(w){status=w==='ok'?'':SAY[w]||'';paint()},
-      ended:function(why){status=why==='ended'?'The party has ended.':why==='full'?'That party is full.':'You were removed from the party.';toast(status);S=null;ls.set('eg.party',null);api.active=false;link=null;changed()}})}
+      ended:function(why){status=why==='ended'?'The party has ended.':why==='full'?'That party is full.':why==='locked'?'The leader has locked that party.':'You were removed from the party.';toast(status);S=null;ls.set('eg.party',null);api.active=false;link=null;changed()}})}
   function keep(){ls.set('eg.party',{code:S.code,role:S.leader===me?'leader':'member',S:S})}
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   /* a message for the leader */
   function hear(d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
-    if(d.t==='hi'){m=find(id);if(!m){if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
+    if(d.t==='hi'){m=find(id);if(!m){var no=S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':'';if(no){link.to(id,{t:'no',w:no});return}if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
       m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,110);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
-    else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
+    else if(d.t==='go'){m=find(id);if(!m)return;var g=String(d.g||'').slice(0,24);if(S.mode==='leader'&&id!==S.leader){S.sug={n:m.name,g:g,at:Date.now(),id:id};push()}else launch(g,m)}
+    else if(d.t==='out'){ui(function(){if(EGPartyUI.lead.self(S,id,!!d.v))push()})}
     else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
     else if(d.t==='res'){m=find(id);if(m){S.feed=(S.feed||[]).concat([{n:m.name,c:m.col,g:String(d.g||'').slice(0,24),r:d.r==='won'?'won':'lost',at:Date.now(),id:id}]).slice(-8);push()}}
-    else if(d.t==='vote'){if(S.mode==='vote')ui(function(){if(d.g&&!EGPartyUI.has(d.g))return;EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()})}
+    else if(d.t==='vote'){m=find(id);if(S.mode==='vote'&&m&&!m.out)ui(function(){if(d.g&&!EGPartyUI.has(d.g))return;EGPartyUI.lead.vote(S,id,d.g||null);push();pollTick()})}
     else if(d.t==='bye'){S.members=S.members.filter(function(x){return x.id!==id});delete S.votes[id];push()}}
   function push(){link&&link.push()}
   function launch(g,by){if(!g)return;var room=null;
     if(g==='shed'||g==='cheat')room=Array.from({length:4},function(){return L4[Math.random()*L4.length|0]}).join('');
     else if(g==='wildtrumps')room=Array.from({length:5},function(){return A[Math.random()*A.length|0]}).join('');
-    S.launch={g:g,room:room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:''};S.votes={};S.poll=null;push()}
+    S.launch={g:g,room:room,seq:Date.now(),at:Date.now()+3000,by:by?by.name:'',h:hostOf()};S.votes={};S.poll=null;S.sug=null;push()}
+  /* somebody sitting out (m.out, see partyui.js) stays in the party but isn't taken along, seated or asked to vote */
+  function plays(m){return !m.out}
+  function iOut(){var m=find(me);return !!m&&!!m.out}
+  function hostOf(){var L=live().filter(plays),l=L.filter(function(m){return m.id===S.leader})[0]||L[0];return l?l.id:S.leader}
+  function playing(){return api.members().filter(plays)}
+  /* where the party is: the leader, or whoever is playing if the leader sits out */
+  function guide(g){var l=find(S.leader);if(l&&!l.out)return l;return S.members.filter(function(m){return plays(m)&&m.id!==me&&!m.away&&m.at===g})[0]||null}
 
   function live(){return S?S.members.filter(function(m){return !m.away&&!m.re}):[]}
   /* a vote closes when everyone connected has voted or after 30 seconds; the winner starts for everyone */
-  function pollTick(){if(!api.isLeader()||!S||!S.poll||!window.EGPartyUI)return;var r=EGPartyUI.lead.check(S,S.members.filter(function(m){return !m.away&&(!m.re||Date.now()-m.re<8000)}).map(function(m){return m.id}),me);if(!r)return;
+  function pollTick(){if(!api.isLeader()||!S||!S.poll||!window.EGPartyUI)return;var r=EGPartyUI.lead.check(S,S.members.filter(function(m){return !m.away&&!m.out&&(!m.re||Date.now()-m.re<8000)}).map(function(m){return m.id}),me);if(!r)return;
     if(r.winner)launch(r.winner,{name:'The vote'});else{push();toast('Nobody voted, so the vote closed.')}}
   function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
   setInterval(function(){if(!S)return;var now=Date.now();
@@ -117,22 +125,24 @@
   function deliver(m){var fs=listeners[m.ch]||[];for(var i=0;i<fs.length;i++)try{fs[i](m.d,m.from)}catch(e){console.error(e)}}
   function result(r){send({t:'res',g:game,r:r})}
   function requestGo(g){if(!S)return;send({t:'go',g:g||game})}
-  var lastFeed=0,lastRoster='',duelHey=false;
+  var lastOut=null,lastSug=0,lastFeed=0,lastRoster='',duelHey=false;
   function changed(){if(!firstAt&&S)firstAt=Date.now();
     var L=S&&S.launch;
     if(L&&L.seq>lastLaunch&&Date.now()-L.at<60000){lastLaunch=L.seq;ls.set('eg.party.seq',L.seq);pullOff();
-      if(L.g!==game||L.room)countdown(L)}
+      if(iOut()){if(L.g!==game)toast('The others are off to '+gname(L.g)+'. You\'re sitting out.')}else if(L.g!==game||L.room)countdown(L)}
     else maybePull();
     if(S&&S.feed){for(var i=0;i<S.feed.length;i++){var f=S.feed[i];if(f.at>lastFeed){if(lastFeed&&f.id!==me)toast(f.n+(f.r==='won'?' won at ':' lost at ')+gname(f.g)+(f.r==='won'?' 🎉':''));lastFeed=f.at}}if(!lastFeed)lastFeed=1}
+    var ot=S?iOut():null;if(ot!==null){if(lastOut!==null&&ot!==lastOut){var mm=find(me);toast(ot?(mm.out==='lead'?'The leader has you sitting out for now.':'You\'re sitting out. Join back in from the party button.'):'You\'re back in.')}lastOut=ot}
+    if(S&&S.sug&&S.leader===me&&S.sug.at>lastSug){lastSug=S.sug.at;toast(S.sug.n+' wants to play '+gname(S.sug.g)+'. Open the party button to start it.')}
     var r=duelKey();if(r!==lastRoster){lastRoster=r;rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}})}
     paint()}
   /* someone who arrives late (or wanders off) while the party is in a game is taken there, unless they say not now */
   var pull=null,pullT=null;
   function pullOff(){pull=null;clearInterval(pullT);var b=document.getElementById('egpPull');b&&b.remove()}
-  function maybePull(){if(!S||api.isLeader()||pull||S.poll)return;var L=S.launch;if(!L||L.g==='hub'||L.g===game)return;
-    var ld=find(S.leader);if(!ld||ld.away||ld.at!==L.g)return;var dec=0;try{dec=+sessionStorage.getItem('eg.party.decl')||0}catch(e){}if(dec===L.seq)return;
+  function maybePull(){if(!S||api.isLeader()||iOut()||pull||S.poll)return;var L=S.launch;if(!L||L.g==='hub'||L.g===game)return;
+    var ld=guide(L.g);if(!ld||ld.away||ld.at!==L.g)return;var dec=0;try{dec=+sessionStorage.getItem('eg.party.decl')||0}catch(e){}if(dec===L.seq)return;
     pull={L:L,at:Date.now()+5000};clearInterval(pullT);
-    var tick=function(){var L1=S&&find(S.leader);if(!pull||!S||!S.launch||S.launch.seq!==L.seq||!L1||L1.at!==L.g||S.poll){pullOff();return}
+    var tick=function(){var L1=S&&S.launch&&guide(L.g);if(!pull||iOut()||!S||!S.launch||S.launch.seq!==L.seq||!L1||L1.at!==L.g||S.poll){pullOff();return}
       var left=Math.ceil((pull.at-Date.now())/1000);if(left<=0){pullOff();go(L);return}
       var b=el('egpPull','div','egp-pull');b.innerHTML='<b>The party is playing '+esc(gname(L.g))+'</b><span>Taking you there in '+left+'…</span><div><button type="button" data-p="go">Go now</button><button type="button" data-p="no" class="alt">Not now</button></div>';
       b.querySelector('[data-p=go]').onclick=function(){pullOff();go(L)};b.querySelector('[data-p=no]').onclick=function(){try{sessionStorage.setItem('eg.party.decl',L.seq)}catch(e){}pullOff()}};
@@ -140,10 +150,10 @@
   /* the vote pops up wherever you are */
   var skipPoll=0;
   function paintPoll(){var box=document.getElementById('egpPoll');
-    if(!S||!S.poll||S.mode!=='vote'||S.poll.id===skipPoll||!window.EGPartyUI||!document.body){box&&box.remove();return}
+    if(!S||!S.poll||S.mode!=='vote'||S.poll.id===skipPoll||iOut()||!window.EGPartyUI||!document.body){box&&box.remove();return}
     if(!box){box=el('egpPoll','div','egp-poll');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Vote for the next game')}
     var inner=box.firstChild;if(!inner){inner=document.createElement('div');inner.className='egp-pollc';box.appendChild(inner)}
-    EGPartyUI.poll(inner,{id:'gpoll',S:S,me:me,base:'../',present:api.members(),leader:S.leader,canEnd:api.isLeader(),onVote:function(g){send({t:'vote',g:g})},onEnd:endPoll,
+    EGPartyUI.poll(inner,{id:'gpoll',S:S,me:me,base:'../',present:playing(),leader:S.leader,canEnd:api.isLeader(),onVote:function(g){send({t:'vote',g:g})},onEnd:endPoll,
       onClose:function(){skipPoll=S.poll.id;paintPoll()},onBlocked:toast})}
   var cdT=null;
   function countdown(L){clearInterval(cdT);var by=L.by?L.by+' picked ':'Going to ';
@@ -153,7 +163,7 @@
       banner(by+gname(L.g)+'. Taking everyone there in '+left+'…',api.isLeader())},200)}
   function go(L){var nm=encodeURIComponent(name||'Player');
     var url=L.g==='hub'?'../index.html':'../'+L.g+'/index.html';
-    if(L.room)url+='#party-'+(api.isLeader()?'host':'join')+'-'+L.room+'-'+nm;
+    if(L.room)url+='#party-'+((L.h?L.h===me:api.isLeader())?'host':'join')+'-'+L.room+'-'+nm;
     location.href=url}
 
   /* ---------- two-player games ---------- */
@@ -162,7 +172,7 @@
      keeps their place for ten minutes and the game waits for them; leaving for another game or leaving the party frees it at once. */
   var HOLD=600000;
   function seated(m){return !m.away||Date.now()-(m.aw||0)<HOLD}
-  function duelPlayers(){return S?S.members.filter(function(m){return m.at===game&&seated(m)}):[]}
+  function duelPlayers(){return S?S.members.filter(function(m){return m.at===game&&!m.out&&seated(m)}):[]}
   function offApp(id){var m=find(id);return !!m&&(!!m.away||!!m.re)}
   function duelKey(){if(!S)return '';return duelPlayers().map(function(m){return m.id}).join(',')}
   function duel(o){var ch='duel:'+game,must=!!(o&&o.sure),fast=o&&o.fast;kind=kind||'duel';setTimeout(paint,0);
@@ -205,7 +215,7 @@
     function host(){if(!isHost()||racers().length<2)return;var m={k:'go',id:Date.now()%1e9,seed:(Math.random()*4294967296)|0,cfg:o.cfg?o.cfg():null};relay(ch,m);begin(m)}
     onSure(ch,heard);api.on(ch,heard);
     function heard(m,from){if(!m)return;
-      if(m.k==='go'){if(cur&&cur.id===m.id)return;begin(m)}
+      if(m.k==='go'){if(cur&&cur.id===m.id||iOut())return;begin(m)}
       else if(m.k==='hello'){if(isHost()&&cur&&!(o.contest&&over()))relay(ch,{k:'go',id:cur.id,seed:cur.seed,cfg:cur.cfg})}
       else if(cur&&m.id===cur.id&&(m.k==='pr'||m.k==='done')){var b=board[from]||(board[from]={});if(m.k==='pr'){b.p=+m.p||0;b.label=String(m.label||'').slice(0,20);b.s=+m.s||0}else{b.done=m.res||{};b.p=1;b.at=Date.now();
         var f=find(from);if(f)toast(f.name+(b.done.ok===false?' is out':' finished'+(b.done.label?(b.done.score!=null||o.contest?' with ':' in ')+b.done.label:''))+(b.done.ok===false?'':' 🏁'))}hud()}}
@@ -285,10 +295,10 @@
   var cardOff=false,lastStart=0,cdS=null;
   function here(){return S?duelPlayers():[]}
   function connected(){return !!link&&link.connected()}
-  function canStart(){return !(SOLO[game]&&!startFns.length)&&connected()&&here().filter(function(m){return !m.away}).length>=2&&!NOCARD[game]}
+  function canStart(){return !iOut()&&!(SOLO[game]&&!startFns.length)&&connected()&&here().filter(function(m){return !m.away}).length>=2&&!NOCARD[game]}
   api.on('party:start',function(m,from){beginStart(m,from)});
   function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
-  function beginStart(m,from){if(!m||m.id===lastStart)return;lastStart=m.id;cardOff=true;openUI=false;paint();
+  function beginStart(m,from){if(!m||m.id===lastStart||iOut())return;lastStart=m.id;cardOff=true;openUI=false;paint();
     var t0=Date.now(),who=from===me?'':(String(m.by||'Someone').slice(0,16)+' pressed start. ');clearInterval(cdS);
     (function tick(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0){banner(who+gname(game)+' starts in '+left+'…');return}
       clearInterval(cdS);banner(null);runStart(m)})();cdS=setInterval(function(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0)banner(who+gname(game)+' starts in '+left+'…');else{clearInterval(cdS);banner(null);runStart(m)}},200)}
@@ -305,7 +315,7 @@
   var pokes=0;addEventListener('pointerdown',function(e){if(cardOff||!document.getElementById('egpCard')||e.target.closest&&e.target.closest('.egp-card,.egp-chip,.egp-ov'))return;if(++pokes>=3){cardOff=true;paint()}},true);
   function paintCard(){var c=document.getElementById('egpCard'),chip=document.getElementById('egpChip'),h=here(),ms=S?api.members():[];
     if(!api.active||NOCARD[game]||cardOff||openUI||!canStart()||document.getElementById('egpBan')){c&&c.remove();return}
-    var ids=h.map(function(m){return m.id}),away=ms.filter(function(m){return ids.indexOf(m.id)<0}),note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
+    var ids=h.map(function(m){return m.id}),away=ms.filter(function(m){return plays(m)&&ids.indexOf(m.id)<0}),note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
       kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='versus'?'You play each other. '+contestNote+(h.length>2?' With more than two, pairs take turns.':''):kind==='contest'?'Everyone gets the same start. '+contestNote:kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
       'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
     c=el('egpCard','div','egp-card');if(c.dataset.n!==note){c.dataset.n=note;c.innerHTML='<button type="button" class="go">▶ Start together</button><small>'+esc(note)+'</small>';c.querySelector('.go').onclick=pressStart;c.querySelector('.go').title=note}
@@ -348,29 +358,34 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     var chip=el('egpChip','button','egp-chip');
     if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(connected()?'':' off');
-    chip.innerHTML='<i></i>👥 '+(S?n:'…');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
+    chip.innerHTML='<i></i>👥 '+(S?n:'…')+(S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
     var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){ov&&ov.remove();return}
     people();if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
-    var here=S?S.members:[],others=api.members().filter(function(m){return m.id!==me&&m.at!==game}).length;
+    var here=S?S.members:[],others=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),next=S&&S.members.filter(function(m){return m.id!==me&&!m.away&&!m.re})[0],ask=S&&S.mode==='leader'&&!lead;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
-      (S?'<ul>'+here.map(function(m){return '<li class="'+(m.away?'away':'')+'"><i style="--c:'+m.col+'">'+face(m)+'</i><span>'+esc(m.name||'Player')+(m.id===S.leader?' 👑':'')+(m.id===me?' <small>you</small>':'')+'<br><small>'+esc(where(m))+'</small></span></li>'}).join('')+'</ul>':'<p class="note">Connecting to the party…</p>')+feed+
+      (S?'<div id="egpCrew"></div>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
       (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
-      (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):'Bring everyone to '+esc(gname(game)))+'</button>':'')+
-      (S&&(S.mode==='vote'||api.isLeader())?'<h3>'+(S.mode==='vote'?'Vote for another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
-      (S?'<button class="b alt" data-a="hub">Back to the home screen together</button>':'')+
-      '<button class="b alt" data-a="leave">'+(api.isLeader()?'End the party':'Leave the party')+'</button>'+
-      '<p class="note">Anyone can pick a game from the home screen and the whole party goes with them. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
-    window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:api.members().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
-      onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else requestGo(g);paint()},onBlocked:toast})});
+      (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
+      (S&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
+      (S?'<button class="b alt" data-a="hub">'+(ask?'Go to the home screen':'Back to the home screen together')+'</button>'+(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':''):'')+
+      (lead&&next?'<button class="b alt" data-a="hand">Leave, and '+esc(next.name)+' leads</button>':'')+'<button class="b alt" data-a="leave">'+(lead?'End the party for everyone':'Leave the party')+'</button>'+
+      '<p class="note">Tap somebody to see what you can do. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
+    window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
+      onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else{requestGo(g);if(S&&S.mode==='leader'&&!api.isLeader())toast('Sent to the leader.')}paint()},onBlocked:toast})});
+    if(S)ui(function(){var c=ov.querySelector('#egpCrew'),mo=ov.querySelector('#egpModes');if(!S||!c)return;EGPartyUI.crew(c,{S:S,me:me,face:face,where:where,gname:gname,pick:requestGo,act:act,self:function(v){send({t:'out',v:v})}});
+      if(mo){mo.innerHTML=EGPartyUI.modes(S);mo.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){S.mode=b.dataset.mode;S.votes={};S.poll=null;S.sug=null;push()}})}});
     ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
       if(a==='x'){openUI=false;paint()}
       else if(a==='start'){openUI=false;pressStart();paint()}
-      else if(a==='here'){if(others){if(S.mode==='vote')send({t:'vote',g:game});else requestGo(game)}openUI=false;paint()}
-      else if(a==='hub'){requestGo('hub');openUI=false;paint()}
+      else if(a==='here'){if(others){if(S.mode==='vote')send({t:'vote',g:game});else{requestGo(game);if(ask)toast('Sent to the leader.')}}openUI=false;paint()}
+      else if(a==='hub'){if(ask||iOut()){location.href='../index.html';return}requestGo('hub');openUI=false;paint()}
+      else if(a==='hand'){var c=EGPartyUI.lead.handOver(S,me);if(c&&link){link.cast({t:'state',S:c});link.close();link=null;S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}
       else if(a==='leave'){if(link){if(api.isLeader())link.cast({t:'state',S:Object.assign({},S,{members:[]})});else send({t:'bye'})}
         if(link)link.close();link=null;S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}})}
+  /* the leader's controls. Making somebody else leader has to be told to everyone before this page stops leading */
+  function act(k,id){if(!api.isLeader())return;if(EGPartyUI.lead.act(S,k,id)){if(k==='crown'){link.cast({t:'state',S:S});keep();changed()}else push()}paint()}
   function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){if(b){b.remove();paintCard()}return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');
     b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})}}
   var toastT;function toast(t){if(!document.body)return;var o=el('egpToast','div','egp-toast');o.setAttribute('role','status');o.textContent=t;o.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){o.remove()},3600)}

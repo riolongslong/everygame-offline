@@ -1,5 +1,5 @@
 /* Pool: the game itself. The table and balls are physics.js, the computer brain.js, trick shots tricks.js, things to buy and the cup shop.js. */
-const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
+const $=s=>document.querySelector(s),cv=$('#cv');let ctx=cv.getContext('2d');
 const ld=(k,d)=>{try{const v=localStorage.getItem('pool.'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{v==null?localStorage.removeItem('pool.'+k):localStorage.setItem('pool.'+k,JSON.stringify(v))}catch(e){}};
 /* cfg is the game being played, pick is what the menu shows */
@@ -11,10 +11,11 @@ let balls=rackBalls(1),turn=0,groups=[null,null],aim=-Math.PI/2,power=0,moving=f
 /* live: a game is under way. nShot: shots played in it. visit: balls potted this turn. mine: your shots */
 let live_=false,nShot=0,visit=0,mine=0,cup=ld('cup',null),trick=0,tries=0,lastU=0;
 const PT={D:null,on:false,seat:()=>PT.D?PT.D.seat():-1,prev:'cpu',q:null,wait:false};
-const RC=Object.assign({lv:{easy:[0,0],normal:[0,0],hard:[0,0]},st:0,bs:0,run:0,quick:0,cups:0,pots:0,tk:{}},ld('rec',{})),BAG=Object.assign({cue:'ash',cloth:'green',own:{}},ld('bag',{}));if(!CUES[BAG.cue])BAG.cue='ash';if(!CLOTHS[BAG.cloth])BAG.cloth='green';
-const COL=()=>({red:RG.c('#d6332f'),yel:RG.c('#f2c419'),black:'#151515',white:'#f7f3ea',cloth:RG.c(CLOTHS[BAG.cloth].a),cloth2:RG.c(CLOTHS[BAG.cloth].b)});
+const RC=Object.assign({lv:{easy:[0,0],normal:[0,0],hard:[0,0]},st:0,bs:0,run:0,quick:0,cups:0,pots:0,tk:{}},ld('rec',{})),BAG=Object.assign({own:{}},FREE,ld('bag',{}));for(const p in FREE)if(!CAT[p][BAG[p]])BAG[p]=FREE[p];
+const COL=()=>{const c=lookOf('cloth'),b=lookOf('ball');return{red:RG.c(b.a),yel:RG.c(b.b),black:b.k,white:lookOf('white').a,cloth:RG.c(c.a),cloth2:RG.c(c.b),fin:b.m}},calls=g=>lookOf('ball').w[g==='red'?0:1];
+/* no opponent: trick shots, and trying something from the shop */const solo=()=>cfg.mode==='trick'||cfg.mode==='try';
 const vsCpu=()=>cfg.mode==='cpu'||cfg.mode==='cup',cpuTurn=()=>vsCpu()&&turn===1,online=()=>cfg.mode==='online',theirs=()=>cpuTurn()||online()&&turn!==PT.seat();
-const names=()=>online()&&PT.D?PT.D.names().map((n,i)=>i===PT.seat()?'You':n):cfg.mode==='cpu'?['You','Computer']:cfg.mode==='cup'&&cup?['You',cupFoe(cup).n]:cfg.mode==='trick'?['You','']:['Player 1','Player 2'];
+const names=()=>online()&&PT.D?PT.D.names().map((n,i)=>i===PT.seat()?'You':n):cfg.mode==='cpu'?['You','Computer']:cfg.mode==='cup'&&cup?['You',cupFoe(cup).n]:cfg.mode==='trick'||cfg.mode==='try'?['You','']:['Player 1','Player 2'];
 const cue=()=>balls[0],live=()=>balls.filter(b=>!b.in);
 const later=(s,f)=>jobs.push({t:s,f});
 const ach=id=>{try{window.EGA&&!EGA.has('pool',id)&&EGA.unlock('pool',id)}catch(e){}};
@@ -31,32 +32,32 @@ function tell(q){const N=names(),n=N[q.p],me=n==='You';let t='';
   if(q.k==='early')t=`${n} potted the black ${q.x||'too early'}.`;
   if(q.k==='rerack')t=`The black went in off the break. ${me?'You break':n+' breaks'} again.`;
   if(q.k==='break')t=me?'Your break. Drag to turn the cue, or tap to aim. Then pull the bar.':`${n} to break.`;
-  if(q.k==='col')t=(me?`Potted! You're ${q.x==='red'?'reds':'yellows'}. Go again.`:`${n} is ${q.x==='red'?'reds':'yellows'} and goes again.`);
+  if(q.k==='col')t=(me?`Potted! You're ${calls(q.x)}. Go again.`:`${n} is ${calls(q.x)} and goes again.`);
   say(t);said=q}
 
 /* ---------- starting, saving, carrying on ---------- */
 function newGame(seed){seed=typeof seed==='number'?seed:1+Math.floor(Math.random()*1e8);balls=rackBalls(seed);turn=0;groups=[null,null];over=null;hints=3;nShot=0;visit=0;mine=0;live_=true;fresh();tell({k:'break',p:0});save();render()}
 function fresh(){ballInHand=false;hintShot=null;aim=aimV=-Math.PI/2;moving=false;strike=null;power=pullV=0;gone=0;falls=[];acc=0;ai=null;jobs=[];spX=spY=0;lastU=0;PT.wait=false;spinDot();setPow()}
-function save(){if(online()||cfg.mode==='trick')return;if(!live_||over){sv('save',null);return}if(moving)return;
+function save(){if(online()||solo())return;if(!live_||over){sv('save',null);return}if(moving)return;
   sv('save',{m:cfg.mode,l:cfg.level,b:balls.map(b=>[+b.x.toFixed(4),+b.y.toFixed(4),b.in?1:0,b.c]),t:turn,g:groups,h:ballInHand,hi:hints,n:nShot,v:visit,mi:mine,s:said})}
 const kept=()=>{const s=ld('save',null);return s&&Array.isArray(s.b)&&s.b.length===16&&(s.m!=='cup'||cup&&!cup.out&&!cup.won)?s:null};
-function carryOn(){if(live_&&!over&&cfg.mode!=='trick'){close();return}const s=kept();if(!s)return;cfg.mode=s.m;cfg.level=s.l;balls=s.b.map((q,i)=>({id:i,x:q[0],y:q[1],in:!!q[2],c:q[3],vx:0,vy:0,rx:0,ry:0,s:0}));turn=s.t;groups=s.g;over=null;fresh();ballInHand=s.h;hints=s.hi;nShot=s.n;visit=s.v||0;mine=s.mi||0;live_=true;close();if(s.s)tell(s.s);render()}
+function carryOn(){if(live_&&!over&&!solo()){close();return}const s=kept();if(!s)return;cfg.mode=s.m;cfg.level=s.l;balls=s.b.map((q,i)=>({id:i,x:q[0],y:q[1],in:!!q[2],c:q[3],vx:0,vy:0,rx:0,ry:0,s:0}));turn=s.t;groups=s.g;over=null;fresh();ballInHand=s.h;hints=s.hi;nShot=s.n;visit=s.v||0;mine=s.mi||0;live_=true;close();if(s.s)tell(s.s);render()}
 const close=()=>{ov=null;overlay()};
 
 /* ---------- a shot ---------- */
 function shoot(angle,pow,sx=spX,sy=spY,far){
-  if(moving||over||strike)return;const c=cue(),brk=cfg.mode!=='trick'&&nShot===0&&balls.every(b=>!b.in),p=Math.max(.02,Math.min(1,pow));
+  if(moving||over||strike)return;const c=cue(),brk=!solo()&&nShot===0&&balls.every(b=>!b.in),p=Math.max(.02,Math.min(1,pow));
   if(online()&&!far)PT.D.send({k:'shot',a:angle,p,sx,sy,b:brk?1:0,cx:c.x,cy:c.y});
   /* the ball goes when the stick gets there (frame) */strike={t:0,d:.075+.04*(1-p),from:Math.max(pullV,.12+p*.5),a:angle,p,sx,sy,brk:far?far.b:brk};aim=aimV=angle;power=0;nShot++;if(!theirs())mine++;
   shot={first:null,potted:[],cueIn:false,rails:0,before:0,banked:false,player:turn,isBreak:!!strike.brk,far:!!far};for(const b of balls)b.rl=0;moving=true;acc=0;ballInHand=false;hintShot=null;spX=spY=0;spinDot();spinOpen(false);setPow()}
 let lastClack=0,lastRail=0;
 const EV={hit(a,b,v){if(shot&&!shot.first&&(a.id===0||b.id===0))shot.first=a.id===0?b:a;const now=performance.now();if(v>4&&now-lastClack>30){lastClack=now;RG.sfx('clack')}},
   rail(b,v){if(!shot)return;if(b.id)b.rl=1;if(shot.first)shot.rails++;else shot.before++;const now=performance.now();if(v>12&&now-lastRail>60){lastRail=now;RG.sfx('place')}},
-  pot(b,i){RG.sfx('pocket');RG.buzz(18);falls.push({c:b.c,id:b.id,x:b.x,y:b.y,i,t:0,o:b.o});if(!shot)return;if(b.id===0)shot.cueIn=true;else{shot.potted.push(b);if(b.rl)shot.banked=true}}};
+  pot(b,i){RG.sfx('pocket');RG.buzz(18);potBurst(i);falls.push({c:b.c,id:b.id,x:b.x,y:b.y,i,t:0,o:b.o});if(!shot)return;if(b.id===0)shot.cueIn=true;else{shot.potted.push(b);if(b.rl)shot.banked=true}}};
 const settled=()=>!strike&&still(balls);
 
 /* ---------- rules after each shot ---------- */
-let judge=function(){moving=false;if(cfg.mode==='trick'){judgeTrick();return}if(online()&&shot.far){PT.wait=true;render();return}
+let judge=function(){moving=false;if(cfg.mode==='trick'){judgeTrick();return}if(cfg.mode==='try'){tryJudge();return}if(online()&&shot.far){PT.wait=true;render();return}
   const p=shot.player,o=1-p,g=groups[p],pots=shot.potted.filter(b=>b.c!=='black'),black=shot.potted.some(b=>b.c==='black');
   /* what was still up when the shot was played */const left=g?groupLeft(g)+pots.filter(b=>b.c===g).length:0,onBlack=g&&!left;let foul=null;
   if(shot.cueIn)foul='The white went in.';else if(!shot.first)foul='No ball was hit.';
@@ -104,15 +105,18 @@ function cpuStep(dt){
 
 /* ---------- drawing ---------- */
 /* LS: on a wide screen the table lies on its side. The table keeps its own upright measurements (X, Y); P turns them into places on the screen */
-let S=1,OX=0,OY=0,DPR=1,VR={width:1,height:1},LS=false,TBL=null,stickAt=null,PLK='',SPR={},path=null;
+let S=1,OX=0,OY=0,DPR=1,VR={width:1,height:1},LS=false,TBL=null,stickAt=null,PLK='',SPR={},CSP={},path=null;
 function size(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;VR={width:r.width,height:r.height};cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);
-  LS=r.width>r.height*1.15;const w=LS?r.height:r.width,h=LS?r.width:r.height,pad=7;S=Math.min(w/(TW+pad*2),h/(TL+pad*2));OX=(w-TW*S)/2;OY=(h-TL*S)/2;TBL=null;SPR={};render()}
+  LS=r.width>r.height*1.15;const w=LS?r.height:r.width,h=LS?r.width:r.height,pad=7;S=Math.min(w/(TW+pad*2),h/(TL+pad*2));OX=(w-TW*S)/2;OY=(h-TL*S)/2;TBL=null;SPR={};CSP={};floorUp();render()}
+/* the floor under the table, on its own canvas behind the page */
+function floorUp(){const f=$('#floorCv'),w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1),k=lookOf('floor').n+w+'x'+h;if(f.dataset.k===k)return;f.dataset.k=k;f.width=w*d;f.height=h*d;const g=f.getContext('2d');g.scale(d,d);paintFloor(g,lookOf('floor'),w,h)}
+function newLook(){TBL=null;SPR={};CSP={};path=null;for(const b of balls)b.o=null;floorUp();PLK='';render()}
 const X=x=>OX+x*S,Y=y=>OY+y*S,PX=(x,y)=>LS?VR.width-Y(y):X(x),PY=(x,y)=>LS?X(x):Y(y),turned=a=>LS?a+Math.PI/2:a;
 /* ask for a redraw: however many times it is asked, it happens once, on the next frame */
 function render(){dirty=true}
 const dot=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
 const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(PX(x1,y1),PY(x1,y1));ctx.lineTo(PX(x2,y2),PY(x2,y2));ctx.stroke()};
-const AIDS={easy:[999,26,30],normal:[999,13,12],hard:[34,4,0]},aids=()=>AIDS[cfg.mode==='trick'?'easy':vsCpu()?cfg.level:'normal'];
+const AIDS={easy:[999,26,30],normal:[999,13,12],hard:[34,4,0]},aids=()=>AIDS[solo()?'easy':vsCpu()?cfg.level:'normal'];
 function rayHit(x,y,a){let best=null,bt=1e9;const dx=Math.cos(a),dy=Math.sin(a);for(const b of balls){if(b.in||b.id===0)continue;const fx=b.x-x,fy=b.y-y,t=fx*dx+fy*dy;if(t<=0)continue;const s=Math.abs(fx*dy-fy*dx);if(s>2*R)continue;const tt=t-Math.sqrt(4*R*R-s*s);if(tt<bt){bt=tt;best=b}}return best?{b:best,t:bt,cx:x+dx*bt,cy:y+dy*bt}:null}
 const wallT=(x,y,a)=>{const dx=Math.cos(a),dy=Math.sin(a);let t=1e9;if(dx>0)t=Math.min(t,(TW-R-x)/dx);if(dx<0)t=Math.min(t,(R-x)/dx);if(dy>0)t=Math.min(t,(TL-R-y)/dy);if(dy<0)t=Math.min(t,(R-y)/dy);return Math.max(0,t)};
 /* where the white goes after it hits: played out with just the two balls, so spin shows */
@@ -122,25 +126,32 @@ function whitePath(h,len){const p=pwStart!=null&&power>.05?power:hintShot?hintSh
   return path={k,pts,sunk}}
 const base=(k,c)=>c==='red'?k.red:c==='yel'?k.yel:c==='black'?k.black:k.white;
 /* a shaded ball, painted once for each colour */
-function sprite(k,c){const rr=R*S,key=c+base(k,c)+rr.toFixed(2);if(SPR[key])return SPR[key];const o=document.createElement('canvas'),z=Math.ceil(rr*2.4*DPR);o.width=o.height=z;const g=o.getContext('2d');g.scale(DPR,DPR);const m=z/DPR/2,q=base(k,c),w=c==='white';
-  const gr=g.createRadialGradient(m-rr*.35,m-rr*.42,rr*.08,m,m,rr);gr.addColorStop(0,w?'#fff':shade(q,1.35));gr.addColorStop(.45,q);gr.addColorStop(1,shade(q,w?.62:.42));g.fillStyle=gr;g.beginPath();g.arc(m,m,rr,0,7);g.fill();return SPR[key]=o}
+function sprite(k,c){const rr=R*S,fin=c==='white'?'':k.fin,key=c+base(k,c)+fin+rr.toFixed(2);if(SPR[key])return SPR[key];const o=document.createElement('canvas'),z=Math.ceil(rr*(fin==='neon'?3.4:2.4)*DPR);o.width=o.height=z;const g=o.getContext('2d');g.scale(DPR,DPR);const m=z/DPR/2,q=base(k,c),w=c==='white';
+  if(fin==='neon'&&c!=='black'){const h=g.createRadialGradient(m,m,rr*.8,m,m,rr*1.65);h.addColorStop(0,q);h.addColorStop(1,'transparent');g.globalAlpha=.5;g.fillStyle=h;g.fillRect(0,0,m*2,m*2);g.globalAlpha=1}
+  g.fillStyle=q;g.beginPath();g.arc(m,m,rr,0,7);g.fill();skinBall(g,fin,rr,m,m);
+  const lit=g.createRadialGradient(m-rr*.35,m-rr*.42,rr*.08,m,m,rr);lit.addColorStop(0,`rgba(255,255,255,${w?.75:.38})`);lit.addColorStop(.42,'rgba(255,255,255,0)');lit.addColorStop(.6,'rgba(0,0,0,.05)');lit.addColorStop(1,`rgba(0,0,0,${w?.4:.6})`);g.fillStyle=lit;g.beginPath();g.arc(m,m,rr,0,7);g.fill();return SPR[key]=o}
 const shade=(h,f)=>{if(h[0]!=='#'){const v=h.match(/\d+/g);return v?`rgb(${v.slice(0,3).map(q=>Math.min(255,Math.round(q*f)))})`:h}return`rgb(${[1,3,5].map(i=>Math.min(255,Math.round(parseInt(h.substr(i,2),16)*f)))})`};
 /* how a ball is turned: a few marks on its surface, carried round as it rolls */
-function marks(b){if(b.o)return b.o;const t=b.id*2.4,m=b.c==='white'?[[0,0,1],[1,0,0],[0,1,0],[0,0,-1],[-1,0,0],[0,-1,0]]:b.c==='black'?[[0,0,1],[0,0,-1]]:[[Math.sin(t)*.5,Math.cos(t)*.5,.866],[-Math.sin(t)*.5,-Math.cos(t)*.5,-.866]];return b.o=m.map(v=>v.slice())}
+function marks(b){const id=b.c==='white'?lookOf('white').n:'';if(b.o&&b.ok===id)return b.o;b.ok=id;const t=b.id*2.4;
+  return b.o=(b.c==='white'?lookOf('white').m:b.c==='black'?[[0,0,1,.5,'#f4f0e6',8],[0,0,-1,.5,'#f4f0e6',8]]:[[Math.sin(t)*.5,Math.cos(t)*.5,.866,.3,'rgba(255,255,255,.62)'],[-Math.sin(t)*.5,-Math.cos(t)*.5,-.866,.3,'rgba(255,255,255,.62)']]).map(v=>{const L=Math.hypot(v[0],v[1],v[2]);return[v[0]/L,v[1]/L,v[2]/L,v[3],v[4],v[5]]})}
 function roll(b,dt){const v=Math.hypot(b.rx,b.ry);if(v<.05&&!b.s)return;const M=marks(b),th=Math.min(1.2,v*dt/R),ax=v?-b.ry/v:0,ay=v?b.rx/v:0,co=Math.cos(th),si=Math.sin(th),z=(b.s||0)*dt/R*.6,cz=Math.cos(z),sz=Math.sin(z);
   for(const q of M){const[x,y,w]=q,d=(ax*x+ay*y)*(1-co);let nx=x*co+ay*w*si+ax*d,ny=y*co-ax*w*si+ay*d;const nz=w*co+(ax*y-ay*x)*si;if(z){const t=nx*cz-ny*sz;ny=nx*sz+ny*cz;nx=t}const L=Math.hypot(nx,ny,nz)||1;q[0]=nx/L;q[1]=ny/L;q[2]=nz/L}}
 function drawBall(k,b,x,y,sc,a){const rr=R*S*sc;if(a!==1)ctx.globalAlpha=a;const im=sprite(k,b.c),w=im.width/DPR*sc;ctx.drawImage(im,x-w/2,y-w/2,w,w);
-  const c=b.c,z=c==='black'?.5:c==='white'?.17:.3;for(const m of marks(b)){if(m[2]<.12)continue;const mx=LS?-m[1]:m[0],my=LS?m[0]:m[1],d=Math.sqrt(1-z*z);ctx.save();ctx.translate(x+mx*rr*d,y+my*rr*d);const an=Math.atan2(my,mx);ctx.rotate(an);ctx.scale(m[2],1);ctx.fillStyle=c==='white'?'#c8323a':c==='black'?'#f4f0e6':'rgba(255,255,255,.62)';dot(0,0,rr*z);if(c==='black'){ctx.rotate(-an);ctx.fillStyle='#111';ctx.font=`800 ${rr*.78}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('8',0,rr*.05)}ctx.restore()}
+  /* marks are flat discs on the ball: near the edge they are squashed, and past it they are cut off by it */
+  const c=b.c,M=marks(b);ctx.save();ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.clip();for(const m of M){const z=m[3];if(m[2]<-z*.6)continue;const mx=LS?-m[1]:m[0],my=LS?m[0]:m[1],d=Math.sqrt(1-z*z);ctx.save();ctx.translate(x+mx*rr*d,y+my*rr*d);const an=Math.atan2(my,mx);ctx.rotate(an);ctx.scale(Math.max(.06,m[2]),1);ctx.fillStyle=m[4];dot(0,0,rr*z);if(m[5]&&m[2]>.15){ctx.rotate(-an);ctx.fillStyle='#111';ctx.font=`800 ${rr*.78}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('8',0,rr*.05)}ctx.restore()}
+  if(c==='white'&&M.length>2){const e=ctx.createRadialGradient(x-rr*.3,y-rr*.35,rr*.3,x,y,rr);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.3)');ctx.fillStyle=e;ctx.fillRect(x-rr,y-rr,rr*2,rr*2)}ctx.restore();
   ctx.fillStyle='rgba(255,255,255,.72)';ctx.beginPath();ctx.ellipse(x-rr*.38,y-rr*.42,rr*.24,rr*.14,-.6,0,7);ctx.fill();if(RG.prefs.cb!=='off'&&c==='yel'){ctx.strokeStyle='#fff';ctx.lineWidth=rr*.24;ctx.beginPath();ctx.arc(x,y,rr*.7,0,7);ctx.stroke()}ctx.globalAlpha=1}
-/* a cue lying along the x axis with its tip at 0, u units to the pixel */
-function drawCue(g,q,u,L){const tip=.3*u,butt=.64*u,E=-L*u,b=-L*.6*u;if(q.g){g.shadowColor=q.g;g.shadowBlur=u*2.2}
-  const cs=g.createLinearGradient(0,-butt,0,butt);cs.addColorStop(0,q.s[0]);cs.addColorStop(.5,q.s[1]);cs.addColorStop(1,q.s[2]);g.fillStyle=cs;g.beginPath();g.moveTo(0,-tip);g.lineTo(E,-butt);g.quadraticCurveTo(E-u*.7,0,E,butt);g.lineTo(0,tip);g.fill();g.shadowBlur=0;
-  const at=x=>tip+(butt-tip)*(x/E);if(q.w){g.fillStyle=q.w;for(let x=-L*.08*u;x>b;x-=L*.075*u){const h=at(x);g.beginPath();g.moveTo(x,-h);g.lineTo(x-L*.028*u,-h);g.lineTo(x-L*.05*u,h);g.lineTo(x-L*.022*u,h);g.fill()}}
-  const h=at(b);g.fillStyle=q.b;g.beginPath();g.moveTo(b,-h);g.lineTo(E,-butt);g.quadraticCurveTo(E-u*.7,0,E,butt);g.lineTo(b,h);g.fill();g.fillStyle=q.i;for(const s of[-1,1]){g.beginPath();g.moveTo(b,s*h);g.lineTo(b-L*.15*u,s*h*.35);g.lineTo(b-L*.15*u,s*at(b-L*.15*u));g.fill()}
-  g.fillStyle=q.r;g.fillRect(b-.3*u,-h*1.05,.6*u,h*2.1);g.fillRect(E+L*.05*u,-butt,.4*u,butt*2);g.fillStyle='#f4f0e6';g.fillRect(-.9*u,-tip,.7*u,tip*2);g.fillStyle='#3a6ad8';g.fillRect(-.22*u,-tip,.24*u,tip*2);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(E*.97,-tip*.75,-E*.95,.1*u)}
+/* the cue, painted once at this size */
+function cueSprite(q,u){const key=q.n+u.toFixed(2);if(CSP[key])return CSP[key];const p=q.g?3:1.4,w=(49.6+p*2)*u,h=(1.6+p*2)*u,c=document.createElement('canvas'),d=Math.min(DPR,Math.max(1,DPR));c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);const g=c.getContext('2d');g.scale(d,d);g.translate(w-p*u,h/2);drawCue(g,q,u,48);return CSP[key]={c,x:w-p*u,y:h/2,w,h}}
+const tableKey=k=>k.cloth+k.cloth2+lookOf('cloth').n+lookOf('rail').n;
+function paintFalls(k,L){for(const q of L){const P2=POCKETS[q.i],u=Math.min(1,q.t/.26),e=1-(1-u)**2,x=q.x+(P2[0]-q.x)*e,y=q.y+(P2[1]-q.y)*e;drawBall(k,q,PX(x,y),PY(x,y),1-u*.38,1-Math.max(0,u-.45)/.55)}}
+function paintShadows(B,f){const rr=R*S;ctx.fillStyle='rgba(0,0,0,.33)';for(const b of B)if(!b.in){const x=b.px!=null&&moving&&f<1?b.px+(b.x-b.px)*f:b.x,y=b.py!=null&&moving&&f<1?b.py+(b.y-b.py)*f:b.y;b.dx=PX(x,y);b.dy=PY(x,y);dot(b.dx+rr*.28,b.dy+rr*.38,rr)}}
+function paintStick(at,dir,back,q,al){const a=turned(dir),ca=Math.cos(a),sa=Math.sin(a),x=PX(at.x,at.y),y=PY(at.x,at.y);ctx.save();ctx.globalAlpha=al;
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();const sh=(d,w,o)=>{const l=-(back+d)*S;return[x+ca*l-sa*w*S+o*S*.7,y+sa*l+ca*w*S+o*S]};[[0,-.3,.8],[48,-.72,2.6],[48,.72,2.6],[0,.3,.8]].forEach((v,i)=>{const z=sh(...v);i?ctx.lineTo(...z):ctx.moveTo(...z)});ctx.fill();
+  const n=cueSprite(q,S);ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(n.c,-back*S-n.x,-n.y,n.w,n.h);ctx.restore()}
 function paint(){
   const k=COL(),W=VR.width,H=VR.height,f=moving&&!strike?acc/TICK:1;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  const key=k.cloth+k.cloth2;if(!TBL||TBL.key!==key){TBL=paintTable(LS?H:W,LS?W:H,k);TBL.key=key}
+  const key=tableKey(k);if(!TBL||TBL.key!==key){TBL=paintTable(LS?H:W,LS?W:H,k);TBL.key=key}
   if(LS){ctx.save();ctx.translate(W,0);ctx.rotate(Math.PI/2);ctx.drawImage(TBL,0,0,H,W);ctx.restore()}else ctx.drawImage(TBL,0,0,W,H);
   const c=cue(),A=aids(),showCue=!over&&!c.in&&!PT.wait&&(!moving||strike||gone<1);
   /* the ring a trick shot's white has to stop in */
@@ -152,44 +163,43 @@ function paint(){
       const nx=(hit.b.x-hit.cx)/2/R,ny=(hit.b.y-hit.cy)/2/R;ctx.strokeStyle='rgba(255,255,255,.6)';line(hit.b.x,hit.b.y,hit.b.x+nx*A[1],hit.b.y+ny*A[1]);
       if(A[2]&&!theirs()){const q=whitePath(hit,A[2]);ctx.strokeStyle=q.sunk?'rgba(255,110,90,.9)':'rgba(150,220,255,.75)';ctx.lineWidth=1.6;ctx.setLineDash([1,5]);ctx.beginPath();q.pts.forEach((v,i)=>i?ctx.lineTo(PX(v[0],v[1]),PY(v[0],v[1])):ctx.moveTo(PX(v[0],v[1]),PY(v[0],v[1])));ctx.stroke();ctx.setLineDash([])}}}
   // balls falling into pockets go under the rest
-  for(const q of falls){const P2=POCKETS[q.i],u=Math.min(1,q.t/.26),e=1-(1-u)**2,x=q.x+(P2[0]-q.x)*e,y=q.y+(P2[1]-q.y)*e;drawBall(k,q,PX(x,y),PY(x,y),1-u*.38,1-Math.max(0,u-.45)/.55)}
-  const rr=R*S;ctx.fillStyle='rgba(0,0,0,.33)';for(const b of balls)if(!b.in){const x=b.px!=null&&moving?b.px+(b.x-b.px)*f:b.x,y=b.py!=null&&moving?b.py+(b.y-b.py)*f:b.y;b.dx=PX(x,y);b.dy=PY(x,y);dot(b.dx+rr*.28,b.dy+rr*.38,rr)}
+  const rr=R*S;paintFalls(k,falls);paintShadows(balls,f);fxPaint(ctx);
   for(const b of balls)if(!b.in){drawBall(k,b,b.dx,b.dy,1,1);if(b.id===0&&ballInHand&&!theirs()&&!moving&&!over){ctx.strokeStyle=RG.c('#5ad38b');ctx.lineWidth=2.4;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(b.dx,b.dy,rr*1.9,0,7);ctx.stroke();ctx.setLineDash([])}}
   if(hintShot&&hintShot.pocket&&!moving){const q=hintShot.pocket;ctx.strokeStyle=RG.c('#5ad38b');ctx.lineWidth=3;ctx.beginPath();ctx.arc(PX(q[0],q[1]),PY(q[0],q[1]),q[2]*S*1.35,0,7);ctx.stroke()}
   if(showCue){
     // the stick: drawn back by the pull, through the ball when it strikes, then away
-    const at=stickAt||c,q=CUES[cpuTurn()?(cfg.mode==='cup'&&cup?cupFoe(cup).q:'ash'):online()&&theirs()?PT.q||'ash':BAG.cue]||CUES.ash;let back=2.2+pullV*11;if(strike)back=2.2+strike.from*11-(strike.from*11+.85)*Math.min(1,strike.t/strike.d)**2;else if(moving)back=1.35-Math.min(1,gone*2.2)*1.6+Math.max(0,gone-.45)*5;
-    const a=turned(aimV),ca=Math.cos(a),sa=Math.sin(a),x=PX(at.x,at.y),y=PY(at.x,at.y);ctx.save();ctx.globalAlpha=moving&&!strike?Math.max(0,1-gone):1;
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();const sh=(d,w,o)=>{const l=-(back+d)*S;return[x+ca*l-sa*w*S+o*S*.7,y+sa*l+ca*w*S+o*S]};[[0,-.3,.8],[48,-.64,2.6],[48,.64,2.6],[0,.3,.8]].forEach((v,i)=>{const z=sh(...v);i?ctx.lineTo(...z):ctx.moveTo(...z)});ctx.fill();
-    ctx.translate(x,y);ctx.rotate(a);ctx.translate(-back*S,0);drawCue(ctx,q,S,48);ctx.restore()}
+    const at=stickAt||c,q=CUES[cpuTurn()?(cfg.mode==='cup'&&cup?cupFoe(cup).q:'ash'):online()&&theirs()?PT.q||'ash':PV&&PV.cue||BAG.cue]||CUES.ash;let back=2.2+pullV*11;if(strike)back=2.2+strike.from*11-(strike.from*11+.85)*Math.min(1,strike.t/strike.d)**2;else if(moving)back=1.35-Math.min(1,gone*2.2)*1.6+Math.max(0,gone-.45)*5;
+    paintStick(at,aimV,back,q,moving&&!strike?Math.max(0,1-gone):1)}
   renderPlayers()}
 function renderPlayers(){
   const N=names(),k=COL();let h;
-  if(cfg.mode==='trick')h=`<div class="pl on"><span class="nm">${trick+1}. ${TRICKS[trick].n}</span><span class="grp"><span class="sm">${tries?tries+(tries===1?' try':' tries'):'First go'}</span></span></div>`;
+  if(cfg.mode==='try')h='<div class="pl on"><span class="nm">Practice table</span><span class="grp"><span class="sm">Nothing bought yet</span></span></div>';
+  else if(cfg.mode==='trick')h=`<div class="pl on"><span class="nm">${trick+1}. ${TRICKS[trick].n}</span><span class="grp"><span class="sm">${tries?tries+(tries===1?' try':' tries'):'First go'}</span></span></div>`;
   else h=[0,1].map(p=>{const g=groups[p],dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join('')+`<i class="bk${groupLeft(g)?'':' in'}"></i>`:'<span class="sm">Any colour</span>';
     return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');
   if(h!==PLK){PLK=h;$('#players').innerHTML=h}
-  const ht=`Hint (${EGH.n(hints)})`,hb=$('#hint');if(hb.textContent!==ht)hb.textContent=ht;hb.disabled=moving||!!over||!EGH.has(hints)||theirs();$('#spin').disabled=moving||!!over||theirs();
+  const ht=`Hint (${EGH.n(hints)})`,hb=$('#hint');if(hb.textContent!==ht)hb.textContent=ht;hb.hidden=cfg.mode==='try';hb.disabled=moving||!!over||!EGH.has(hints)||theirs();$('#spin').disabled=moving||!!over||theirs();
   /* where the hint says to pull to, or where you pulled to last time on a trick shot */const m=hintShot?toPull(hintShot.p):cfg.mode==='trick'&&lastU?lastU:0,e=$('#mark');e.hidden=!m||moving;e.className=hintShot?'mk':'mk old';if(m)e.style.top=4+m*(pwH-8)+'px'}
 /* the table itself, painted once */
 function paintTable(w,h,k){const o=document.createElement('canvas');o.width=Math.round(w*DPR);o.height=Math.round(h*DPR);const c=o.getContext('2d');c.scale(DPR,DPR);let sd=21;const Rn=()=>(sd=sd*16807%2147483647)/2147483647;
   const x0=X(0),y0=Y(0),x1=X(TW),y1=Y(TL),cu=1.15*S,fr=5*S,ou=fr+cu;
   // floor shadow and outer frame
   c.fillStyle='rgba(0,0,0,.55)';c.beginPath();c.roundRect(x0-ou+(LS?S*1.6:S*.8),y0-ou+(LS?-S*.8:S*1.6),x1-x0+ou*2,y1-y0+ou*2,fr*.9);c.fill();
-  const wd=c.createLinearGradient(x0-ou,0,x1+ou,0);wd.addColorStop(0,'#3a1c0c');wd.addColorStop(.12,'#6a3418');wd.addColorStop(.5,'#5a2a12');wd.addColorStop(.88,'#6a3418');wd.addColorStop(1,'#2a1206');
+  const wd=c.createLinearGradient(x0-ou,0,x1+ou,0);const RL=lookOf('rail'),CQ=lookOf('cloth');wd.addColorStop(0,RL.w[0]);wd.addColorStop(.12,RL.w[2]);wd.addColorStop(.5,RL.w[1]);wd.addColorStop(.88,RL.w[2]);wd.addColorStop(1,RL.w[0]);
   c.fillStyle=wd;c.beginPath();c.roundRect(x0-ou,y0-ou,x1-x0+ou*2,y1-y0+ou*2,fr*.9);c.fill();
   // grain
   c.save();c.beginPath();c.roundRect(x0-ou,y0-ou,x1-x0+ou*2,y1-y0+ou*2,fr*.9);c.clip();
   const grain=(rx,ry,rw,rh,vert)=>{c.save();c.beginPath();c.rect(rx,ry,rw,rh);c.clip();for(let i=0;i<40;i++){c.strokeStyle=`rgba(${Rn()<.5?'20,8,2':'190,110,60'},${.08+Rn()*.12})`;c.lineWidth=.6+Rn()*1.4;c.beginPath();
     if(vert){const xx=rx+Rn()*rw;c.moveTo(xx,ry);for(let yy=ry;yy<ry+rh;yy+=12)c.lineTo(xx+Math.sin(yy/50+i)*1.2,yy)}else{const yy=ry+Rn()*rh;c.moveTo(rx,yy);for(let xx=rx;xx<rx+rw;xx+=12)c.lineTo(xx,yy+Math.sin(xx/50+i)*1.2)}c.stroke()}c.restore()};
-  grain(x0-ou,y0-ou,ou,y1-y0+ou*2,true);grain(x1,y0-ou,ou,y1-y0+ou*2,true);grain(x0,y0-ou,x1-x0,ou,false);grain(x0,y1,x1-x0,ou,false);
+  if(RL.m!=='wood')railSkin(c,RL,x0-ou,y0-ou,x1-x0+ou*2,y1-y0+ou*2,ou,Rn);else{grain(x0-ou,y0-ou,ou,y1-y0+ou*2,true);grain(x1,y0-ou,ou,y1-y0+ou*2,true);grain(x0,y0-ou,x1-x0,ou,false);grain(x0,y1,x1-x0,ou,false)}
   c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;for(const[a1,b1,a2,b2] of [[x0-ou,y0-ou,x0-cu,y0-cu],[x1+ou,y0-ou,x1+cu,y0-cu],[x0-ou,y1+ou,x0-cu,y1+cu],[x1+ou,y1+ou,x1+cu,y1+cu]]){c.beginPath();c.moveTo(a1,b1);c.lineTo(a2,b2);c.stroke()}c.restore();
   // top bevel and brass inlay
   c.strokeStyle='rgba(255,210,160,.18)';c.lineWidth=1.5;c.beginPath();c.roundRect(x0-ou+1.5,y0-ou+1.5,x1-x0+ou*2-3,y1-y0+ou*2-3,fr*.85);c.stroke();
-  c.strokeStyle='rgba(232,180,76,.55)';c.lineWidth=1;c.beginPath();c.roundRect(x0-cu-fr*.35,y0-cu-fr*.35,x1-x0+(cu+fr*.35)*2,y1-y0+(cu+fr*.35)*2,fr*.4);c.stroke();
+  c.strokeStyle=RL.t;c.globalAlpha=RL.m==='neon'?1:.6;c.lineWidth=RL.m==='neon'?S*.35:Math.max(1,S*.14);if(RL.m==='neon'){c.shadowColor=RL.t;c.shadowBlur=S*3}c.beginPath();c.roundRect(x0-cu-fr*.35,y0-cu-fr*.35,x1-x0+(cu+fr*.35)*2,y1-y0+(cu+fr*.35)*2,fr*.4);c.stroke();if(RL.m==='neon'){c.strokeStyle=RL.i;c.shadowColor=RL.i;c.beginPath();c.roundRect(x0-ou+S*.6,y0-ou+S*.6,x1-x0+ou*2-S*1.2,y1-y0+ou*2-S*1.2,fr*.8);c.stroke();c.shadowBlur=0}c.globalAlpha=1;
   // baize
   const bz=c.createRadialGradient(X(TW/2),Y(TL*.42),S*4,X(TW/2),Y(TL/2),S*72);bz.addColorStop(0,shadeK(k.cloth,1.18));bz.addColorStop(.55,k.cloth);bz.addColorStop(1,k.cloth2);c.fillStyle=bz;c.fillRect(x0-cu,y0-cu,x1-x0+cu*2,y1-y0+cu*2);
   for(let i=0;i<(x1-x0)*(y1-y0)/9;i++){c.fillStyle=Rn()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';c.fillRect(x0-cu+Rn()*(x1-x0+cu*2),y0-cu+Rn()*(y1-y0+cu*2),1,1)}
+  weave(c,CQ,x0,y0,x1-x0,y1-y0,S);
   // cushions: rubber strips with angled jaws at each pocket
   const cush=(ax,ay,bx,by,nx,ny,ja,jb)=>{const t=cu,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;c.beginPath();c.moveTo(ax+nx*t,ay+ny*t);c.lineTo(bx+nx*t,by+ny*t);c.lineTo(bx-ux*jb,by-uy*jb);c.lineTo(ax+ux*ja,ay+uy*ja);c.closePath();
     const gg=c.createLinearGradient(ax+nx*t,ay+ny*t,ax,ay);gg.addColorStop(0,shadeK(k.cloth2,.75));gg.addColorStop(.7,shadeK(k.cloth,.95));gg.addColorStop(1,shadeK(k.cloth,1.25));c.fillStyle=gg;c.fill()};
@@ -197,28 +207,38 @@ function paintTable(w,h,k){const o=document.createElement('canvas');o.width=Math
   cush(x0+pc,y0,x1-pc,y0,0,-1,cj,cj);cush(x0+pc,y1,x1-pc,y1,0,1,cj,cj);
   cush(x0,y0+pc,x0,Y(TL/2)-pm,-1,0,cj,mj);cush(x0,Y(TL/2)+pm,x0,y1-pc,-1,0,mj,cj);cush(x1,y0+pc,x1,Y(TL/2)-pm,1,0,cj,mj);cush(x1,Y(TL/2)+pm,x1,y1-pc,1,0,mj,cj);
   // pearl diamonds in the frame
-  for(const t of [.125,.25,.375,.625,.75,.875]){for(const xx of [x0-cu-fr*.62,x1+cu+fr*.62]){dia(c,xx,Y(TL*t),.55*S)}}
-  for(const t of [.25,.5,.75]){for(const yy of [y0-cu-fr*.62,y1+cu+fr*.62])dia(c,X(TW*t),yy,.55*S)}
+  for(const t of [.125,.25,.375,.625,.75,.875]){for(const xx of [x0-cu-fr*.62,x1+cu+fr*.62]){sight(c,xx,Y(TL*t),.55*S,RL)}}
+  for(const t of [.25,.5,.75]){for(const yy of [y0-cu-fr*.62,y1+cu+fr*.62])sight(c,X(TW*t),yy,.55*S,RL)}
   // baulk line and spot
   c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;c.beginPath();c.moveTo(x0,Y(TL*.78));c.lineTo(x1,Y(TL*.78));c.stroke();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(X(TW/2),Y(TL*.25),.3*S,0,7);c.fill();
   // lamp light pooled on the cloth
   const lp=c.createRadialGradient(X(TW/2),Y(TL/2),S*10,X(TW/2),Y(TL/2),S*60);lp.addColorStop(0,'rgba(255,236,190,.08)');lp.addColorStop(1,'rgba(0,0,0,.18)');c.fillStyle=lp;c.fillRect(x0-cu,y0-cu,x1-x0+cu*2,y1-y0+cu*2);
   // pockets: a leather collar let into the wood, and a hole that gets darker as it goes down
   for(const[px,py,pr] of POCKETS){const X2=X(px),Y2=Y(py),r=pr*S*1.03;
-    const pl=c.createRadialGradient(X2-r*.4,Y2-r*.5,1,X2,Y2,r*1.45);pl.addColorStop(0,'#6a452a');pl.addColorStop(.7,'#2a1a10');pl.addColorStop(1,'#140c06');c.fillStyle=pl;c.beginPath();c.arc(X2,Y2,r*1.3,0,7);c.fill();c.strokeStyle='rgba(232,180,76,.45)';c.lineWidth=1;c.stroke();
+    const pl=c.createRadialGradient(X2-r*.4,Y2-r*.5,1,X2,Y2,r*1.45);pl.addColorStop(0,RL.k[0]);pl.addColorStop(.7,RL.k[1]);pl.addColorStop(1,RL.k[1]);c.fillStyle=pl;c.beginPath();c.arc(X2,Y2,r*1.3,0,7);c.fill();c.strokeStyle=RL.t;c.globalAlpha=.55;c.lineWidth=Math.max(1,S*.12);c.stroke();c.globalAlpha=1;
     const hg=c.createRadialGradient(X2,Y2+r*.15,r*.1,X2,Y2,r);hg.addColorStop(0,'#000');hg.addColorStop(.8,'#070403');hg.addColorStop(1,'#2a1a10');c.fillStyle=hg;c.beginPath();c.arc(X2,Y2,r,0,7);c.fill()}
   return o}
-function dia(c,x,y,r){c.fillStyle='#f2ead8';c.beginPath();c.moveTo(x,y-r*1.4);c.lineTo(x+r,y);c.lineTo(x,y+r*1.4);c.lineTo(x-r,y);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.6;c.stroke()}
+/* the markers along the frame */
+function sight(c,x,y,r,q){c.fillStyle=q.i;if(q.m==='neon'){c.shadowColor=q.i;c.shadowBlur=r*4}if(q.h==='star')starAt(c,x,y,r*1.5);else{c.beginPath();if(q.h==='dot')c.arc(x,y,r*.85,0,7);else if(q.h==='sq')c.rect(x-r*.8,y-r*.8,r*1.6,r*1.6);else{c.moveTo(x,y-r*1.4);c.lineTo(x+r,y);c.lineTo(x,y+r*1.4);c.lineTo(x-r,y);c.closePath()}}c.fill();c.shadowBlur=0;c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.6;c.stroke()}
+/* frames that aren't wood */
+function railSkin(c,q,x,y,w,h,o,Rn){const m=q.m;
+  if(m==='metal'||m==='chrome'){for(let i=0;i<w/1.6;i++){c.fillStyle=Rn()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)';c.fillRect(x+Rn()*w,y,1,h)}for(let i=0;i<h/2;i++){c.fillStyle=Rn()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.04)';c.fillRect(x,y+Rn()*h,w,1)}const g=c.createLinearGradient(x,y,x+w,y+h);for(let i=0;i<=10;i++)g.addColorStop(i/10,i%2?'rgba(255,255,255,.34)':'rgba(0,0,0,.13)');c.fillStyle=g;c.fillRect(x,y,w,h);if(m==='chrome'){c.strokeStyle='#e8ecf4';c.lineWidth=S*.5;for(const k of[.8,1.7]){c.beginPath();c.roundRect(x+S*k,y+S*k,w-S*k*2,h-S*k*2,o*.6);c.stroke()}}}
+  if(m==='plank'){c.strokeStyle='rgba(70,110,120,.35)';c.lineWidth=Math.max(1,S*.12);for(let i=1;i<4;i++){const k=o/4*i;c.strokeRect(x+k,y+k,w-k*2,h-k*2)}for(let i=0;i<60;i++){c.fillStyle='rgba(120,100,70,.16)';c.fillRect(x+Rn()*w,y+Rn()*h,S*(.3+Rn()),S*(.2+Rn()*2))}}
+  if(m==='brick'){const a=S*3,b=S*1.35;for(let j=0,v=y;v<y+h;v+=b,j++)for(let u=x-(j%2)*a/2;u<x+w;u+=a){c.fillStyle=shadeK(q.w[1],.78+Rn()*.5);c.fillRect(u+S*.1,v+S*.1,a-S*.2,b-S*.2)}c.fillStyle='rgba(0,0,0,.06)';c.fillRect(x,y,w,h)}
+  if(m==='marble'||m==='ice'){const ice=m==='ice';for(let i=0;i<46;i++){let a=x+Rn()*w,b=y+Rn()*h;c.strokeStyle=ice?'rgba(255,255,255,.65)':`rgba(110,110,130,${.12+Rn()*.3})`;c.lineWidth=.5+Rn()*S*.22;c.beginPath();c.moveTo(a,b);for(let k=0;k<6;k++){a+=(Rn()-.3)*S*4;b+=(Rn()-.3)*S*4;c.lineTo(a,b)}c.stroke();if(ice){c.fillStyle='rgba(60,150,200,.13)';c.beginPath();c.moveTo(a,b);c.lineTo(a+S*3*Rn(),b+S*3);c.lineTo(a-S*3,b+S*3*Rn());c.fill()}}}
+}
 function shadeK(h,f){if(h[0]!=='#')return h;const v=[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(h.substr(i,2),16)*f))));return`rgb(${v})`}
 
 /* ---------- loop ---------- */
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;frame(dt);requestAnimationFrame(loop)}
 function frame(dt){
+  if(ov==='shop'){roomFrame(dt);return}
   if(jobs.length){const J=jobs;jobs=[];const go=[];for(const j of J){j.t-=dt;(j.t<=0?go:jobs).push(j)}for(const j of go)j.f()}
   if(falls.length){dirty=true;for(const q of falls)q.t+=dt;falls=falls.filter(q=>q.t<.26)}
+  if(FX.length){dirty=true;fxStep(dt)}
   if(strike){strike.t+=dt;dirty=true;if(strike.t>=strike.d){const c=cue(),q=strike;stickAt={x:c.x,y:c.y};strikeBall(c,q.a,q.p,q.sx,q.sy,q.brk);for(const b of balls){b.px=b.x;b.py=b.y}strike=null;gone=0;pullV=0;acc=0;RG.sfx('clack');RG.buzz(12)}}
-  else if(moving){gone=Math.min(1,gone+dt*3.2);dirty=true;acc+=dt;while(acc>=TICK){acc-=TICK;for(const b of balls){b.px=b.x;b.py=b.y}tick(balls,EV)}for(const b of balls)if(!b.in&&(b.rx||b.ry))roll(b,dt);if(settled()&&!falls.length)judge()}
+  else if(moving){gone=Math.min(1,gone+dt*3.2);dirty=true;acc+=dt;while(acc>=TICK){acc-=TICK;for(const b of balls){b.px=b.x;b.py=b.y}tick(balls,EV)}for(const b of balls)if(!b.in&&(b.rx||b.ry))roll(b,dt);if(!cue().in)trailStep(cue(),dt);if(settled()&&!falls.length)judge()}
   if(!moving){stickAt=null;
     if(cpuTurn()&&!over&&!ov&&live_)cpuStep(dt);
     /* arrow keys: a tap is a hair, holding speeds up */if(turnKey&&canAct()){turnT+=dt;aim+=turnKey*dt*(turnT<.18?.12:Math.min(1.3,.25+(turnT-.18)*.9));hintShot=null;dirty=true}
@@ -278,17 +298,16 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft'&&turnKey<0||e.key==='ArrowRi
 /* ---------- screens ---------- */
 const head=(id,s)=>window.EGPEOPLE?`<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${EGPEOPLE.svg(id)}</svg>`:`<b class="hd">${id[0].toUpperCase()}</b>`,myHead=s=>{let me='rookie';try{me=EGS.look()||me}catch(e){}return head(me,s)};
 const chips=()=>{try{return EGS.balance()}catch(e){return 0}},fmt=n=>n.toLocaleString('en-GB');
-let shopTab='cue',shopSel=null;
 function overlay(){
   let h='';const seg=(k,l,c)=>`<div class="seg${c||''}">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${pick[k]===v}">${t}</button>`).join('')}</div>`,wrap=(x,c)=>`<div class="overlay"><div class="sheet ${c||''}"><div class="in">${x}</div></div></div>`;
   const lv=seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']]);
-  if(ov==='menu'){const on=live_&&!over&&cfg.mode!=='trick',s=on||kept(),L={cpu:'the computer',two:'two players',cup:'the cup',online:'your party game'},m=pick.mode,done=Object.keys(RC.tk).length;
+  if(ov==='menu'){const on=live_&&!over&&!solo(),s=on||kept(),L={cpu:'the computer',two:'two players',cup:'the cup',online:'your party game'},m=pick.mode,done=Object.keys(RC.tk).length;
     if(online()&&on)h=wrap('<h2>8-Ball Pool</h2><p>You\'re in a game with your party.</p><div class="row"><button class="go" data-a="carry">Carry on</button></div>');
     else h=wrap(`<h2>8-Ball Pool</h2>${s?`<button class="go wide" data-a="carry">Carry on<small>Your game: ${L[on?cfg.mode:s.m]}</small></button>`:'<p>Pot all your colour, then the black. Drag to turn the cue, pull the bar and let go.</p>'}
     <span class="lbl">${s?'Or start again':'Play'}</span>${seg('mode',[['cpu','Vs computer'],['two','Two players'],['cup','The cup'],['trick','Trick shots']],' four')}
     ${m==='cpu'||m==='cup'?`${lv}<p class="sm2">${{easy:'Long aiming lines. The computer misses plenty.',normal:'Shorter lines. The computer plans ahead.',hard:'A short line, and it will leave you nothing.'}[pick.level]}</p>`:`<p class="sm2">${m==='two'?'Take turns on this phone.':`Twelve set-ups, one shot each. ${done} done so far.`}</p>`}
     <div class="row"><button class="go${s?' two':''}" data-a="start">${m==='cup'?(cup&&!cup.out&&!cup.won&&cup.lv===pick.level?'Back to the cup':'Enter the cup'):m==='trick'?'Choose a trick':'Rack them up'}</button></div>
-    <div class="row sml"><button class="alt" data-a="shop">Cues and cloths</button><button class="alt" data-a="recs">Records</button></div>`)}
+    <div class="row sml"><button class="alt" data-a="shop">The Cue Room</button><button class="alt" data-a="recs">Records</button></div>`)}
   if(ov==='end'){const N=names(),w=over.w===0;
     if(over.trick)h=wrap(`<h2>Nailed it!</h2><p>${TRICKS[trick].n}, ${tries===1?'first go. Show-off.':`in ${tries} tries.`}</p><div class="row">${trick<11?'<button class="go" data-a="nextT">Next trick</button>':''}<button class="alt" data-a="tricks">All tricks</button></div>`);
     else if(cfg.mode==='cup'){const c=cup;h=wrap(`<h2>${w?(c.won?'You win the cup!':'You win!'):over.foe+' wins'}</h2><p>${msgT}</p><p>${w?`${c.won?'The Back Room Cup is yours.':`You're through to the ${ROUND[c.at].toLowerCase()}.`} +${over.pay} chips`:'You lost this one. The cup carries on without you.'}</p><div class="row"><button class="go" data-a="cup">See the draw</button></div>`)}
@@ -300,34 +319,23 @@ function overlay(){
   if(ov==='tricks')h=wrap(`<h2 class="s">Trick shots</h2><p class="sm2">15 chips the first time you do each one.</p><div class="tks">${TRICKS.map((t,i)=>`<button data-t="${i}" class="${RC.tk[i]?'done':''}" aria-label="${t.n}${RC.tk[i]?', done':''}"><canvas data-m="${i}" width="80" height="130"></canvas><b>${t.n}</b><small>${RC.tk[i]?`✓ ${RC.tk[i]===1?'first go':RC.tk[i]+' tries'}`:['Easy','Normal','Hard'][t.lv]}</small></button>`).join('')}</div><div class="row"><button class="alt" data-a="menu">Back</button></div>`,'wide');
   if(ov==='recs'){const w=['easy','normal','hard'].map(l=>`<tr><td>${l[0].toUpperCase()+l.slice(1)}</td><td>${RC.lv[l][0]}</td><td>${RC.lv[l][1]}</td></tr>`).join(''),R1=[['Best run of pots',RC.run],['Quickest win',RC.quick?RC.quick+' shots':'None yet'],['Winning streak',RC.st],['Best streak',RC.bs],['Cups won',RC.cups],['Trick shots',Object.keys(RC.tk).length+' of 12'],['Balls potted',fmt(RC.pots)]];
     h=wrap(`<h2 class="s">Records</h2><table class="rt"><tr><th>Computer</th><th>Won</th><th>Lost</th></tr>${w}</table><table class="rt">${R1.map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('')}</table><div class="row"><button class="alt" data-a="menu">Back</button></div>`)}
-  if(ov==='shop'){const L=shopTab==='cue'?CUES:CLOTHS,sel=shopSel||BAG[shopTab],it=L[sel],own=!it.c||BAG.own[shopTab+'.'+sel],use=BAG[shopTab]===sel,bal=chips();
-    h=wrap(`<div class="sh"><h2 class="s">Cues and cloths</h2><span class="ch"><i></i>${fmt(bal)}</span></div><canvas id="shCv" width="640" height="230" aria-hidden="true"></canvas><div class="shn"><b>${it.n}</b><span>${it.d}</span></div>
-    <div class="seg">${[['cue','Cues'],['cloth','Cloths']].map(([v,t])=>`<button data-tab="${v}" aria-pressed="${shopTab===v}">${t}</button>`).join('')}</div><div class="its">${Object.keys(L).map(id=>{const y=!L[id].c||BAG.own[shopTab+'.'+id];return`<button data-i="${id}" class="${id===sel?'sel':''}" aria-label="${L[id].n}, ${y?'yours':L[id].c+' chips'}">${shopTab==='cue'?`<canvas data-c="${id}" width="132" height="40"></canvas>`:`<i style="background:radial-gradient(circle at 40% 30%,${L[id].a},${L[id].b})"></i>`}<small>${BAG[shopTab]===id?'In use':y?'Yours':fmt(L[id].c)}</small></button>`}).join('')}</div>
-    <div class="row"><button class="go two" data-a="buy" ${use||!own&&bal<it.c?'disabled':''}>${use?'In use':own?'Use it':bal<it.c?`${fmt(it.c-bal)} chips short`:`Buy for ${fmt(it.c)}`}</button><button class="alt" data-a="menu">Back</button></div>`)}
+  if(ov==='shop'){roomOpen();return}
   const o=$('#ov'),old=o.querySelector('.in'),top=old&&o.dataset.v===ov?old.scrollTop:0;o.innerHTML=h;o.dataset.v=ov||'';const nw=o.querySelector('.in');if(nw&&top)nw.scrollTop=top;
-  for(const c of o.querySelectorAll('[data-m]'))mini(c,TRICKS[c.dataset.m]);for(const c of o.querySelectorAll('[data-c]')){const g=c.getContext('2d');g.translate(128,20);drawCue(g,CUES[c.dataset.c],5.6,22)}if($('#shCv'))stage($('#shCv'))}
+  for(const c of o.querySelectorAll('[data-m]'))mini(c,TRICKS[c.dataset.m]);}
 function mini(c,t){const g=c.getContext('2d'),k=COL(),s=1.16,ox=11,oy=7;g.fillStyle='#5a2a12';g.beginPath();g.roundRect(2,0,76,130,9);g.fill();g.fillStyle=k.cloth;g.fillRect(ox-3,oy-3,TW*s+6,TL*s+6);g.fillStyle='#080504';for(const p of POCKETS){g.beginPath();g.arc(ox+p[0]*s,oy+p[1]*s,4,0,7);g.fill()}if(t.home){g.strokeStyle='#ffe296';g.beginPath();g.arc(ox+t.home[0]*s,oy+t.home[1]*s,t.home[2]*s,0,7);g.stroke()}for(const b of trickBalls(t)){g.fillStyle=base(k,b.c);g.beginPath();g.arc(ox+b.x*s,oy+b.y*s,2.7,0,7);g.fill()}}
-/* the shop's picture: a corner of your table with your cue across it */
-function stage(c){const g=c.getContext('2d'),k=COL(),q=CLOTHS[shopTab==='cloth'?shopSel||BAG.cloth:BAG.cloth],u=CUES[shopTab==='cue'?shopSel||BAG.cue:BAG.cue],z=g.createRadialGradient(300,60,20,320,115,420);z.addColorStop(0,shadeK(RG.c(q.a),1.25));z.addColorStop(.6,RG.c(q.a));z.addColorStop(1,RG.c(q.b));g.fillStyle=z;g.fillRect(0,0,640,230);
-  const w=g.createLinearGradient(0,190,0,230);w.addColorStop(0,'#7a3c1c');w.addColorStop(1,'#34180a');g.fillStyle=shadeK(RG.c(q.b),.8);g.fillRect(0,180,640,14);g.fillStyle=w;g.fillRect(0,194,640,36);
-  const s=S,d=DPR,l=LS;S=20;DPR=1;LS=false;const C=ctx,G={red:[520,70],yel:[566,120],white:[430,96]};for(const n in G){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(G[n][0]+7,G[n][1]+10,27,0,7);g.fill();const im=sprite(k,n);g.drawImage(im,G[n][0]-im.width/2,G[n][1]-im.height/2);g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(G[n][0]-10,G[n][1]-11,7,4,-.6,0,7);g.fill()}S=s;DPR=d;LS=l;
-  g.save();g.translate(392,99);g.rotate(-.08);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.moveTo(4,10);g.lineTo(-520,26);g.lineTo(-520,46);g.lineTo(4,16);g.fill();drawCue(g,u,12,48);g.restore()}
-
 const A={start(){if(online()){return}cfg.level=pick.level;sv('pick',pick.mode);sv('cfg',{mode:pick.mode==='two'?'two':'cpu',level:cfg.level});if(pick.mode==='trick'){ov='tricks';overlay();return}if(pick.mode==='cup'){if(!cup||cup.out||cup.won||cup.lv!==pick.level){cup=newCup(pick.level);sv('cup',cup)}ov='cup';overlay();return}cfg.mode=pick.mode;close();RG.sfx('shuffle');newGame()},
   again(){if(online()){close();if(PT.seat()===0){const n=1+Math.floor(Math.random()*1e8);PT.D.send({k:'new',n});newGame(n)}else{PT.D.send({k:'again'});say('Asked for a rematch…')}return}close();RG.sfx('shuffle');newGame()},
-  carry(){carryOn()},menu(){ov='menu';overlay()},shop(){shopSel=null;ov='shop';overlay()},recs(){ov='recs';overlay()},tricks(){pick.mode='trick';ov='tricks';overlay()},nextT(){startTrick(trick+1)},cup(){ov='cup';overlay()},
+  carry(){carryOn()},menu(){ov='menu';overlay()},shop(){if(cfg.mode==='try'){live_=false}ov='shop';overlay()},recs(){ov='recs';overlay()},tricks(){pick.mode='trick';ov='tricks';overlay()},nextT(){startTrick(trick+1)},cup(){ov='cup';overlay()},
   newcup(){cup=newCup(cup.lv);sv('cup',cup);overlay()},
   playcup(){const s=kept();if(live_&&!over&&cfg.mode==='cup'){close();return}if(s&&s.m==='cup'){live_=false;carryOn();return}cfg.mode='cup';cfg.level=cup.lv;close();RG.sfx('shuffle');newGame()},
-  buy(){const L=shopTab==='cue'?CUES:CLOTHS,id=shopSel||BAG[shopTab],k=shopTab+'.'+id;if(L[id].c&&!BAG.own[k]){if(chips()<L[id].c)return;EGS.adjust(-L[id].c);BAG.own[k]=1;RG.sfx('fanfare');RG.buzz(30)}else RG.sfx('click');BAG[shopTab]=id;sv('bag',BAG);overlay();render()}};
+  buy(){roomBuy()},tryit(){tryOut()},shopback(){roomShut();ov='menu';overlay()}};
 $('#ov').addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
   if(b=q('[data-k]')){pick[b.dataset.k]=b.dataset.v;RG.sfx('click');overlay();return}
   if(b=q('[data-t]')){RG.sfx('click');startTrick(+b.dataset.t);return}
-  if(b=q('[data-tab]')){shopTab=b.dataset.tab;shopSel=null;RG.sfx('click');overlay();return}
-  if(b=q('[data-i]')){shopSel=b.dataset.i;RG.sfx('click');overlay();return}
   if(b=q('[data-a]')){if(!['start','again','playcup'].includes(b.dataset.a))RG.sfx('click');A[b.dataset.a]()}});
-$('#menuBtn').onclick=()=>{spinOpen(false);if(cfg.mode==='trick'){ov='tricks'}else ov='menu';overlay()};$('#hint').onclick=hint;
-RG.onChange(()=>{SPR={};render()});addEventListener('resize',size);addEventListener('eg-people',()=>{if(ov==='cup')overlay()});
-size();overlay();setPow();spinDot();if(window.ResizeObserver)new ResizeObserver(size).observe(cv);requestAnimationFrame(loop);
+$('#menuBtn').onclick=()=>{spinOpen(false);if(cfg.mode==='try'){A.shop();return}if(cfg.mode==='trick'){ov='tricks'}else ov='menu';overlay()};$('#hint').onclick=hint;
+RG.onChange(()=>{SPR={};TBL=null;render()});addEventListener('resize',size);addEventListener('eg-people',()=>{if(ov==='cup')overlay()});
+size();setPow();spinDot();if(window.ResizeObserver)new ResizeObserver(size).observe(cv);requestAnimationFrame(loop);setTimeout(overlay,0);
 
 /* ---------- party: two people from a party at the pool table play each other ----------
    The shooter's device decides what happened; the other device plays the same shot, then snaps to the shooter's result. */

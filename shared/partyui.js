@@ -156,5 +156,47 @@
     /* closes the poll once everyone here has voted or time is up: returns {winner} (null winner when nobody voted) or null while open */
     check:function(S,ids,leader,now){now=now||Date.now();var P=S.poll;if(!P)return null;var v=S.votes||{},all=ids.length>0&&ids.every(function(i){return v[i]});
       if(!all&&now<P.ends)return null;var w=lead.winner(S,ids,leader);S.poll=null;S.votes={};return{winner:w}}};
-  window.EGPartyUI={CAT:CAT,KINDS:KINDS,name:name,kind:kind,fits:fits,sub:sub,thumb:thumb,picker:picker,poll:poll,lead:lead,has:function(g){return !!BY[g]}};
+  /* ---------- who plays, and what the leader can do ----------
+     m.out: sitting out ('lead' if the leader said so, 'me' if they chose to). S.mode: vote, leader (only the leader starts games; others suggest) or free (anyone).
+     S.lock: nobody new gets in. S.ban: people the leader removed. S.sug: the last suggestion. */
+  function plays(m){return !m.out}
+  /* which player's page should host a room: the leader, or the first one playing if the leader sits out */
+  lead.host=function(S){var L=S.members.filter(function(m){return !m.away&&!m.re&&plays(m)}),l=L.filter(function(m){return m.id===S.leader})[0]||L[0];return l?l.id:S.leader};
+  lead.locked=function(S,id){return S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':''};
+  /* changes made by the leader. Returns true if something changed */
+  lead.act=function(S,k,id){var m=S.members.filter(function(x){return x.id===id})[0];
+    if(k==='out'&&m){m.out='lead';delete (S.votes||{})[id];return true}if(k==='in'&&m){delete m.out;return true}
+    if(k==='crown'&&m&&!m.away&&!m.re){S.leader=id;S.ep=(S.ep||1)+1;return true}
+    if(k==='remove'&&m&&id!==S.leader){S.members=S.members.filter(function(x){return x.id!==id});delete (S.votes||{})[id];S.ban=(S.ban||[]).filter(function(b){return b.id!==id}).concat([{id:id,n:m.name}]).slice(-20);return true}
+    if(k==='pardon'){S.ban=(S.ban||[]).filter(function(b){return b.id!==id});return true}
+    if(k==='lock'){S.lock=!S.lock;return true}if(k==='nosug'){S.sug=null;return true}return false};
+  /* a member (not the leader) sits themselves out or comes back. They can't undo the leader's word */
+  lead.self=function(S,id,out){var m=S.members.filter(function(x){return x.id===id})[0];if(!m||m.out==='lead'&&id!==S.leader)return false;if(out){m.out='me';delete (S.votes||{})[id]}else delete m.out;return true};
+  /* leave without ending it for everybody: returns the state to send, with the next in line leading, or null if nobody can */
+  lead.handOver=function(S,me){var n=S.members.filter(function(m){return m.id!==me&&!m.away&&!m.re})[0];if(!n)return null;var c=JSON.parse(JSON.stringify(S));c.members=c.members.filter(function(m){return m.id!==me});c.leader=n.id;c.ep=(c.ep||1)+1;if(c.poll&&c.votes)delete c.votes[me];return c};
+
+  /* the list of people. Tap somebody to see what you can do. o: {S, me, base, face(m), where(m), act(kind,id), self(out), pick(g), gname(g)} */
+  var openP=null,sure=null;
+  function crew(host,o){var S=o.S,me=o.me,L=S.leader===me,P=S.members.filter(function(m){return !m.away&&plays(m)}).length,out=S.members.filter(function(m){return !plays(m)});crewCss();
+    host.innerHTML='<ul class="crw">'+S.members.map(function(m){var mine=m.id===me,op=openP===m.id,nm=esc(m.name||'Player'),A='';
+      if(op){var b=function(k,t,s,c){return '<button type="button" data-c="'+k+'" data-id="'+m.id+'"'+(c?' class="'+c+'"':'')+'><b>'+t+'</b><small>'+s+'</small></button>'};
+        if(L||mine)A+=m.out?(L||m.out==='me'?b('in',mine?'Join back in':'Bring '+nm+' back in',mine?'You go with the party again.':'They go with the party again.','ok'):'<p>The leader has you sitting out for now.</p>'):b('out',mine?'Sit out':'Sit '+nm+' out',mine?'Games start without you until you join back in.':'Games start without them until you bring them back.');
+        if(L&&!mine){if(!m.away&&!m.re)A+=b('crown','Make '+nm+' the leader','They pick and start the games. You stay in the party.');
+          A+=sure===m.id?b('remove','Yes, remove '+nm,'They can\'t come back in unless you let them.','bad'):b('ask','Remove from the party','You\'ll be asked to check first.')}
+        if(!L&&!mine)A+='<p>Only the leader can change who plays.</p>'}
+      return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===S.leader?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
+      (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+' sitting out.</p>':'')+
+      (L&&S.sug?'<div class="crs"><span><b>'+esc(S.sug.n)+'</b> wants to play <b>'+esc(o.gname(S.sug.g))+'</b></span><button type="button" data-c="yes">Start it</button><button type="button" data-c="nosug" class="no">Not now</button></div>':'')+
+      (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button></div>'+
+        ((S.ban||[]).length?'<p class="crn">Removed: '+S.ban.map(function(b){return '<button type="button" data-c="pardon" data-id="'+b.id+'">'+esc(b.n)+' · let back in</button>'}).join(' ')+'</p>':''):'');
+    host.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.p){openP=openP===b.dataset.p?null:b.dataset.p;sure=null;crew(host,o);return}
+      var k=b.dataset.c,id=b.dataset.id;if(k==='ask'){sure=id;crew(host,o);return}if(k==='remove'||k==='crown'){openP=null;sure=null}
+      if(k==='yes'){var g=S.sug&&S.sug.g;o.act('nosug');if(g)o.pick(g);return}if((k==='in'||k==='out')&&id===me)o.self(k==='out');else o.act(k,id)}}
+  /* how games get chosen: three ways, for the leader to set */
+  function modes(S){return '<div class="crm">'+[['vote','Everyone votes','A quick vote each time'],['leader','Leader picks','Others can suggest'],['free','Anyone picks','First tap starts it']].map(function(q){return '<button type="button" data-mode="'+q[0]+'" aria-pressed="'+(S.mode===q[0])+'"><b>'+q[1]+'</b><small>'+q[2]+'</small></button>'}).join('')+'</div>'}
+  function crewCss(){if(document.getElementById('crwCss'))return;var s=document.createElement('style');s.id='crwCss';s.textContent='.crw{list-style:none;margin:0;padding:0;display:grid;gap:5px}.crw li{display:block!important;padding:0!important;background:rgba(255,255,255,.06);border-radius:14px!important;overflow:hidden}.crw .crr{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;cursor:pointer}.crw .crr:focus-visible{outline:3px solid #ff5fa2;outline-offset:-3px}.crw i{overflow:hidden;width:38px;height:38px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 16px/38px system-ui;text-align:center;font-style:normal;flex:none;display:block}.crw i img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.crw .crr span{flex:1;min-width:0;display:grid}.crw .crr b{font-weight:800;font-size:15px}.crw em{font-style:normal;font-weight:600;opacity:.6;font-size:12px}.crw small,.crl small,.crm small{color:#b3a6c2;font-size:12px;font-weight:600}.crw u{text-decoration:none;opacity:.55}.crw .away .crr{opacity:.5}.crw .out .crr i{filter:grayscale(1);opacity:.55}.crw .out .crr small{color:#ffc27a}'+
+    '.crx{display:grid;gap:5px;padding:2px 8px 9px}.crx p{margin:4px 6px;font-size:13px;color:#b3a6c2}.crx button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:1px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.09)}.crx button:focus-visible,.crl button:focus-visible,.crm button:focus-visible,.crs button:focus-visible{outline:3px solid #fff;outline-offset:1px}.crx button b{font-size:14px}.crx .ok{background:#1f6b4a}.crx .bad{background:#a8243c}.crx .bad small,.crx .ok small{color:#fff}.crn{margin:7px 2px 0!important;font-size:13px;color:#b3a6c2}.crn button{all:unset;cursor:pointer;text-decoration:underline;color:#ffc27a}'+
+    '.crs{display:flex;align-items:center;gap:7px;margin-top:8px;padding:9px 11px;border-radius:12px;background:linear-gradient(135deg,#ff5fa2,#ff9e6b);color:#1a0b14;font-size:14px}.crs span{flex:1}.crs button{all:unset;cursor:pointer;padding:8px 11px;border-radius:9px;background:#1a0b14;color:#fff;font-weight:800;font-size:13px;white-space:nowrap}.crs .no{background:transparent;color:#1a0b14;box-shadow:inset 0 0 0 1.5px rgba(26,11,20,.5)}.crl{margin-top:6px}.crl button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:800;font-size:14px}.crl [aria-pressed=true]{background:#4a3410}'+
+    '.crm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.crm button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;align-content:start;text-align:center;padding:9px 5px;border-radius:11px;border:1px solid rgba(255,255,255,.16)}.crm b{font-size:13.5px}.crm small{font-size:11px}.crm [aria-pressed=true]{background:#f1eee8;color:#17151f}.crm [aria-pressed=true] small{color:#5c5568}';document.head.appendChild(s)}
+  window.EGPartyUI={CAT:CAT,crew:crew,modes:modes,plays:plays,KINDS:KINDS,name:name,kind:kind,fits:fits,sub:sub,thumb:thumb,picker:picker,poll:poll,lead:lead,has:function(g){return !!BY[g]}};
 })();
