@@ -227,3 +227,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 head basketball: heights, nothing in from below, threes from the drawn line, words that match the shot.
 - 2026-12-27 Elira is a secret character, unlocked by typing her name in the note box.
 - 2026-12-27 pool: the cue turns smoothly with your finger, never jumps, and strikes the ball; redraws once a frame.
+- 2026-12-27 pool, after a full review: new physics (spin, a break that opens the pack, honest pockets), a computer that plans ahead, saved games, a cup, trick shots, cues and cloths, records, and a sideways table on wide screens.
