@@ -14,7 +14,7 @@ for g in games:
     print(g, (r.stdout.strip().splitlines() or ['?'])[-1] if r.returncode == 0 else 'FAILED\n' + r.stdout + r.stderr)
     if r.returncode: sys.exit(1)
 # VERSION = hash of every shipped file, so phones refresh their offline copy
-exts = ('.html', '.css', '.js', '.json', '.webmanifest', '.webp', '.woff2', '.png')
+exts = ('.html', '.css', '.js', '.json', '.webmanifest', '.webp', '.woff2', '.png', '.svg')
 files = []
 for root, dirs, names in os.walk(REPO):
     dirs[:] = [d for d in dirs if d not in ('.git', 'src', 'node_modules')]

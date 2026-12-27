@@ -241,3 +241,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 Two more games: Zoo Pile (animal stacking) and Dough Rings (sorting puzzle).
 - 2026-12-27 Rio's head redrawn as a solid model, accurate from every side, in every game.
 - 2026-12-27 Head games in a party: both pick their player first, 15 seconds, starts as soon as both have.
+- 2026-12-27 New game: Contagion (world map, nine diseases, fifty upgrades, all art made in code).

@@ -532,6 +532,7 @@ COV.trueaim=imgCov('trueaim','#5a4fcf');
 COV.longdrive=imgCov('longdrive','#4fb7f5');
 COV.ricochet=imgCov('ricochet','#d8a55c');
 COV.buttonbox=imgCov('buttonbox','#e24e55');
+COV.contagion=imgCov('contagion','#3a0810');
 COV.littlebang=imgCov('littlebang','#3a2180');
 COV.hedgehop=imgCov('hedgehop','#8cc255');
 COV.ninelives=imgCov('ninelives','#6d4fc0');

@@ -13,6 +13,7 @@ const R={
  numbermatch:{has:()=>{const s=J('nm.game');return !!(s&&!s.over&&!s.done)},clear:()=>rm('nm.game'),detail:()=>{const s=J('nm.game');return s&&s.stage?`Stage ${s.stage}`:''}},
  sudoku:cur('eg-sudoku-v1',v=>{const c=v.cur,m=Math.floor((c.t||0)/60);return `${c.lv?c.lv[0].toUpperCase()+c.lv.slice(1)+' · ':''}${m}:${String((c.t||0)%60).padStart(2,'0')}`}),
  solitaire:cur('eg-solitaire-v1'),rummy:cur('eg-rummy-v1'),dots:cur('eg-dots-v1'),
+ contagion:{has:()=>{const q=J('eg.contagion.save');return !!(q&&q.S&&!q.S.over)},clear:()=>rm('eg.contagion.save'),detail:()=>{const q=J('eg.contagion.save').S;return `${q.name}, day ${q.day}`},lose:'your outbreak'},
  noggin:{has:()=>{const L=J('ngl.league');return !!(L&&!L.done&&L.round>0)},clear:()=>rm('ngl.league'),detail:()=>{const L=J('ngl.league');return `Season ${L.season}, match ${L.round+1}`},lose:'your league season'},
  basketball:champ('hbb'),tennis:champ('hten'),hockey:champ('hhk'),volleyball:champ('hvb'),
  boardhoops:{has:()=>!!J('eg.boardhoops.save'),clear:()=>rm('eg.boardhoops.save'),detail:()=>{const s=J('eg.boardhoops.save'),t=s.T[s.my];return `${t.c} ${t.n} · season ${s.y}, ${t.w}–${t.l}`},lose:'your club and every season so far'},
