@@ -83,6 +83,7 @@ body{background:#03050c}
 </div>
 <div class="banner" id="banner"></div><div class="toast" id="toast"></div>
 <div class="ov" id="ov" hidden><div class="sh"></div></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -1063,7 +1064,7 @@ function help(){openOv(`<h2>How to play</h2><ul><li><b>Move</b>: drag anywhere, 
   <li><b>In a meeting</b> people say where they were and who they saw. Honest crew remember. The stowaway makes it up, so listen for stories that don't fit.</li><li><b>You can talk too</b>: accuse, say who you saw, vouch for someone, ask where they were, or give your alibi. They weigh up what you say, and catch you if it isn't true.</li><li>Everyone votes. Tap a name, then <b>Vote</b>. Afterwards you see who voted for whom.</li>
   <li><b>Stowaway</b>: <b>Kill</b> when nobody is looking, slip through a <b>Duct</b>, or <b>Break</b> the lights or the core to split people up. If you're seen, they'll say so.</li><li>If the <b>core</b> fails, somebody has to steady it in time or the stowaway wins.</li><li>Crew win by finishing every job or getting every stowaway off. Every trip has its own twist.</li><li><b>With your party</b>, friends share the ship and the computer fills the rest.</li></ul><button class="go" id="bk">Got it</button>`);$('#bk').onclick=()=>{sfx('tap');G&&!G.over?(paused=false,closeOv()):menu()}}
 $('#menuB').onclick=()=>{sfx('tap');menu()};
-$('#hintB').onclick=()=>{if(!G||G.over)return;if(!G.hints)return toast('No hints left this game.');G.hints--;sfx('hint');
+$('#hintB').onclick=()=>{if(!G||G.over)return;if(!EGH.has(G.hints))return toast('No hints left this game.');G.hints=EGH.take(G.hints);sfx('hint');
   if(G.me.imp){const lone=crewAlive().filter(q=>!alive().some(o=>o!==q&&!o.imp&&dist(o.x,o.y,q.x,q.y)<300));toast(lone.length?`${lone[0].n} is alone in ${roomAt(lone[0].x,lone[0].y)}.`:'Everyone is in pairs right now. Wait, or vent somewhere quiet.',3500)}
   else if(G.sab)toast(`Go to the ${FIX[G.sab.k][2]} and press Mend.`,3500);
   else{/* what your own eyes have told you, put together; never who it really is */const me=G.me,b=G.bodies.find(b=>!b.found);const K=me.know.find(k=>by(k.q).alive),f=Object.entries(me.tail).sort((a,b)=>b[1]-a[1])[0],t=me.tasks.find(t=>!t.done);toast(K?`You saw ${by(K.q).n} ${K.k==='kill'?'kill someone':'use a duct'}. Tell the others.`:b&&sees(me,b.x,b.y)?'There is a body right there. Report it!':f&&f[1]>9?`${by(+f[0]).n} has been close to you for a while. Stay near other people.`:t?`Next job: ${STATIONS[t.s][0].toLowerCase()}, in the ${STATIONS[t.s][1]}. Remember who you pass on the way.`:'Your jobs are done. Stay with someone, and remember who goes where.',4200)}};

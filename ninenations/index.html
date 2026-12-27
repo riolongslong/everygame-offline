@@ -133,6 +133,7 @@ header{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom
   <div class="acts"><button id="hintB">Hint</button><button id="resB" hidden>Results</button><button id="newB" hidden>New practice map</button></div>
 </div>
 <div id="ov" hidden><div class="sh" id="sh"></div></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -596,11 +597,11 @@ function render(){const L=LV[G.lvl],cur=G.cs[G.at],t=total();
     const pv=L.pv&&!G.done?`<span class="pv">+${scoreOf(cur,k)}</span>`:'';
     return `<button class="blk open${G.hint===j?' hint':''}" data-j="${j}" aria-label="${esc(C.n)}: ${esc(C.d)}">${pv}<h3>${esc(C.n)}</h3><p>${esc(C.d)}</p></button>`}).join('');
   G.last=-1;
-  $('#hintB').textContent='Hint ('+G.hints+')';$('#hintB').disabled=G.done||G.hints<=0;$('#newB').hidden=G.kind!=='practice'||!G.done;$('#resB').hidden=!G.done;$('#hintB').hidden=G.done}
+  $('#hintB').textContent='Hint ('+EGH.n(G.hints)+')';$('#hintB').disabled=G.done||!EGH.has(G.hints);$('#newB').hidden=G.kind!=='practice'||!G.done;$('#resB').hidden=!G.done;$('#hintB').hidden=G.done}
 function place(j){if(G.done||G.put.includes(j))return;G.put[G.at]=j;G.last=j;G.hint=-1;const v=scoreOf(G.cs[G.at],G.cats[j]);
   sfx(v>=80?'good':v>=40?'place':'miss');buzz(v>=80?20:10);const nx=[...Array(9).keys()].map(k=>(G.at+1+k)%9).find(k=>G.put[k]<0);if(nx==null){G.done=true;finish()}else G.at=nx;persist();render();
   if(G.done)setTimeout(results,900)}
-function hint(){if(G.done||G.hints<=0)return;const rest=[G.at,...[...Array(9).keys()].filter(k=>k!==G.at&&G.put[k]<0)];const{plan}=solve(G.cs,G.cats,rest,usedMask());G.hint=plan[0];G.hints--;sfx('hint');persist();render()}
+function hint(){if(G.done||!EGH.has(G.hints))return;const rest=[G.at,...[...Array(9).keys()].filter(k=>k!==G.at&&G.put[k]<0)];const{plan}=solve(G.cs,G.cats,rest,usedMask());G.hint=plan[0];G.hints=EGH.take(G.hints);sfx('hint');persist();render()}
 function finish(){const t=total();if(G.kind!=='daily')return;const st=ld('stats',{played:0,streak:0,best:0,last:-9,pct:[]});
   if(st.last!==G.day){st.played++;st.streak=st.last===G.day-1?st.streak+1:1;st.last=G.day}const p=Math.round(t/G.max*100);st.best=Math.max(st.best||0,p);sv('stats',st);sfx(p>=90?'fanfare':'win')}
 /* ---------- overlays ---------- */

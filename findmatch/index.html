@@ -71,6 +71,7 @@ header .rg-btn{background:rgba(255,255,255,.7);color:var(--ink);border-color:tra
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -494,7 +495,7 @@ function renderAll(all){
   $('#card0').innerHTML=cardHTML(G.A,0);$('#card1').innerHTML=cardHTML(G.B,1);
   for(const id of ['#card0','#card1']){const c=$(id);c.classList.remove('deal');void c.offsetWidth;c.classList.add('deal')}
   $('#vs').textContent=cfg.mode==='cpu'?'Spot the match':'Race to spot it';
-  $('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=!G.hints||cfg.mode!=='cpu';
+  $('#hint').textContent=`Hint (${EGH.n(G.hints)})`;$('#hint').disabled=!EGH.has(G.hints)||cfg.mode!=='cpu';
   $('#hint').hidden=cfg.mode!=='cpu';
 }
 function tap(el){
@@ -523,7 +524,7 @@ function score(p,el){
     G.A=G.pile.pop();G.B=G.pile.pop();
     renderAll();nextRound()},850);
 }
-function hint(){if(!G||G.lock||!G.hints||cfg.mode!=='cpu')return;G.hints--;const ans=shared(G.A,G.B);document.querySelectorAll(`#card0 .sym[data-s="${ans}"],#card1 .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('hinted'));RG.sfx('hint');$('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=!G.hints}
+function hint(){if(!G||G.lock||!EGH.has(G.hints)||cfg.mode!=='cpu')return;G.hints=EGH.take(G.hints);const ans=shared(G.A,G.B);document.querySelectorAll(`#card0 .sym[data-s="${ans}"],#card1 .sym[data-s="${ans}"]`).forEach(e=>e.classList.add('hinted'));RG.sfx('hint');$('#hint').textContent=`Hint (${EGH.n(G.hints)})`;$('#hint').disabled=!EGH.has(G.hints)}
 function overlay(){
   let h='';
   if(ov==='menu'){

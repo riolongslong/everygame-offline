@@ -59,6 +59,7 @@ header{display:flex;align-items:center;gap:8px}
   <header><div class="wm"><b>Higher</b> or <i>Lower</i> FC</div><div class="grow"></div><span id="snd"></span><button class="hb" id="menuB">Menu</button><button class="hb" id="helpB" aria-label="How to play">?</button></header>
   <div id="view"></div>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -471,12 +472,12 @@ function play(){const C=CATS[cfg.cat],L=LV[cfg.lvl];
   <div class="vs" id="vs">VS</div>
   <div class="card" id="cb" style="--c1:${(COL[G.b.team]||['#3a4a6b'])[0]}">${kit(G.b)}<div class="info"><h2>${esc(G.b.n)}</h2>${G.b.sub?`<div class="sub">${esc(G.b.sub)}</div>`:''}<div class="val" id="bv">?</div><div class="q">${C.q.replace('?','')} than ${esc(G.a.n)}?</div></div><div class="btns"><button class="up" id="hiB">▲ ${C.hi}</button><button class="dn" id="loB">▼ ${C.lo}</button></div></div></div>
   <div class="hintln" id="hl" style="text-align:center">${G.hint}</div>
-  <div class="acts"><button id="hintB" ${G.hints?'':'disabled'}>💡 Hint (${G.hints})</button></div>`;
+  <div class="acts"><button id="hintB" ${EGH.has(G.hints)?'':'disabled'}>💡 Hint (${EGH.n(G.hints)})</button></div>`;
   $('#hiB').onclick=()=>guess(1);$('#loB').onclick=()=>guess(-1);$('#hintB').onclick=hint;
   cancelAnimationFrame(timerRaf);if(L.time){const t0=performance.now();const tick=now=>{const k=1-(now-t0)/(L.time*1000);const el=$('#tm');if(!el||G.lock)return;el.style.transform=`scaleX(${Math.max(0,k)})`;if(k<=0){guess(0);return}timerRaf=requestAnimationFrame(tick)};timerRaf=requestAnimationFrame(tick)}}
-function hint(){if(!G.hints||G.lock)return;G.hints--;const v=G.b.v,C=CATS[cfg.cat];let lo,hi;
+function hint(){if(!EGH.has(G.hints)||G.lock)return;G.hints=EGH.take(G.hints);const v=G.b.v,C=CATS[cfg.cat];let lo,hi;
   if(cfg.cat==='founded'){const d=10;lo=Math.floor((v-Math.random()*d)/5)*5;hi=lo+15}else{const w=Math.max(cfg.cat==='fee'?8:6,v*.25);lo=Math.max(0,Math.round(v-Math.random()*w));hi=Math.round(lo+w)}
-  G.hint=`Hint: somewhere between ${C.unit(lo).replace('Founded ','')} and ${C.unit(hi).replace('Founded ','')}.`;$('#hl').textContent=G.hint;$('#hintB').textContent=`💡 Hint (${G.hints})`;$('#hintB').disabled=!G.hints;sfx('hint')}
+  G.hint=`Hint: somewhere between ${C.unit(lo).replace('Founded ','')} and ${C.unit(hi).replace('Founded ','')}.`;$('#hl').textContent=G.hint;$('#hintB').textContent=`💡 Hint (${EGH.n(G.hints)})`;$('#hintB').disabled=!EGH.has(G.hints);sfx('hint')}
 function guess(dir){if(G.lock)return;G.lock=true;cancelAnimationFrame(timerRaf);const C=CATS[cfg.cat],ok=dir!==0&&Math.sign(G.b.v-G.a.v)===dir;
   $('#hiB').disabled=$('#loB').disabled=true;const el=$('#bv'),t0=performance.now(),from=cfg.cat==='founded'?G.b.v-40:0;
   const run=now=>{const k=Math.min(1,(now-t0)/650),e=1-Math.pow(1-k,3),v=from+(G.b.v-from)*e;el.textContent=C.unit(k<1?(G.b.v%1&&cfg.cat==='fee'?Math.round(v*10)/10:Math.round(v)):G.b.v);if(k<1)requestAnimationFrame(run);else done()};requestAnimationFrame(run);

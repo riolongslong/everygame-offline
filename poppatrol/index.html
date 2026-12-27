@@ -96,6 +96,7 @@ body{background:linear-gradient(#57b84a,#3f9a3a)}
 </div>
 <div class="banner" id="banner"></div><div class="toast" id="toast"></div>
 <div class="ov" id="ov" hidden><div class="sh"></div></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -679,13 +680,13 @@ function help(){openOv(`<h2>How to play</h2><ul><li>Pick a defender below and ta
   <li>Tougher balloons hide weaker ones inside. <b>Black</b> ignores blasts, <b>White</b> ignores freezing, <b>Lead</b> only pops to blasts or upgraded snipers, <b>Ceramic</b> takes ten hits, and the <b>Blimp</b> is huge.</li>
   <li>Every balloon that escapes costs lives. Survive all the rounds to win.</li></ul><button class="go" id="bk">Got it</button>`);$('#bk').onclick=()=>{sfx('tap');S&&!S.over?(paused=false,closeOv()):menu()}}
 $('#menuB').onclick=()=>{sfx('tap');menu()};
-$('#hintB').onclick=()=>{if(!S||S.over)return;if(!S.hints)return toast('No hints left this game.');
+$('#hintB').onclick=()=>{if(!S||S.over)return;if(!EGH.has(S.hints))return toast('No hints left this game.');
   const q=waveFor(S.round+1),hasLead=q.some(x=>x[0]===7||x[0]>=9),hasBlack=q.some(x=>x[0]===5||x[0]===8);let msg;
   if(hasLead&&!S.towers.some(t=>t.k==='crab'||t.k==='stork'&&t.l>=1))msg='Lead balloons are coming. You need a Cannon Crab or an upgraded Sniper Stork.';
   else{// best spot for a dart duck: the most path in range
     let best=null,bs=0;for(let x=30;x<MW;x+=20)for(let y=30;y<MH;y+=20){if(!canPlace(x,y))continue;let s=0;for(let d=0;d<PLEN;d+=10){const[px,py]=posAt(d);if(dist(px,py,x,y)<115)s++}if(s>bs){bs=s;best=[x,y]}}
     if(best){S.hintSpot=[best[0],best[1],S.t+5];msg=hasBlack?'Black balloons shrug off blasts — mix in darts or spikes. ':'';msg+='The ring shows the spot that covers the most path.'}else msg='Upgrade what you have.'}
-  S.hints--;sfx('hint');toast(msg,4000)};
+  S.hints=EGH.take(S.hints);sfx('hint');toast(msg,4000)};
 S={lives:0,cash:0,round:0,towers:[],bals:[],shots:[],fx:[],queue:[],over:true,t:0};shop();menu();
 </script>
 

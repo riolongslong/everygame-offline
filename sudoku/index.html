@@ -84,6 +84,7 @@ header{display:flex;align-items:center;gap:8px}
   </div>
   <div class="pad" id="pad"></div>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -522,7 +523,7 @@ function render(){if(!G)return;const cells=board.children,sv=sel>=0?G.v[sel]:0;
   [...pad.children].forEach((b,k)=>{const left=9-cnt[k+1];b.lastChild.textContent=left>0?left:'';b.classList.toggle('done',left<=0)});
   $('#lvl').textContent=G.daily?'Daily':LV[G.lv].name;$('#lvl').classList.toggle('daily',!!G.daily);
   $('#mis').innerHTML=st.opt.check?`Mistakes <b>${G.mis}</b>`:'';$('#mis').classList.toggle('bad',G.mis>0);
-  $('#hbdg').textContent=G.hints;$('#hint').disabled=!G.hints||G.done;
+  $('#hbdg').textContent=EGH.n(G.hints);$('#hint').disabled=!EGH.has(G.hints)||G.done;
   $('#nbdg').textContent=notesMode?'ON':'OFF';$('#nbdg').classList.toggle('off',!notesMode);$('#notes').classList.toggle('on',notesMode);
   document.body.classList.toggle('notesmode',notesMode);$('#undo').disabled=!G.hist.length;$('#time').textContent=fmtT(G.t)}
 function select(i){if(!G)return;sel=i;sfx('tap');render()}
@@ -536,15 +537,15 @@ function input(d){if(!G||G.done||sel<0||G.given[sel])return;
 function checkUnits(i){for(const u of UNITS)if(u.includes(i)&&u.every(j=>G.v[j]===G.sol[j])){u.forEach((j,k)=>{const c=board.children[j];c.classList.remove('wave');void c.offsetWidth;c.style.animationDelay=k*35+'ms';c.classList.add('wave');setTimeout(()=>{c.classList.remove('wave');c.style.animationDelay=''},800+k*35)});sfx('good')}}
 function erase(){if(!G||G.done||sel<0||G.given[sel]||(!G.v[sel]&&!G.n[sel]))return;push();G.v[sel]=0;G.n[sel]=0;sfx('slide');render();persist()}
 function undo(){if(!G||!G.hist.length||G.done)return;const [s,v,n]=G.hist.pop();sel=s;G.v=v;G.n=n;sfx('slide');render();persist()}
-function hint(){if(!G||!G.hints||G.done)return;
+function hint(){if(!G||!EGH.has(G.hints)||G.done)return;
   // wrong entries first
   const wrong=G.v.findIndex((v,i)=>v&&v!==G.sol[i]);
-  if(wrong>=0){sel=wrong;flash(wrong);toast('This one isn’t right. Try another number.');G.hints--;sfx('hint');render();persist();return}
+  if(wrong>=0){sel=wrong;flash(wrong);toast('This one isn’t right. Try another number.');G.hints=EGH.take(G.hints);sfx('hint');render();persist();return}
   const g=G.v.slice();let pick=-1,why='';
   for(let i=0;i<81&&pick<0;i++)if(!g[i]){const m=cands(g,i);if(bits(m)===1){pick=i;why=`Only ${Math.log2(m)} fits here: every other number is already in its row, column or box.`}}
   if(pick<0)for(const [k,u] of UNITS.entries()){if(pick>=0)break;for(let d=1;d<=9;d++){if(u.some(i=>g[i]===d))continue;const ps=u.filter(i=>!g[i]&&cands(g,i)&(1<<d));if(ps.length===1){pick=ps[0];why=`${d} can only go here in this ${['row','column','box'][k%3]}.`;break}}}
   if(pick<0){pick=sel>=0&&!g[sel]?sel:g.findIndex(v=>!v);why='Here’s one to get you moving.'}
-  G.hints--;G.hintsUsed++;sel=pick;push();G.v[pick]=G.sol[pick];G.n[pick]=0;if(st.opt.auto)for(const p of PEERS[pick])G.n[p]&=~(1<<G.sol[pick]);
+  G.hints=EGH.take(G.hints);G.hintsUsed++;sel=pick;push();G.v[pick]=G.sol[pick];G.n[pick]=0;if(st.opt.auto)for(const p of PEERS[pick])G.n[p]&=~(1<<G.sol[pick]);
   flash(pick);toast(why);sfx('hint');render();persist();checkUnits(pick);if(G.v.every((v,i)=>v===G.sol[i]))win()}
 function flash(i){const c=board.children[i];c.classList.remove('hint');void c.offsetWidth;c.classList.add('hint');setTimeout(()=>c.classList.remove('hint'),2500)}
 function persist(){st.cur=G;save()}

@@ -182,6 +182,7 @@ body{background:radial-gradient(90% 60% at 50% 0%,#5a2a3a,#1a0f1f 70%)}
 <div id="ov"></div>
 
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -696,7 +697,7 @@ function hud(t,vw){ctx.textBaseline='alphabetic';const nar=vw<W,L=W/2-vw/2;if(!n
   const bw=nar?250:300,y0=nar?16:14;M.p.forEach((p,i)=>{if(M.mode==='demo')return;const x=nar?(i?L+vw-14-bw:L+14):i?W-14-bw-76:90,y=nar?y0:44,u=Math.max(0,p.hp/p.mhp);p.lag=p.lag===undefined||p.lag<u?u:p.lag+(u-p.lag)*.06;
     ctx.fillStyle='#120c0c';ctx.fillRect(x-3,y-3,bw+6,34);const bar=(yy,h,v,c)=>{ctx.fillStyle=c;const w=bw*v;ctx.fillRect(i?x+bw-w:x,yy,w,h)};bar(y,18,1,'#4a2a30');bar(y,18,p.lag,'#ffd9a0');bar(y,18,u,u>.5?'#3fc25a':u>.25?'#f2b51e':'#e8364f');ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x,y,bw,5);bar(y+21,7,1,'#22304a');bar(y+21,7,p.st/100,p.st<14?'#8a94a8':'#4fb4ff');
     for(let k=0;k<3;k++){const cx=i?x+bw-10-k*20:x+10+k*20;ctx.fillStyle=k<p.kd?'#e8364f':'rgba(255,255,255,.25)';ctx.strokeStyle='#120c0c';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,y+42,6.5,0,7);ctx.fill();ctx.stroke()}});
-  if(M.mode!=='demo'){const s=S.midText(M);HK.text(ctx,s,W/2,nar?92:36,nar?25:26,'#2f3a5a','center','#f4f6fc',6);if(M.hints>0||M.hintT>0)HK.text(ctx,M.hintT>0?'Listen to your corner':`${M.hints} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,nar?116:58,17,'#7a5a10','center','rgba(250,252,246,.9)',4)}
+  if(M.mode!=='demo'){const s=S.midText(M);HK.text(ctx,s,W/2,nar?92:36,nar?25:26,'#2f3a5a','center','#f4f6fc',6);if(M.hints>0||M.hintT>0)HK.text(ctx,M.hintT>0?'Listen to your corner':`${EGH.n(M.hints)} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,nar?116:58,17,'#7a5a10','center','rgba(250,252,246,.9)',4)}
   if(M.state==='down'){const e=M.p[M.who],you=e.ctrl==='human'&&!M.netc||M.netc&&M.who===1;if(you||M.mode==='two'){HK.text(ctx,'Tap Punch to get up!',W/2,300,34,'#ffd23a','center','#120c0c',9);ctx.fillStyle='#120c0c';ctx.fillRect(W/2-153,314,306,26);ctx.fillStyle='#ffd23a';ctx.fillRect(W/2-150,317,300*Math.min(1,e.taps/Math.max(1,e.need)),20)}}
   if(M.state==='rest'){const p=M.p[M.netc?1:0],e=other(p);HK.text(ctx,`${short(M.p[0])} ${M.score[0]} – ${M.score[1]} ${short(M.p[1])}`,W/2,270,28,'#fff','center','#120c0c',8);HK.text(ctx,p.st<40?'Corner: save your puff.':M.score[p.side]>=M.score[e.side]?'Corner: lovely. More of that.':'Corner: duck, then punch straight back.',W/2,304,20,'#ffd23a','center','#120c0c',6)}
   if(M.msgT>0){ctx.globalAlpha=Math.min(1,M.msgT*3);const big=M.msg.length<=3;HK.text(ctx,M.msg,W/2,big?250:205,big?120:nar?50:62,'#fff','center','#120c0c',12);ctx.globalAlpha=1}
@@ -726,7 +727,7 @@ function readInput(p){if(p.ctrl==='remote'){const n=NET.in;p.inp.l=n.l;p.inp.r=n
 document.querySelectorAll('.pad button').forEach(btn=>{const p=+btn.dataset.p,c=btn.dataset.c;
   const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touchI[p][c]=1;touchL[p][c]=1;btn.classList.add('on')},off=()=>{touchI[p][c]=0;btn.classList.remove('on')};
   btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>btn.addEventListener(t,off));btn.addEventListener('contextmenu',e=>e.preventDefault())});
-function useHint(){if(!M||M.hints<=0||M.hintT>0||!(M.state==='play'||M.state==='golden'))return;M.hints--;M.hintT=6;M.hintFor=0;sfx('hint')}
+function useHint(){if(!M||M.hints<=0||M.hintT>0||!(M.state==='play'||M.state==='golden'))return;M.hints=EGH.take(M.hints);M.hintT=6;M.hintFor=0;sfx('hint')}
 function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.state=M.resume;sfx('click')}else if(!ov){M.resume=M.state;M.state='paused';sfx('click')}}
 $('#pauseBtn').onclick=togglePause;$('#hintBtn').onclick=useHint;
 $('#menuBtn').onclick=()=>show('menu');

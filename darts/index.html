@@ -107,6 +107,7 @@ canvas{outline:none}
   </div>
 </div>
 <div class="banner" id="ban" aria-hidden="true"></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -627,9 +628,9 @@ function paint(){if(!G)return;const need=Math.ceil(cfg.legs/2);
   const P=G.p[G.turn];
   if(clk)$('#co').textContent=isCpu()||P.s>21?'':P.s>20?`${P.n==='You'?'Need':P.n+' needs'} the bull (25 or 50)`:`${P.n==='You'?'Need':P.n+' needs'} ${P.s}${P.s<20?`  ·  D${P.s} → ${TN(P.s+2)}  ·  T${P.s} → ${TN(Math.min(21,P.s+3))}`:''}`;
   else $('#co').textContent=!isCpu()&&(cfg.lvl==='easy'||P.s<=170)&&route(P.s,3-cur.length)&&cfg.lvl!=='hard'?`${P.n} require${P.n==='You'?'':'s'} ${P.s}  ·  ${route(P.s,3-cur.length).join('  ')}`:'';
-  $('#hintB').textContent=`Hint${LV[cfg.lvl].hints<50?' ('+G.hints+')':''}`;$('#hintB').disabled=isCpu()||G.over;$('#undoB').disabled=!cur.length||isCpu()||busy||!undoOK();$('#undoB').hidden=!undoOK()}
+  $('#hintB').textContent=`Hint${LV[cfg.lvl].hints<50?' ('+EGH.n(G.hints)+')':''}`;$('#hintB').disabled=isCpu()||G.over;$('#undoB').disabled=!cur.length||isCpu()||busy||!undoOK();$('#undoB').hidden=!undoOK()}
 const undoOK=()=>cfg.mode!=='cpu'||cfg.lvl==='easy';
-function hint(){if(!G||isCpu()||G.over)return;if(G.hints<=0){msg('No hints left this leg.');return}G.hints--;const P=G.p[G.turn];if(CLK()){const t=P.s;hl=t>20?'Bull':t<=18?'T'+t:String(t);msg(t>20?'Aim at the centre: the outer bull (25) counts too.':t<=18?`Aim for treble ${t}: it jumps you to ${TN(t+3)}, and a miss above or below still counts as ${t}.`:`Aim for the fat single ${t}.`);sfx('hint');paint();return}const a=advice(P.s,3-G.cur.length);hl=a.route[0];msg(`Aim for ${a.route[0]}${a.route.length>1?' · route: '+a.text:a.text.includes('leaves')?' · '+a.text:''}`);sfx('hint');paint()}
+function hint(){if(!G||isCpu()||G.over)return;if(!EGH.has(G.hints)){msg('No hints left this leg.');return}G.hints=EGH.take(G.hints);const P=G.p[G.turn];if(CLK()){const t=P.s;hl=t>20?'Bull':t<=18?'T'+t:String(t);msg(t>20?'Aim at the centre: the outer bull (25) counts too.':t<=18?`Aim for treble ${t}: it jumps you to ${TN(t+3)}, and a miss above or below still counts as ${t}.`:`Aim for the fat single ${t}.`);sfx('hint');paint();return}const a=advice(P.s,3-G.cur.length);hl=a.route[0];msg(`Aim for ${a.route[0]}${a.route.length>1?' · route: '+a.text:a.text.includes('leaves')?' · '+a.text:''}`);sfx('hint');paint()}
 function undo(){if(!G.cur.length||isCpu()||busy||!undoOK())return;const P=G.p[G.turn],d=G.cur.pop();G.stuck.pop();if(CLK()){P.s=d.prev;if(d.adv)P.pts--}else{P.s+=d.v;P.pts-=d.v}P.darts--;P.ld--;sfx('click');paint()}
 let msgT;function msg(t){$('#msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('#msg').textContent='',4000)}
 let banT;function banner(t,ms){const b=$('#ban');b.textContent=t;b.classList.add('in');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('in'),ms)}

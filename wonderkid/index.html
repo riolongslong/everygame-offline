@@ -466,6 +466,7 @@ td.zone-sh{color:#c9b3ff!important}.tapc{cursor:pointer}.sc u{color:var(--acc);t
 <main id="app"></main>
 <div class="tick" id="tick" hidden><div></div></div>
 <script src="../shared/heads.js"></script>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -2451,7 +2452,7 @@ function pitchHTML(){return `<div id="sbw" style="margin-top:4px">${sbHTML()}</d
     <div class="minr"><span id="mn">${M.home?'Home':'Away'} · ${FOTXT[FO()]}</span><span id="mc">Chance ${M.n}</span></div>
     <div class="stage" id="stage"><canvas id="cv"></canvas><div class="tip" id="tip" style="display:none"></div></div>
     <div class="minr" style="min-height:22px"><span id="com" style="color:#fff"></span></div>
-    <div class="mfoot"><button class="gb grey" id="hint">Hint · ${M.hints}</button><button class="gb grey" id="skip">Sim to full time</button></div>`}
+    <div class="mfoot"><button class="gb grey" id="hint">Hint · ${EGH.n(M.hints)}</button><button class="gb grey" id="skip">Sim to full time</button></div>`}
 function playChance(){if(!M)return;M.n++;A.innerHTML=pitchHTML();
   $('#hint').onclick=hint;$('#skip').onclick=()=>{if(confirm('Skip the rest of your chances and go to full time?')){stopLoop();S=null;M.noMore=1;M.ffAll=1;feedShow();feedRun()}};
   scrollTo(0,0);const r=Math.random(),type=M.n===1?'open':r<.06?'pen':r<.15?'fk':r<.24?'corner':r<.33?'counter':r<.48?'cross':r<.58?'oneon':'open';M.cur={min:M.min,type,r0:M.rating};scene(type)}
@@ -2490,7 +2491,7 @@ function commentary(kind,mine){const n=surname();
     post:[`${n} hits the post! The whole ground gasps.`,`Off the woodwork! ${n} can't believe it.`],bar:[`It crashes off the crossbar! So close from ${n}.`,`The bar is still shaking from that one!`],wide:[`${mine?n:mt} drags it wide of the far post.`,`Wide. ${mine?n:mt} looks to the sky.`,`${mine?n:mt} opens his body, but it slides past the post.`],over:[`${mine?n:mt} leans back and sends it over the bar.`,`Blazed over! Someone in row Z has a souvenir.`],out:[`It runs out of play before anyone can reach it.`,`Too heavy, and it goes behind.`],
     parry:[`The keeper flings himself across to push it away!`,`What a save! ${mine?n:mt} was already celebrating.`,`A strong hand from the keeper keeps it out.`],catch:[`Straight into the keeper's arms.`,`The keeper gathers it comfortably.`],blocked:[`Charged down by the wall.`,`The wall does its job and blocks it.`],intercept:[`The pass from ${n} is read and cut out.`,`A defender steps in to steal it. Good try from ${n}.`],offside:[`The flag is up. Offside, by half a yard.`,`Offside. The run went a moment too soon.`],cleared:[`Headed away by the defence.`,`A big defender gets there first and heads it clear.`],tackle:[`Strong tackle! ${n} is left on the ground.`,`${n} tries to go past his man, but he wins it cleanly.`],lost:[`${n} is crowded out and loses it.`,`Too many defenders around ${n}, and the chance has gone.`]};
   return pick(T[kind]||['…'])}
-function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||M.hints<=0)return;M.hints--;$('#hint').textContent='Hint · '+M.hints;const b=S.ball,k=S.kpr;
+function hint(){if(!S||S.mode!=='match'||S.ph!=='aim'||!EGH.has(M.hints))return;M.hints=EGH.take(M.hints);$('#hint').textContent='Hint · '+EGH.n(M.hints);const b=S.ball,k=S.kpr;
   const lane=(ax,ay,bx,by)=>Math.min(99,...S.defs.map(d=>{const t=clamp(((d.x-ax)*(bx-ax)+(d.y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1);return hyp(ax+(bx-ax)*t-d.x,ay+(by-ay)*t-d.y)-(d.wall?1.5:0)}));
   const sx=k.x>55?GL+1.3:GR-1.3,sc=lane(b.x,b.y,sx,0);
   const best=S.mates.map(m=>({m,c:lane(b.x,b.y,m.x,m.y)-(m.y>b.y?6:0)+(b.y-m.y)*.05})).sort((a,c)=>c.c-a.c)[0];

@@ -167,6 +167,7 @@ table.lg tr.zu td:first-child{box-shadow:inset 3px 0 0 #4ade80}table.lg tr.zd td
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -749,7 +750,7 @@ function drawBall(b){if(!(M.fx.big>0))return HK.ball(ctx,b,b.r);
 function hud(t){const [a,b]=M.p,nm=p=>M.mode==='net'?p.team.nation:(M.mode==='two'?(p.side?'P2 ':'P1 '):'')+short(p.team.star.name);ctx.save();ctx.textBaseline='alphabetic';
   HK.corners(ctx);HK.names(ctx,nm(a),nm(b),String(M.score[0]),String(M.score[1]));
   const tm=Math.max(0,Math.ceil(M.time));if(M.mode!=='demo')HK.clock(ctx,M.state==='golden'||M.wentGolden&&M.state!=='over'?'Golden Goal':`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`,tm<=10&&M.state!=='golden');
-  if(M.mode!=='demo'&&M.mode!=='net'&&(M.hints>0||M.hintT>0))HK.text(ctx,M.hintT>0?'Get to the arrow and face the goal':`${M.hints} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,62,17,'#7a5a10','center','rgba(250,252,246,.9)',4);
+  if(M.mode!=='demo'&&M.mode!=='net'&&(M.hints>0||M.hintT>0))HK.text(ctx,M.hintT>0?'Get to the arrow and face the goal':`${EGH.n(M.hints)} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,62,17,'#7a5a10','center','rgba(250,252,246,.9)',4);
   if(M.msgT>0){ctx.globalAlpha=Math.min(1,M.msgT*2);const m=M.msg==='GOAL!'?'Goal!':M.msg[0]+M.msg.slice(1).toLowerCase();HK.shout(ctx,m,M.msg==='GOAL!'?215:200,M.msg==='GOAL!');if(M.msg==='GOAL!')HK.text(ctx,`${M.score[0]} - ${M.score[1]}`,W/2,280,58,'#e8f4dc','center','#2f5a38',8)}
   if(M.state==='paused'){ctx.globalAlpha=1;ctx.fillStyle='rgba(230,240,244,.5)';ctx.fillRect(0,0,W,H);HK.shout(ctx,'Paused',H/2)}
   ctx.restore()}
@@ -796,7 +797,7 @@ document.querySelectorAll('.pad button').forEach(btn=>{const p=+btn.dataset.p,c=
 function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.state=M.resume;RG.sfx('click')}else if(!ov){M.resume=M.state;M.state='paused';RG.sfx('click')}}
 $('#pauseBtn').onclick=togglePause;
 /* three hints a match: where the ball is going, and where to stand */
-function useHint(){if(!M||ov||M.hints<=0||M.hintT>0||M.state!=='play'&&M.state!=='golden')return;M.hints--;M.hintT=6;RG.sfx('hint')}
+function useHint(){if(!M||ov||M.hints<=0||M.hintT>0||M.state!=='play'&&M.state!=='golden')return;M.hints=EGH.take(M.hints);M.hintT=6;RG.sfx('hint')}
 $('#hintBtn').onclick=useHint;
 $('#menuBtn').onclick=()=>{if(M&&M.state!=='over'&&M.state!=='paused'){M.resume=M.state;M.state='paused'}show('menu')};
 

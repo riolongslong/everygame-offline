@@ -178,6 +178,7 @@ body{background:radial-gradient(90% 60% at 50% 0%,#18402a,#0a1a10 70%)}
 <div id="ov"></div>
 
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -745,7 +746,7 @@ function hud(t){const [a,b]=M.p;ctx.save();ctx.textBaseline='alphabetic';
   const mid=S.timed?(M.state==='golden'?S.goldenText||'NEXT SCORE WINS':(()=>{const tm=Math.max(0,Math.ceil(M.time));return `${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`})()):(S.midText?S.midText(M):'');
   if(mid&&M.mode!=='demo')HK.clock(ctx,mid[0]+mid.slice(1).toLowerCase(),S.timed&&M.time<=10&&M.state!=='golden');
   if(S.subText){const st=S.subText(M);if(st)HK.text(ctx,st,W/2,64,20,'#2f4a5a','center','#f4f8f6',4)}
-  if(M.hints>0||M.hintT>0)HK.text(ctx,M.hintT>0?S.hintMsg||'Follow the dots':`${M.hints} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,M.state==='serve'||S.subText?86:62,17,'#7a5a10','center','rgba(250,252,246,.9)',4);
+  if(M.hints>0||M.hintT>0)HK.text(ctx,M.hintT>0?S.hintMsg||'Follow the dots':`${EGH.n(M.hints)} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,M.state==='serve'||S.subText?86:62,17,'#7a5a10','center','rgba(250,252,246,.9)',4);
   if(M.msgT>0){ctx.globalAlpha=Math.min(1,M.msgT*2);HK.shout(ctx,M.msg[0]+M.msg.slice(1).toLowerCase(),205,M.msg.length<=8)}
   if(M.state==='paused'){ctx.globalAlpha=1;ctx.fillStyle='rgba(230,240,244,.5)';ctx.fillRect(0,0,W,H);HK.shout(ctx,'Paused',H/2)}
   ctx.restore()}
@@ -776,7 +777,7 @@ function readInput(p){if(p.ctrl==='remote'){const n=NET.in;p.inp.l=n.l;p.inp.r=n
 document.querySelectorAll('.pad button').forEach(btn=>{const p=+btn.dataset.p,c=btn.dataset.c;
   const on=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);touchI[p][c]=1;touchL[p][c]=1;btn.classList.add('on')},off=()=>{touchI[p][c]=0;btn.classList.remove('on')};
   btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>btn.addEventListener(t,off));btn.addEventListener('contextmenu',e=>e.preventDefault())});
-function useHint(){if(!M||M.hints<=0||M.hintT>0||!(M.state==='play'||M.state==='golden'||M.state==='serve'))return;M.hints--;M.hintT=6;M.hintFor=M.mode==='two'?(M.last>=0?1-M.last:0):0;sfx('hint')}
+function useHint(){if(!M||M.hints<=0||M.hintT>0||!(M.state==='play'||M.state==='golden'||M.state==='serve'))return;M.hints=EGH.take(M.hints);M.hintT=6;M.hintFor=M.mode==='two'?(M.last>=0?1-M.last:0):0;sfx('hint')}
 function togglePause(){if(!M||M.state==='over')return;if(M.state==='paused'){M.state=M.resume;sfx('click')}else if(!ov){M.resume=M.state;M.state='paused';sfx('click')}}
 $('#pauseBtn').onclick=togglePause;$('#hintBtn').onclick=useHint;
 $('#menuBtn').onclick=()=>show('menu');

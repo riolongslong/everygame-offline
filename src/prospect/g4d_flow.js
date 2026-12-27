@@ -130,8 +130,8 @@ function endDunk(miss){S.ph='over';const r={kind:'drill',miss,tries:Math.max(1,S
 function endDrill(){if(S.ph==='over')return;S.ph='over';const r=S.mode==='shoot'?{kind:'drill',made:S.made,score:S.score}:{kind:'drill',beats:S.beats,lives:S.lives};S.res=r;call(S.con?`${S.score} points`:S.mode==='shoot'?`${S.made} of 5`:`${S.beats} moves won`);later(()=>{if(S&&S.res===r)finish(r)},1500)}
 
 /* ---------- hints ---------- */
-const hintLabel=()=>S.hints>50?'Hint':`Hint · ${S.hints}`;
-function hint(){if(!S||S.ph==='intro'||S.ph==='over')return;if(S.hints<=0){toast('No hints left this game.');return}const me=S.me;let t;
+const hintLabel=()=>S.hints>50?'Hint':`Hint · ${EGH.n(S.hints)}`;
+function hint(){if(!S||S.ph==='intro'||S.ph==='over')return;if(!EGH.has(S.hints)){toast('No hints left this game.');return}const me=S.me;let t;
   if(S.ph==='ft')t='No one can bother you here. Hold Shoot and let go as the bar reaches the green notch.';else if(S.dkc)t='Run at the hoop at full speed, hold Dunk inside the free-throw line, and let go on the notch.';else if(S.mode==='shoot')t='Let go when the bar reaches the green notch at the top.';
   else if(S.mode==='handle')t='Wait for the red !, then press Move or snap the stick the other way.';
   else if(S.ph==='air'||S.ph==='loose')t='Get to where the ball is coming down and press Rebound as it drops.';
@@ -140,7 +140,7 @@ function hint(){if(!S||S.ph==='intro'||S.ph==='over')return;if(S.hints<=0){toast
   else{const lane=laneRisk(me,{x:HOOP.x,y:HOOP.y+1.5},foes(me),2.2)<.25,op=openness(me),bm=bestMate(),bo=bm?openness(bm):0,d=manOf(me);
     if(lane&&toHoop(me)<25){t='The lane is open! Push the stick all the way at the hoop, then hold Shoot near the rim.';S.arrow=S.t+2.6}else if(op>4.4&&toHoop(me)<26)t=`You are open${isThree(me)?' for three':''}: hold Shoot and let go in the green.`;else if(bm&&bo>5){t=`Number ${bm.num} is open: press Pass or tap him.`;S.showOpen=S.t+3;bm.flash=S.t+2}
     else if(d&&!balanced(d))t='He is off balance: go now!';else t='He is square to you. Press Pick for a screen, use Move to shift him, or tap Shoot quickly to fake.'}
-  if(S.hints<50)S.hints--;$('#hintB').textContent=hintLabel();setTip(t,4200);sfx('hint')}
+  if(S.hints<50)S.hints=EGH.take(S.hints);$('#hintB').textContent=hintLabel();setTip(t,4200);sfx('hint')}
 function defHint(){const me=S.me,h=S.holder,m=me.man;const sh=offT().find(p=>p.shoot>0);if(sh)return near(sh,me)<8?'He is shooting: press Jump now, in front of him.':'Turn and find your man for the rebound.';if(!h)return'A pass is in the air. If it comes near you, press Steal to pick it off.';S.ringT=S.t+3.5;
   if(m!==h)return'Your man does not have it. Let go of the stick to hold the right place, or step towards a pass to steal it.';const g=toHoop(h)-toHoop(me);if(g<.8)return'Get between him and the hoop: stand on the dashed ring.';if(near(me,h)>5)return'You are giving him room to shoot. Close in to the ring.';return'Good position. When the red arrow shows, slide that way. Press Steal when the ball is on your side; Jump only once he rises.'}
 /* the ring to guard from, the drive arrow, the ring round a shooter, and your spot in the play */

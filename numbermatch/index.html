@@ -89,6 +89,7 @@ header a{border-color:#e2d9c6;background:#fff}
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -516,8 +517,8 @@ function addNumbers(){
 function hint(){
   const p=findPair();
   if(!p){setMsg(S.adds>0?'No pairs left. Tap Add.':'No moves left.');RG.sfx('error');return}
-  if(S.hints<=0){setMsg('No hints left on this stage.');return}
-  S.hints--;hintPair=p;RG.sfx('hint');save();render();const el=$('#grid').children[p[0]];el.scrollIntoView({block:'nearest'});setMsg('These two go together.');
+  if(!EGH.has(S.hints)){setMsg('No hints left on this stage.');return}
+  S.hints=EGH.take(S.hints);hintPair=p;RG.sfx('hint');save();render();const el=$('#grid').children[p[0]];el.scrollIntoView({block:'nearest'});setMsg('These two go together.');
 }
 function setMsg(m){$('#msg').textContent=m}
 function render(full){
@@ -526,7 +527,7 @@ function render(full){
   S.cells.forEach((v,i)=>{const el=g.children[i];const cls='n'+(v==null?' x':'')+(i===sel?' sel':'')+(hintPair&&hintPair.includes(i)?' hint':'');
     if(el.className.replace(/ (bad|gone)/g,'')!==cls)el.className=cls;el.textContent=v==null?'·':v;el.setAttribute('aria-label',v==null?'Crossed out':String(v))});
   $('#score').textContent=S.score;$('#stage').textContent=S.stage;$('#best').textContent=Math.max(ld('best',0),S.score);
-  $('#adds').textContent=S.adds;$('#add').disabled=S.adds<=0;$('#hint').textContent=`Hint (${S.hints})`;$('#hint').disabled=S.hints<=0;
+  $('#adds').textContent=S.adds;$('#add').disabled=S.adds<=0;$('#hint').textContent=`Hint (${EGH.n(S.hints)})`;$('#hint').disabled=!EGH.has(S.hints);
   const w=$('#wrap');w.style.setProperty('--rowh',(g.clientWidth/C)+'px');
 }
 function overlay(){

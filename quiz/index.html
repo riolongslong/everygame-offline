@@ -156,6 +156,7 @@ header{display:flex;align-items:center;gap:8px}
   </section>
 </div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -594,7 +595,7 @@ async function start(){
 }
 const who=()=>G.players?G.i%2:0;
 const hintN=k=>G.players?G[k][who()]:G[k];
-const useHint=k=>{if(G.players)G[k][who()]--;else G[k]--};
+const useHint=k=>{if(G.players)G[k][who()]=EGH.take(G[k][who()]);else G[k]=EGH.take(G[k])};
 function handover(){
   const p=G.players[who()];
   overlay(`<p style="letter-spacing:.14em;text-transform:uppercase;font-size:12px">Question ${G.i+1} of ${G.qs.length}</p><h2 style="color:${p.c}">${p.n}</h2><p>Your turn. Pass the phone over.</p><div class="row"><button class="pri" id="go">I’m ready</button></div>`,{go:()=>{closeOv();ask()}})
@@ -617,8 +618,8 @@ function hud(){
   $('#score').textContent=G.players?'':G.score;$('#score').parentElement.classList.toggle('hidden',!!G.players);
   const t=$('#turn');t.classList.toggle('hidden',!G.players);
   if(G.players)t.innerHTML=G.players.map((p,k)=>`<div class="pl${k===who()?' on':''}" style="--pc:${p.c}"><span class="dot"></span><span class="n">${p.n}</span><span class="s">${p.s}</span></div>`).join('');
-  $('#h50n').textContent=hintN('h50');$('#htimen').textContent=hintN('htime');
-  $('#h50').disabled=!hintN('h50')||G.cur?.done||G.cur?.fifty;$('#htime').disabled=!hintN('htime')||G.cur?.done;
+  $('#h50n').textContent=EGH.n(hintN('h50'));$('#htimen').textContent=EGH.n(hintN('htime'));
+  $('#h50').disabled=!EGH.has(hintN('h50'))||G.cur?.done||G.cur?.fifty;$('#htime').disabled=!EGH.has(hintN('htime'))||G.cur?.done;
 }
 function tick(first){
   const c=G.cur;if(!c||c.done)return;
@@ -657,11 +658,11 @@ function next(){
   G.i++;G.players?handover():ask();
 }
 function fifty(){
-  const c=G.cur;if(c.done||c.fifty||!hintN('h50'))return;useHint('h50');c.fifty=true;sfx('hint');
+  const c=G.cur;if(c.done||c.fifty||!EGH.has(hintN('h50')))return;useHint('h50');c.fifty=true;sfx('hint');
   const right=c.opts.indexOf(c.q[3]);const wrong=shuffle([0,1,2,3].filter(i=>i!==right)).slice(0,2);
   const b=document.querySelectorAll('.ans');wrong.forEach(i=>b[i].classList.add('gone'));hud();
 }
-function addTime(){const c=G.cur;if(c.done||!hintN('htime'))return;useHint('htime');c.t+=10;c.max=Math.max(c.max,c.t);sfx('hint');hud();tick(true)}
+function addTime(){const c=G.cur;if(c.done||!EGH.has(hintN('htime')))return;useHint('htime');c.t+=10;c.max=Math.max(c.max,c.t);sfx('hint');hud();tick(true)}
 
 function finish(){
   clearInterval(timerId);const st=store.st;st.played++;

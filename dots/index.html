@@ -72,6 +72,7 @@ svg{width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-us
   <svg id="bd" aria-label="Dots and boxes board"></svg>
   <div class="tools"><button id="undo">↶ Undo</button><button id="hint">💡 Hint (3)</button></div>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -523,7 +524,7 @@ function finish(){G.over=true;draw();const [a,b]=G.sc,cpu=G.mode==='cpu';
 function undo(){if(busy||!G.hist.length||G.over||G.mode==='online')return;
   // in vs-computer, rewind to the player's last turn
   do{const h=JSON.parse(G.hist.pop());Object.assign(G,h)}while(G.mode==='cpu'&&G.turn===1&&G.hist.length);G.fresh=[];sfx('slide');draw();persist()}
-function hint(){if(busy||!G.hints||G.over||(G.mode==='cpu'&&G.turn===1)||(G.mode==='online'&&G.turn!==PT.seat()))return;G.hints--;const l=chooseMove(G.s,'hard');G.hintL=l;G.fresh=[];sfx('hint');draw();setTimeout(()=>{G.hintL=-1;G.fresh=[];if(G&&!G.over)draw()},2200)}
+function hint(){if(busy||!EGH.has(G.hints)||G.over||(G.mode==='cpu'&&G.turn===1)||(G.mode==='online'&&G.turn!==PT.seat()))return;G.hints=EGH.take(G.hints);const l=chooseMove(G.s,'hard');G.hintL=l;G.fresh=[];sfx('hint');draw();setTimeout(()=>{G.hintL=-1;G.fresh=[];if(G&&!G.over)draw()},2200)}
 /* ---------- drawing: biro on squared paper ---------- */
 const svg=$('#bd');let SP=100,PAD=30;
 const rnd1=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -560,7 +561,7 @@ function draw(){const n=G.n,W=n*SP+PAD*2;svg.setAttribute('viewBox',`0 0 ${W} ${
   const again=G.run>0&&!G.over,who=G.mode==='online'?(G.turn===PT.seat()?'You':PT.D.names()[G.turn]):G.mode==='cpu'?(G.turn?'Computer':'You'):(G.turn?'Red':'Blue');
   let sub='';if(coach)sub=capturable(G.s).length?'Gold boxes are yours to take':'Striped boxes have two sides: a third side gives them away';
   $('#turn').innerHTML=G.over?'':`<span style="color:${cols[G.turn]}">${again?(G.mode==='cpu'&&!G.turn?'Box! Go again':who+' goes again…'):G.mode==='cpu'?(G.turn?'Computer’s turn…':'Your turn'):(G.turn?'Red’s turn':'Blue’s turn')}</span>${sub?`<small>${sub}</small>`:''}`;
-  $('#hint').textContent=`💡 Hint (${G.hints})`;$('#hint').disabled=!G.hints||G.over;$('#undo').disabled=!G.hist.length||G.over}
+  $('#hint').textContent=`💡 Hint (${EGH.n(G.hints)})`;$('#hint').disabled=!EGH.has(G.hints)||G.over;$('#undo').disabled=!G.hist.length||G.over}
 /* input: the nearest undrawn line to the pointer, so a tap need not land exactly on it */
 function pick(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();if(!m)return -1;const q=pt.matrixTransform(m.inverse());
   let best=-1,bd=SP*.4;LINES.forEach((L,i)=>{if(G.s[i])return;const [[x1,y1],[x2,y2]]=ends(L),dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((q.x-x1)*dx+(q.y-y1)*dy)/(dx*dx+dy*dy)));

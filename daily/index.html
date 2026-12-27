@@ -216,6 +216,7 @@ body[data-v=tell]{background:radial-gradient(120% 70% at 50% -10%,#2a2224 0%,#12
 </head><body>
 <header><div class="wm">EveryGame <em>Daily</em></div><div class="grow"></div><span id="snd"></span><button class="hb" id="helpBtn" aria-label="How to play">?</button></header>
 <main id="view" aria-live="polite"></main>
+<script src="../shared/hints.js"></script>
 <script src="covers.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
@@ -734,10 +735,10 @@ function tell(){
       let stamp='';if(lieDone&&isLie)stamp='<span class="stamp f">FALSE</span>';else if(cl||(lieDone&&picked&&!isLie)||(reveal&&!isLie))stamp='<span class="stamp t">TRUE</span>';
       const note=(lieDone&&isLie)||reveal?`<span class="note">${esc(reveal?f.note:(f.truth||f.note))}${reveal?` <a href="${esc(f.src)}" target="_blank" rel="noopener">Source</a>`:''}</span>`:'';
       return `<button class="exh${cl?' cleared':''}" data-i="${i}" aria-pressed="${picked&&!lieDone}" aria-disabled="${lieDone||cl}"><span class="lb">EXHIBIT ${L[i]}</span><span class="tx">${esc(f.text)}</span>${note}${stamp}</button>`}).join('')}</div>
-    ${!lieDone?`${LVL()==='h'?'<p class="nohint">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="hClear" ${s.cleared!=null?'disabled':''}>Clear one true statement ${cost(50,LVL()==='e')}</button></div>`}
+    ${!lieDone?`${LVL()==='h'&&!EGH.on?'<p class="nohint">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="hClear" ${s.cleared!=null?'disabled':''}>Clear one true statement ${cost(50,LVL()==='e')}</button></div>`}
       <button class="btn" id="accuse" ${s.pick==null?'disabled':''} style="width:100%">That one's the lie</button>`:''}
     ${lieDone?`<div class="subj"><div class="lb">SUBJECT IDENTIFIED AS</div><div class="redact${s.solved?' solved':''}" id="red" aria-label="${s.done?esc(T.subject):'Hidden'}">${[...sub].map(c=>c===' '?'<i class="sp"> </i>':`<i>${esc(c)}</i>`).join('')}</div>
-      ${!s.done?`${LVL()==='h'?'':`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Narrower category ${cost(30,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints>=2||!(s.hints>=1)?'disabled':''}>First letter <small>−30</small></button></div>`}
+      ${!s.done?`${LVL()==='h'&&!EGH.on?'':`<div class="hints"><button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Narrower category ${cost(30,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints>=2||!(s.hints>=1)?'disabled':''}>First letter <small>−30</small></button></div>`}
       ${s.hints>=1?`<p class="msg" style="color:var(--muted)">Clue: ${esc(T.hint)}${s.hints>=2?` · Starts with <b style="color:var(--ink)">${esc(sub[0])}</b>`:''}</p>`:''}
       <form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Who or what is it?" aria-label="Your answer"><button class="btn">Name it</button></form>
       <div class="msg" id="m">${left(s,'guess')}</div>`:''}
@@ -792,7 +793,7 @@ function bridge(){
     <div class="chain">${W.map((_,i)=>row(i)+(i<6?'<span class="lk" aria-hidden="true"></span>':'')).join('')}</div>
     ${!s.done?`<p class="msg" style="text-align:center;color:var(--muted)">Find the word between <b style="color:var(--ink)">${esc(W[s.act-1])}</b> and <b style="color:var(--ink)">${esc(W[s.act+1])}</b>${fr.length>1?' · tap another gap to switch':''}</p>
       <form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" enterkeyhint="go" placeholder="${esc(W[s.act-1])} ____ ${esc(W[s.act+1])}" aria-label="Missing word"><button class="btn">Link</button></form>
-      ${LVL()==='h'?'<p class="nohint" style="text-align:center">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="h1">Reveal a letter <small>−15</small></button></div>`}`:''}
+      ${LVL()==='h'&&!EGH.on?'<p class="nohint" style="text-align:center">Hard level · no hints</p>':`<div class="hints"><button class="chip" id="h1">Reveal a letter <small>−15</small></button></div>`}`:''}
     <div id="out"></div></section>`;
   if(s.done){bridgeEnd(false);return}
   V.querySelectorAll('.crow[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(fr.includes(i)&&i!==s.act){s.act=i;save();sfx('tap');bridge();setTimeout(()=>$('#g')&&$('#g').focus({preventScroll:true}),30)}});
@@ -829,7 +830,7 @@ function swtch(){
       <div class="tiles" id="aRow">${[...S.answer].map((c,i)=>`<span class="tl blank${s.done?' ok':''}">${s.done?esc(c):''}</span>`).join('')}</div>
       ${!s.done?`<form class="ans" id="f"><input id="g" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="${S.answer.length+4}" placeholder="Your answer" aria-label="Your answer"><button class="btn">Switch</button></form>
       <div class="msg" id="m">${left(s,'try').replace('trys','tries')}</div>`:''}</div></div>
-    ${!s.done?`<div class="hints">${LVL()==='h'?'':`<button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Rule family ${cost(50,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>Worked step <small>−75</small></button>`}<button class="chip" id="replay">Replay examples</button></div>${LVL()==='h'?'<p class="nohint">Hard level · no hints</p>':''}
+    ${!s.done?`<div class="hints">${LVL()==='h'&&!EGH.on?'':`<button class="chip" id="h1" ${s.hints>=1?'disabled':''}>Rule family ${cost(50,LVL()==='e')}</button><button class="chip" id="h2" ${s.hints!==1?'disabled':''}>Worked step <small>−75</small></button>`}<button class="chip" id="replay">Replay examples</button></div>${LVL()==='h'&&!EGH.on?'<p class="nohint">Hard level · no hints</p>':''}
       ${s.hints>=1?`<p class="msg" style="color:var(--muted)">Family: <b style="color:#fff">${esc(S.family)}</b>${s.hints>=2?`<br>${esc(S.step)}`:''}</p>`:''}`:''}
     ${s.guesses.length?`<ul class="wrong">${s.guesses.filter(g=>!exactHit(g,S.accept)).map(g=>`<li><s>${esc(g.toUpperCase())}</s></li>`).join('')}</ul>`:''}
     <div id="out"></div></section>`;

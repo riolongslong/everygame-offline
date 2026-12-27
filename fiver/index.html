@@ -100,6 +100,7 @@ header{border-bottom:0;padding:8px 10px;margin-bottom:4px;border-radius:12px;bac
 <div id="app"></div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -542,7 +543,7 @@ function record(){
   stats.last=G.won?G.day:stats.last;save('stats',stats);
 }
 function hint(){
-  if(G.done||G.hints.length>=HINTS)return;
+  if(G.done||!EGH.has(HINTS-G.hints.length))return;
   const known=new Set(G.hints);
   G.guesses.forEach(g=>score(g,G.ans).forEach((s,i)=>{if(s==='hit')known.add(i)}));
   const open=[0,1,2,3,4].filter(i=>!known.has(i));
@@ -576,7 +577,7 @@ function render(flipLast){
     <div class="modes"><button data-a="daily" aria-pressed="${mode==='daily'}">Daily</button><button data-a="free" aria-pressed="${mode==='free'}">Unlimited</button></div>
     <div class="sub">${mode==='daily'?`Fiver #${G.day+1}`:'Practice word'}</div>
     <div class="board">${rows.join('')}</div>
-    <div class="hintbar"><button class="hintbtn" data-a="hint" ${G.done||G.hints.length>=HINTS?'disabled':''}>Hint (${HINTS-G.hints.length} left)</button>${clue}</div>
+    <div class="hintbar"><button class="hintbtn" data-a="hint" ${G.done||!EGH.has(HINTS-G.hints.length)?'disabled':''}>Hint (${EGH.n(HINTS-G.hints.length)} left)</button>${clue}</div>
     <div class="kb">${krow('qwertyuiop')}${krow('asdfghjkl')}<div class="kr"><button class="k wide" data-k="enter">Enter</button>${[...'zxcvbnm'].map(c=>`<button class="k ${flipLast?'':ks[c]||''}" data-k="${c}">${c}</button>`).join('')}<button class="k wide" data-k="back" aria-label="Delete">⌫</button></div></div>`;
   if(flipLast)setTimeout(()=>{if(!busy)return;document.querySelectorAll('.k[data-k]').forEach(b=>{const s=keyState()[b.dataset.k];if(s)b.classList.add(s)})},1500);
 }

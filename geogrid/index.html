@@ -221,6 +221,7 @@ header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-botto
   <div class="results-card" id="resultsCard"></div>
 </div>
 
+<script src="../shared/hints.js"></script>
 <script src="../shared/turns.js"></script><script src="../shared/eg.js"></script><script src="../shared/sfx.js"></script>
 <script>
 'use strict';
@@ -520,12 +521,12 @@ function openSearch(ci){SFX('tap');
   if(M.done||isCpuTurn()||settling||M.cells[ci])return;activeCell=ci;
   const[rc,cc]=cellCats(ci),rl=CAT_LABELS[rc],cl=CAT_LABELS[cc];
   $('cellCats').textContent=(M.mode==='two'?'Player '+M.turn+': ':'')+rl[1]+' + '+cl[1];
-  $('cellHint').innerHTML='<span class="chip">'+rl[0]+' '+rl[1]+'</span><span class="chip">'+cl[0]+' '+cl[1]+'</span><button class="chip hintb" id="hintBtn">Hint ('+M.hints[M.turn]+')</button>';
-  $('hintBtn').disabled=M.hints[M.turn]<=0;$('hintBtn').onclick=useHint;$('hintTxt').textContent='';
+  $('cellHint').innerHTML='<span class="chip">'+rl[0]+' '+rl[1]+'</span><span class="chip">'+cl[0]+' '+cl[1]+'</span><button class="chip hintb" id="hintBtn">Hint ('+EGH.n(M.hints[M.turn])+')</button>';
+  $('hintBtn').disabled=!EGH.has(M.hints[M.turn]);$('hintBtn').onclick=useHint;$('hintTxt').textContent='';
   $('searchInput').value='';hlIdx=-1;renderResults('');$('searchModal').hidden=false;setTimeout(()=>$('searchInput').focus(),100)}
-function useHint(){if(M.hints[M.turn]<=0)return;SFX('hint');M.hints[M.turn]--;const a=openAnswers(activeCell);
+function useHint(){if(!EGH.has(M.hints[M.turn]))return;SFX('hint');M.hints[M.turn]=EGH.take(M.hints[M.turn]);const a=openAnswers(activeCell);
   $('hintTxt').textContent=a.length?a.length+' unused answer'+(a.length===1?'':'s')+' left. One starts with “'+a[Math.floor(Math.random()*a.length)][0]+'”.':'No unused answers left for this square: try another.';
-  $('hintBtn').textContent='Hint ('+M.hints[M.turn]+')';$('hintBtn').disabled=M.hints[M.turn]<=0;save()}
+  $('hintBtn').textContent='Hint ('+EGH.n(M.hints[M.turn])+')';$('hintBtn').disabled=!EGH.has(M.hints[M.turn]);save()}
 function closeSearch(){$('searchModal').hidden=true;activeCell=-1}
 function renderResults(query){
   const el=$('results'),q=query.trim().toLowerCase();

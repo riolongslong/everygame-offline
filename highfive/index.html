@@ -30,6 +30,7 @@ body.pty #app{padding-bottom:70px}body.pty #ov:has(.menu){place-items:start cent
 </style></head><body><div id="bgd"></div>
 <div id="app"><header><span class="wm" id="wm"></span><span class="grow"></span><span id="snd"></span><button class="hb" id="hintB">Hint</button><button class="hb" id="helpB" aria-label="How to play">?</button><button class="hb" id="menuB">Menu</button></header>
 <div class="pls" id="pls"></div><div id="msg" role="status" aria-live="polite"></div><main id="bd"></main></div><div id="ov" hidden></div><div id="toast" role="status"></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -439,7 +440,7 @@ function takeBack(){if(!U.prac||U.busy||!U.past.length)return;const g=JSON.parse
 function local(){if(net())leaveNet();U.names=U.mode==='cpu'?['You',GAME.bot||'Computer']:['Player 1','Player 2'];U.first=1-U.first;begin(Math.random()*2**32,optO({lvl:U.lvl,mode:U.mode}),U.mode==='cpu'?(GAME.meFirst?0:U.first):0)}
 function paint(){if(!G)return;const s=me(),over=GAME.over(G),t=GAME.turn(G),sc=GAME.score?GAME.score(G):null;
   $('#pls').innerHTML=[0,1].map(i=>`<div class="pl${!over&&(t===i||t===2)?' on':''}" style="--c:var(--p${i})"><i></i><span>${esc(nm(i))}</span>${sc?`<b>${sc[i]}</b>`:''}</div>`).join('');
-  $('#hintB').hidden=!!GAME.noHint||!!U.prac;$('#hintB').innerHTML='<span class="hw">Hint </span>💡'+U.hints;$('#hintB').disabled=!canAct(s)||U.hints<1;$('#msg').textContent=GAME.msg(G,s,over);GAME.draw($('#bd'),G,s,canAct(s))}
+  $('#hintB').hidden=!!GAME.noHint||!!U.prac;$('#hintB').innerHTML='<span class="hw">Hint </span>💡'+EGH.n(U.hints);$('#hintB').disabled=!canAct(s)||!EGH.has(U.hints);$('#msg').textContent=GAME.msg(G,s,over);GAME.draw($('#bd'),G,s,canAct(s))}
 async function act(m,s,from){if(!G||GAME.over(G))return false;const old=U.prac&&!from?JSON.stringify({G,x:GAME.keepBack?GAME.keepBack():0}):'',tok=U.tok,was=me(),fr=GAME.move(G,m,s);if(old&&fr!==false)U.past.push(old);if(fr===false){if(!from){sfx('error')}return false}
   G.n++;U.mark=null;if(net()&&!from)D.send({k:'m',g:U.g,n:G.n,s,m});if(Array.isArray(fr)&&GAME.anim){U.busy=true;await GAME.anim(fr,s);if(tok!==U.tok)return;U.busy=false}
   /* one phone, secret screens: stay on this player's view for a moment, then ask them to pass it over */
@@ -460,7 +461,7 @@ function menu(){const pal=D&&D.ready()&&D.seat()>=0?D.names()[1-D.seat()]:'';
   if(U.mode==='net')U.pick='cpu';else U.pick=mode();bseg('sM',v=>{U.pick=v;const n=$('#pn');if(n)n.hidden=v!=='prac'});bseg('sL',v=>{U.lvl=v;sv('lvl',v)});if(GAME.opt)bseg('sO',v=>{U.opt=v;sv('opt',v)});
   $('#pl').onclick=()=>{sfx('tap');const m=U.pick;if(net())leaveNet();U.prac=m==='prac';U.mode=U.prac?'cpu':m;sv('mode',m);local()};if($('#rs'))$('#rs').onclick=()=>{shut();paint()};$('#hw').onclick=help}
 function help(){modal(`<h2>How to play</h2><ul>${GAME.help.map(h=>`<li>${h}</li>`).join('')}<li><b>Party:</b> you each play on your own phone. Press Start with party.</li></ul><button class="btn" id="ok">Got it</button>`);$('#ok').onclick=()=>{sfx('tap');G&&!GAME.over(G)&&G.n?(shut(),paint()):menu()}}
-function hint(){const s=me();if(!canAct(s)||U.hints<1)return;const h=GAME.hint(G,s);if(!h){toast('No hint for this one.');return}if(!h.free)U.hints--;U.mark=h;sfx('hint');paint();toast(h.t,3600)}
+function hint(){const s=me();if(!canAct(s)||!EGH.has(U.hints))return;const h=GAME.hint(G,s);if(!h){toast('No hint for this one.');return}if(!h.free)U.hints=EGH.take(U.hints);U.mark=h;sfx('hint');paint();toast(h.t,3600)}
 /* ---------- party: the friend on their own phone ---------- */
 function again(){if(EGParty.members().length<2||!D.ready()){toast('Waiting for your party…');return}EGParty.start()}
 function host(){if(D.seat()!==0||!D.ready())return;U.first=1-U.first;const m={k:'go',g:Date.now()%1e9,seed:(Math.random()*2**32)|0,o:optO({lvl:U.lvl,mode:'net'}),f:U.first};D.send(m);join(m)}

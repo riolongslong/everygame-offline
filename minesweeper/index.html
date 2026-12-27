@@ -108,6 +108,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -546,7 +547,7 @@ function safeSquare(){
   return s.length?s[Math.random()*s.length|0]:-1;
 }
 function hint(){
-  if(G.over||G.hints<=0)return;const i=safeSquare();if(i<0)return;G.hints--;RG.sfx('hint');
+  if(G.over||!EGH.has(G.hints))return;const i=safeSquare();if(i<0)return;G.hints=EGH.take(G.hints);RG.sfx('hint');
   render();const el=$('#board').children[i];el.classList.add('hint');el.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function cellSize(){const w=Math.min(innerWidth,560)-24-12-6;return Math.max(24,Math.min(42,Math.floor((w-(G.L.c-1)*3)/G.L.c)))}
@@ -562,7 +563,7 @@ function render(full){
     else if(c.f){cls+=G.over&&!c.m?' wrong':' f';lab='Flagged'}
     if(el.className!==cls){const wasOpen=el.classList.contains('o');el.className=cls+(c.o&&!wasOpen&&!full?' pop':'')}
     if(el.textContent!==String(txt))el.textContent=txt;el.setAttribute('aria-label',lab)});
-  $('#hint').textContent=`Hint (${G.hints})`;$('#hint').disabled=G.over||!G.hints;
+  $('#hint').textContent=`Hint (${EGH.n(G.hints)})`;$('#hint').disabled=G.over||!EGH.has(G.hints);
   $('#levels').innerHTML=Object.entries(LV).map(([k,v])=>`<button data-l="${k}" aria-pressed="${level===k}">${v.label} <span style="opacity:.6;font-weight:500">${v.c}×${v.r}</span></button>`).join('');
   tickTimer();
 }

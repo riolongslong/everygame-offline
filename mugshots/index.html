@@ -121,6 +121,7 @@ body{background:#4a2a14}
 </div>
 <div class="banner" id="banner"></div><div class="toast" id="toast"></div>
 <div class="ov" id="ov" hidden><div class="sh"></div></div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -604,7 +605,7 @@ function buildGrid(){const gr=$('#grid');gr.innerHTML='';PEOPLE.forEach(([n,a],i
   b.innerHTML=`<div class="flap"><div class="ff"><div class="card"><canvas width="200" height="216"></canvas><span>${n}</span></div></div><div class="fb"></div></div>`;gr.append(b);
   face(b.querySelector('canvas').getContext('2d'),200,216,a,i);b.onclick=()=>tapCard(i)})}
 function ui(){$$('.fr').forEach((c,i)=>c.classList.toggle('down',!G.up[i]));$('#cpuN').textContent=G.cpuUp.filter(Boolean).length;$$('#otray i').forEach((c,i)=>c.classList.toggle('down',!G.cpuUp[i]));
-  $('#grid').classList.toggle('guessing',G.guessing);$('#askB').disabled=G.turn!=='me'||G.over;$('#guessB').disabled=G.turn!=='me'||G.over;$('#guessB').textContent=G.guessing?'Cancel guess':'Make a guess';$('#hintB').textContent=`Hint (${G.hints})`}
+  $('#grid').classList.toggle('guessing',G.guessing);$('#askB').disabled=G.turn!=='me'||G.over;$('#guessB').disabled=G.turn!=='me'||G.over;$('#guessB').textContent=G.guessing?'Cancel guess':'Make a guess';$('#hintB').textContent=`Hint (${EGH.n(G.hints)})`}
 function feed(h){$('#feed').innerHTML=h}
 function tapCard(i){if(!G||G.over)return;if(G.guessing){if(!G.up[i])return;return finalGuess(i)}G.up[i]=!G.up[i];sfx('flip');ui()}
 function split(up,q){let y=0,n=0;up.forEach((u,i)=>{if(u){n++;if(Q[q][2](PEOPLE[i][1]))y++}});return[y,n]}
@@ -638,10 +639,10 @@ function end(won,msg){G.over=true;G.won=won;won?stats.w++:stats.l++;SAVE.set('st
     $('#again').onclick=()=>{sfx('tap');newGame()};$('#toMenu').onclick=menu},700)}
 $('#askB').onclick=()=>{sfx('tap');askMenu()};
 $('#guessB').onclick=()=>{if(!G||G.turn!=='me')return;G.guessing=!G.guessing;sfx('tap');ui();if(G.guessing)toast('Tap the face you think it is. '+(diff==='easy'?'A wrong guess costs your turn.':'Wrong guess loses the game!'))};
-$('#hintB').onclick=()=>{if(!G||G.over||G.turn!=='me')return;if(!G.hints)return toast('No hints left this game.');
+$('#hintB').onclick=()=>{if(!G||G.over||G.turn!=='me')return;if(!EGH.has(G.hints))return toast('No hints left this game.');
   const left=G.up.filter(Boolean).length;if(left===1){const i=G.up.indexOf(true);return toast(`Only ${PEOPLE[i][0]} is left — make your guess!`)}
   const o=Q.map((q,i)=>{const[y,n]=split(G.up,i);return{i,s:Math.min(y,n-y)}}).filter(o=>!G.asked.has(o.i)).sort((a,b)=>b.s-a.s)[0];
-  G.hints--;ui();sfx('hint');toast(`Try “${Q[o.i][1]}” — it splits your ${left} faces best.`,3800)};
+  G.hints=EGH.take(G.hints);ui();sfx('hint');toast(`Try “${Q[o.i][1]}” — it splits your ${left} faces best.`,3800)};
 function menu(){const pc=[3,10,17].map(k=>{const c=document.createElement('canvas');c.width=120;c.height=130;face(c.getContext('2d'),120,130,PEOPLE[k][1],k);return`<div><img alt="" src="${c.toDataURL()}"><span>${PEOPLE[k][0]}</span></div>`}).join('');
   openOv(`<div class="mlogo"><div class="mtrio">${pc}</div><h2>Mug<b>shots</b></h2><div class="mtag">Who's your suspect?</div></div><p>You and the computer each have a secret suspect. Ask yes-or-no questions, flip down the faces it rules out, and name theirs first.</p>
   <div class="lab">Computer</div>${seg('dS',DIFF,diff)}<div class="lab">Flip faces</div>${seg('aS',[['1','Automatically'],['0','By hand']],autoFlip?'1':'0')}

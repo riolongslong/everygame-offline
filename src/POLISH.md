@@ -219,3 +219,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 digdrop: rebuilt from src/digdrop: smooth digging, real flowing water, Barnaby and his barrel, 20 checked levels, moss, goo, taps and vents, hats.
 - 2026-12-27 flipside: practice mode: best move and why, every square graded, each level's own reasoning, take back.
 - 2026-12-27 stowaway: rebuilt from src/stowaway: crew who remember, talk, lie and vote, characters, trips, sabotage, you can speak, votes shown, new look. ricochet: tanks no longer stand off.
+- 2026-12-27 hints: the creator code now gives unlimited hints in every game (shared/hints.js).

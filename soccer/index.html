@@ -76,6 +76,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;min-height:0}
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -534,7 +535,7 @@ function cpuTurn(){if(over||turn!==1||moving||ov)return;
   if(cfg.level==='easy'&&Math.random()<.3){const o=ents.filter(e=>e.t===1);const e=o[Math.random()*o.length|0];p.e=e;a=Math.atan2(ball.y-e.y,ball.x-e.x)+(Math.random()-.5)*.6}
   drag={e:p.e,ax:Math.cos(a),ay:Math.sin(a),pow:Math.min(1,pw),cpu:true};render();
   setTimeout(()=>{const d=drag;drag=null;if(!d||over)return;flick(d.e,d.ax*d.pow*MAXV,d.ay*d.pow*MAXV);render()},800)}
-function hint(){if(moving||over||hints<=0||(cfg.mode==='cpu'&&turn===1))return;hints--;hintPlan=plan(turn);RG.sfx('hint');say(hintPlan.shot?'Flick the glowing player along the arrow for a shot on goal.':'The goal is blocked. Push the ball forward with the glowing player.');render()}
+function hint(){if(moving||over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1))return;hints=EGH.take(hints);hintPlan=plan(turn);RG.sfx('hint');say(hintPlan.shot?'Flick the glowing player along the arrow for a shot on goal.':'The goal is blocked. Push the ball forward with the glowing player.');render()}
 
 /* ---------- drawing ---------- */
 let S=1,OX=0,OY=0,DPR=1;
@@ -592,7 +593,7 @@ function render(){
   if(hintPlan&&!drag){const e=hintPlan.e;ctx.setLineDash([4,4]);ctx.strokeStyle=RG.c('#c8ff3d');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(e.x),Y(e.y));ctx.lineTo(X(e.x+Math.cos(hintPlan.a)*22),Y(e.y+Math.sin(hintPlan.a)*22));ctx.stroke();ctx.setLineDash([])}
   const N=names();
   $('#board').innerHTML=`<div class="team${turn===0&&!over?' on':''}"><i style="background:${T[0]}"></i><span>${N[0]}</span></div><div class="sc">${score[0]} – ${score[1]}</div><div class="team r${turn===1&&!over?' on':''}"><span>${N[1]}</span><i style="background:${T[1]}"></i></div>`;
-  $('#hint').textContent=`Hint (${hints})`;$('#hint').disabled=moving||!!over||hints<=0||(cfg.mode==='cpu'&&turn===1);
+  $('#hint').textContent=`Hint (${EGH.n(hints)})`;$('#hint').disabled=moving||!!over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1);
 }
 function shade(h){if(h[0]!=='#')return h;const v=[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*.5));return`rgb(${v})`}
 

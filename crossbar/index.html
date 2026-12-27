@@ -231,6 +231,7 @@ header{display:flex;align-items:center;gap:8px}
 
 <div class="ov mid" id="infoOv" hidden><div class="sheet" role="dialog" aria-modal="true" id="infoBody"></div></div>
 
+<script src="../shared/hints.js"></script>
 <script src="../shared/logos.js"></script><script src="../shared/turns.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
@@ -778,7 +779,7 @@ function drawStrike(){const bd=$('#board');if(!bd||bd.querySelector('.strike'))r
   s.innerHTML=`<path d="M${a[0]-ex} ${a[1]-ey} L${b[0]+ex} ${b[1]+ey}"/>`;bd.appendChild(s)}
 function paintScore(){const el=$('#score');if(!el||!G)return;
   if(G.mode==='solo'){const filled=G.cells.filter(Boolean).length,m=Math.floor(G.solo.left/60),s=String(G.solo.left%60).padStart(2,'0');
-    el.innerHTML=`<div class="pl X on"><span class="mk">✓</span><div><div class="nm">${filled} / 9 filled</div><div class="sub">${G.guesses} guess${G.guesses===1?'':'es'} · ${G.hints.X} hint${G.hints.X===1?'':'s'} left</div></div></div>
+    el.innerHTML=`<div class="pl X on"><span class="mk">✓</span><div><div class="nm">${filled} / 9 filled</div><div class="sub">${G.guesses} guess${G.guesses===1?'':'es'} · ${EGH.n(G.hints.X)} hint${G.hints.X===1?'':'s'} left</div></div></div>
       <div class="tb">Daily grid<b class="clock${G.solo.left<=20?' low':''}">${m}:${s}</b></div>
       <div class="pl O r"><span class="mk">★</span><div><div class="nm">${deepCuts()} deep cut${deepCuts()===1?'':'s'}</div><div class="sub">Lesser-known picks</div></div></div>`;return}
   const cpuO=m=>G.mode==='cpu'&&m==='O';
@@ -852,7 +853,7 @@ function openGuess(k){gK=k;G.sel=k;const r=G.grid.rows[Math.floor(k/3)],c=G.grid
   const steal=!!G.cells[k];
   $('#gT').textContent=steal?`Steal it — name a different player`:'Name a player';
   $('#gIn').value='';$('#gSugs').innerHTML='';$('#gHint').hidden=true;
-  $('#gHintBtn').textContent=`Hint (${G.hints[G.turn]})`;$('#gHintBtn').disabled=!G.hints[G.turn];
+  $('#gHintBtn').textContent=`Hint (${EGH.n(G.hints[G.turn])})`;$('#gHintBtn').disabled=!EGH.has(G.hints[G.turn]);
   $('#gSkip').textContent=G.mode==='solo'?'Close':'Skip turn';
   document.querySelectorAll('.cell').forEach(b=>b.classList.toggle('sel',+b.dataset.k===k));
   $('#guessOv').hidden=false;setTimeout(()=>$('#gIn').focus(),60);suggest()}
@@ -881,10 +882,10 @@ function submit(p){if(!p||gK<0||!G||G.over)return;
     if(G.mode==='solo'){G.solo.left=Math.max(0,G.solo.left-10);paintScore();if(G.solo.left<=0)endSolo();return}
     if(G.mode==='cpu')react('youMiss','smug');
     passTurn(1)}}
-function hint(){if(gK<0||!G.hints[G.turn])return;const k=gK,r=G.grid.rows[Math.floor(k/3)],c=G.grid.cols[k%3];
+function hint(){if(gK<0||!EGH.has(G.hints[G.turn]))return;const k=gK,r=G.grid.rows[Math.floor(k/3)],c=G.grid.cols[k%3];
   const ans=answers(r,c).filter(i=>!G.used.has(i)&&!(G.cells[k]&&G.cells[k].p===i));if(!ans.length){$('#gHint').hidden=false;$('#gHint').textContent='No more players left for this square.';return}
   const top=ans.slice(0,Math.min(8,ans.length)),p=P[top[Math.floor(Math.random()*top.length)]];
-  G.hints[G.turn]--;if(G.turn==='X')G.hintUsed=true;$('#gHintBtn').textContent=`Hint (${G.hints[G.turn]})`;$('#gHintBtn').disabled=!G.hints[G.turn];sfx('hint');
+  G.hints[G.turn]=EGH.take(G.hints[G.turn]);if(G.turn==='X')G.hintUsed=true;$('#gHintBtn').textContent=`Hint (${EGH.n(G.hints[G.turn])})`;$('#gHintBtn').disabled=!EGH.has(G.hints[G.turn]);sfx('hint');
   const POS={G:'goalkeeper',D:'defender',M:'midfielder',F:'forward'},ini=p.n.split(' ').map(w=>w[0]).join('.')+'.';
   $('#gHint').hidden=false;$('#gHint').innerHTML=`Try a ${p.pos?POS[p.pos]+' ':'player '}from <b>${esc(p.nat>=0?D.nats[p.nat][0]:'?')}</b>${p.y?`, born <b>${p.y}</b>`:''}. Initials <b>${esc(ini)}</b> · ${ans.length} possible answer${ans.length===1?'':'s'}.`;paintScore()}
 /* taps inside the guess sheet act at once and keep the keyboard up (no first tap lost to closing it) */

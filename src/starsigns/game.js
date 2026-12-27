@@ -46,7 +46,7 @@ function bar(){return`<div class="bar"><span class="dots">${S.steps.map((s,i)=>`
 function add(n){cur().pts+=n;S.score+=n;const e=$('#sc');if(e){e.textContent=S.score;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
 function step(){const q=cur();if(!q)return finish();busy=false;S.left=0;S.ph=q.k;({w:walk,m:map,q:fire})[q.k]();hintBtn();scrollTo(0,0)}
 function next(){sfx('tap');S.i++;step()}
-function hintBtn(){const h=$('#hint'),q=cur(),on=S&&!S.over&&q&&(q.k==='w'?!q.done:q.k==='m'?S.ph==='draw':S.ph==='run');h.hidden=!S||S.over;h.disabled=!on||S.hints<1;$('#hn').textContent=S?S.hints:0}
+function hintBtn(){const h=$('#hint'),q=cur(),on=S&&!S.over&&q&&(q.k==='w'?!q.done:q.k==='m'?S.ph==='draw':S.ph==='run');h.hidden=!S||S.over;h.disabled=!on||!EGH.has(S.hints);$('#hn').textContent=S?EGH.n(S.hints):0}
 /* ---------- the guests ---------- */
 const PTS=[100,70,45,25];
 function sub(s){return cfg.lvl==='easy'?`${dates(s)} · ${s.el}`:cfg.lvl==='normal'?s.em:''}
@@ -79,11 +79,11 @@ function answer(o){const q=cur(),x=q&&q.k==='q'&&q.Q[q.i];if(!x||busy||S.ph!=='r
   const me=S;setTimeout(()=>{if(S!==me||S.ph!=='run')return;q.i++;ask();hintBtn()},good?330:1100)}
 function fireEnd(){const q=cur();S.ph='done';S.left=0;if(q.right>=15)ach('quick');sfx('buzzer');S.i++;finish()}
 /* ---------- hints ---------- */
-$('#hint').onclick=()=>{const q=cur();if(!S||S.hints<1||S.over)return;
+$('#hint').onclick=()=>{const q=cur();if(!S||!EGH.has(S.hints)||S.over)return;
   if(q.k==='w'&&!q.done){const w=q.o.filter(s=>s!==q.s&&!q.no.includes(s.id));if(w.length<2)return toast('You can work this one out.');w.sort((a,b)=>hash(a.id+S.seed)-hash(b.id+S.seed)).slice(0,Math.ceil(w.length/2)).forEach(s=>q.no.push(s.id));clues();speak("I've sent half of them home. You're welcome.")}
   else if(q.k==='m'&&S.ph==='draw'){q.pk=(q.pk||0)+1;mapDraw(true);const me=S;setTimeout(()=>{if(S===me&&cur()===q&&!q.done)mapDraw()},1300);speak("Quick peek. Don't tell anyone.")}
   else if(q.k==='q'&&S.ph==='run'&&!busy&&!q.Q[q.i].cut){const x=q.Q[q.i];x.cut=1;let n=0;$$('.qo button').forEach(b=>{if(b.dataset.o!==x.a&&n<2){n++;b.disabled=true;b.classList.add('gone')}})}
-  else return;S.hints--;S.hinted++;sfx('hint');hintBtn()};
+  else return;S.hints=EGH.take(S.hints);S.hinted++;sfx('hint');hintBtn()};
 /* ---------- the clock: stops while you read the rules or put the phone down, except in a party ---------- */
 const inP=()=>!!(window.EGParty&&EGParty.active);let t0=performance.now(),secs=-1;
 setInterval(()=>{const n=performance.now(),dt=(n-t0)/1000;t0=n;if(!S||S.over||!S.left)return;if(!inP()&&(document.hidden||!$('#ov').hidden||$('#egLeave')||dt>1.5))return;S.left=Math.max(0,S.left-dt);const e=$('#tm');if(e){const s=Math.ceil(S.left);e.style.setProperty('--w',S.left/S.full*100+'%');e.className='tm on'+(S.ph!=='look'&&s<=10?' low':'');if(s!==secs){secs=s;e.innerHTML=S.ph==='look'?'<b>Look</b>':`<b>${s}s</b>`;if(S.ph==='run'&&s<=5&&s)sfx('tick')}}

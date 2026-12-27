@@ -556,6 +556,7 @@ small.muted{font-size:13px}
 .scorers{margin:-2px 10px 4px;text-align:center}
 </style>
 <div class="wrap" id="app"></div>
+<script src="../shared/hints.js"></script>
 <script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/store.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
@@ -1174,13 +1175,13 @@ GAMES.bj=(()=>{
       const em=isBJ(hb),cost=Math.round(hb.bet/2),why=em?"Even money pays your blackjack 1 to 1 now. Over time you keep more by declining and taking 3 to 2 when the dealer has no blackjack.":"Insurance pays 2 to 1, but the hole card is a 10-value card less than a third of the time, so it loses over time.";
       ctrl=`<p class="felt-text">The dealer shows an ace. ${em?"You have blackjack: take even money?":`Insure your bet for ${fmt(cost)}?`}</p>
       <div class="controls"><button class="btn ghost" id="insY">${em?"Even money":`Insurance ${fmt(cost)}`}</button><button class="btn${level===0?" coach":""}" id="insN">${em?"No, play on":"No insurance"}</button></div>
-      ${hintOn||level===0?`<div class="hint">Basic strategy says <b>No</b>. ${why}</div>`:`<div class="controls"><button class="link" id="hint" ${hintsLeft>0?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: should I insure?":hintsLeft>0?`Hint: should I insure? (${hintsLeft} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
+      ${hintOn||level===0?`<div class="hint">Basic strategy says <b>No</b>. ${why}</div>`:`<div class="controls"><button class="link" id="hint" ${EGH.has(hintsLeft)?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: should I insure?":EGH.has(hintsLeft)?`Hint: should I insure? (${EGH.n(hintsLeft)} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
     }else if(phase==="play"&&hb&&dealer.length>=2&&!busy){
       const a=advice(hb,up),two=hb.cards.length===2;
       const canD=two&&W.bal>=hb.bet&&!hb.splitAce,canS=two&&val(hb.cards[0])===val(hb.cards[1])&&hands.length<4&&W.bal>=hb.bet;
       const cc=m=>level===0&&a[0]===m?" coach":"";
       ctrl=`<div class="controls"><button class="btn${cc("Hit")}" id="hit">Hit</button><button class="btn${cc("Stand")}" id="stand">Stand</button><button class="btn ghost${cc("Double")}" id="dbl" ${canD?"":"disabled"}>Double</button><button class="btn ghost${cc("Split")}" id="spl" ${canS?"":"disabled"}>Split</button>${LS()&&!hb.split&&hands.length===1?`<button class="btn ghost${cc("Surrender")}" id="sur" ${canSurr(hb)?"":"disabled"}>Surrender</button>`:""}</div>
-      ${hintOn||level===0?`<div class="hint">Basic strategy says <b>${a[0]}</b>. ${a[1]}</div>`:`<div class="controls"><button class="link" id="hint" ${hintsLeft>0?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: what's the best move?":hintsLeft>0?`Hint: what's the best move? (${hintsLeft} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
+      ${hintOn||level===0?`<div class="hint">Basic strategy says <b>${a[0]}</b>. ${a[1]}</div>`:`<div class="controls"><button class="link" id="hint" ${EGH.has(hintsLeft)?"":"disabled style=\"opacity:.4;pointer-events:none\""}>${hintsLeft===Infinity?"Hint: what's the best move?":EGH.has(hintsLeft)?`Hint: what's the best move? (${EGH.n(hintsLeft)} left this shoe)`:"No hints left this shoe"}</button></div>`}`;
     }else if(phase==="done"){
       ctrl=`<div class="controls"><button class="btn" id="again" ${lastBet<=W.bal&&lastBet>=MIN?"":"disabled"}>Same bet (${fmt(lastBet)})</button><button class="btn ghost" id="newbet">Change bet</button></div>${level===0?`<div class="hint">${coach.length?`<b>Coach:</b> ${coach[coach.length-1]}${coach.length>1?` (and ${coach.length-1} more this hand)`:""}`:"<b>Coach:</b> every move this hand matched basic strategy. Nicely played."}</div>`:""}${W.bal<MIN?`<p class="felt-text">Out of chips. Collect free chips on the casino floor.</p>`:""}`;
     }
@@ -1210,7 +1211,7 @@ GAMES.bj=(()=>{
     on("clr",()=>{bet=0;render()});on("x2",()=>{bet*=2;RG.sfx("place");render()});on("re",()=>{bet=lastBet;render()});
     on("deal",deal);on("hit",hit);on("stand",stand);on("dbl",dbl);on("spl",split);on("sur",surrender);
     on("insY",()=>insure(true));on("insN",()=>insure(false));
-    on("hint",()=>{if(hintsLeft<=0)return;hintsLeft--;hintOn=true;RG.sfx("hint");render()});
+    on("hint",()=>{if(!EGH.has(hintsLeft))return;hintsLeft=EGH.take(hintsLeft);hintOn=true;RG.sfx("hint");render()});
     on("again",()=>{bet=lastBet;deal()});on("newbet",()=>{phase="bet";hands=[];dealer=[];bet=0;msg="";render()});
   }
   async function deal(){
@@ -2558,7 +2559,7 @@ CF.step=function(T,dt){const ev=[],R=CF.R,D=2*R,f0=CF.front(T.t);T.t+=dt;const f
       <div class="cf-mach" role="group" aria-label="Machine">${MACH.map((m,i)=>`<button class="cf-m ${i===mi?"on":""}" data-m="${i}"><i class="chip" style="--c:${chipCol(m.v)}"></i><b>${m.name}</b><small>${m.v} a drop</small></button>`).join("")}</div>
       <div class="cf-cab"><canvas id="cfcv" aria-label="Coin pusher table. Tap a chute to drop a counter."></canvas></div>
       <div class="cf-chutes">${CHUTES.map((_,i)=>`<button class="btn cf-ch" data-c="${i}" aria-label="Drop in chute ${i+1}">${i+1}</button>`).join("")}</div>
-      <div class="controls"><button class="btn ghost sm" id="cfauto">Auto ×10</button><button class="btn ghost sm" id="hint">💡 Hint (${hints})</button><button class="btn ghost sm" id="cfreset" title="Only when the table is nearly empty">Refill table</button></div>
+      <div class="controls"><button class="btn ghost sm" id="cfauto">Auto ×10</button><button class="btn ghost sm" id="hint">💡 Hint (${EGH.n(hints)})</button><button class="btn ghost sm" id="cfreset" title="Only when the table is nearly empty">Refill table</button></div>
       <p class="cf-sess" id="cfs"></p></div>`;
     cv=$("#cfcv");ctx=cv.getContext("2d");size();
     $$("[data-m]",el).forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(i===mi)return;save();auto=0;mi=i;localStorage.setItem("eg.cf.m",i);T=load(i);drops=[];fx=[];hintChute=-1;RG.sfx("tab");render()});
@@ -2570,7 +2571,7 @@ CF.step=function(T,dt){const ev=[],R=CF.R,D=2*R,f0=CF.front(T.t);T.t+=dt;const f
     addEventListener("resize",size);paintSess();
     cancelAnimationFrame(anim);last=performance.now();anim=requestAnimationFrame(loop)}
   function paintSess(){const s=$("#cfs");if(!s)return;const net=sess.out-sess.in;s.innerHTML=`Dropped <b>${fmt(sess.in)}</b> · Won <b>${fmt(sess.out)}</b> · <span class="${net>=0?"up":"dn"}">${net>=0?"+":""}${fmt(net)}</span>`;
-    const a=$("#cfauto");if(a)a.textContent=auto?`Stop (${auto})`:"Auto ×10";const h=$("#hint");if(h){h.textContent=busyHint?"Testing…":`💡 Hint (${hints})`;h.classList.toggle("off",!hints||busyHint)}}
+    const a=$("#cfauto");if(a)a.textContent=auto?`Stop (${auto})`:"Auto ×10";const h=$("#hint");if(h){h.textContent=busyHint?"Testing…":`💡 Hint (${EGH.n(hints)})`;h.classList.toggle("off",!EGH.has(hints)||busyHint)}}
   /* ---------- projection ---------- */
   let yb,yf,kb,kf,pegTop,pegBot;
   function size(){if(!cv||!cv.isConnected)return;const w=Math.min(560,el.clientWidth||360);cw=w;ch=Math.round(w*1.32);const d=Math.min(2,devicePixelRatio||1);
@@ -2583,10 +2584,10 @@ CF.step=function(T,dt){const ev=[],R=CF.R,D=2*R,f0=CF.front(T.t);T.t+=dt;const f
     const rows=6,path=[];let tx=CHUTES[c];for(let r=0;r<rows;r++){tx+=(Math.random()<.5?-1:1)*17;tx=Math.max(CF.R+2,Math.min(CF.TW-CF.R-2,tx));path.push(tx)}
     drops.push({c,x0:CHUTES[c],path,t:0,k:Math.random()<BONUS_P?1:0});hintChute=-1;paintSess()}
   function landDrop(d){CF.drop(T,d.path[d.path.length-1]+(Math.random()-.5)*8,d.k);if(d.k===1)toast("Bonus counter!");RG.sfx("clack")}
-  function hint(){if(!hints||busyHint)return;busyHint=true;paintSess();setTimeout(()=>{
+  function hint(){if(!EGH.has(hints)||busyHint)return;busyHint=true;paintSess();setTimeout(()=>{
       const score=CHUTES.map(cx=>{let s=0;for(let trial=0;trial<2;trial++){const t={coins:T.coins.map(c=>({...c})),t:T.t,id:T.id};let tx=cx;for(let r=0;r<6;r++)tx=Math.max(CF.R,Math.min(CF.TW-CF.R,tx+(Math.random()<.5?-1:1)*17));CF.drop(t,tx);
         for(let i=0;i<240;i++)for(const e of CF.step(t,1/60))s+=e.type==="win"?(e.coin.k===2?JACK_X:e.coin.k===1?BONUS_X:1):-.3}return s});
-      hintChute=score.indexOf(Math.max(...score));hintT=6;hints--;busyHint=false;RG.sfx("hint");paintSess();
+      hintChute=score.indexOf(Math.max(...score));hintT=6;hints=EGH.take(hints);busyHint=false;RG.sfx("hint");paintSess();
       toast(`Chute ${hintChute+1} looks best right now`)},30)}
   /* ---------- loop ---------- */
   function loop(now){anim=requestAnimationFrame(loop);if(!cv.isConnected){cancelAnimationFrame(anim);return}

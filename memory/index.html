@@ -78,6 +78,7 @@ header a,header button{background:transparent;border:1.5px solid var(--line);fon
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -504,7 +505,7 @@ function sync(){
     c.classList.toggle('up',up);c.classList.toggle('done',done);c.classList.toggle('hint',S.hintAt.has(i));
     c.setAttribute('aria-label',up||done?S.faces[S.deck[i]][0]+(done?', matched':''):'Hidden card');
   });
-  $('#hintBtn').disabled=!!S.end||S.hints>=HINTS;$('#hintBtn').textContent=`Hint (${HINTS-S.hints})`;
+  $('#hintBtn').disabled=!!S.end||!EGH.has(HINTS-S.hints);$('#hintBtn').textContent=`Hint (${EGH.n(HINTS-S.hints)})`;
 }
 function setMsg(m){$('#msg').textContent=m}
 const who=p=>S.players[p];
@@ -569,7 +570,7 @@ function cpu(){
   },800);
 }
 function hint(){
-  if(S.end||lock||S.hints>=HINTS||(cfg.mode==='cpu'&&S.turn===1))return;
+  if(S.end||lock||!EGH.has(HINTS-S.hints)||(cfg.mode==='cpu'&&S.turn===1))return;
   S.hints++;
   const open=S.deck.map((_,i)=>i).filter(i=>!S.done.has(i));
   if(S.up.length===1){const i=S.up[0];S.hintAt=new Set([S.deck.findIndex((v,k)=>v===S.deck[i]&&k!==i)]);setMsg('Its match is glowing.')}

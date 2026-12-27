@@ -114,6 +114,7 @@ h1{filter:drop-shadow(0 4px 14px rgba(255,122,182,.35))}
   <p class="how">Join matching tiles to forge 2048. Swipe or use the arrow keys. Hint (H) suggests the best move and says why; Undo is Z. Hard spawns more 4s. Daily is the same seeded board for everyone, with one target tile to reach each day.</p>
 </div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -701,7 +702,7 @@ function draw(sliding){
       const fl=document.createElement('i');fl.className='gain';fl.textContent='+'+(score-was);sb.parentNode.appendChild(fl);setTimeout(()=>fl.remove(),800)}}
   $('#newBtn').textContent=mode==='daily'?'Restart':'New game';
   const ub=$('#undoBtn');ub.disabled=!canUndo();ub.innerHTML=undos===Infinity?'Undo':undos>0?`Undo <small>${undos} left</small>`:'No undo';
-  const hb=$('#hintBtn');hb.disabled=hints<=0||over;hb.innerHTML=hints===Infinity?'Hint':hints>0?`Hint <small>${hints} left</small>`:'No hints';
+  const hb=$('#hintBtn');hb.disabled=!EGH.has(hints)||over;hb.innerHTML=hints===Infinity?'Hint':EGH.has(hints)?`Hint <small>${EGH.n(hints)} left</small>`:'No hints';
   if(!sliding){const hi=Math.max(0,...tiles.map(t=>t.v));
     if(mode==='daily'){const tg=dailyTarget(today),hit=(dlog()[today]||{}).hit,st=streak();
       $('#stats').innerHTML=`<span>Target <b class="${hit?'hit':''}">${hit?'✓ ':''}${tg}</b></span><span>Top <b>${hi}</b></span><span>Moves <b>${moves}</b></span>${st?`<span>Streak <b>${st}</b></span>`:''}`}
@@ -721,9 +722,9 @@ function undo(){if(!canUndo())return;tiles=prev.tiles.map(t=>({...t,id:nextId++,
   if(undos!==Infinity)undos--;topTile=Math.max(...tiles.map(t=>t.v));clearHint();$('#tiles').innerHTML='';persist();draw()}
 function clearHint(){BOARD.querySelectorAll('.arrow').forEach(a=>a.remove())}
 function hint(){
-  if(over||hints<=0||(won&&!keep))return false;
+  if(over||!EGH.has(hints)||(won&&!keep))return false;
   const d=bestMove();if(d<0)return false;
-  if(hints!==Infinity){hints--;persist();draw()}
+  if(hints!==Infinity){hints=EGH.take(hints);persist();draw()}
   clearHint();
   const a=document.createElement('div');a.className='arrow d'+d;a.innerHTML=`<svg viewBox="0 0 100 100" role="img" aria-label="${['Up','Right','Down','Left'][d]}"><path transform="rotate(${d*90} 50 50)" d="M50 8 L88 50 H64 V92 H36 V50 H12 Z"/></svg><em>${why(d)}</em>`;BOARD.appendChild(a);setTimeout(()=>a.remove(),2600);
 }

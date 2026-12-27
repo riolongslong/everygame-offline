@@ -42,7 +42,7 @@ function start(diff,from){const D=DIFF[diff];Object.assign(G,{diff,i:from||0,liv
 function clearQ(){for(const t of G.T){clearTimeout(t);clearInterval(t)}G.T=[];for(const f of G.off)f();G.off=[];G.hitNum=false;$('#bomb').hidden=true;cancelAnimationFrame(G.raf)}
 const later=(fn,ms)=>{const t=setTimeout(fn,ms);G.T.push(t);return t},every=(fn,ms)=>{const t=setInterval(fn,ms);G.T.push(t);return t};
 function on(el,ev,fn,o){el.addEventListener(ev,fn,o);G.off.push(()=>el.removeEventListener(ev,fn,o))}
-function hud(){$('#qn').textContent='Q'+(G.i+1);$('#lives').innerHTML=Array.from({length:DIFF[G.diff].lives},(_,k)=>`<i class="${k<G.lives?'on':''}">♥</i>`).join('');$('#bSkip').textContent=`Skip ×${G.skips}`;$('#bSkip').disabled=G.skips<=0;$('#bHint').textContent=`Hint ×${G.hints}`;$('#bHint').disabled=G.hints<=0||G.hinted===G.i;
+function hud(){$('#qn').textContent='Q'+(G.i+1);$('#lives').innerHTML=Array.from({length:DIFF[G.diff].lives},(_,k)=>`<i class="${k<G.lives?'on':''}">♥</i>`).join('');$('#bSkip').textContent=`Skip ×${G.skips}`;$('#bSkip').disabled=G.skips<=0;$('#bHint').textContent=`Hint ×${EGH.n(G.hints)}`;$('#bHint').disabled=!EGH.has(G.hints)||G.hinted===G.i;
   $('#prog i').style.width=(G.i/QS.length*100)+'%';document.body.style.setProperty('--h',(G.i*37+200)%360)}
 function showQ(){clearQ();G.busy=false;const q=QS[G.i];hud();const A=$('#ans');A.className='ans t-'+q.t;A.innerHTML='';$('#qt').innerHTML=q.q;$('#card').classList.remove('pop');void $('#card').offsetWidth;$('#card').classList.add('pop');
   if(G.i+1>(META.best[G.diff]||0)){META.best[G.diff]=G.i+1;saveMeta()}if(G.i+1>=10)ach('ten');if(G.i+1>=20)ach('half');
@@ -99,7 +99,7 @@ const TYPES={
 /* ---------- controls ---------- */
 function bind(){$('#qn').onclick=()=>{if(G.hitNum&&!G.busy)right()};
   $('#bSkip').onclick=()=>{if(G.busy||G.skips<=0)return;G.skips--;G.usedSkip=true;sfx('pop');toast('Skipped.');clearQ();next()};
-  $('#bHint').onclick=()=>{if(G.busy||G.hints<=0||G.hinted===G.i)return;G.hints--;G.hinted=G.i;G.usedHint=true;sfx('hint');hud();toast('Hint: '+QS[G.i].h,5200)};
+  $('#bHint').onclick=()=>{if(G.busy||!EGH.has(G.hints)||G.hinted===G.i)return;G.hints=EGH.take(G.hints);G.hinted=G.i;G.usedHint=true;sfx('hint');hud();toast('Hint: '+QS[G.i].h,5200)};
   $('#bQuit').onclick=()=>{modal(`<h2>Leave the quiz?</h2><p>You are on question ${G.i+1}. Leaving ends this run.</p><div class="row2"><button class="alt" id="oX">Keep going</button><button class="big" id="oL">Leave</button></div>`);$('#oX').onclick=closeModal;$('#oL').onclick=()=>{closeModal();clearQ();titleV()}};
   addEventListener('keydown',e=>{if($('#game').hidden||!$('#ov').hidden||e.target.closest('input'))return;const k='1234'.indexOf(e.key);if(k>=0){const b=$$('#ans .ab')[k];if(b)b.click()}})}
 function boot(){bind();titleV()}

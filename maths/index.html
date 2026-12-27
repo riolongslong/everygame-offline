@@ -96,6 +96,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 6px 0}
     <div class="keys" id="keys"></div>
   </section>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -517,7 +518,7 @@ function next(){if(G.n&&G.i>=G.n)return end();G.q=makeQ(G.l);G.i++;G.inp='';G.qT
 function paintAns(){const a=$('#ans');a.textContent=G.inp;a.className='ans blink'}
 function paintTop(){if(!G)return;$('#tm').textContent=G.time?Math.ceil(G.time):fmt(G.el);$('#tm').classList.toggle('low',!!G.time&&G.time<10);
   $('#qc').textContent=G.n?`${Math.min(G.i,G.n)}/${G.n}`:`${G.ok} right`;$('#sc').textContent=G.score+' pts';$('#pb').style.width=(G.n?(G.i-1)/G.n:1-G.time/60)*100+'%';
-  $('#qn').textContent=G.m==='tables'?`${G.t} times table`:MODES[G.m].name;const h=$('#khint');if(h){h.textContent=`Hint ${G.hints}`;h.disabled=!G.hints}}
+  $('#qn').textContent=G.m==='tables'?`${G.t} times table`:MODES[G.m].name;const h=$('#khint');if(h){h.textContent=`Hint ${EGH.n(G.hints)}`;h.disabled=!EGH.has(G.hints)}}
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function buildKeys(){const k=$('#keys');k.innerHTML='';
   const L=[['7'],['8'],['9'],['⌫','del'],['4'],['5'],['6'],['Enter','ent'],['1'],['2'],['3'],['−','neg'],['0'],['Hint','hint'],['Skip','skip']];
@@ -539,7 +540,7 @@ function submit(){if(!G.inp||G.inp==='-')return;const ok=+G.inp===G.q.a,a=$('#an
     if(G.time)G.time=Math.max(0,G.time-2);G.lock=true;setTimeout(()=>{if(!G)return;G.lock=false;next()},1400)}
   save();paintTop()}
 function skip(){G.streak=0;G.miss.push([G.q.t,G.q.a,'skipped']);$('#fb').className='fb no';$('#fb').textContent=`${G.q.t} = ${G.q.a}`;sfx('slide');G.lock=true;setTimeout(()=>{if(!G)return;G.lock=false;next()},900)}
-function hint(){if(!G.hints||G.tipShown)return;G.hints--;G.tipShown=true;$('#tip').textContent='💡 '+tip(G.q);sfx('hint');paintTop()}
+function hint(){if(!EGH.has(G.hints)||G.tipShown)return;G.hints=EGH.take(G.hints);G.tipShown=true;$('#tip').textContent='💡 '+tip(G.q);sfx('hint');paintTop()}
 function end(){clearInterval(timer);if(!G)return;const g=G;G=null;st.tot.games++;
   const key=g.m==='tables'?'tables'+g.t:g.m==='daily'?'daily':g.m+'-'+g.l,prev=st.best[key]||0,nb=g.score>prev;if(nb)st.best[key]=g.score;
   if(g.m==='daily'&&!st.daily[today()])st.daily[today()]={s:g.score,ok:g.ok};save();sfx(g.ok>=Math.max(5,(g.n||g.i)*.6)?'fanfare':'win');

@@ -81,6 +81,7 @@ header .wm{display:none}
   <div class="ov" id="ovPause" hidden><div class="card"><h1>Paused</h1><button class="btn" id="resumeBtn">Resume</button><button class="btn alt" id="restartBtn">Restart</button><button class="btn alt" id="menuBtn">Menu</button></div></div>
   <div class="ov" id="ovOver" hidden><div class="card" id="overCard"></div></div>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== Arcade shell ===== */
 const $=s=>document.querySelector(s);
@@ -91,7 +92,7 @@ function fit(){DPR=Math.min(2.5,window.devicePixelRatio||1);W=cv.clientWidth;H=c
 const ARC={state:'menu',diff:store.get('diff','normal'),hints:3,raf:0,last:0,
   toast(msg,ms=1400){const t=$('#toast');t.innerHTML=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),ms)},
   hud(h){$('#hud').innerHTML=h},
-  setHints(n){this.hints=n;$('#hintBtn').textContent='💡'+n;$('#hintBtn').disabled=n<=0||this.state!=='play'},
+  setHints(n){this.hints=n;$('#hintBtn').textContent='💡'+EGH.n(n);$('#hintBtn').disabled=!EGH.has(n)||this.state!=='play'},
   start(opts){$('#ovStart').hidden=true;$('#ovOver').hidden=true;$('#ovPause').hidden=true;this.state='play';this.setHints(GAME.hintCount||3);GAME.reset(this.diff,opts);sfx('whistle');this.loop()},
   loop(){cancelAnimationFrame(this.raf);this.last=performance.now();const f=t=>{if(this.state!=='play')return;const dt=Math.max(0,Math.min(.05,(t-this.last)/1000));this.last=t;GAME.step(dt);GAME.draw(ctx,W,H);this.raf=requestAnimationFrame(f)};this.raf=requestAnimationFrame(f)},
   pause(){if(this.state!=='play')return;this.state='pause';$('#ovPause').hidden=false;sfx('close')},
@@ -118,7 +119,7 @@ function renderStart(){const c=$('#startCard'),d=ARC.diff;
   if(GAME.bindMenu)GAME.bindMenu(c)}
 $('#pauseBtn').onclick=()=>ARC.state==='play'?ARC.pause():ARC.resume();
 $('#resumeBtn').onclick=()=>ARC.resume();$('#restartBtn').onclick=()=>{sfx('click');ARC.start(GAME.restartOpts&&GAME.restartOpts())};$('#menuBtn').onclick=()=>{sfx('click');ARC.menu()};
-$('#hintBtn').onclick=()=>{if(ARC.state!=='play'||ARC.hints<=0)return;if(GAME.hint()!==false){ARC.setHints(ARC.hints-1);sfx('hint')}};
+$('#hintBtn').onclick=()=>{if(ARC.state!=='play'||!EGH.has(ARC.hints))return;if(GAME.hint()!==false){ARC.setHints(EGH.take(ARC.hints));sfx('hint')}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)ARC.pause()});
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p')ARC.state==='play'?ARC.pause():ARC.resume();else if(ARC.state==='play'&&GAME.key)GAME.key(e,true)});
 addEventListener('keyup',e=>{if(ARC.state==='play'&&GAME.key)GAME.key(e,false)});

@@ -87,6 +87,7 @@ header a{background:#fff;border:2px solid #1d2a5b;color:#1d2a5b;box-shadow:0 3px
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -639,7 +640,7 @@ const showThreats=()=>cfg.mode==='cpu'&&cfg.level==='easy'&&!over;
 const colList=a=>a.length===1?`column ${a[0]+1}`:`columns ${a.slice(0,-1).map(x=>x+1).join(', ')} and ${a[a.length-1]+1}`;
 function hint(){
   if(!canHuman())return;
-  if(cfg.mode==='cpu'&&hintsLeft<=0){setMsg(`No hints left this game on ${cfg.level==='hard'?'Hard':'Normal'}.`);RG.sfx('error');return}
+  if(cfg.mode==='cpu'&&!EGH.has(hintsLeft)){setMsg(`No hints left this game on ${cfg.level==='hard'?'Hard':'Normal'}.`);RG.sfx('error');return}
   const me=turn,op=3-me,win=winsAt(B,me),blk=winsAt(B,op);let c,why;
   if(win.length){c=win[0];why=`Column ${c+1} wins it now!`}
   else if(blk.length){c=blk[0];why=blk.length>1?`They have two ways to win. Block column ${c+1} and hope.`:`Block column ${c+1}: they'd get four there.`}
@@ -649,7 +650,7 @@ function hint(){
     why=now>=2?`Column ${c+1} sets up two ways to win at once.`:now===1?`Column ${c+1} makes a threat they have to block.`:cells>before?`Column ${c+1} builds a four they'll have to watch.`:c===3?'Column 4: the centre joins the most fours.':`Column ${c+1} is the safest move here.`;
     const avoid=bad.filter(x=>x!==c);if(avoid.length)why+=` Avoid ${colList(avoid)}: they could win on top.`;
   }
-  hintCol=c;held.col=c;usedHelp=true;if(cfg.mode==='cpu'&&isFinite(hintsLeft))hintsLeft--;RG.sfx('hint');render();setMsg(why);
+  hintCol=c;held.col=c;usedHelp=true;if(cfg.mode==='cpu'&&isFinite(hintsLeft))hintsLeft=EGH.take(hintsLeft);RG.sfx('hint');render();setMsg(why);
 }
 
 /* ---------- achievements ---------- */
@@ -726,7 +727,7 @@ function setMsg(m){$('#msg').textContent=m}
 function render(){
   const n=names();
   $('#players').innerHTML=[1,2].map(p=>`<div class="pl${!over&&turn===p?' on':''}"><i class="d" data-s="${SYM[p-1]}" style="background:var(--p${p})"></i><span>${n[p-1]}</span><b>${p===1?score.a:score.b}</b></div>`).join('');
-  const hb=$('#hint');hb.disabled=!!over||(cfg.mode==='cpu'&&turn!==1)||hintsLeft<=0;hb.textContent=isFinite(hintsLeft)?`Hint (${hintsLeft})`:'Hint';
+  const hb=$('#hint');hb.disabled=!!over||(cfg.mode==='cpu'&&turn!==1)||!EGH.has(hintsLeft);hb.textContent=isFinite(hintsLeft)?`Hint (${EGH.n(hintsLeft)})`:'Hint';
   $('#undo').disabled=!hist.length||cfg.mode==='online';
   const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]===v}">${t}</button>`).join('')}</div>`;
   $('#opts').innerHTML=cfg.mode==='online'?`<p class="msg" style="margin:0">Playing your party online${PT.seat()<0?' (watching)':''}</p>`:seg('mode',[['cpu','Vs computer'],['two','Two players']])+(cfg.mode==='cpu'?seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])+seg('first',[['you','You start'],['cpu','It starts'],['random','Random']]):'');

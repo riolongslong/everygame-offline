@@ -75,6 +75,7 @@ body{background:#120d0a;background-image:radial-gradient(48% 46% at 50% 48%,rgba
 </div>
 <div id="ov"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -570,9 +571,9 @@ function cpuTurn(){
   // show the aim for a moment, then shoot
   aim=a;say('Computer is lining up…');render();setTimeout(()=>{if(!over&&turn===1)shoot(a,pow)},900);
 }
-function hint(){if(moving||over||hints<=0||(cfg.mode==='cpu'&&turn===1))return;const p=plans(turn)[0];
+function hint(){if(moving||over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1))return;const p=plans(turn)[0];
   if(!p){say('No clean pot. Try nudging your ball behind theirs.');RG.sfx('error');return}
-  hints--;hintShot=p;aim=p.a;power=0;RG.sfx('hint');say(`Aim set for a pot. Use about ${Math.round(p.pow*100)}% power.`);render()}
+  hints=EGH.take(hints);hintShot=p;aim=p.a;power=0;RG.sfx('hint');say(`Aim set for a pot. Use about ${Math.round(p.pow*100)}% power.`);render()}
 
 /* ---------- drawing ---------- */
 let S=1,OX=0,OY=0,DPR=1;
@@ -660,7 +661,7 @@ function renderPlayers(){
   const N=names(),k=COL();
   $('#players').innerHTML=[0,1].map(p=>{const g=groups[p];const dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join(''):'<span style="color:var(--muted);font-size:12px">Open table</span>';
     return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');
-  $('#hint').textContent=`Hint (${hints})`;$('#hint').disabled=moving||!!over||hints<=0||(cfg.mode==='cpu'&&turn===1)||(cfg.mode==='online'&&turn!==PT.seat());
+  $('#hint').textContent=`Hint (${EGH.n(hints)})`;$('#hint').disabled=moving||!!over||!EGH.has(hints)||(cfg.mode==='cpu'&&turn===1)||(cfg.mode==='online'&&turn!==PT.seat());
 }
 
 /* ---------- loop ---------- */

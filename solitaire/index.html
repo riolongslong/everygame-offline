@@ -66,6 +66,7 @@ header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   <div class="tools"><button id="undo">↶ Undo</button><button id="hint">💡 Hint (3)</button><button id="auto" class="gold" hidden>Finish ✨</button></div>
 </div>
 <canvas id="fx"></canvas>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -527,9 +528,9 @@ function findMove(){
   if(G.waste.length)for(let k=0;k<7;k++)if(legal({z:'w'},{z:'t',k}))return{p:{z:'w'},d:{z:'t',k}}
   // 4: draw
   if(G.stock.length||(G.waste.length&&G.pass<LV[G.lvl].passes))return{draw:true};return null}
-function hint(){if(!G.hints||G.done)return;const m=findMove();clearHint();
+function hint(){if(!EGH.has(G.hints)||G.done)return;const m=findMove();clearHint();
   if(!m){toast('No useful moves left. Try Undo or a new game.');sfx('error');return}
-  G.hints--;sfx('hint');
+  G.hints=EGH.take(G.hints);sfx('hint');
   if(m.draw){$('#stockSlot').classList.add('hint');const t=G.stock.length?last(G.stock):null;if(t)els[t.id].classList.add('hint');toast(G.stock.length?'Turn over a card from the deck':'Flip the deck over and go again')}
   else{cardsAt(m.p).forEach(c=>els[c.id].classList.add('hint'));const d=m.d.z==='f'?G.found[m.d.k]:G.tab[m.d.k];if(d.length)els[last(d).id].classList.add('hint');else $(`#${m.d.z}${m.d.k}`).classList.add('hint')}
   setTimeout(clearHint,2600);updBar()}
@@ -562,7 +563,7 @@ function layout(instant){const W=table.clientWidth||$('#app').clientWidth-20;GAP
   updBar()}
 function updBar(){$('#mv').textContent=G.moves;$('#tm').textContent=fmt(G.t);$('#lvl').textContent=LV[G.lvl].name;
   $('#pass').innerHTML=LV[G.lvl].passes<9?`Pass <b>${G.pass}/${LV[G.lvl].passes}</b>`:'';$('#undo').disabled=!G.hist.length||G.done;
-  $('#hint').textContent=`💡 Hint (${G.hints})`;$('#hint').disabled=!G.hints||G.done}
+  $('#hint').textContent=`💡 Hint (${EGH.n(G.hints)})`;$('#hint').disabled=!EGH.has(G.hints)||G.done}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function persist(){st.cur=G.done?null:G;save()}
 /* ---------- input: tap or drag ---------- */

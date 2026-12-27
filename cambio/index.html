@@ -171,6 +171,7 @@ tr.win td{color:var(--mint)}
 </div>
 <div id="ov" role="dialog" aria-modal="true"></div>
 
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -742,8 +743,8 @@ function hintFor(){
     return{t:'Keep, no swap',b:'Their card is no better than yours.',cards:[],act:'skip'}}
   return null}
 function useHint(){
-  if(!G||!asker)return;if(G.hints<=0){toast('No hints left this round',true);return}
-  const h=hintFor();if(!h)return;G.hints--;G.hint=h;RG.sfx('hint');render();
+  if(!G||!asker)return;if(!EGH.has(G.hints)){toast('No hints left this round',true);return}
+  const h=hintFor();if(!h)return;G.hints=EGH.take(G.hints);G.hint=h;RG.sfx('hint');render();
   const m=$('#msg');m.innerHTML=`<span class="power hintt">Hint</span><b>${h.t}</b><span>${h.b}</span>`}
 
 /* ---------- computer players ---------- */
@@ -884,7 +885,7 @@ function render(){
     else if(ph==='kswap')h=`<button class="btn alt" data-a="skip">Keep, no swap</button>`;
     else if(ph==='taken')h=`<button class="btn alt" data-a="back">Put it back</button>`;
   }
-  if(asker&&ph!=='reveal')h+=`<button class="btn alt hb" data-a="hint" ${G.hints>0?'':'disabled'}>Hint${OPT.skill==='easy'?'':` <small>${G.hints}</small>`}</button>`;
+  if(asker&&ph!=='reveal')h+=`<button class="btn alt hb" data-a="hint" ${EGH.has(G.hints)?'':'disabled'}>Hint${OPT.skill==='easy'?'':` <small>${EGH.n(G.hints)}</small>`}</button>`;
   a.innerHTML=h;
   if(G.hint&&G.hint.act){const e=a.querySelector(`[data-a="${G.hint.act}"]`);e&&e.classList.add('hinted')}
   if(G.hint&&G.hint.act==='take'){const e=$('#pilecard .tp');e&&e.classList.add('hinted')}

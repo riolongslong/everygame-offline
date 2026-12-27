@@ -89,6 +89,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;background:rad
   <div class="dw" id="dw"></div>
   <div class="acts" id="acts"></div>
 </div>
+<script src="../shared/hints.js"></script>
 <script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
@@ -581,7 +582,7 @@ function endRound(k){G.phase='over';busy=false;render();
     <div class="row"><button class="pri" id="nx">${over?'New match':'Next hand'}</button></div>`,{nx:()=>{if(G.online&&PT.seat()!==0){PT.D.send({k:over?'match':'next'});setStatus('Waiting for the deal…');closeOv();return}closeOv();over?(G.online?onlineMatch():newMatch(G.lvl)):newRound()}});
   if(over&&G.sc[0]>=TARGET)sfx('fanfare')}
 /* ---------- hints ---------- */
-function hint(){if(G.turn!==0||busy||G.phase==='over')return;if(!G.hints)return;G.hints--;sfx('hint');
+function hint(){if(G.turn!==0||busy||G.phase==='over')return;if(!EGH.has(G.hints))return;G.hints=EGH.take(G.hints);sfx('hint');
   if(G.phase==='draw'){const top=G.disc[G.disc.length-1],h=G.hand[0],cur=best(h).dw,w=bestDiscard(h.concat([top]),top);
     if(top&&w.dw<cur){$('#disc').classList.add('can');setStatus(`Take the ${name(top)}`,`It cuts your deadwood from ${cur} to ${w.dw}.`)}else{$('#stock').classList.add('can');setStatus('Draw from the deck',`The ${name(top)} doesn’t help your melds.`)}}
   else{const b=bestDiscard(G.hand[0],G.tookDisc>=0?G.hand[0].find(x=>cid(x)===G.tookDisc):null);sel=b.card;render();setStatus(`Discard the ${name(b.card)}`,b.dw<=10?`That leaves ${b.dw} deadwood, so you can knock!`:`That leaves ${b.dw} deadwood.`)}
@@ -614,7 +615,7 @@ function render(){if(!G)return;const W=Math.min($('#app').clientWidth-20,740);
   updActs()}
 function updActs(){const a=$('#acts');const myD=G.turn===0&&G.phase==='discard'&&!busy;let html='';
   if(myD&&sel){const after=best(G.hand[0].filter(x=>x!==sel)).dw;html+=`<button class="gold" id="dis">Discard ${name(sel)}</button>`;if(after<=10)html+=`<button class="grn" id="knk">${after===0?'Gin! 🎉':'Knock ('+after+')'}</button>`}
-  html+=`<button id="hnt" ${G.turn!==0||busy||!G.hints||G.phase==='over'?'disabled':''}>💡 Hint (${G.hints})</button>`;
+  html+=`<button id="hnt" ${G.turn!==0||busy||!EGH.has(G.hints)||G.phase==='over'?'disabled':''}>💡 Hint (${EGH.n(G.hints)})</button>`;
   a.innerHTML=html;const d=$('#dis');if(d)d.onclick=()=>discard(sel,false);const k=$('#knk');if(k)k.onclick=()=>discard(sel,true);$('#hnt').onclick=hint}
 function tapCard(c){if(G.turn!==0||G.phase!=='discard'||busy){sfx('tap');return}if(sel===c){discard(c,false);return}sel=c;sfx('tap');render()}
 $('#stock').onclick=()=>draw('stock');$('#disc').onclick=()=>draw('disc');
