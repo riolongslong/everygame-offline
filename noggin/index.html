@@ -846,6 +846,8 @@ if(L&&L.up){const n=(T[L.team]||TEAMS[0]).star.name;for(const[o,k]of[['speed','p
 if(L){L.div=L.div||0;L.perks=L.perks||[];L.cab=L.cab||cabNew();L.phase=L.phase||(L.done?'season':'league');L.earned=L.earned||0;
   if(L.done&&L.phase==='league')L.phase='season'}
 const div=()=>DIVS[L?L.div:0];
+/* how far stats can go is set by the best league each career has reached */
+const topDiv=l=>l?Math.max(l.cab?l.cab.top:0,l.div||0,l.nextDiv||0):0;HK.league=n=>topDiv(n==='Me'?(L&&L.team==='YOU'?L:MYL):(L&&L.team!=='YOU'?L:STL));HK.settle('football');
 function strength(code){const t=T[code];return(t.star.v-60)/35}
 function aiSkill(code){return Math.max(.15,Math.min(.95,.17+strength(code)*.45+div().ai+({easy:-.18,normal:0,hard:.15}[opts.level]||0)))}
 function record(a,b,ga,gb){const A=L.table[a],B=L.table[b];A.p++;B.p++;A.f+=ga;A.a+=gb;B.f+=gb;B.a+=ga;
@@ -862,7 +864,7 @@ function tableHTML(){return`<table class="lg"><tr><th class="t">#</th><th class=
 function pay(sc,win,draw){const goal=25*(L.perk==='boot'?2:1);return Math.round(((win?300:draw?120:40)+sc[0]*goal)*div().pay)}
 function cabMatch(sc){const C=L.cab;C.f+=sc[0];C.a+=sc[1];if(sc[0]>sc[1])C.w++;else if(sc[0]<sc[1])C.l++;else C.d++;
   const m=sc[0]-sc[1];if(m>0&&(!C.best||m>C.best[0]-C.best[1]))C.best=sc.slice()}
-function matchOpts(opp,mode,onEnd){return{mode,home:T[L.team],away:T[opp],homeUp:HK.rate('football',RK(L.team),1),awayUp:HK.rate('football',T[opp].star.name,0,L.team==='YOU'?[-8,-3,2,6][L.div]:L.div*2),perk:L.perk,c0:'human',c1:'cpu',s1:aiSkill(opp),len:opts.len,onEnd:(s=>(a,b)=>{L=s;if(s.team==='YOU')HK.givePoints('football','Me',a[0]>a[1]?2:1);onEnd(a,b)})(L)}}
+function matchOpts(opp,mode,onEnd){return{mode,home:T[L.team],away:T[opp],homeUp:HK.rate('football',RK(L.team),1),awayUp:HK.rate('football',T[opp].star.name,0,L.team==='YOU'?[-8,-3,2,6][L.div]:L.div*2),perk:L.perk,c0:'human',c1:'cpu',s1:aiSkill(opp),len:opts.len,onEnd:(s=>(a,b)=>{L=s;const w=a[0]>a[1],sp=s.team==='YOU'?w?2:1:w?1:0;if(sp)HK.givePoints('football',RK(s.team),sp);onEnd(a,b)})(L)}}
 function playLeagueMatch(){
   const opp=L.order[L.round];
   start(matchOpts(opp,'league',(sc,info)=>{
@@ -926,7 +928,7 @@ function render(){
     <p>${Object.values(POWERS).map(p=>`${p.ic} ${p.name}`).join(' · ')}</p>
     <p><b>My career:</b> play as your own character. You start as a nobody and train your way up; make yourself in the shop.</p><p><b>Career:</b> start in the Bronze League and play seven rival stars. Finish in the top two to go up; the bottom two of the higher leagues go down. Every season ends with the Noggin Cup, a knockout for all eight stars.</p>
     <p><b>Chips:</b> wins pay 300, draws 120, plus 25 a goal, and higher leagues pay more. Spend it in the locker room on training, or on a perk.</p>
-    <p><b>Stats:</b> every star has six, based on what the real one is famous for: pace, jump, heading, shooting, touch and strength. Finishing a season earns 2 to 5 skill points, and winning the cup earns 3 more. Each raises a stat by one for good.</p>
+    <p><b>Stats:</b> every star has six, based on what the real one is famous for: pace, jump, heading, shooting, touch and strength. Wins earn skill points, finishing a season earns 2 to 5 and winning the cup 3 more. They raise a stat for good: the higher it is, the more points a step takes, and each league lets you go further.</p>
     <button class="btn" data-go="menu">Back</button></div>`;
   if(ov==='newleague')h=`<div class="sheet"><h2>${L?'New career':'Pick your star'}</h2><p class="note">${L?'Starts again in the Bronze League. Your chips are yours to keep. Your trophies stay, and so does everything your stars have learned.':'You start in the Bronze League. Every star plays to their own strengths, and keeps what you train.'}</p>${teamPick(pick.home||L?.team||'BRA','home')}
     <button class="btn" data-go="startleague">Start the season</button><button class="btn alt" data-go="menu">Back</button></div>`;
@@ -937,7 +939,7 @@ function render(){
       <div class="row"><button class="btn" data-go="play">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div>${tableHTML()}${L.team==='YOU'?'<div class="row"><button class="btn alt" data-go="look">Change my look</button><button class="btn alt" data-go="mynew">Start again</button></div>':''}<button class="btn alt" data-go="menu">Menu</button></div>`}
   if(ov==='shop'&&L){const back=pick.shopBack||'league';    const perk=p=>{const own=L.perks.includes(p.id),on=L.perk===p.id;return`<div class="up${on?' on':''}"><span class="ic">${p.ic}</span><div><b>${p.n}</b><div class="note">${p.d}</div></div>
       ${own?`<button class="btn${on?'':' alt'}" data-perk="${p.id}">${on?'Equipped':'Equip'}</button>`:`<button class="btn${L.cash<p.cost?' alt':''}" data-perkbuy="${p.id}" ${L.cash<p.cost?'disabled':''}>${p.cost} chips</button>`}</div>`};
-    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">${EGS.fmt(L.cash)} chips</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',RK(L.team),L.cash,c=>c+' chips')}</div>
+    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">${EGS.fmt(L.cash)} chips</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',RK(L.team))}</div>
       <h3>Perks · one at a time</h3><div class="shop">${PERKS.map(perk).join('')}</div>
       <button class="btn" data-go="${back}">Done</button></div>`}
   if(ov==='result'&&L&&L.last){const r=L.last,res=r.sc[0]>r.sc[1]?'Win!':r.sc[0]<r.sc[1]?'Defeat':'Draw';
@@ -983,7 +985,7 @@ function careerScreen(){if(!L)return'menu';if(L.phase==='cup'&&L.cup)return L.cu
 document.addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){pick[p.dataset.pick]=p.dataset.v;RG.sfx('tap');return render()}
   const o=e.target.closest('[data-opt]');if(o){opts[o.dataset.opt]=o.dataset.opt==='len'?+o.dataset.v:o.dataset.v;sv('opts',opts);RG.sfx('click');return render()}
-  const b=e.target.closest('[data-train]');if(b&&L){const k=b.dataset.train,n=RK(L.team),c=HK.train('football',n,k,L.cash);if(c>=0){L.cash-=c;svL();RG.sfx('coin');if(HK.maxed('football',n,k))ach('maxed');const y=$('.sheet')?.scrollTop||0;render();if($('.sheet'))$('.sheet').scrollTop=y}return}
+  const b=e.target.closest('[data-train]');if(b&&L){const k=b.dataset.train,n=RK(L.team),c=HK.train('football',n,k);if(c>=0){L.cash-=c;svL();RG.sfx('coin');if(HK.maxed('football',n,k))ach('maxed');const y=$('.sheet')?.scrollTop||0;render();if($('.sheet'))$('.sheet').scrollTop=y}return}
   const pb=e.target.closest('[data-perkbuy]');if(pb&&L){const pk=PERKS.find(x=>x.id===pb.dataset.perkbuy);if(pk&&L.cash>=pk.cost&&!L.perks.includes(pk.id)){L.cash-=pk.cost;L.perks.push(pk.id);L.perk=pk.id;svL();RG.sfx('coin');ach('perk');render()}return}
   const pe=e.target.closest('[data-perk]');if(pe&&L){const id=pe.dataset.perk;L.perk=L.perk===id?null:id;svL();RG.sfx('click');return render()}
   const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;RG.sfx('click');

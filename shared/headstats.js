@@ -1,6 +1,6 @@
 /* What each big-head star is good at (shared by Noggin League and Head Basketball, Tennis, Hockey, Volleyball, Boxing).
    Six ratings out of 99 for every player, taken from what the real person is known for. Every one of them does something in the match
-   (each page's mkPlayer turns them into speed, reach, accuracy and so on through HK.k). Seasons earn skill points and money, which raise
+   (each page's mkPlayer turns them into speed, reach, accuracy and so on through HK.k). Playing earns skill points, which raise
    a player for good: what he has gained is kept per player in heads.grow.<sport>. Load after heads.js and headstage.js. */
 (function(){
 /* [key, short name, full name, what it does, icon] */
@@ -46,10 +46,19 @@ HK.k=(r,c)=>1+((r??78)-78)*c;
 HK.points=(sp,n)=>load(sp)[n]?load(sp)[n].pts:0;
 HK.givePoints=(sp,n,p,season)=>{const g=mine(sp,n);g.pts+=p;if(season)g.sea++;save(sp)};
 HK.giveUp=(sp,n,k,v)=>{const g=mine(sp,n);g.up[k]=Math.max(0,Math.min(top(sp,n,k)-B[sp][n][k],(g.up[k]||0)+v));save(sp)};
-HK.trainCost=(sp,n,k)=>n==='Me'?80+14*(mine(sp,n).up[k]||0):120+30*(mine(sp,n).up[k]||0);
+/* Getting better takes time (owner: 99 in everything while still in Silver was far too quick). Stats are raised only with skill points earned by playing, never chips;
+   the better you are the more points a step costs; and the highest league reached sets how far you can go. Your own career: up to 80 in Bronze, 86 in Silver, 93 in Gold,
+   99 in Legends. A star: 4, 8, 12, then 15 above where he started. Each page says which league with HK.league(name). */
+const ROOM={me:[8,14,21,27],star:[4,8,12,15]};HK.league=()=>3;
+const room=n=>ROOM[n==='Me'?'me':'star'][Math.max(0,Math.min(3,HK.league(n)||0))],lim=(sp,n,k)=>Math.min(99,B[sp][n][k]+room(n));
+HK.trainCost=(sp,n,k)=>{const v=B[sp][n][k]+(mine(sp,n).up[k]||0);return v<80?1:v<90?2:v<95?3:4};
+HK.held=(sp,n,k)=>!HK.maxed(sp,n,k)&&B[sp][n][k]+(mine(sp,n).up[k]||0)>=lim(sp,n,k);
+/* saves from when stats could be bought: whatever is above the league's limit comes off, and the chips it cost go back. Returns the chips */
+HK.settle=sp=>{const g=load(sp);let back=0;for(const n in g){if(!B[sp][n]||!g[n].up)continue;for(const k in g[n].up){if(!(k in B[sp][n]))continue;const m=Math.max(0,lim(sp,n,k)-B[sp][n][k]);while(g[n].up[k]>m){g[n].up[k]--;back+=n==='Me'?80+14*g[n].up[k]:120+30*g[n].up[k]}}}
+  if(back){try{localStorage.setItem(lsKey(sp)+'.old',localStorage.getItem(lsKey(sp)))}catch(e){}g._back=back;save(sp);if(window.EGS)EGS.adjust(back)}return back};
 HK.maxed=(sp,n,k)=>B[sp][n][k]+(mine(sp,n).up[k]||0)>=top(sp,n,k);
-/* raise a stat by one: a skill point if there is one, otherwise money. Returns what it cost, or -1 */
-HK.train=(sp,n,k,cash)=>{const g=mine(sp,n);if(HK.maxed(sp,n,k))return-1;let c=0;if(g.pts>0)g.pts--;else{c=HK.trainCost(sp,n,k);if(cash<c)return-1}g.up[k]=(g.up[k]||0)+1;save(sp);return c};
+/* raise a stat by one with skill points. Returns 0 (no chips), or -1 if it can't be done */
+HK.train=(sp,n,k)=>{const g=mine(sp,n),c=HK.trainCost(sp,n,k);if(HK.maxed(sp,n,k)||HK.held(sp,n,k)||g.pts<c)return-1;g.pts-=c;g.up[k]=(g.up[k]||0)+1;delete load(sp)._back;save(sp);return 0};
 /* ---------- pictures of the numbers ---------- */
 /* you as a player: your character from the shop (or a friend's, from its code), with your party name. id 0, and number -1 wherever players are kept by number */
 HK.you=code=>{const E=window.EGS,mineToo=code===undefined;let nm='';if(mineToo){try{nm=localStorage.getItem('eg.name')||'';try{nm=JSON.parse(nm)}catch(e){}}catch(e){}code=E&&E.look?E.look():'rookie'}if(!(window.EGPEOPLE&&EGPEOPLE.has(code)))code='rookie';
@@ -58,9 +67,10 @@ const hue=v=>v>=90?'#14893c':v>=80?'#5c8a12':v>=70?'#a67a00':v>=60?'#c8641a':'#c
 HK.mini=(sp,r)=>`<span class="hs-m">${HK.SIX[sp].map(([k,s])=>`<u>${s}<b style="color:${hue(r[k])}">${r[k]}</b></u>`).join('')}</span>`;
 HK.vs=(sp,a,b)=>`<div class="hs-v">${HK.SIX[sp].map(([k,,n])=>`<b class="${a[k]>b[k]?'w':''}">${a[k]}</b><i><em style="width:${a[k]}%;margin-left:${100-a[k]}%"></em></i><span>${n}</span><i><em style="width:${b[k]}%"></em></i><b class="${b[k]>a[k]?'w':''}">${b[k]}</b>`).join('')}</div>`;
 /* the training rows: press data-train to raise a stat */
-HK.trainHTML=(sp,n,cash,cur)=>{const b=B[sp][n],r=HK.rate(sp,n,1),p=HK.points(sp,n);return`<div class="hs-o"><b>${HK.overall(r)}</b><span>overall${HK.overall(r)>HK.overall(b)?` · started at ${HK.overall(b)}`:''}</span>${p?`<strong>${p} skill point${p>1?'s':''} to spend</strong>`:''}</div>
-  ${HK.SIX[sp].map(([k,,nm,d,ic])=>{const mx=HK.maxed(sp,n,k),c=HK.trainCost(sp,n,k),ok=!mx&&(p||cash>=c);return`<div class="up hs-r"><span class="ic">${ic}</span><div><b>${nm} <em style="color:${hue(r[k])}">${r[k]}</em>${r[k]>b[k]?`<small>+${r[k]-b[k]}</small>`:''}</b><div class="note">${d}</div><div class="hs-b"><i style="width:${b[k]}%"></i><i class="g" style="width:${r[k]-b[k]}%"></i><s style="left:${top(sp,n,k)}%"></s></div></div>
-  <button class="btn${ok?'':' alt'}" data-train="${k}" ${ok?'':'disabled'}>${mx?'Max':p?'+1 free':'+1 · '+cur(c)}</button></div>`}).join('')}<p class="note">${n==='Me'?'Everything can go all the way to 99. You earn 2 skill points for a win, 1 for a loss, and more at the end of a season. In quick matches you are at least an 82 in everything, or better if your career is.':`A stat can rise ${CAP} above where the player started. Upgrades belong to the player: they stay when you start a new season or come back to them later. They count in seasons and quick matches; two-player and party games use everyone's own starting ability, so it stays fair.`}</p>`};
+HK.LEAGUES=['Bronze','Silver','Gold','Legends'];
+HK.trainHTML=(sp,n)=>{const b=B[sp][n],r=HK.rate(sp,n,1),p=HK.points(sp,n),t=Math.max(0,Math.min(3,HK.league(n)||0)),back=load(sp)._back;return`<div class="hs-o"><b>${HK.overall(r)}</b><span>overall${HK.overall(r)>HK.overall(b)?` · started at ${HK.overall(b)}`:''}</span><strong>${p} skill point${p===1?'':'s'}</strong></div>${back?`<p class="note"><b>Stats now grow with your league.</b> Anything above the ${HK.LEAGUES[t]} limit came off, and the ${window.EGS&&EGS.fmt?EGS.fmt(back):back} chips it cost are back in your wallet.</p>`:''}
+  ${HK.SIX[sp].map(([k,,nm,d,ic])=>{const mx=HK.maxed(sp,n,k),h=HK.held(sp,n,k),c=HK.trainCost(sp,n,k),ok=!mx&&!h&&p>=c;return`<div class="up hs-r"><span class="ic">${ic}</span><div><b>${nm} <em style="color:${hue(r[k])}">${r[k]}</em>${r[k]>b[k]?`<small>+${r[k]-b[k]}</small>`:''}</b><div class="note">${d}</div><div class="hs-b"><i style="width:${b[k]}%"></i><i class="g" style="width:${r[k]-b[k]}%"></i><s style="left:${lim(sp,n,k)}%"></s></div></div>
+  <button class="btn${ok?'':' alt'}" data-train="${k}" ${ok?'':'disabled'}>${mx?'Max':h?HK.LEAGUES[t]+' limit':`+1 · ${c} pt${c>1?'s':''}`}</button></div>`}).join('')}<p class="note">${n==='Me'?'You earn 2 skill points for a win, 1 for a loss, and more at the end of a season.':'Every league win earns a skill point, and there are more at the end of a season.'} The higher a stat is, the more points the next step takes. ${t<3?`The mark on each bar is as far as it goes in the ${HK.LEAGUES[t]} League: reach ${HK.LEAGUES[t+1]} to go further.`:'You are in the Legends League, so nothing holds you back.'} ${n==='Me'?'In quick matches you are at least an 82 in everything, or better if your career is.':"Upgrades belong to the player and count in seasons and quick matches; two-player and party games use everyone's own starting ability, so it stays fair."}</p>`};
 /* ---------- a season for the four sports without one of their own: eight players, seven matches, up and down ---------- */
 HK.Season={
   make(o,sp,names,tier){const me=names[o.me],up=names.map((n,i)=>i).filter(i=>i!==o.me).map(i=>[i,HK.overall(HK.rate(sp,names[i]))+Math.random()*(14-tier*2)-tier]);up.sort((a,b)=>tier>1?b[1]-a[1]:a[1]-b[1]);const riv=up.slice(0,7).map(x=>x[0]).sort(()=>Math.random()-.5);

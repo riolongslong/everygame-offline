@@ -69,5 +69,5 @@ function help(){const d=document.createElement('div');d.className='ov';d.innerHT
 $('#helpBtn').onclick=help;
 
 addEventListener('resize',()=>{if(S&&$('#cv')){fit();camTo(0,1);draw()}});
-if(new URLSearchParams(location.search).has('wktest'))window.__wk={get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick,makeDiv,update,struck,calm,signWinter,WIN,LIFE,BIZ,BOOTS,GEAR,itemSheet,seasonCard,clubTotals,price,runCost,sponPay,SPONS,logMatch,STAFF,STORIES,storyCard,playRound,review,newSeason,finishMatch,pendingTie,tieResult,migrate,save,clubCard,leaders,league,shop,life,skills,set(o){Object.assign(G,o)},benchTie};
+if(new URLSearchParams(location.search).has('wktest'))window.__wk={growSk,skCost,drillGain,resultCard,skills,DRILLS,get cam(){return cam},get sc(){return s},get W(){return W},get H(){return H},get S(){return S},get M(){return M},get G(){return G},kick,end,hub,startMatch,startDrill,scene,strikePick,makeDiv,update,struck,calm,signWinter,WIN,LIFE,BIZ,BOOTS,GEAR,itemSheet,seasonCard,clubTotals,price,runCost,sponPay,SPONS,logMatch,STAFF,STORIES,storyCard,playRound,review,newSeason,finishMatch,pendingTie,tieResult,migrate,save,clubCard,leaders,league,shop,life,skills,set(o){Object.assign(G,o)},benchTie};
 hub();

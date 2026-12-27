@@ -39,12 +39,12 @@ function drillResolve(spd,py){const b=S.ball,since=S.t-S.kickT;
     if(spd<1.2&&b.z===0&&since>.3)return drillEnd(false,'Not enough on it')}}
 function drillEnd(ok,t){S.ph='done';call(t,t.length>8);if(ok){D.score++;D.lvl++;sfx('good')}else{D.lives--;sfx('miss')}drillHUD();
   setTimeout(()=>{if(!D)return;if(D.lives<=0)drillOver();else drillRound(false)},1100)}
-function drillGain(k,score){const tr=staffOn('trainer');let g=k==='pace'?score:score>=1?Math.min(4,1+Math.floor(score/3)):0;g=Math.round(g*(tr?tr.v:1)*(geared('vest')?1.2:1));const before=G.sk[k];G.sk[k]=Math.min(99,G.sk[k]+g);return G.sk[k]-before}
+function drillGain(k,score){const tr=staffOn('trainer');let g=k==='pace'?score:score>=1?Math.min(4,1+Math.floor(score/3)):0;g=Math.round(g*(tr?tr.v:1)*(geared('vest')?1.2:1));return g?{k,g,n:growSk(k,g)}:0}
 function drillOver(){if(!D)return;stopLoop();S=null;const {dr,score}=D;D=null;const g=drillGain(dr.k,score);save();
   resultCard(dr,`${score} ${score===1?'success':'successes'}`,g)}
 function resultCard(dr,line,g){sfx(g?'fanfare':'tick');
   A.innerHTML=`<div class="plate ft"><div class="k">Training</div><div class="ttl it" style="margin:8px 0 4px;font-size:40px">${dr.n}</div><p style="font:italic 700 24px var(--disp);margin:4px 0">${line}</p>
-    <p style="font:italic 800 34px var(--disp);color:${g?'#9be84a':'var(--muted)'};margin:10px 0">${g?`${dr.sk} +${g}`:'No improvement this time'}</p>
+    <p style="font:italic 800 34px var(--disp);color:${g?'#9be84a':'var(--muted)'};margin:10px 0">${!g?'No improvement this time':g.n?`${dr.sk} ${G.sk[g.k]}!`:`${dr.sk}: getting there`}</p>${g?`<div class="skr" style="grid-template-columns:40px 180px 40px;justify-content:center"><b>${G.sk[g.k]}</b><div class="meter" style="--v:${skPart(g.k)/100}"><em></em></div><b>${Math.min(99,G.sk[g.k]+1)}</b></div>`:''}
     <p class="mut">${G.train} training session${G.train===1?'':'s'} left this week · Energy ${Math.round(G.energy)}</p>
     <div class="nextrow"><button class="ballbtn" id="cont" aria-label="Continue">${BALLSVG('db')}<span class="arr">${ARROW}</span></button></div></div>`;
   $('#cont').onclick=()=>{hub();skills()}}

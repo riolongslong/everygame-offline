@@ -1,0 +1,8 @@
+/* How long does it take to get good? Plays the training and skill points of whole careers, no matches: node src/wonderkid/pace.js
+   Wanted (owner: it was far too quick, everything full in about a year): a star of the Premier after about five seasons, the very top only after ten or so. */
+const {chromium}=require('playwright'),path=require('path');
+(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+path.join(__dirname,'../../wonderkid/index.html')+'?wktest');await p.waitForTimeout(400);
+await p.click('#newc');await p.fill('#nm','Sam Walker');for(let i=0;i<4;i++){await p.click('#nx');await p.waitForTimeout(80)}
+console.log((await p.evaluate(()=>{const w=__wk,s0=JSON.stringify(w.G),out=[];for(const[n,score,sp,share]of[['casual',2,.7,.6],['decent',4,1.1,.9],['brilliant',9,1.7,1]]){w.set(JSON.parse(s0));const G=w.G,K=['pace','power','tech','stam'],row=[];for(let y=0;y<12;y++){if(y>1)G.staff.trainer={tier:y>4?2:y>2?1:0,left:99};
+  for(let k=0;k<22;k++){for(let i=0;i<2;i++)if(Math.random()<share){const q=['pace','power','tech'].sort((a,b)=>G.sk[a]-G.sk[b])[0];w.drillGain(q,q==='pace'?Math.min(4,Math.ceil(score/2)):score)}if(k%2)w.growSk('stam',2);G.sp+=Math.random()<sp%1?Math.ceil(sp):Math.floor(sp);for(;;){const q=K.slice().sort((a,b)=>G.sk[a]-G.sk[b])[0];if(G.sk[q]>=99||G.sp<w.skCost(G.sk[q]))break;G.sp-=w.skCost(G.sk[q]);G.sk[q]++}}
+  row.push(Math.round(K.reduce((a,q)=>a+G.sk[q],0)/4))}out.push(n.padEnd(10)+'average skill after each season: '+row.join(' '))}return out})).join('\n'));await b.close()})()

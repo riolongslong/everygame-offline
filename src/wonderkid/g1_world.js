@@ -65,6 +65,12 @@ const SK=[['pace','Pace'],['power','Power'],['tech','Technique'],['stam','Stamin
 const bootB=k=>G.boots&&G.boots.left>0?(G.boots[k]||0):0;
 const geared=k=>!!(G.gear&&G.gear.includes(k));
 const eff=k=>Math.min(99,G.sk[k]+bootB(k)+(k==='tech'&&S&&['fk','corner','pen'].includes(S.type)&&geared('wall')?10:0)+(M&&M.focusNow&&(k==='tech'||k==='power')?12:0));
+/* getting better takes years, not months (owner's request). v is effort: the better you are, the less of it shows. What doesn't make a whole point is kept in G.skp */
+const GROW=s=>.3*Math.pow(Math.max(.02,1-s/108),.95);
+function growSk(k,v){G.skp=G.skp||{};let f=(G.skp[k]||0),n=0;for(let i=0;i<v*4;i++){f+=GROW(G.sk[k])/4;if(f>=1){f--;if(G.sk[k]<99){G.sk[k]++;n++}}}G.skp[k]=G.sk[k]>=99?0:f;return n}
+const skPart=k=>G.sk[k]>=99?0:Math.floor(100*(G.skp&&G.skp[k]||0));
+/* skill points for one step */
+const skCost=s=>s<45?2:s<60?3:s<75?4:s<88?5:6;
 const avgSk=()=>(G.sk.pace+G.sk.power+G.sk.tech+G.sk.stam)/4;
 const starF=()=>clamp(1+(avgSk()-25)/7.4,1,10.999),star=()=>Math.floor(starF());
 const surname=()=>G.name.trim().split(/\s+/).slice(-1)[0];

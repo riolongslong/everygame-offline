@@ -151,7 +151,7 @@ function finishMatch(){stopLoop();S=null;const posB=M.intl||M.comp||!G.table.som
     bonus=Math.round((M.goals*G.gb+M.assists*G.ab)*(1+(ag?ag.v:0)));G.money+=bonus;
     R('boss',(r-6.2)*5);R('fans',M.goals*4+(r-6.5)*2);R('team',M.passes*1.2+M.assists*3-M.lost);
     if(G.boots&&G.boots.left>0){G.boots.left--;if(!G.boots.left){toast(`Your ${G.boots.n} have worn out.`);G.boots=null}}
-    if(S0.apps%2===0&&G.sk.stam<99)G.sk.stam++;
+    growSk('stam',2);
     news(M.goals>=3?`Hat-trick hero ${surname()}!`:M.goals?`${surname()} on target`:starman?`${surname()} the star man`:r<5.5?`Off day for ${surname()}`:`${hn} ${score[0]}–${score[1]} ${an}`,
       `${hn} ${score[0]}–${score[1]} ${an}. ${G.name} ${M.goals?`scored ${M.goals===1?'once':M.goals+' times'}${M.assists?` and set up ${M.assists}`:''}`:M.assists?`set up ${M.assists===1?'a goal':M.assists+' goals'}`:'played'}, rated ${r.toFixed(1)}.`);
     // sponsors watch your form

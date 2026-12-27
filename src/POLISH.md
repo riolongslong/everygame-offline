@@ -233,3 +233,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 party: the list of who is where puts itself right within seconds, so Start works when you are both there.
 - 2026-12-27 Rod's Bingo: 117,000 answers (was 68,000), real lists for all 30 categories that had none, 30 new categories, and the first Bingo ends the round.
 - 2026-12-27 Party: leaving hands the party on; ending it for everybody asks first and reaches phones that are changing page.
+- 2026-12-27 Head sports and Wonderkid: stats grow far more slowly. Head sports: skill points only, a ceiling for each league, old saves brought under it with chips refunded. Head Boxing slightly harder, stamina matters much more, and Hard gives no warning before a punch.
