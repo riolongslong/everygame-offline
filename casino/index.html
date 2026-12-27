@@ -1072,7 +1072,7 @@ function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFul
 /* ---------- avatar drawing ---------- */
 function avatarSVG(a){if(typeof a==="string")a=AVATARS.find(x=>x.id===a)||AVATARS[0];return EGS.avatarSVG(a)}
 const avHTML=(a,size=40,label)=>`<span class="av" style="--s:${size}px" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${avatarSVG(a)}</span>`;
-const myAvatar=()=>AVATARS.find(a=>a.id===W.avatar)||AVATARS[0];
+const myAvatar=()=>EGS.me();
 const AVIMG={};
 function avatarImage(a){const id=typeof a==="string"?a:a.id;if(AVIMG[id])return AVIMG[id];const im=new Image();im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(avatarSVG(a).replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" '));AVIMG[id]=im;return im}
 function applyCosmetics(){const b=BACKS.find(x=>x.id===W.back)||BACKS[0],f=FELTS.find(x=>x.id===W.felt)||FELTS[0],r=document.documentElement.style;
@@ -1500,7 +1500,7 @@ GAMES.pk=(()=>{
   const active=()=>P.filter(p=>!p.folded&&!p.out);
   const pot=()=>P.reduce((a,p)=>a+p.total,0);
   function newBot(i){const used=new Set(P.map(p=>p&&p.name));const nm=shuffle(NAMES.filter(n=>!used.has(n)))[0]||"Guest";
-    const avs=AVATARS.filter(a=>a.id!==W.avatar&&!P.some(q=>q&&q.av===a.id));return{name:nm,av:avs[ri(avs.length)].id,look:newLook(),mood:"",stack:tbl.buy,bot:true,seat:i,style:[.8+rnd()*.5,rnd()],hole:[],total:0,bet:0}}
+    const avs=AVATARS.filter(a=>a.id!=='me'&&a.id!==W.avatar&&!P.some(q=>q&&q.av===a.id));return{name:nm,av:avs[ri(avs.length)].id,look:newLook(),mood:"",stack:tbl.buy,bot:true,seat:i,style:[.8+rnd()*.5,rnd()],hole:[],total:0,bet:0}}
   /* ---------- drawn faces for the computer players ---------- */
   const SKINS=["#f6d3b8","#efc9ad","#f1c6a4","#e0ac84","#c58a5c","#a8693f","#7a4a2c","#5a3522"],HAIRS=["#1c1210","#2a1d16","#6b3b22","#c3561f","#e9c46a","#9a9a9a","#4a2a18","#d9d2c4"],
     STYLES=["short","long","bob","curly","bun","bald","quiff"],SHIRTS=["#c8323f","#2f6fd8","#3ecf8e","#d8b26a","#8e5bd8","#e07a3a","#2a9d8f","#d84a8f"];

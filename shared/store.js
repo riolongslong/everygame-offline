@@ -38,8 +38,11 @@ function shadeHex(hex,k){const n=parseInt(hex.slice(1),16),c=[16,8,0].map(s=>(n>
   return '#'+c.map(v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1):v*k))).toString(16).padStart(2,'0')).join('')}
 const EYES={"#f6d2b8":"#3f7cc4","#f1c7a3":"#5a7d3a","#e3a77c":"#6b4423","#d9a07a":"#4b3420","#c98b62":"#4b3420","#8d5a3b":"#3a2414","#f0c29b":"#3f7cc4","#e0ac82":"#5a3a22","#c68f65":"#3a2414"};
 let FACE_N=0;
+/* a character from its id or its whole code ("fox.cap3..."), see look() in shared/people.js */
+const BARE={av:"me",ht:"none",gl:"none",jw:"none",nk:"none"};
+function byCode(s){const b=s.split(".")[0],a=AVATARS.find(x=>x.id===b)||AVATARS[0];return s===b||a.id!==b?a:Object.assign({},a,{id:s,bg:window.EGPEOPLE&&EGPEOPLE.bg(s)||a.bg})}
 function avatarSVG(a,o){o=o||{};
-  if(typeof a==="string")a=AVATARS.find(x=>x.id===a)||AVATARS[0];
+  if(typeof a==="string")a=byCode(a);if(a.id==="me")a=byCode(EGS.look(BARE));
   if(window.EGPEOPLE&&EGPEOPLE.has(a.id)&&!o.inner){const im=EGPEOPLE.svg(a.id,o.mood),bg=a.bg||"#24305a";if(o.bare)return `<svg viewBox="0 0 100 100" aria-hidden="true">${im}</svg>`;const k="p"+(++FACE_N);
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${k}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${shadeHex(bg,1.5)}"/><stop offset=".6" stop-color="${bg}"/><stop offset="1" stop-color="${shadeHex(bg,.6)}"/></radialGradient><clipPath id="${k}c"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${k}c)"><rect width="100" height="100" fill="url(#${k})"/>${im}</g></svg>`}
   const id="f"+(++FACE_N),S=a.skin||"#f1c7a3",H=a.hair||"#5a3825",sd=k=>shadeHex(S,k),hd=k=>shadeHex(H,k);
@@ -219,6 +222,14 @@ FELTS.push(
   {id:"black",name:"High-stakes black",price:3000,a:"#2d2d33",b:"#0b0b0e"},
   {id:"crimson",name:"Crimson velvet",price:4000,a:"#9b1b30",b:"#3d0710"});
 AVATARS.splice(1,0,{id:"rio",name:"Rio",price:0,skin:"#f6d2b8",hair:"#8a6844",hs:"short",acc:"stubble",shirt:"#1d2230",bg:"#1f4a5a"});
+/* the one you make yourself: its face is w.face, a code read by shared/people.js */
+AVATARS.splice(1,0,{id:"me",name:"Make your own",price:0,skin:"#f2bd8c",hair:"#7a4a22",hs:"short",shirt:"#2f74e0",bg:"#24305a"});
+/* things to wear, on any character: [id, name, price]. How they look is in shared/people.js (WEAR) under the same id */
+const worn=(none,L)=>[{id:"none",name:none,price:0}].concat(L.map(([id,name,price])=>({id,name,price}))),
+HATS=worn("No hat",[["cap","Baseball cap",0],["beanie","Beanie",150],["sweat","Sweatband",150],["back","Backwards cap",200],["bucket","Bucket hat",300],["beret","Beret",350],["flat","Flat cap",400],["bobble","Bobble hat",450],["party","Party hat",500],["phones","Headphones",700],["bloom","Flower crown",800],["kitty","Kitty ears",900],["hard","Hard hat",900],["fedora","Fedora",1100],["chef","Chef's hat",1200],["bunny","Bunny ears",1400],["santa","Santa hat",1500],["grad","Graduation cap",1600],["ski","Ski hat",1700],["cowboy","Cowboy hat",2000],["prop","Propeller cap",2200],["pirate","Pirate bandana",2500],["tophat","Top hat",3000],["horns","Little horns",3200],["jester","Jester's hat",3600],["wizard","Wizard hat",4200],["tiara","Tiara",4800],["viking","Viking helmet",5500],["wig","Rainbow wig",6000],["halo","Halo",8000],["astro","Space helmet",12000],["king","The crown",25000]]),
+SPECS=worn("No glasses",[["round","Round specs",0],["square","Square specs",150],["shades","Shades",400],["threed","3D glasses",500],["patch","Eyepatch",700],["aviator","Aviators",900],["heart","Heart shades",1100],["goggles","Ski goggles",1500],["stars","Star shades",1800],["mask","Secret mask",2200],["monocle","Monocle",2800],["vr","VR headset",4500],["pixel","Pixel shades",9000]]),
+EXTRAS=worn("No extras",[["plaster","Plaster",0],["stud","Ear stud",250],["hoop","Gold hoop",350],["stripes","Face paint",400],["clown","Red nose",500],["gum","Bubble gum",600],["nosering","Nose ring",700],["lolly","Lollipop",800],["tash","Stick-on moustache",900],["tiger","Tiger stripes",1400],["gems","Festival gems",1600],["rose","A rose",2400]]),
+NECKS=worn("Nothing",[["scarf","Scarf",0],["bandana","Neckerchief",250],["bow","Bow tie",400],["tie","Shirt and tie",600],["lei","Flower garland",800],["cape","Cape",1500],["pearls","Pearls",2000],["ruff","Ruff",2600],["chain","Gold chain",4000],["medal","Gold medal",7000]]);
 BACKS[0].name="House design";FELTS[0].name="House table";
 const THEMES=[
   {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#0d0d10",text:"#f1eee8",muted:"#8e8a85",line:"rgba(255,255,255,.1)"},back:"#0d0d10",acc:"#f1eee8"},
@@ -260,13 +271,17 @@ const BOARDS=[
   {id:"royal",name:"Royal gold",price:6000,light:"#f6e7b4",dark:"#7a4b12",frame:"linear-gradient(145deg,#f3d89a,#9c7428)",red:["#f2c94c","#9a6b00"],blk:["#9b1b30","#4a0a15"],gold:1}];
 
 const CAT={
-  av:{label:"Characters",key:"avatar",items:AVATARS,blurb:"Who you are. Your friends see you in parties, and you play as them in the head sports and at the casino tables.",used:["Home page","Parties","Casino","Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
+  av:{label:"Characters",key:"avatar",items:AVATARS,blurb:"Who you are: pick one ready made, or make your own. Friends see you in parties, and you can take yourself through a career in every head sport.",used:["Home page","Parties","Casino","Noggin League","Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
+  ht:{label:"Hats",key:"hat",items:HATS,wear:1,blurb:"On any character, ready-made or your own. Many come in twelve colours.",used:["Wherever you see your character"]},
+  gl:{label:"Glasses",key:"specs",items:SPECS,wear:1,blurb:"Specs, shades and stranger things, on any character.",used:["Wherever you see your character"]},
+  jw:{label:"Extras",key:"extra",items:EXTRAS,wear:1,blurb:"Studs, face paint, a stick-on moustache.",used:["Wherever you see your character"]},
+  nk:{label:"Neck",key:"neck",items:NECKS,wear:1,blurb:"Scarves, bow ties, medals and capes.",used:["Wherever you see your character"]},
   th:{label:"Themes",key:"theme",items:THEMES,blurb:"A moving scene behind the home page and the shop.",used:["Home page","Shop"]},
   kit:{label:"Kit",key:"kit",items:KITS,blurb:"Headband, helmet, glove and gear colours for your player in the head sports games.",used:["Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
   cb:{label:"Card backs",key:"back",items:BACKS,blurb:"The back of every card you deal. House design keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   fe:{label:"Table felt",key:"felt",items:FELTS,blurb:"The cloth under your cards. House table keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   bs:{label:"Board sets",key:"board",items:BOARDS,blurb:"Squares, frame and pieces for the board games.",used:["Chess","Checkers"]}};
-const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","kit"],tennis:["av","kit"],hockey:["av","kit"],volleyball:["av","kit"],boxing:["av","kit"]};
+const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","ht","gl","jw","nk","kit"],tennis:["av","ht","gl","jw","nk","kit"],hockey:["av","ht","gl","jw","nk","kit"],volleyball:["av","ht","gl","jw","nk","kit"],boxing:["av","ht","gl","jw","nk","kit"],noggin:["av","ht","gl","jw","nk"]};
 const FELTPANEL={solitaire:["#app",860],rummy:["#app",900]};
 const BACKSEL={solitaire:".card .bk",rummy:".back .f",shed:".card.back",cheat:".card.back",cambio:".card.bk,.bk"};
 
@@ -300,6 +315,11 @@ const EGS={CAT,USES,creator:CREATOR,
   owns(cat,id){const it=item(cat,id);return !!it&&(it.price===0||load().owned[cat].includes(id))},
   equippedId(cat){const w=load(),id=w[CAT[cat].key];return item(cat,id)?id:CAT[cat].items[0].id},
   equipped(cat){return item(cat,EGS.equippedId(cat))},
+  /* everything you are wearing as one code: what parties send and shared/people.js draws. o tries something else on: {av, ht, gl, jw, nk, face} */
+  look(o){o=o||{};const w=load(),g=c=>o[c]!==undefined?o[c]:EGS.equippedId(c),av=g("av"),t=w.tone||{},p=["ht","gl","jw","nk"].map(c=>{const id=g(c);return id==="none"?"":id+(t[id]!=null?t[id].toString(36):"")});return av==="me"?["me",...p,o.face||w.face||""].join("."):p.some(Boolean)?[av,...p].join("."):av},
+  me(){const id=EGS.look(),a=byCode(id);return a.id===id?a:Object.assign({},a,{id})},
+  tone(id,n){const w=load();w.tone=w.tone||{};w.tone[id]=n;save(w)},toneOf:id=>(load().tone||{})[id],
+  face(c){const w=load();if(c!==undefined){w.face=c;save(w)}return w.face||""},
   isCustom(cat){return EGS.equippedId(cat)!==CAT[cat].items[0].id},
   /* one thing a day is 30% off, the same for everybody that day */
   deal(){const d=today(),L=[];for(const c in CAT)for(const it of CAT[c].items)if(it.price>=500&&it.price<=15000)L.push([c,it]);const[cat,it]=L[fnv("deal"+d)%L.length];return{cat,id:it.id,was:it.price,price:Math.round(it.price*.07)*10}},

@@ -222,3 +222,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 hints: the creator code now gives unlimited hints in every game (shared/hints.js).
 - 2026-12-27 boxing: heights and arm spans, which set starting reach and show in the ring.
 - 2026-12-27 boxing: Conor McSwagger joins, long names fit the phone scoreboard.
+- 2026-12-27 characters: make your own, hats, glasses, extras and neckwear on anybody; head sports: stars look like themselves, My career as your own character; boxing: tiring over the fight.

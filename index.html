@@ -1688,11 +1688,11 @@ const PARTY=(()=>{
   const keep=()=>{saved={code:S.code,role:isLeader()?"leader":"member"};ls.set("eg.party",{...saved,S})};
   function createParty(){const code=code5();S={code,leader:me,ep:1,mode:"vote",members:[{id:me,name,col:COLS[0],av:myAv(),at:"hub"}],votes:{},pick:null,launch:null};keep();connect(code,S);paint()}
   function joinParty(code){status=SAY.joining;if(!online())status="You need an internet connection for parties.";saved={code,role:"member"};ls.set("eg.party",saved);connect(code,null);paint()}
-  /* the character you are, for the party list */const myAv=()=>{try{return EGS.equippedId("av")}catch(e){return""}};
+  /* the character you are, for the party list */const myAv=()=>{try{return EGS.look()}catch(e){return""}};
   /* a message for the leader */
   function hear(d){if(!S||!d)return;const id=String(d.id||"").slice(0,20);if(!id)return;
     if(d.t==="hi"){let m=S.members.find(x=>x.id===id);
-      if(!m){if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,12);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      if(!m){if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,110);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
     else if(d.t==="go"){launchAny(String(d.g||"").slice(0,24),S.members.find(x=>x.id===id))}
     else if(d.t==="cancel"){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}
@@ -2460,7 +2460,7 @@ html{scroll-behavior:smooth}
 <script>
 /* ---------- chips, shop and settings on the hub ---------- */
 (()=>{const E=window.EGS;if(!E)return;const bal=document.getElementById('chipbal');
-  const face=()=>{const e=document.getElementById('myface');if(e&&window.EGPEOPLE){e.innerHTML=E.avatarSVG(E.equipped('av'));e.classList.add('on')}},paint=()=>{if(bal)bal.textContent=E.fmt(E.balance());face()};paint();addEventListener('eg-people',face);addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
+  const face=()=>{const e=document.getElementById('myface');if(e&&window.EGPEOPLE){e.innerHTML=E.avatarSVG(E.me());e.classList.add('on')}},paint=()=>{if(bal)bal.textContent=E.fmt(E.balance());face()};paint();addEventListener('eg-people',face);addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
   const btn=document.getElementById('setbtn');if(!btn)return;
   btn.onclick=()=>{const KEY='eg.covers2',mode=(()=>{try{return localStorage.getItem(KEY)||'hover'}catch(e){return 'hover'}})();
     const own=E.CAT.th.items.filter(t=>E.owns('th',t.id)),cur=E.equippedId('th'),P=RG.prefs;

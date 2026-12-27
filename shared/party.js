@@ -33,7 +33,8 @@
 
   /* ---------- leader ---------- */
   /* everybody's character (shared/people.js): which one you are comes from the shop, the drawing code is fetched once a party is on */
-  function myAv(){try{return JSON.parse(localStorage.getItem('rio-casino-v1')).avatar||'rookie'}catch(e){return 'rookie'}}
+  /* what I look like, as one code (EGS.look in store.js does the same for pages that load it) */
+  function myAv(){try{if(window.EGS&&EGS.look)return EGS.look();var w=JSON.parse(localStorage.getItem('rio-casino-v1')),t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});return a==='me'?['me'].concat(p,[w.face||'']).join('.'):p.some(Boolean)?[a].concat(p).join('.'):a}catch(e){return 'rookie'}}
   var base=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'');
   function people(){if(window.EGPEOPLE||people.on)return;people.on=1;var add=function(f,then){var u=document.createElement('script');u.src=base+f;u.onload=then;document.head.appendChild(u)},go=function(){add('people.js',function(){paint()})};window.HK?go():add('heads.js',go)}
   function face(m){return m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?'<img src="'+EGPEOPLE.url(m.av)+'" alt="">':esc((m.name||'?')[0])}
@@ -48,7 +49,7 @@
   /* a message for the leader */
   function hear(d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){m=find(id);if(!m){if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,12);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);push()}
+      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,110);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){launch(String(d.g||'').slice(0,24),find(id))}
     else if(d.t==='cancel'){if(S.launch&&S.launch.at>Date.now()){S.launch=null;push()}}

@@ -23,33 +23,42 @@ const R={
    The arm span sets the starting reach; the height is how big they are drawn in the ring */
 const TALL=[[191,198],[178,180],[206,216],[198,208],[191,198],[173,183],[166,170],[192,199],[165,168],[173,179],[173,180],[175,188]];
 R.boxing=R.boxing.map((r,i)=>r.replace(/\d+$/,Math.min(99,Math.round(80+(TALL[i][1]-188)*.7))));
-HK.tall=n=>TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
+HK.tall=(n,cm)=>n==='You'||n==='Me'?[cm||180,(cm||180)+3]:TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
 HK.feet=cm=>{const i=Math.round(cm/2.54);return Math.floor(i/12)+'ft '+i%12+'in'};
 const B={};for(const sp in R){B[sp]={};HK.CAST[sp].forEach((c,i)=>{const v=R[sp][i].split(' ').map(Number);B[sp][c.name]=Object.fromEntries(HK.SIX[sp].map((s,j)=>[s[0],v[j]]))})}
-const lsKey=sp=>'heads.grow.'+sp,CAP=15;/* a stat can rise 15 above where the player started, and never past 99 */
+/* you, as your own character: 'You' in quick matches, two player and parties; 'Me' in your own career, which starts low and can go all the way to 99 */
+const YOU=82,ME=72;for(const sp in B){B[sp].You=Object.fromEntries(HK.SIX[sp].map(s=>[s[0],YOU]));B[sp].Me=Object.fromEntries(HK.SIX[sp].map(s=>[s[0],ME]))}
+const lsKey=sp=>'heads.grow.'+sp,CAP=15,cap=n=>n==='Me'?99:CAP;/* a stat can rise 15 above where the player started, and never past 99 */
 let mem={};const load=sp=>mem[sp]||(mem[sp]=(()=>{try{return JSON.parse(localStorage.getItem(lsKey(sp)))||{}}catch(e){return{}}})()),save=sp=>{try{localStorage.setItem(lsKey(sp),JSON.stringify(load(sp)))}catch(e){}};
 const mine=(sp,n)=>{const g=load(sp);return g[n]||(g[n]={up:{},pts:0,sea:0})};
-const top=(sp,n,k)=>Math.min(99,B[sp][n][k]+CAP);
+const top=(sp,n,k)=>Math.min(99,B[sp][n][k]+cap(n));
+/* taller boxers reach further and are a little slower on their feet; cm is the height set in the shop */
+HK.build=cm=>{const d=Math.max(-10,Math.min(10,Math.round(((cm||180)-180)*.3)));for(const n of['You','Me']){const b=B.boxing[n],a=n==='Me'?ME:YOU;b.reach=a+d;b.foot=a-d}};
+/* start your own career again from nothing */
+HK.forget=sp=>{delete load(sp).Me;save(sp)};
 /* the ratings to play with. grown: with what you have earned; extra: how much sharper a rival is in the higher leagues */
-HK.rate=(sp,n,grown,extra)=>{const b=B[sp][n]||Object.values(B[sp])[0],u=grown&&load(sp)[n]?load(sp)[n].up:{},o={};for(const k in b)o[k]=Math.min(99,b[k]+(u[k]||0)+(extra||0));return o};
+HK.rate=(sp,n,grown,extra)=>{const b=B[sp][n]||Object.values(B[sp])[0],u=grown&&load(sp)[n]?load(sp)[n].up:{},o={};if(n==='You'&&grown){/* never worse than a decent pro, and as good as your career has made you */const m=HK.rate(sp,'Me',1);for(const k in b)o[k]=Math.max(b[k],m[k]);return o}for(const k in b)o[k]=Math.min(99,b[k]+(u[k]||0)+(extra||0));return o};
 HK.overall=r=>{const v=Object.values(r).sort((a,b)=>b-a);return Math.round((v[0]*1.5+v[1]*1.3+v[2]*1.2+v[3]+v[4]+v[5]*.8)/6.8)};
 /* turn a rating into a multiplier around 1 (78 is an average star) */
 HK.k=(r,c)=>1+((r??78)-78)*c;
 HK.points=(sp,n)=>load(sp)[n]?load(sp)[n].pts:0;
 HK.givePoints=(sp,n,p,season)=>{const g=mine(sp,n);g.pts+=p;if(season)g.sea++;save(sp)};
 HK.giveUp=(sp,n,k,v)=>{const g=mine(sp,n);g.up[k]=Math.max(0,Math.min(top(sp,n,k)-B[sp][n][k],(g.up[k]||0)+v));save(sp)};
-HK.trainCost=(sp,n,k)=>120+30*(mine(sp,n).up[k]||0);
+HK.trainCost=(sp,n,k)=>n==='Me'?80+14*(mine(sp,n).up[k]||0):120+30*(mine(sp,n).up[k]||0);
 HK.maxed=(sp,n,k)=>B[sp][n][k]+(mine(sp,n).up[k]||0)>=top(sp,n,k);
 /* raise a stat by one: a skill point if there is one, otherwise money. Returns what it cost, or -1 */
 HK.train=(sp,n,k,cash)=>{const g=mine(sp,n);if(HK.maxed(sp,n,k))return-1;let c=0;if(g.pts>0)g.pts--;else{c=HK.trainCost(sp,n,k);if(cash<c)return-1}g.up[k]=(g.up[k]||0)+1;save(sp);return c};
 /* ---------- pictures of the numbers ---------- */
+/* you as a player: your character from the shop (or a friend's, from its code), with your party name. id 0, and number -1 wherever players are kept by number */
+HK.you=code=>{const E=window.EGS,mineToo=code===undefined;let nm='';if(mineToo){try{nm=localStorage.getItem('eg.name')||'';try{nm=JSON.parse(nm)}catch(e){}}catch(e){}code=E&&E.look?E.look():'rookie'}if(!(window.EGPEOPLE&&EGPEOPLE.has(code)))code='rookie';
+  nm=String(nm||'You').replace(/[<>&"'`]/g,'').trim().slice(0,14).replace(/ /g,'\u00a0')||'You';const cm=window.EGPEOPLE&&EGPEOPLE.tall?EGPEOPLE.tall(code):0;return{id:0,_key:'you:'+code,name:nm,rn:'You',nat:'',nation:'Your own character',nick:'That\'s you',kit:'#2f74e0',trim:'#ffffff',face:{id:code},px:null,cm:cm||180}};
 const hue=v=>v>=90?'#14893c':v>=80?'#5c8a12':v>=70?'#a67a00':v>=60?'#c8641a':'#c8321e';
 HK.mini=(sp,r)=>`<span class="hs-m">${HK.SIX[sp].map(([k,s])=>`<u>${s}<b style="color:${hue(r[k])}">${r[k]}</b></u>`).join('')}</span>`;
 HK.vs=(sp,a,b)=>`<div class="hs-v">${HK.SIX[sp].map(([k,,n])=>`<b class="${a[k]>b[k]?'w':''}">${a[k]}</b><i><em style="width:${a[k]}%;margin-left:${100-a[k]}%"></em></i><span>${n}</span><i><em style="width:${b[k]}%"></em></i><b class="${b[k]>a[k]?'w':''}">${b[k]}</b>`).join('')}</div>`;
 /* the training rows: press data-train to raise a stat */
 HK.trainHTML=(sp,n,cash,cur)=>{const b=B[sp][n],r=HK.rate(sp,n,1),p=HK.points(sp,n);return`<div class="hs-o"><b>${HK.overall(r)}</b><span>overall${HK.overall(r)>HK.overall(b)?` · started at ${HK.overall(b)}`:''}</span>${p?`<strong>${p} skill point${p>1?'s':''} to spend</strong>`:''}</div>
   ${HK.SIX[sp].map(([k,,nm,d,ic])=>{const mx=HK.maxed(sp,n,k),c=HK.trainCost(sp,n,k),ok=!mx&&(p||cash>=c);return`<div class="up hs-r"><span class="ic">${ic}</span><div><b>${nm} <em style="color:${hue(r[k])}">${r[k]}</em>${r[k]>b[k]?`<small>+${r[k]-b[k]}</small>`:''}</b><div class="note">${d}</div><div class="hs-b"><i style="width:${b[k]}%"></i><i class="g" style="width:${r[k]-b[k]}%"></i><s style="left:${top(sp,n,k)}%"></s></div></div>
-  <button class="btn${ok?'':' alt'}" data-train="${k}" ${ok?'':'disabled'}>${mx?'Max':p?'+1 free':'+1 · '+cur(c)}</button></div>`}).join('')}<p class="note">A stat can rise ${CAP} above where the player started. Upgrades belong to the player: they stay when you start a new season or come back to them later. They count in seasons and quick matches; two-player and party games use everyone's own starting ability, so it stays fair.</p>`};
+  <button class="btn${ok?'':' alt'}" data-train="${k}" ${ok?'':'disabled'}>${mx?'Max':p?'+1 free':'+1 · '+cur(c)}</button></div>`}).join('')}<p class="note">${n==='Me'?'Everything can go all the way to 99. You earn 2 skill points for a win, 1 for a loss, and more at the end of a season. In quick matches you are at least an 82 in everything, or better if your career is.':`A stat can rise ${CAP} above where the player started. Upgrades belong to the player: they stay when you start a new season or come back to them later. They count in seasons and quick matches; two-player and party games use everyone's own starting ability, so it stays fair.`}</p>`};
 /* ---------- a season for the four sports without one of their own: eight players, seven matches, up and down ---------- */
 HK.Season={
   make(o,sp,names,tier){const me=names[o.me],up=names.map((n,i)=>i).filter(i=>i!==o.me).map(i=>[i,HK.overall(HK.rate(sp,names[i]))+Math.random()*(14-tier*2)-tier]);up.sort((a,b)=>tier>1?b[1]-a[1]:a[1]-b[1]);const riv=up.slice(0,7).map(x=>x[0]).sort(()=>Math.random()-.5);

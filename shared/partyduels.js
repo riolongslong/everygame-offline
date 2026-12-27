@@ -190,8 +190,8 @@
         newGame()},
       ready:function(m){return !!G&&(!!m.d||!G.over&&G.turn==='O')},
       act:function(m){if(m.d)return TURN.got(m);if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
-    noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len,h:pick.home,a:pick.away}},
-      start:function(c,r,n){N=n;var me=this,home=T[c.h]||T.ENG,away=T[c.a]||T.BRA;if(away===home)away=T[home===T.BRA?'ENG':'BRA'];var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
+    noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len,h:pick.home,a:pick.away,w:EGS.look()}},
+      start:function(c,r,n){N=n;var me=this,tm=function(k,d){return k==='YOU'?youTeam(String(c.w||'').slice(0,110)):T[k]||d},home=tm(c.h,T.ENG),away=tm(c.a,T.BRA);if(c.h==='YOU'&&c.a==='YOU')away=T.BRA;if(away===home)away=T[home===T.BRA?'ENG':'BRA'];var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
         var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};me.host=N.seat===0;
         once(function(){var r0=readInput,l0=loop,t0=togglePause;me.r0=r0;
           readInput=function(p){if(M.mode==='net'&&p.ctrl==='remote'){p.inp={l:me.inp.l,r:me.inp.r,j:me.inp.j,k:me.inp.k};me.inp.j=me.hold?me.hold.j:0;me.inp.k=me.hold?me.hold.k:0;return}r0(p)};

@@ -1,4 +1,5 @@
-<!doctype html><html lang="en-GB" data-game="noggin"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050b17"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#050b17}</style></head><body>
+<!doctype html><html lang="en-GB" data-game="noggin"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050b17"><meta name="color-scheme" content="dark"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="EveryGame"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}input,textarea{-webkit-user-select:text;user-select:text}body{background:#050b17}.btn.you{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left}.btn.you img{height:58px;width:auto;margin:-6px 0;image-rendering:pixelated}
+</style></head><body>
 <title>Noggin League</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
@@ -541,7 +542,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
 <script>
 RG.init({game:'noggin',accent:'#ffd84d',theme:{bpm:128,root:60,scale:'mixo',prog:[0,5,3,4],flavour:'drive'}});
 document.getElementById('snd').appendChild(RG.button());
@@ -552,7 +553,7 @@ const NATN={ENG:['England','#f5f5f5','#1b2a5a'],FRA:['France','#1f3f8f','#ffffff
   ITA:['Italy','#1e5bb8','#ffffff'],NED:['Netherlands','#ff7a00','#ffffff'],POR:['Portugal','#c8202a','#0a6a3a'],NOR:['Norway','#ba1f33','#1b3a73'],BEL:['Belgium','#c8202a','#fae042'],CRO:['Croatia','#d8232a','#ffffff'],
   EGY:['Egypt','#c01124','#ffffff'],SWE:['Sweden','#ffcd00','#005b99'],KOR:['South Korea','#d02f3a','#1b3a8a']};
 const short=n=>{const p=n.split(' ');return p.length>1?p.slice(1).join(' '):n};
-const avatar=c=>HK.url(c.face);
+const avatar=c=>c.who?EGPEOPLE.url(c.who):HK.url(c.face);
 
 const ld=(k,d)=>{try{const v=localStorage.getItem('ngl.'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem('ngl.'+k,JSON.stringify(v))}catch(e){}};
@@ -561,7 +562,12 @@ const sv=(k,v)=>{try{localStorage.setItem('ngl.'+k,JSON.stringify(v))}catch(e){}
 const TEAMS=(()=>{const n={};return HK.CAST.football.map(c=>{const k=n[c.nat]=(n[c.nat]||0)+1,N=NATN[c.nat],base=HK.rate('football',c.name);
   return{code:c.nat+(k>1?k:''),nat:c.nat,nation:N[0],star:Object.assign({v:HK.overall(base)},c),nick:c.nick,kit:N[1],trim:N[2]}})})();
 const T=Object.fromEntries(TEAMS.map(t=>[t.code,t]));
-const headURL=t=>HK.url(t.star.face);
+const headURL=t=>avatar(t.star);
+/* you, as your own character from the shop. Not in TEAMS, so nobody meets you by accident. code: a friend's look, in a party */
+const youTeam=code=>{const c=HK.you(code);return{code:'YOU',nat:'',nation:'Your own character',star:{name:c.name,who:c.face.id,v:82},nick:'That\'s you',kit:c.kit,trim:c.trim}};
+Object.defineProperty(T,'YOU',{enumerable:false,get:()=>youTeam()});
+/* whose ratings: in your own career they are the ones you have trained */
+const RK=code=>code==='YOU'?'Me':T[code].star.name,RQ=code=>code==='YOU'?'You':T[code].star.name;
 
 /* ================= WORLD ================= */
 const W=960,H=540,GROUND=470,GW=92,BASE_GT=278,GRAV=1650;
@@ -580,7 +586,7 @@ const POWERS={
 let M=null; // the current match
 /* rt: the six ratings to play with (shared/headstats.js); the star's own if left out */
 function mkPlayer(side,team,rt,ctrl,skill){
-  rt=rt||HK.rate('football',team.star.name);const K=HK.k;
+  rt=rt||HK.rate('football',team.code==='YOU'?'You':team.star.name);const K=HK.k;
   return{side,team,ctrl,skill:skill??.6,x:side===0?260:W-260,y:GROUND,vx:0,vy:0,face:side===0?1:-1,
     speed:290*K(rt.pace,.006),jumpV:640*K(rt.jump,.0045),kickP:530*K(rt.shot,.0075),headE:.78*K(rt.head,.006),headB:K(rt.head,.02),rc:(rt.touch-78)*.3+(rt.str-78)*.15,str:rt.str,stg:-1,
     kickT:0,kicked:false,fx:{},inp:{l:0,r:0,j:0,k:0},ai:{t:0,mv:0,j:0,k:0},onGround:true,bob:0}}
@@ -737,7 +743,7 @@ function mood(p){const over=M.state==='over',g=M.state==='goal';if(g||over){cons
 function drawPlayer(p,t){
   const hr=headR(p),hc=headC(p),fp=footPos(p),[md,cel]=mood(p);
   ctx.save();if(p.fx.freeze>0)ctx.filter='hue-rotate(180deg) saturate(.45) brightness(1.25)';
-  const hop=HK.head(ctx,p,p.team.star.face,hc.x,hc.y,hr,{mood:md,cel,t});
+  const hop=HK.head(ctx,p,p.team.star.who?{who:p.team.star.who}:p.team.star.face,hc.x,hc.y,hr,{mood:md,cel,t});
   HK.boot(ctx,p,fp.x,fp.y-(cel>0?hop:0),fp.a,{col:p.fx.boot>0?'#ffb02e':p.team.kit==='#ffffff'||p.team.kit==='#f5f5f5'?'#d8d8e0':p.team.kit});ctx.restore();
   if(p.fx.freeze>0){ctx.fillStyle='rgba(180,230,255,.45)';ctx.strokeStyle='#fff';ctx.lineWidth=2;roundRect(hc.x-hr-8,hc.y-hr-8,hr*2+16,hr*2+20,8);ctx.fill();ctx.stroke()}
   if(p.fx.speed>0&&Math.abs(p.vx)>60)HK.puff(p.x-Math.sign(p.vx)*30,GROUND-14,'255,220,90',1,30);
@@ -822,16 +828,19 @@ function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('noggin','Nogg
 addEventListener('load',()=>setTimeout(()=>{try{if(window.EGA&&!achDef){EGA.define('noggin','Noggin League',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}}catch(e){}},400));
 function matchAch(sc,info){if(sc[0]<=sc[1])return;ach('win1');if(sc[0]>=3)ach('hat');if(sc[0]>=5)ach('five');if(sc[1]===0)ach('clean');if(info&&info.golden)ach('golden')}
 
+/* two careers can be under way: a star's, and your own */
+let MYL=ld('mycareer',null),STL=L;if(MYL)EGS.link(MYL,'cash','noggin');
+function svL(){if(!L)return;if(L.team==='YOU')MYL=L;else STL=L;sv(L.team==='YOU'?'mycareer':'league',L)}
 const cabNew=()=>({titles:[0,0,0,0],cups:0,doubles:0,seasons:0,w:0,d:0,l:0,f:0,a:0,best:null,top:0});
 function newLeague(code){
   const seen=new Set([T[code].nat]),others=TEAMS.map(t=>t.code).sort(()=>Math.random()-.5).filter(c=>!seen.has(T[c].nat)&&seen.add(T[c].nat)).slice(0,7),teams=[code,...others];const prev=L;
   L={team:code,season:(prev?prev.season:0)+1,round:0,
      div:prev?(prev.nextDiv??prev.div??0):0,perks:prev?.perks||[],perk:prev?.perk||null,cab:prev?.cab||cabNew(),
      order:others.sort(()=>Math.random()-.5),table:Object.fromEntries(teams.map(c=>[c,{p:0,w:0,d:0,l:0,f:0,a:0,pts:0}])),done:false,last:null,cup:null,phase:'league',earned:0};
-  delete L.nextDiv;EGS.link(L,'cash','noggin');sv('league',L)}
-if(L){EGS.link(L,'cash','noggin');sv('league',L)}
+  delete L.nextDiv;EGS.link(L,'cash','noggin');svL()}
+if(L){EGS.link(L,'cash','noggin');svL()}
 /* saves from before players had six ratings: old upgrade levels become points on the matching stat */
-if(L&&L.up){const n=(T[L.team]||TEAMS[0]).star.name;for(const[o,k]of[['speed','pace'],['jump','jump'],['kick','shot']])if(L.up[o])HK.giveUp('football',n,k,3*L.up[o]);delete L.up;sv('league',L)}
+if(L&&L.up){const n=(T[L.team]||TEAMS[0]).star.name;for(const[o,k]of[['speed','pace'],['jump','jump'],['kick','shot']])if(L.up[o])HK.giveUp('football',n,k,3*L.up[o]);delete L.up;svL()}
 /* saves from before the career update */
 if(L){L.div=L.div||0;L.perks=L.perks||[];L.cab=L.cab||cabNew();L.phase=L.phase||(L.done?'season':'league');L.earned=L.earned||0;
   if(L.done&&L.phase==='league')L.phase='season'}
@@ -852,21 +861,21 @@ function tableHTML(){return`<table class="lg"><tr><th class="t">#</th><th class=
 function pay(sc,win,draw){const goal=25*(L.perk==='boot'?2:1);return Math.round(((win?300:draw?120:40)+sc[0]*goal)*div().pay)}
 function cabMatch(sc){const C=L.cab;C.f+=sc[0];C.a+=sc[1];if(sc[0]>sc[1])C.w++;else if(sc[0]<sc[1])C.l++;else C.d++;
   const m=sc[0]-sc[1];if(m>0&&(!C.best||m>C.best[0]-C.best[1]))C.best=sc.slice()}
-function matchOpts(opp,mode,onEnd){return{mode,home:T[L.team],away:T[opp],homeUp:HK.rate('football',T[L.team].star.name,1),awayUp:HK.rate('football',T[opp].star.name,0,L.div*2),perk:L.perk,c0:'human',c1:'cpu',s1:aiSkill(opp),len:opts.len,onEnd}}
+function matchOpts(opp,mode,onEnd){return{mode,home:T[L.team],away:T[opp],homeUp:HK.rate('football',RK(L.team),1),awayUp:HK.rate('football',T[opp].star.name,0,L.team==='YOU'?[-8,-3,2,6][L.div]:L.div*2),perk:L.perk,c0:'human',c1:'cpu',s1:aiSkill(opp),len:opts.len,onEnd:(s=>(a,b)=>{L=s;if(s.team==='YOU')HK.givePoints('football','Me',a[0]>a[1]?2:1);onEnd(a,b)})(L)}}
 function playLeagueMatch(){
   const opp=L.order[L.round];
   start(matchOpts(opp,'league',(sc,info)=>{
     record(L.team,opp,sc[0],sc[1]);const others=simRound();cabMatch(sc);matchAch(sc,info);
     const earn=pay(sc,sc[0]>sc[1],sc[0]===sc[1]);L.cash+=earn;L.earned+=earn;L.round++;L.last={opp,sc,earn,others,golden:info&&info.golden};
-    if(L.round>=L.order.length)endSeason();sv('league',L);show(L.done?'season':'result')}))}
+    if(L.round>=L.order.length)endSeason();svL();show(L.done?'season':'result')}))}
 function endSeason(){L.done=true;L.phase='season';const pos=sorted().findIndex(([c])=>c===L.team)+1,me=L.table[L.team];L.pos=pos;
   L.nextDiv=pos<=2&&L.div<3?L.div+1:pos>=7&&L.div>0?L.div-1:L.div;
-  L.gain=[5,4,3,3,2,2,2,2][pos-1];HK.givePoints('football',T[L.team].star.name,L.gain,1);
+  L.gain=[5,4,3,3,2,2,2,2][pos-1];HK.givePoints('football',RK(L.team),L.gain,1);
   const C=L.cab;C.seasons++;C.top=Math.max(C.top,L.div);if(pos===1)C.titles[L.div]++;
   if(L.nextDiv>L.div)ach('promo');if(pos===1)ach('champ');if(pos===1&&L.div===3)ach('legend');if(me.l===0)ach('unbeaten')}
 /* ---- the cup: all eight nations, seeded by the final table so the top two can only meet in the final ---- */
 function startCup(){const s=sorted().map(([c])=>c);L.phase='cup';
-  L.cup={round:0,out:false,won:false,ties:[[s[0],s[7]],[s[3],s[4]],[s[1],s[6]],[s[2],s[5]]],hist:[],last:null};sv('league',L)}
+  L.cup={round:0,out:false,won:false,ties:[[s[0],s[7]],[s[3],s[4]],[s[1],s[6]],[s[2],s[5]]],hist:[],last:null};svL()}
 const myTie=()=>L.cup.ties.find(t=>t.includes(L.team));
 function simKO(a,b){let ga=simGoals(a),gb=simGoals(b);if(ga===gb){Math.random()<.5+(strength(a)-strength(b))*.3?ga++:gb++}return[a,b,ga,gb]}
 function advance(results){const C=L.cup;C.hist.push(results);const win=results.map(([a,b,x,y])=>x>y?a:b);
@@ -878,8 +887,8 @@ function playCupMatch(){const C=L.cup,t=myTie(),opp=t[0]===L.team?t[1]:t[0];
     const res=C.ties.map(([a,b])=>a===L.team||b===L.team?(a===L.team?[a,b,sc[0],sc[1]]:[a,b,sc[1],sc[0]]):simKO(a,b));
     const earn=won?cupPrize(r):0;L.cash+=earn;L.earned+=earn;C.last={opp,sc,earn,round:r,golden:info&&info.golden,others:res.filter(x=>!x.includes(L.team))};
     advance(res);if(!won){C.out=true;while(!C.done)advance(C.ties.map(([a,b])=>simKO(a,b)))}
-    else if(C.done){C.won=true;L.cab.cups++;HK.givePoints('football',T[L.team].star.name,3);ach('cup');if(L.pos===1){L.cab.doubles++;ach('double')}}
-    sv('league',L);show('cupres')}))}
+    else if(C.done){C.won=true;L.cab.cups++;HK.givePoints('football',RK(L.team),3);ach('cup');if(L.pos===1){L.cab.doubles++;ach('double')}}
+    svL();show('cupres')}))}
 function bracketHTML(){const C=L.cup;
   // rebuild each round from history plus the current draw
   const rounds=[];for(let r=0;r<3;r++){if(C.hist[r])rounds.push(C.hist[r].map(([a,b,x,y])=>({a,b,x,y})));else if(r===C.round&&!C.done)rounds.push(C.ties.map(([a,b])=>({a,b})));else rounds.push(Array(4>>r).fill(0).map(()=>({})))}
@@ -888,19 +897,20 @@ function bracketHTML(){const C=L.cup;
 
 /* ================= SCREENS ================= */
 let ov=null,pick={};
-function show(name){ov=name;render();if(name&&M&&M.state!=='over'&&M.state!=='paused'){M.resume=M.state;M.state='paused'}}
+function show(name){ov=name;if(name==='menu')L=STL;render();if(name&&M&&M.state!=='over'&&M.state!=='paused'){M.resume=M.state;M.state='paused'}}
 function close(){ov=null;$('#ov').innerHTML='';if(M&&M.state==='paused')M.state=M.resume||'play'}
-const teamPick=(sel,key)=>`<div class="picks">${TEAMS.map(t=>`<button class="pick" data-pick="${key}" data-v="${t.code}" aria-pressed="${sel===t.code}"><img src="${headURL(t)}" alt=""><b>${t.star.name}</b><span><i class="fl f-${t.nat}"></i> ${t.nation}</span><i>${t.nick} · ${HK.overall(HK.rate('football',t.star.name,1))}</i>${HK.mini('football',HK.rate('football',t.star.name,1))}</button>`).join('')}</div>`;
+const teamPick=(sel,key)=>`<div class="picks">${[T.YOU,...TEAMS].map(t=>`<button class="pick" data-pick="${key}" data-v="${t.code}" aria-pressed="${sel===t.code}"><img src="${headURL(t)}" alt=""><b>${t.star.name}</b><span><i class="fl f-${t.nat}"></i> ${t.nation}</span><i>${t.nick} · ${HK.overall(HK.rate('football',RQ(t.code),1))}</i>${HK.mini('football',HK.rate('football',RQ(t.code),1))}</button>`).join('')}</div>`;
 const badge=d=>`<span class="dv" style="--dv:${DIVS[d].c}">${DIVS[d].n}</span>`;
 const fixHTML=(opp,tag)=>`<div class="fix"><img src="${headURL(T[L.team])}" alt=""><span class="n">${short(T[L.team].star.name)}<span>${T[L.team].nation}</span></span><span class="v">VS</span><span class="n" style="text-align:right">${short(T[opp].star.name)}<span>${T[opp].nation} · ${T[opp].nick}</span></span><img src="${headURL(T[opp])}" alt=""></div>${tag?`<p class="note" style="text-align:center">${tag}</p>`:''}`;
 const perkTag=()=>L.perk?(p=>`<span class="perkon">${p.ic} ${p.n}</span>`)(PERKS.find(p=>p.id===L.perk)):'';
-function careerLabel(){if(!L)return'';const ph=L.phase==='cup'&&L.cup&&!L.cup.done?`Noggin Cup ${RND[L.cup.round].toLowerCase()}`:L.phase==='season'||L.cup?.done?'Season over':`Match ${L.round+1} of 7`;return`${DIVS[L.div].s} · ${short(T[L.team].star.name)} · ${ph}`}
+function careerLabel(L=STL){if(!L)return'';const ph=L.phase==='cup'&&L.cup&&!L.cup.done?`Noggin Cup ${RND[L.cup.round].toLowerCase()}`:L.phase==='season'||L.cup?.done?'Season over':`Match ${L.round+1} of 7`;return`${DIVS[L.div].s} · ${short(T[L.team].star.name)} · ${ph}`}
 function render(){
   let h='';const seg=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button data-opt="${k}" data-v="${v}" aria-pressed="${String(opts[k])===String(v)}">${t}</button>`).join('')}</div>`;
   if(ov==='menu'){const hd=c=>`<img src="${headURL(T[c])}" alt="">`,lead=L?L.team:'ENG',riv=lead==='ARG'?'POR':'ARG';
     h=`<div class="sheet"><div class="title duo">${hd(lead)}<div class="logo">Noggin<b>League</b></div>${hd(riv)}<p class="note">Big heads. One minute. No mercy.</p></div>
-      <div class="big">${L?`<button class="btn" data-go="career">Continue career<small>${careerLabel()}</small></button>`:''}
-      <button class="btn${L?' alt':''}" data-go="newleague">${L?'New career':'Start a career'}<small>Climb from Bronze to the Legends League, win the Noggin Cup</small></button>
+      <div class="big"><button class="btn you" data-go="mine"><img src="${headURL(T.YOU)}" alt=""><span>My career<small>${MYL?careerLabel(MYL)+` · overall ${HK.overall(HK.rate('football','Me',1))}`:'As your own character, from nobody to legend'}</small></span></button>
+      ${L?`<button class="btn alt" data-go="career">Continue career<small>${careerLabel()}</small></button>`:''}
+      <button class="btn alt" data-go="newleague">${L?'New star career':'Career as a star'}<small>Climb from Bronze to the Legends League, win the Noggin Cup</small></button>
       <div class="row"><button class="btn alt" data-go="quick">Quick match<small>Vs computer</small></button><button class="btn alt" data-go="two">2 players<small>Same device</small></button></div>
       <div class="row"><button class="btn alt" data-go="cabinet">Trophy cabinet</button><button class="btn alt" data-go="how">How to play</button></div></div>
       <h3>Match length</h3>${seg('len',[[45,'45 s'],[60,'60 s'],[90,'90 s']])}<h3>Computer</h3>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}
@@ -913,7 +923,7 @@ function render(){
     <p><b>Hints:</b> three a match. Press 💡 or H to see where the ball is going and where to stand.</p>
     <p><b>Power-ups</b> parachute in. Grab one with your head or body, or hit it with the ball:</p>
     <p>${Object.values(POWERS).map(p=>`${p.ic} ${p.name}`).join(' · ')}</p>
-    <p><b>Career:</b> start in the Bronze League and play seven rival stars. Finish in the top two to go up; the bottom two of the higher leagues go down. Every season ends with the Noggin Cup, a knockout for all eight stars.</p>
+    <p><b>My career:</b> play as your own character. You start as a nobody and train your way up; make yourself in the shop.</p><p><b>Career:</b> start in the Bronze League and play seven rival stars. Finish in the top two to go up; the bottom two of the higher leagues go down. Every season ends with the Noggin Cup, a knockout for all eight stars.</p>
     <p><b>Chips:</b> wins pay 300, draws 120, plus 25 a goal, and higher leagues pay more. Spend it in the locker room on training, or on a perk.</p>
     <p><b>Stats:</b> every star has six, based on what the real one is famous for: pace, jump, heading, shooting, touch and strength. Finishing a season earns 2 to 5 skill points, and winning the cup earns 3 more. Each raises a stat by one for good.</p>
     <button class="btn" data-go="menu">Back</button></div>`;
@@ -922,11 +932,11 @@ function render(){
   if(ov==='league'&&L){const opp=L.order[L.round];
     h=`<div class="sheet"><div class="row" style="align-items:center">${badge(L.div)}<span class="note" style="text-align:right">Season ${L.season} · Match ${L.round+1} of ${L.order.length}</span></div>
       <div class="row" style="align-items:center"><span class="cash">${EGS.fmt(L.cash)} chips</span>${perkTag()}</div>
-      ${fixHTML(opp)}${HK.vs('football',HK.rate('football',T[L.team].star.name,1),HK.rate('football',T[opp].star.name,0,L.div*2))}
-      <div class="row"><button class="btn" data-go="play">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div>${tableHTML()}<button class="btn alt" data-go="menu">Menu</button></div>`}
+      ${fixHTML(opp)}${HK.vs('football',HK.rate('football',RK(L.team),1),HK.rate('football',T[opp].star.name,0,L.team==='YOU'?[-8,-3,2,6][L.div]:L.div*2))}
+      <div class="row"><button class="btn" data-go="play">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div>${tableHTML()}${L.team==='YOU'?'<div class="row"><button class="btn alt" data-go="look">Change my look</button><button class="btn alt" data-go="mynew">Start again</button></div>':''}<button class="btn alt" data-go="menu">Menu</button></div>`}
   if(ov==='shop'&&L){const back=pick.shopBack||'league';    const perk=p=>{const own=L.perks.includes(p.id),on=L.perk===p.id;return`<div class="up${on?' on':''}"><span class="ic">${p.ic}</span><div><b>${p.n}</b><div class="note">${p.d}</div></div>
       ${own?`<button class="btn${on?'':' alt'}" data-perk="${p.id}">${on?'Equipped':'Equip'}</button>`:`<button class="btn${L.cash<p.cost?' alt':''}" data-perkbuy="${p.id}" ${L.cash<p.cost?'disabled':''}>${p.cost} chips</button>`}</div>`};
-    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">${EGS.fmt(L.cash)} chips</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',T[L.team].star.name,L.cash,c=>c+' chips')}</div>
+    h=`<div class="sheet"><h2>Locker room</h2><span class="cash">${EGS.fmt(L.cash)} chips</span><h3>${T[L.team].star.name}</h3><div class="shop">${HK.trainHTML('football',RK(L.team),L.cash,c=>c+' chips')}</div>
       <h3>Perks · one at a time</h3><div class="shop">${PERKS.map(perk).join('')}</div>
       <button class="btn" data-go="${back}">Done</button></div>`}
   if(ov==='result'&&L&&L.last){const r=L.last,res=r.sc[0]>r.sc[1]?'Win!':r.sc[0]<r.sc[1]?'Defeat':'Draw';
@@ -940,7 +950,7 @@ function render(){
       <button class="btn" data-go="cupgo">Into the Noggin Cup</button><button class="btn alt" data-go="shop">Locker room</button></div>`}
   if(ov==='cup'&&L&&L.cup){const C=L.cup,t=myTie(),opp=t&&(t[0]===L.team?t[1]:t[0]);
     h=`<div class="sheet"><div class="row" style="align-items:center"><h2>Noggin Cup</h2><span class="note" style="text-align:right">${RND[C.round]} · win ${cupPrize(C.round)} chips</span></div>
-      ${bracketHTML()}${opp?fixHTML(opp,'Level at full time? Next goal wins.')+HK.vs('football',HK.rate('football',T[L.team].star.name,1),HK.rate('football',T[opp].star.name,0,L.div*2)):''}
+      ${bracketHTML()}${opp?fixHTML(opp,'Level at full time? Next goal wins.')+HK.vs('football',HK.rate('football',RK(L.team),1),HK.rate('football',T[opp].star.name,0,L.team==='YOU'?[-8,-3,2,6][L.div]:L.div*2)):''}
       <div class="row"><button class="btn" data-go="cupplay">Kick off</button><button class="btn alt" data-go="shop">Locker room</button></div><button class="btn alt" data-go="menu">Menu</button></div>`}
   if(ov==='cupres'&&L&&L.cup&&L.cup.last){const C=L.cup,r=C.last,won=r.sc[0]>r.sc[1];
     const head=C.won?'🏆 Cup winners!':won?`Through to the ${RND[r.round+1].toLowerCase()}`:`Out in the ${RND[r.round].toLowerCase()}`;
@@ -949,7 +959,7 @@ function render(){
       ${C.done?'<button class="btn" data-go="seasonend">Season review</button>':'<div class="row"><button class="btn" data-go="cup">Next round</button><button class="btn alt" data-go="shop">Locker room</button></div>'}</div>`}
   if(ov==='seasonend'&&L){const nd=L.nextDiv??L.div,C=L.cup||{},pos=L.pos,me=L.table[L.team];
     const lines=[[`${DIVS[L.div].n}`,`${ord(pos)}${pos===1?' · champions':''}`],['Noggin Cup',C.won?'Winners':C.last?`Out in the ${RND[C.last.round].toLowerCase()}`:'—'],
-      ['League record',`W${me.w} D${me.d} L${me.l} · ${me.f}–${me.a}`],['Chips earned',L.earned],['Skill points',`${HK.points('football',T[L.team].star.name)} to spend`],['Next season',DIVS[nd].n]];
+      ['League record',`W${me.w} D${me.d} L${me.l} · ${me.f}–${me.a}`],['Chips earned',L.earned],['Skill points',`${HK.points('football',RK(L.team))} to spend`],['Next season',DIVS[nd].n]];
     h=`<div class="sheet"><div class="trophy">${C.won&&pos===1?'🏆🏆':C.won||pos===1?'🏆':'📋'}</div><h2 style="text-align:center">Season ${L.season} review</h2>
       <div class="rev">${lines.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       <button class="btn" data-go="nextseason">Start season ${L.season+1}<small>${DIVS[nd].n}</small></button><button class="btn alt" data-go="shop">Train ${short(T[L.team].star.name)} first</button><button class="btn alt" data-go="cabinet">Trophy cabinet</button></div>`}
@@ -972,23 +982,27 @@ function careerScreen(){if(!L)return'menu';if(L.phase==='cup'&&L.cup)return L.cu
 document.addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){pick[p.dataset.pick]=p.dataset.v;RG.sfx('tap');return render()}
   const o=e.target.closest('[data-opt]');if(o){opts[o.dataset.opt]=o.dataset.opt==='len'?+o.dataset.v:o.dataset.v;sv('opts',opts);RG.sfx('click');return render()}
-  const b=e.target.closest('[data-train]');if(b&&L){const k=b.dataset.train,n=T[L.team].star.name,c=HK.train('football',n,k,L.cash);if(c>=0){L.cash-=c;sv('league',L);RG.sfx('coin');if(HK.maxed('football',n,k))ach('maxed');const y=$('.sheet')?.scrollTop||0;render();if($('.sheet'))$('.sheet').scrollTop=y}return}
-  const pb=e.target.closest('[data-perkbuy]');if(pb&&L){const pk=PERKS.find(x=>x.id===pb.dataset.perkbuy);if(pk&&L.cash>=pk.cost&&!L.perks.includes(pk.id)){L.cash-=pk.cost;L.perks.push(pk.id);L.perk=pk.id;sv('league',L);RG.sfx('coin');ach('perk');render()}return}
-  const pe=e.target.closest('[data-perk]');if(pe&&L){const id=pe.dataset.perk;L.perk=L.perk===id?null:id;sv('league',L);RG.sfx('click');return render()}
+  const b=e.target.closest('[data-train]');if(b&&L){const k=b.dataset.train,n=RK(L.team),c=HK.train('football',n,k,L.cash);if(c>=0){L.cash-=c;svL();RG.sfx('coin');if(HK.maxed('football',n,k))ach('maxed');const y=$('.sheet')?.scrollTop||0;render();if($('.sheet'))$('.sheet').scrollTop=y}return}
+  const pb=e.target.closest('[data-perkbuy]');if(pb&&L){const pk=PERKS.find(x=>x.id===pb.dataset.perkbuy);if(pk&&L.cash>=pk.cost&&!L.perks.includes(pk.id)){L.cash-=pk.cost;L.perks.push(pk.id);L.perk=pk.id;svL();RG.sfx('coin');ach('perk');render()}return}
+  const pe=e.target.closest('[data-perk]');if(pe&&L){const id=pe.dataset.perk;L.perk=L.perk===id?null:id;svL();RG.sfx('click');return render()}
   const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;RG.sfx('click');
   if(v==='resume')return close();
-  if(v==='career')return show(careerScreen());
-  if(v==='newleague'){pick.home=L?.team||'BRA';return show('newleague')}
-  if(v==='startleague'){if(L){const cab=L.cab;L=null;newLeague(pick.home||'BRA');L.cab=cab;sv('league',L)}else newLeague(pick.home||'BRA');return show('league')}
+  if(v==='career'){L=STL;return show(careerScreen())}
+  if(v==='mine'){if(MYL)L=MYL;else{L=null;newLeague('YOU')}return show(careerScreen())}
+  if(v==='look'){const b=document.querySelector('.egs-shop');if(b)b.click();return}
+  if(v==='mynew'){if(!confirm('Start your career again from the beginning? Your stats and trophies in it go. Your chips stay.'))return;HK.forget('football');L=null;newLeague('YOU');return show('league')}
+  if(v==='newleague'){pick.home=STL?.team||'BRA';return show('newleague')}
+  if(v==='startleague'){if(pick.home==='YOU'){if(MYL)L=MYL;else{L=null;newLeague('YOU')}return show(careerScreen())}if(L){const cab=L.cab;L=null;newLeague(pick.home||'BRA');L.cab=cab;svL()}else newLeague(pick.home||'BRA');return show('league')}
   if(v==='nextseason'){newLeague(L.team);return show('league')}
   if(v==='shop'){pick.shopBack=ov==='shop'?pick.shopBack:(ov==='result'||ov==='league'?'league':ov==='season'?'season':ov==='cupres'||ov==='cup'?'cup':ov==='seasonend'?'seasonend':'league');return show('shop')}
   if(v==='cabinet'){pick.cabBack=ov==='seasonend'?'seasonend':'menu';return show('cabinet')}
   if(v==='cupgo'){if(!L.cup)startCup();return show('cup')}
   if(v==='cupplay')return playCupMatch();
   if(v==='play')return playLeagueMatch();
-  if(v==='start1'){pick.two=false;const lv=opts.level;return start({mode:'quick',home:T[pick.home],homeUp:HK.rate('football',T[pick.home].star.name,1),away:T[pick.away],c0:'human',c1:'cpu',s1:{easy:.26,normal:.5,hard:.85}[lv],len:opts.len,onEnd:(s,info)=>{pick.qs=s;matchAch(s,info);show('qres')}})}
+  if(v==='start1'){pick.two=false;const lv=opts.level;return start({mode:'quick',home:T[pick.home],homeUp:HK.rate('football',RQ(pick.home),1),away:T[pick.away],c0:'human',c1:'cpu',s1:{easy:.26,normal:.5,hard:.85}[lv],len:opts.len,onEnd:(s,info)=>{pick.qs=s;matchAch(s,info);show('qres')}})}
   if(v==='start2'){pick.two=true;return start({mode:'two',home:T[pick.home],away:T[pick.away],c0:'human',c1:'human',len:opts.len,onEnd:s=>{pick.qs=s;show('qres')}})}
   show(v)});
+addEventListener('eg-equip',()=>{if(['menu','league','newleague','quick','two'].includes(ov))render()});
 // attract mode behind the menu: two computer stars knocking it about
 newMatch({mode:'demo',home:T.ENG,away:T.BRA,c0:'cpu',c1:'cpu',s0:.7,s1:.7,len:9999});size();requestAnimationFrame(loop);
 show('menu');M.state='play';
