@@ -4,6 +4,7 @@
   if(game==='wordl')game='fiver';  // renamed; the page keeps its old internal id so saves carry over
 
   /* One shop for the whole app: load the shared wallet and catalogue */
+  var BASE=(document.currentScript&&document.currentScript.src||'../shared/eg.js').replace(/eg\.js.*$/,'');
   if(!window.EGS){try{var me=document.currentScript&&document.currentScript.src;var sc=document.createElement('script');sc.src=me?me.replace(/eg\.js(\?.*)?$/,'store.js'):'../shared/store.js';(document.head||document.documentElement).appendChild(sc)}catch(e){}}
   /* Shared progress (plays, wins, the daily streak) */
   function prog(cb){if(window.EGP)return cb();try{var me2=document.currentScript&&document.currentScript.src;var p=document.createElement('script');p.src=me2?me2.replace(/eg\.js(\?.*)?$/,'progress.js'):'../shared/progress.js';p.onload=cb;(document.head||document.documentElement).appendChild(p)}catch(e){}}
@@ -33,6 +34,9 @@
     if(OWN[game]||Date.now()-lastCheer<4000)return;
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     lastCheer=Date.now();
+    /* somebody with their own win party from the shop (the wallet says which): shared/cheers.js draws it */
+    var own='';try{own=(JSON.parse(localStorage.getItem('rio-casino-v1'))||{}).cheer||''}catch(e){}
+    if(own&&own!=='confetti'){var go=function(){try{window.EGCHEER&&EGCHEER.play(own)}catch(e){}};if(window.EGCHEER)return go();var s=document.createElement('script');s.src=BASE+'cheers.js';s.onload=go;document.head.appendChild(s);return}
     var c=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
     c.width=W*d;c.height=H*d;c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999';
     c.setAttribute('aria-hidden','true');document.body.appendChild(c);
