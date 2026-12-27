@@ -23,7 +23,9 @@ const R={
    The arm span sets the starting reach; the height is how big they are drawn in the ring */
 const TALL=[[191,198],[178,180],[206,216],[198,208],[191,198],[173,183],[166,170],[192,199],[165,168],[173,179],[173,180],[175,188]];
 R.boxing=R.boxing.map((r,i)=>r.replace(/\d+$/,Math.min(99,Math.round(80+(TALL[i][1]-188)*.7))));
-HK.tall=(n,cm)=>n==='You'||n==='Me'?[cm||180,(cm||180)+3]:TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
+/* basketball players' heights, in cast order */
+const HOOPS=[206,211,188,216,198,201,211,224,183,206,196,201,173];
+HK.tall=(n,cm,sp)=>sp==='basketball'?[n==='You'||n==='Me'?cm||180:HOOPS[Math.max(0,HK.CAST.basketball.findIndex(c=>c.name===n))]]:n==='You'||n==='Me'?[cm||180,(cm||180)+3]:TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
 HK.feet=cm=>{const i=Math.round(cm/2.54);return Math.floor(i/12)+'ft '+i%12+'in'};
 const B={};for(const sp in R){B[sp]={};HK.CAST[sp].forEach((c,i)=>{const v=R[sp][i].split(' ').map(Number);B[sp][c.name]=Object.fromEntries(HK.SIX[sp].map((s,j)=>[s[0],v[j]]))})}
 /* you, as your own character: 'You' in quick matches, two player and parties; 'Me' in your own career, which starts low and can go all the way to 99 */

@@ -560,41 +560,50 @@ const RG=(()=>{
 <script>
 /* ===== GAME ===== */
 /* Head Basketball: two hoops, one ball, big heads and bigger hands */
-const RIM=258,HOOP=[{x:88,board:40,dir:1},{x:872,board:920,dir:-1}],RIMW=31;
+/* ARC: how far the three-point line drawn on the court (shared/headstage.js, scene 'basketball') is from the end wall */const ARC=336,RIM=258,HOOP=[{x:88,board:40,dir:1},{x:872,board:920,dir:-1}],RIMW=31;
 const SPORT={hudBg:'rgba(26,14,8,.88)',nameCol:'#ff8a2a',timeCol:'#ffd166',key:'hbb',title:'Head Basketball',logo:['HEAD','BASKETBALL'],act:'SHOOT',timed:true,ballR:17,grav:.5,bounce:.78,air:.08,floorFric:.04,wallE:.7,headE:.7,headBoost:70,reach:16,
   lens:[[60,'1 min'],[90,'90 sec'],[120,'2 min']],goldenMsg:'NEXT BASKET WINS',goldenText:'NEXT BASKET',hintMsg:'Dots show the ball’s path. Shoot when it’s by your hand',
-  rules:`<p>Shoot into your opponent’s hoop. You defend the hoop behind you.</p><ul><li><b>Space</b> swings your hand. Hit the ball and it flies at the far hoop. Jump shots are more accurate.</li><li>Get right under the hoop and jump to <b>slam dunk</b>.</li><li>Baskets are worth 2, or 3 from your own half.</li><li>Head the ball or jump in its way to block shots.</li><li>Touch the ball, block shots and take hits to fill your <b>fire meter</b>. When it glows, your next shot is a fireball that flies straight and can’t be blocked.</li><li>Level at the buzzer? Next basket wins.</li></ul>`,
+  rules:`<p>Shoot into your opponent’s hoop. You defend the hoop behind you.</p><ul><li><b>Space</b> swings your hand. Hit the ball and it flies at the far hoop. Jump shots are more accurate.</li><li>Get right under the hoop and jump to <b>slam dunk</b>.</li><li>Baskets are worth 2, or 3 if you're behind the three-point line when you shoot. It still counts as 3 off the wall or the backboard.</li><li>The ball has to drop in from above. From right under the hoop, jump and dunk it.</li><li>Head the ball or jump in its way to block shots.</li><li>Touch the ball, block shots and take hits to fill your <b>fire meter</b>. When it glows, your next shot is a fireball that flies straight and can’t be blocked.</li><li>Level at the buzzer? Next basket wins.</li></ul>`,
   start(M){M.netT=[0,0];M.pow=[0,0];M.fire=-1;M.pops=[];M.fl=[];M.sparks=[];M.powCD=[0,0];this.tip(M,true)},
   tip(M,first){const b=M.ball;Object.assign(b,{x:W/2,y:first?300:230,vx:(Math.random()-.5)*60,vy:first?-520:-200});M.state='ready';M.t=first?1.4:.9;M.msg=first?'TIP OFF':'';M.msgT=first?1.2:0;if(first)sfx('whistle');
     M.fire=-1;M.p.forEach(p=>{p.x=p.side===0?300:W-300;p.y=GROUND;p.vx=p.vy=0})},
   reset(M,next){const p=M.p[next],b=M.ball;M.p.forEach(q=>{q.x=q.side===0?220:W-220;q.y=GROUND;q.vx=q.vy=0});Object.assign(b,{x:p.x+p.face*60,y:250,vx:p.face*40,vy:-80});M.state='ready';M.t=.8;M.last=-1;M.trail=[];M.fire=-1},
   settle(M,dt){const b=M.ball;b.vy+=GRAV*.5*dt;b.y+=b.vy*dt;b.x+=b.vx*dt*.3;if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy*=-.6}},
-  gear(p,s){const h=headC(p);return{x:h.x+p.face*(34+8*s),y:h.y+42-124*s,r:18}},
+  gear(p,s){const h=headC(p);const k=(p.hr||HR)/HR;return{x:h.x+p.face*(34+8*s)*k,y:h.y+(42-124*s)*k,r:18}},
   strike(M,p,b){const tgt=HOOP[1-p.side],dx=tgt.x-b.x,dist=Math.abs(dx);
     // dunk: close to the rim and up high
-    if(dist<120&&b.y<RIM+40&&!p.onGround){M.dunk=p.side;b.x=tgt.x;b.y=RIM-34;b.vx=0;b.vy=500;M.shotFrom=p.x;sfx('boom');M.shake=.3;return}
+    M.shotFrom=p.x;M.shotBy=p.side;M.live=true;M.via='';
+    if(dist<120&&b.y<RIM+40&&!p.onGround){M.dunk=p.side;b.x=tgt.x;b.y=RIM-34;b.vx=0;b.vy=500;M.prevY=M.peak=b.y;sfx('boom');M.shake=.3;return}
     const fire=M.pow&&M.pow[p.side]>=1,T=fire?Math.max(.55+dist/1100,(340+Math.sqrt(340*340+2*GRAV*S.grav*Math.max(0,b.y-RIM+16)))/(GRAV*S.grav)):.6+dist/980,jump=!p.onGround&&Math.abs(p.vy)<260,move=Math.abs(p.vx)>40;
     let err=p.ctrl==='cpu'?(1-p.skill)*.2:.075;err*=(.45+dist/650)*(jump?.55:1)*(move?1.25:1);err*=p.errK;if(fire)err=0;
     lob(b,tgt.x-tgt.dir*2,fire?RIM-16:RIM-8,T);b.vx*=1+(Math.random()-.5)*2*err;b.vy*=1+(Math.random()-.5)*1.4*err;
-    M.shotFrom=b.x;M.shotBy=p.side;M.fire=-1;
+    /* from right underneath the net is in the way, so it goes up in front of the rim: step back, or jump and dunk it */
+    if(dist<RIMW+b.r+8&&b.y>RIM){const v=Math.sqrt(2*GRAV*S.grav*Math.max(60,b.y-RIM+70));b.vy=-v;b.vx=tgt.dir*(RIMW+b.r+22-(b.x-tgt.x)*tgt.dir)/((b.y-RIM)/v*1.25)}
+    M.fire=-1;
     if(fire){M.pow[p.side]=0;M.fire=p.side;M.fireShot=p.side;M.msg='FIREBALL!';M.msgT=.8;M.shake=.25;M.flash=.35;sfx('boom');buzz(30)}else{M.fireShot=-1;sfx('swish');buzz(8)}},
   charge(M,side,n){if(!M.pow)return;const p=M.p[side],k=p.ctrl==='cpu'?.55+.45*p.skill:1,was=M.pow[side];M.pow[side]=Math.min(1,was+n*k*p.flair);if(was<1&&M.pow[side]>=1){sfx('coin');if(p.ctrl==='human')M.readyT=1.6}},
-  onTouch(M,p,how,prev){if(M.fire>=0&&M.fire===p.side)M.fire=-1;if(!M.pow)return;const b=M.ball,s=p.side,clk=M.clock||0;
+  onTouch(M,p,how,prev){if(M.fire>=0&&M.fire===p.side)M.fire=-1;
+    /* who gets the basket and from where: the last of the scoring side to play it, from where he stood. A defender's touch on a live shot doesn't change that */
+    if(how!=='swing'){if(M.shotBy===p.side||!(M.shotBy>=0)||!M.live){M.shotBy=p.side;M.shotFrom=p.x;M.live=true;M.via=''}else M.via=M.via||'hand'}if(!M.pow)return;const b=M.ball,s=p.side,clk=M.clock||0;
     const block=prev===1-s&&b.vx*p.face<-150&&Math.abs(b.x-HOOP[s].x)<W*.6;
     if(block){this.charge(M,s,.05);return}
     if(clk<M.powCD[s])return;M.powCD[s]=clk+.35;this.charge(M,s,how==='swing'?.035:.015)},
-  onBounce(M){M.fire=-1},
+  onBounce(M){M.fire=-1;M.live=false;M.via='floor'},
+  onWall(M){M.via='wall'},
   collide(M,b){for(let g=0;g<2;g++){if(g===M.fire||(M.fire>=0&&b.vy<0))continue;const h=HOOP[g],front=h.x+h.dir*RIMW,back=h.x-h.dir*RIMW;
-      for(const rx of [front,back])if(collideCircle(b,rx,RIM,4,0,0,.5,0))sfx('rim');
-      const bx0=Math.min(h.board,h.board-h.dir*8),bx1=bx0+8;if(b.y>RIM-92&&b.y<RIM+16&&b.x+b.r>bx0&&b.x-b.r<bx1){if(h.dir===1){b.x=bx1+b.r;b.vx=Math.abs(b.vx)*.7}else{b.x=bx0-b.r;b.vx=-Math.abs(b.vx)*.7}sfx('clack')}}
+      for(const rx of [front,back])if(collideCircle(b,rx,RIM,4,0,0,.5,0)){sfx('rim');if(M.via!=='wall'&&M.via!=='glass')M.via='rim'}
+      const bx0=Math.min(h.board,h.board-h.dir*8),bx1=bx0+8;if(b.y>RIM-92&&b.y<RIM+16&&b.x+b.r>bx0&&b.x-b.r<bx1){if(h.dir===1){b.x=bx1+b.r;b.vx=Math.abs(b.vx)*.7}else{b.x=bx0-b.r;b.vx=-Math.abs(b.vx)*.7}sfx('clack');if(M.via!=='wall')M.via='glass'}}
     M.prevY=M.prevY??b.y},
   collideGhost(b){for(const h of HOOP){for(const rx of [h.x+h.dir*RIMW,h.x-h.dir*RIMW]){const dx=b.x-rx,dy=b.y-RIM,d=Math.hypot(dx,dy);if(d<b.r+4&&d>0){const nx=dx/d,ny=dy/d;b.x=rx+nx*(b.r+4);b.y=RIM+ny*(b.r+4);const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.5*dot*nx;b.vy-=1.5*dot*ny}}}}},
-  check(M,b){const py=M.prevY??b.y;M.prevY=b.y;for(let g=0;g<2;g++){const h=HOOP[g];if(py<RIM&&b.y>=RIM&&b.vy>0&&Math.abs(b.x-h.x)<RIMW-3){M.netT[g]=.6;M.scoredHoop=g;return 1-g}}return null},
-  award(M,side){const g=M.scoredHoop,far=M.shotBy===side&&Math.abs((M.shotFrom??HOOP[g].x)-HOOP[g].x)>W/2-60;const dunk=M.dunk===side;M.dunk=-1;
-    const pts=far&&!dunk?3:2,fb=M.fire===side&&!dunk;M.score[side]+=pts;M.shotBy=-1;M.fire=-1;
+  check(M,b){const py=M.prevY??b.y;M.prevY=b.y;/* how high it has been since it was last under the rim */M.peak=py>=RIM?b.y:Math.min(M.peak??b.y,b.y);for(let g=0;g<2;g++){const h=HOOP[g];
+      /* the net only opens from the top: coming up from below it knocks the ball back down */
+      if(py>=RIM&&b.y<RIM&&Math.abs(b.x-h.x)<RIMW-3){b.y=RIM+3;b.vy=Math.abs(b.vy)*.4+40;b.vx=b.vx*.5+h.dir*70;M.prevY=b.y;M.netT[g]=.25;M.fire=-1;M.via='rim';sfx('rim');return null}
+      if(py<RIM&&b.y>=RIM&&b.vy>0&&M.peak<RIM-9&&Math.abs(b.x-h.x)<RIMW-3){M.netT[g]=.6;M.scoredHoop=g;return 1-g}}return null},
+  award(M,side){const g=M.scoredHoop,far=M.shotBy===side&&Math.abs((M.shotFrom??HOOP[g].x)-(g?W:0))>=ARC-6/* by where he stood when he shot */;const dunk=M.dunk===side;M.dunk=-1;
+    const pts=far&&!dunk?3:2,fb=M.fireShot===side&&M.fire===side&&!dunk,via=M.via||'';M.score[side]+=pts;M.shotBy=-1;M.fire=-1;
     if(M.pops)M.pops.push({x:HOOP[g].x+HOOP[g].dir*40,y:RIM-46,txt:'+'+pts,col:side===0?'#7cd3ff':'#ff9aa8',t:1.4});
     if(M.pow){this.charge(M,1-side,.07);this.charge(M,side,.02)}
-    return{msg:fb?'FIREBALL!':dunk?'SLAM DUNK!':pts===3?'THREE!':['SWISH!','BUCKET!','NOTHING BUT NET'][Math.floor(Math.random()*3)],big:true,pause:1.3,sfx:dunk?'fanfare':'cheer'}},
+    return{msg:fb?'FIREBALL!':dunk?'SLAM DUNK!':pts===3?{'':'SWISH! THREE!',wall:'OFF THE WALL! 3!',glass:'THREE! BANKED IN'}[via]||'THREE!':{'':Math.random()<.5?'SWISH!':'NOTHING BUT NET',wall:'OFF THE WALL!',glass:'OFF THE GLASS!',rim:'OFF THE RIM, IN!',floor:'LUCKY BOUNCE!'}[via]||'BUCKET!',big:true,pause:1.3,sfx:dunk?'fanfare':'cheer'}},
   unstick(M,b){Object.assign(b,{x:W/2,y:200,vx:(Math.random()-.5)*100,vy:-100});M.msg='JUMP BALL';M.msgT=1;sfx('whistle')},
   hintSpot(M,p){const pts=predict(90,1/60);const tgt=pts.find(q=>Math.abs(q.y-(GROUND-HR*2-30))<40&&(q.x-p.x)*p.face>-200)||pts[pts.length-1];return tgt?{x:tgt.x-p.face*40}:null},
   think(M,p,dt){const a=p.ai,b=M.ball,f=p.face,s=p.skill,inp=p.inp,myH=HOOP[p.side],their=HOOP[1-p.side];a.t-=dt;
@@ -605,7 +614,7 @@ const SPORT={hudBg:'rgba(26,14,8,.88)',nameCol:'#ff8a2a',timeCol:'#ffd166',key:'
       tx=Math.max(60,Math.min(W-60,tx));a.mv=Math.abs(tx-p.x)<12?0:Math.sign(tx-p.x);
       /* somebody in the way: go over the top of them */const o=M.p[1-p.side],stuckBy=a.mv&&p.onGround&&(o.x-p.x)*a.mv>0&&Math.abs(o.x-p.x)<88&&(b.x-o.x)*a.mv>0&&o.y>GROUND-30&&Math.random()<.25+.5*s;
       const g=this.gear(p,.5),h=headC(p),near=Math.hypot(px-g.x,py-g.y);
-      a.k=near<70+30*s&&(b.x-p.x)*f>-20&&Math.random()<.4+.55*s?1:0;
+      a.k=near<70+30*s&&(b.x-p.x)*f>-20&&!(p.onGround&&b.y>RIM&&Math.abs(b.x-their.x)<RIMW+b.r+8)&&Math.random()<.4+.55*s?1:0;
       const nearHoop=Math.abs(b.x-their.x)<130&&b.y<RIM+60;
       a.j=((Math.abs(b.x-p.x)<90&&b.y<h.y-20&&b.y>h.y-220&&Math.random()<.35+.5*s)||(threat&&Math.abs(b.x-p.x)<140&&b.y<GROUND-140&&Math.random()<.4*s)||(nearHoop&&Math.abs(b.x-p.x)<80&&Math.random()<.5*s)||stuckBy)?1:0}
     inp.l=a.mv<0?1:0;inp.r=a.mv>0?1:0;inp.j=a.j;inp.k=a.k;a.j=0;a.k=0},
@@ -654,6 +663,8 @@ const NATS={ENG:['England','#f5f5f5','#1b2a5a'],FRA:['France','#1f3f8f','#ffffff
   RUS:['Russia','#c8202a','#ffffff'],POL:['Poland','#ffffff','#dc143c']};
 /* ---------- the cast: spoof stars drawn by shared/heads.js ---------- */
 const CAST=HK.CAST.basketball.map((c,i)=>{const n=NATS[c.nat],s=HK.SKIN[c.face.sk];return Object.assign({},c,{rn:c.name,id:i+1,nation:n[0],kit:n[1],trim:n[2],px:c.face,face:null,_skin:s[1],_hair:c.face.hc})});
+/* heights, side by side */
+const tape=(a,b)=>{const A=HK.tall(a.rn,a.cm,SPK)[0],B=HK.tall(b.rn,b.cm,SPK)[0];return`<div class="tape"><b class="${A>B?'w':''}">${HK.feet(A)}</b><span>Height</span><b class="${B>A?'w':''}">${HK.feet(B)}</b></div>`};
 /* number -1 is you, as your own character. It is not in the list, so nobody else's number moves */
 Object.defineProperty(CAST,-1,{get(){return HK.you()}});const ALL=()=>[[-1,CAST[-1]],...CAST.map((c,i)=>[i,c])];
 const AV={};
@@ -675,12 +686,13 @@ let M=null;
 const SPK='basketball';
 /* ch.rt: the six ratings to play with (shared/headstats.js); the star's own if left out */
 function mkPlayer(side,ch,ctrl,skill){const rt=ch.rt||HK.rate(SPK,ch.rn||ch.name),K=HK.k;
-  return{side,ch,ctrl,skill:skill??.6,x:side===0?S.startX||250:W-(S.startX||250),y:GROUND,vx:0,vy:0,face:side===0?1:-1,
-    speed:(S.runSpeed||300)*K(rt.pace,.006),jumpV:(S.jumpV||660)*K(rt.jump,.0045),errK:Math.max(.4,K(rt.shot,-.026)),rc:(rt.def-78)*.3+(rt.str-78)*.25,flair:K(rt.flair,.018),str:rt.str,stg:-1,swingT:0,swung:false,inp:{l:0,r:0,j:0,k:0},ai:{t:0,mv:0,j:0,k:0},onGround:true,bob:0}}
+  /* taller players have a bigger head and reach a little higher; shorter ones are a touch quicker */const cm=HK.tall(ch.rn||ch.name,ch.cm,SPK)[0],tl=(cm-200)/100;
+  return{side,ch,ctrl,hr:HR*(1+tl*.4),skill:skill??.6,x:side===0?S.startX||250:W-(S.startX||250),y:GROUND,vx:0,vy:0,face:side===0?1:-1,
+    speed:(S.runSpeed||300)*K(rt.pace,.006)*(1-tl*.14),jumpV:(S.jumpV||660)*K(rt.jump,.0045),errK:Math.max(.4,K(rt.shot,-.026)),rc:(rt.def-78)*.3+(rt.str-78)*.25,flair:K(rt.flair,.018),str:rt.str,stg:-1,swingT:0,swung:false,inp:{l:0,r:0,j:0,k:0},ai:{t:0,mv:0,j:0,k:0},onGround:true,bob:0}}
 function newMatch(o){HK.reset();M={o,mode:o.mode,len:o.len,time:o.len,score:S.newScore?S.newScore():[0,0],p:[mkPlayer(0,o.me,o.c0,o.s0),mkPlayer(1,o.them,o.c1,o.s1)],
     ball:{x:W/2,y:150,vx:0,vy:0,r:S.ballR,rot:0},state:'ready',t:0,msg:'',msgT:0,last:-1,flash:0,shake:0,parts:[],hints:3,hintT:0,trail:[],onEnd:o.onEnd,ev:{}};
   S.start(M);size();draw()}
-const headC=p=>({x:p.x,y:p.y-HR-(S.neck||4)});
+const headC=p=>({x:p.x,y:p.y-(p.hr||HR)-(S.neck||4)});
 function swingPhase(p){return p.swingT>0?1-p.swingT/SWING:0}
 function collideCircle(b,cx,cy,r,vx,vy,e,boost){const dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy),min=b.r+r;if(d>=min||d===0)return false;
   const nx=dx/d,ny=dy/d;b.x=cx+nx*min;b.y=cy+ny*min;const rvx=b.vx-vx,rvy=b.vy-vy,dot=rvx*nx+rvy*ny;
@@ -694,15 +706,15 @@ function stepPlayers(dt){
     p.vy+=GRAV*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>=GROUND){p.y=GROUND;p.vy=0;p.onGround=true}
     const [lo,hi]=S.bounds?S.bounds(p):[44,W-44];if(p.x<lo){p.x=lo;if(S.skate)p.vx*=-.3}if(p.x>hi){p.x=hi;if(S.skate)p.vx*=-.3}
     if(p.swingT>0)p.swingT-=dt;p.bob+=Math.abs(p.vx)*dt*.05}
-  if(!S.net){const [a,c]=M.p;HK.clash(a,c,headC(a),headC(c),HR,HR,44,W-44)}}
+  if(!S.net){const [a,c]=M.p;HK.clash(a,c,headC(a),headC(c),a.hr,c.hr,44,W-44)}}
 function stepBall(dt){const b=M.ball;M.clock=(M.clock||0)+dt;if(M.state==='serve'){S.hold(M,b);return}
   b.vy+=GRAV*S.grav*dt;b.vx*=1-(S.air||.1)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx*dt/b.r;
   if(b.y+b.r>GROUND){b.y=GROUND-b.r;const v=b.vy;if(v>120)sfx(S.bounceSfx||'bounce');b.vy=-b.vy*S.bounce;b.vx*=1-(S.floorFric||.06);if(Math.abs(b.vy)<40)b.vy=0;if(S.onBounce&&v>60)S.onBounce(M,b);if(M.state!=='play')return}
   if(b.y-b.r<0&&S.ceiling!==false){b.y=b.r;b.vy=Math.abs(b.vy)*.6}
-  if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}}
+  if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack');S.onWall&&S.onWall(M)}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack');S.onWall&&S.onWall(M)}}
   else if(b.x<-60||b.x>W+60){S.onOut&&S.onOut(M,b);return}
   S.collide&&S.collide(M,b,dt);
-  for(const p of M.p){if(M.fire>=0&&p.side!==M.fire||M.pin&&M.pin.go>0/* squirting free: nobody can hold it down */)continue;const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
+  for(const p of M.p){if(M.fire>=0&&p.side!==M.fire||M.pin&&M.pin.go>0/* squirting free: nobody can hold it down */)continue;const h=headC(p);if(collideCircle(b,h.x,h.y,p.hr,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
     if(S.body){const bd=S.body(p);if(bd&&collideCircle(b,bd.x,bd.y,bd.r,p.vx,p.vy,.3,0))touch(p,'body')}
     if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
   const sp=Math.hypot(b.vx,b.vy),mx=S.maxSpeed||1100;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
@@ -747,9 +759,9 @@ function mood(p){const over=M.state==='over';if(M.state==='point'||over){const w
 function drawPlayer(p,t){const hc=headC(p),[md,cel]=mood(p),f=p.face;let hop=0;
   ctx.save();S.gearBack&&S.gearBack(ctx,p,swingPhase(p),hc);
   if(p.ch.face&&window.EGS&&!window.EGPEOPLE){const a=avatar(p.ch),s=HR*2.3*a.k;hop=cel>0?Math.abs(Math.sin(t*8))*30:0;ctx.save();ctx.translate(hc.x,hc.y-hop);if(f<0)ctx.scale(-1,1);if(a.im.complete&&a.im.naturalWidth)ctx.drawImage(a.im,-s/2,-s/2,s,s);ctx.restore()}
-  else hop=HK.head(ctx,p,p.ch.face&&window.EGPEOPLE?{who:p.ch.face.id}:p.ch.px,hc.x,hc.y,HR,{mood:md,cel,t});
+  else hop=HK.head(ctx,p,p.ch.face&&window.EGPEOPLE?{who:p.ch.face.id}:p.ch.px,hc.x,hc.y,p.hr,{mood:md,cel,t});
   ctx.translate(0,-hop);S.gearFront(ctx,p,swingPhase(p),{x:hc.x,y:hc.y});ctx.restore();
-  if((M.netc?p.side===1:M.mode!=='two'&&p.ctrl==='human')&&!cel){const y=hc.y-HR-30+Math.sin(t*5)*2;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(hc.x-9,y);ctx.lineTo(hc.x+9,y);ctx.lineTo(hc.x,y+12);ctx.closePath();ctx.stroke();ctx.fill()}}
+  if((M.netc?p.side===1:M.mode!=='two'&&p.ctrl==='human')&&!cel){const y=hc.y-p.hr-30+Math.sin(t*5)*2;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(hc.x-9,y);ctx.lineTo(hc.x+9,y);ctx.lineTo(hc.x,y+12);ctx.closePath();ctx.stroke();ctx.fill()}}
 function label(txt,x,y,size,fill,align,stroke='#000',lw=5){ctx.font=`${size}px "Lilita One","Arial Black",sans-serif`;ctx.textAlign=align;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.strokeStyle=stroke;ctx.strokeText(txt,x,y);ctx.fillStyle=fill;ctx.fillText(txt,x,y)}
 function hud(t){const [a,b]=M.p;ctx.save();ctx.textBaseline='alphabetic';
   HK.corners(ctx);const nm=p=>(M.mode==='two'?(p.side?'P2 ':'P1 '):'')+p.ch.name.split(' ').slice(1).join(' ')||p.ch.name;
@@ -837,13 +849,13 @@ function render(data){const o=$('#ov');if(!ov){o.innerHTML='';return}let h='';
     <h3>Your player</h3><button class="me" data-a="pick">${headI(me)}<span><b>${me.name}</b>${flag(me)} ${me.nation}</span><i>Change ›</i></button>
     <h3>Difficulty</h3>${seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']])}<h3>${S.lenLabel||'Match length'}</h3>${seg('len',S.lens)}
     <div class="row">${M&&M.mode!=='demo'&&M.state==='paused'?'<button class="btn alt" data-a="resume">Resume</button>':''}<button class="btn alt" data-a="rules">How to play</button></div>`}
-  else if(ov==='pick'){h=`<h2>Pick your player</h2><div class="picks">${ALL().map(([i,c])=>`<button class="pick" data-pick="${i}" aria-pressed="${i===opts.me}">${headI(c)}<b>${c.name}</b><span>${flag(c)} ${c.nation}</span><em>${c.nick||''} · ${HK.overall(HK.rate(SPK,c.rn,1))}</em>${statBars(c)}</button>`).join('')}</div><p class="note">To play a season with someone else, pick them here, then press New season.</p><button class="btn" data-a="menu">Done</button>`}
+  else if(ov==='pick'){h=`<h2>Pick your player</h2><div class="picks">${ALL().map(([i,c])=>`<button class="pick" data-pick="${i}" aria-pressed="${i===opts.me}">${headI(c)}<b>${c.name}</b><span>${flag(c)} ${c.nation}</span><em>${c.nick||''} · ${HK.overall(HK.rate(SPK,c.rn,1))}</em><em>${HK.feet(HK.tall(c.rn,c.cm,SPK)[0])}</em>${statBars(c)}</button>`).join('')}</div><p class="note">To play a season with someone else, pick them here, then press New season.</p><button class="btn" data-a="menu">Done</button>`}
   else if(ov==='rules'){h=`<h2>How to play</h2>${S.rules}<p class="note">Keyboard: ← → move · ↑ jump · Space ${S.act.toLowerCase()} · H hint · P pause. Two players: left uses A D W S.</p><p class="note">💡 Hints (3 a match) show where the ball is heading and where to stand.</p>
     <p><b>My career:</b> play as your own character. You start as a nobody and train your way up; make yourself in the shop.</p><p><b>Seasons:</b> eight players, seven matches each. The top two go up a league, from Bronze to Legends, and the bottom two go down. Rivals get sharper as you climb.</p><p><b>Stats:</b> every player has six, based on what the real one is famous for: ${HK.SIX[SPK].map(x=>x[2].toLowerCase()).join(', ')}. Finishing a season earns 2 to 5 skill points and every match pays chips, the same ones as everywhere else; use them in training to raise a stat for good.</p><button class="btn" data-a="menu">Back</button>`}
   else if(ov==='champ'){const me=mine(CAST[TR.me]),oi=TR.order[TR.round],c=CAST[oi],np=HK.points(SPK,MYN());
     h=`<h2>${TR.you?`My career · season ${TR.season}`:`Season ${TR.season}`}</h2><div class="tiers">${TIERS.map((_,t)=>tierBadge(t)).join('')}</div>
       <div class="row" style="align-items:center"><p>${TIERS[TR.tier].n} League · match ${TR.round+1}/7</p><span class="coins">${EGS.fmt(TR.coins)} chips</span></div>
-      <div class="fix">${headI(me)}<span class="v">VS</span>${headI(c)}</div><p style="text-align:center"><b>${me.name}</b> v <b>${c.name}</b></p>${HK.vs(SPK,myRates(),rivRates(oi))}
+      <div class="fix">${headI(me)}<span class="v">VS</span>${headI(c)}</div><p style="text-align:center"><b>${me.name}</b> v <b>${c.name}</b></p>${tape(me,c)}${HK.vs(SPK,myRates(),rivRates(oi))}
       <div class="row"><button class="btn alt" data-a="locker">Training${np?` · ${np}`:''}</button><button class="btn" data-a="champplay">Play</button></div>
       ${tableHTML()}<div class="row"><button class="btn alt" data-a="menu">Back</button>${TR.you?'<button class="btn alt" data-a="look">Change my look</button><button class="btn alt" data-a="carnew">Start again</button>':'<button class="btn alt" data-a="champreset">New season</button>'}</div>`}
   else if(ov==='locker'){h=`<h2>${CAST[TR.me].name}</h2><span class="coins">${EGS.fmt(TR.coins)} chips</span><div class="shop">${HK.trainHTML(SPK,MYN(),TR.coins,c=>c)}</div><button class="btn" data-a="champ">Done</button>`}
