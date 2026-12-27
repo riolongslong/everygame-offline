@@ -14,6 +14,7 @@
   window.EGContests={
     '2048':{note:'Highest score wins.',cfg:function(){return {m:mode==='daily'?'normal':mode}},
       start:function(r,c){persist();var m=c&&MODES[c.m]?c.m:'normal';if(m!==mode)mode=m;q('#tiles').innerHTML='';ov2048();newGame();layout();draw()},get:function(){return {s:score,l:fmt(score),over:over}},limit:10},
+    doughrings:{note:'Same three trays. Sort them all fastest to win.',cfg:function(){return {l:DRING.lvl()}},start:function(r,c){var a=Math.floor(r()*4);DRING.start([3+a,8+Math.floor(r()*5),15+Math.floor(r()*6)],c&&c.l)},get:function(){return DRING.get()},limit:10},
     buttonbox:{note:'Same board, twenty moves. Most points wins.',start:function(r){BBOX.start(Math.floor(r()*2147483648),[1,4,7,13,23][Math.floor(r()*5)])},get:function(){return BBOX.get()},limit:8},
     littlebang:{note:'Same planets in the same order. Highest score when time runs out wins.',cfg:function(){return {l:LBANG.lvl}},start:function(r,c){LBANG.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return LBANG.get()},limit:6},
     digdrop:{note:'Same level for everyone. Most oranges wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},

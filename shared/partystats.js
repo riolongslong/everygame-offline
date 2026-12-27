@@ -62,7 +62,7 @@
     noggin:function(){if(!vs()||!M||M.mode!=='net'||M.state!=='over')return null;var s=pair(M.score,P.vs.seat);return two(s[0],s[1])},
     spinshot:function(){return vs()&&M&&M.over?(M.games===1?two(M.s[0],M.s[1]):two(M.g[0],M.g[1])):null}
   };
-  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers','hedgehop','ninelives','cuptoss','tinygp'].forEach(function(g){READ[g]=duo});
+  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers','hedgehop','ninelives','cuptoss','tinygp','zoopile'].forEach(function(g){READ[g]=duo});
   var me0=function(){return typeof me!=='undefined'&&me===0};
   var LOW={puttparty:1,longdrive:1,cambio:1};
 

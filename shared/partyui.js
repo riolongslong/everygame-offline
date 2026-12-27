@@ -18,7 +18,7 @@
     ['trueaim','True Aim','duel','🏹','#5a4fcf','c'],
     ['longdrive','Long Drive','duel','🏌️','#4fb7f5','c'],
     ['ricochet','Ricochet','live','🪖','#d8a55c','c'],
-    ['hedgehop','Hedge Hop','duel','🐰','#8cc255','c'],['ninelives','Nine Lives','duel','🐱','#6d4fc0','c'],['cuptoss','Cup Toss','duel','🥤','#26a878','c'],['tinygp','Tiny Grand Prix','duel','🏎️','#d94a45','c'],
+    ['zoopile','Zoo Pile','duel','🐘','#5cc3f7','c'],['hedgehop','Hedge Hop','duel','🐰','#8cc255','c'],['ninelives','Nine Lives','duel','🐱','#6d4fc0','c'],['cuptoss','Cup Toss','duel','🥤','#26a878','c'],['tinygp','Tiny Grand Prix','duel','🏎️','#d94a45','c'],
     ['slidestones','Slide Stones','duel','🥌','#8fd3f5','c'],
     ['seastrike','Sea Strike','duel','🚢','#0f5c7a','c'],
     ['flipside','Flipside','duel','🔃','#ff5533','c'],
@@ -39,7 +39,7 @@
     ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','duel','🥅','#2e7d32',''],['geogrid','GeoGrid','duel','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
     ['ninenations','Nine Nations','contest','🏳️','#efe2c2','c'],['twisty','Twisty','contest','🌀','#6a1b9a',''],['2048','2048','contest','🔷','#edc22e',''],['memory','Memory','duel','🧠','#ad1457',''],
     ['findmatch','Find Match','live','👀','#00838f',''],['numbermatch','Number Match','contest','🔟','#5e35b1',''],['solitaire','Solitaire','contest','♠️','#1b5e20',''],
-    ['buttonbox','Button Box','contest','🔘','#e24e55','c'],['littlebang','Little Bang','contest','🪐','#3a2180','c'],
+    ['doughrings','Dough Rings','contest','🍩','#ff7fa6','c'],['buttonbox','Button Box','contest','🔘','#e24e55','c'],['littlebang','Little Bang','contest','🪐','#3a2180','c'],
     ['jetdash','Jet Dash','contest','🚀','#2f3770','c'],['quackers','Quackers','contest','🦆','#5fc4f0','c'],['digdrop','Dig Drop','contest','💧','#6a3c1c','c'],['slicerush','Slice Rush','contest','🍉','#6e3c1c','c'],
     ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['shortfuse','Short Fuse','contest','💣','#d9691c','c'],['poppatrol','Pop Patrol','contest','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
     ['rodsbingo','Rod\'s Bingo','arena','🎱','#a5143a','c'],['stowaway','Stowaway','arena','🕵️','#03050c','c'],['mugshots','Mugshots','duel','🧑','#6b3f1e','c']];

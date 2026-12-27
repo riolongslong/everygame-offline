@@ -238,3 +238,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 Head Boxing: stamina matters more again, and ducking costs a little puff.
 - 2026-12-27 Six new games: Button Box, Little Bang, Hedge Hop, Nine Lives, Cup Toss and Tiny Grand Prix.
 - 2026-12-27 Head Basketball: buzzer beaters. A shot in the air at zero still counts.
+- 2026-12-27 Two more games: Zoo Pile (animal stacking) and Dough Rings (sorting puzzle).

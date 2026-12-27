@@ -4,7 +4,7 @@
    OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
-const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp';
+const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
   const p=$('#ps');if(p){p.click();return 1}
