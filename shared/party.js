@@ -48,8 +48,8 @@
   function find(id){if(!S)return null;for(var i=0;i<S.members.length;i++)if(S.members[i].id===id)return S.members[i];return null}
   /* a message for the leader */
   function hear(d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
-    if(d.t==='hi'){m=find(id);if(!m){var no=S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':'';if(no){link.to(id,{t:'no',w:no});return}if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,110);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);push()}
+    if(d.t==='hi'){m=find(id);var was=JSON.stringify(m||0);if(!m){var no=S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':'';if(no){link.to(id,{t:'no',w:no});return}if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
+      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,110);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);/* nothing new: only that phone needs an answer */if(JSON.stringify(m)===was)link.to(id,{t:'state',S:S});else push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){m=find(id);if(!m)return;var g=String(d.g||'').slice(0,24);if(S.mode==='leader'&&id!==S.leader){S.sug={n:m.name,g:g,at:Date.now(),id:id};push()}else launch(g,m)}
     else if(d.t==='out'){ui(function(){if(EGPartyUI.lead.self(S,id,!!d.v))push()})}

@@ -13,7 +13,7 @@ const URL_=()=>window.EGRELAY||(location.protocol==='https:'?'wss://':'ws://')+l
 window.EGLink=function(o){
   const L={S:o.S||null,code:o.code,ids:[],inst:'',isLeader:()=>!!L.S&&L.S.leader===o.me,open:()=>!!sock&&sock.readyState===1,
     connected:()=>L.open()&&!!L.S&&(L.isLeader()||L.ids.includes(L.S.leader)),send,cast,push,to,wake,close,relay:(ch,d)=>cast({t:'relay',ch,d})};
-  let sock=null,busy=false,dead=false,born=0,heard=0,leaderAt=Date.now(),looks=0,wasIn=!!(o.S&&o.S.members.some(m=>m.id===o.me)),queue=[],hiAt=0,door=0,fails=0,paused=false;
+  let sock=null,busy=false,dead=false,born=0,heard=0,leaderAt=Date.now(),looks=0,wasIn=!!(o.S&&o.S.members.some(m=>m.id===o.me)),queue=[],hiAt=0,door=0,fails=0,paused=false,seen='',fine=false;const say0=o.status;o.status=(w,n)=>{fine=w==='ok';say0(w,n)};
   const ep=S=>S&&S.ep||0,better=(a,b)=>ep(a)>ep(b)||ep(a)===ep(b)&&a.leader<b.leader,has=(i,id)=>i.ids.includes(id);
   /* open one connection just to see who is on that copy */
   const look=()=>new Promise(res=>{let ws,done=false;const end=v=>{if(done)return;done=true;clearTimeout(t);if(!v&&ws)try{ws.close()}catch(e){}res(v)},t=setTimeout(()=>end(null),6000);
@@ -49,7 +49,7 @@ window.EGLink=function(o){
     if(d.t==='state'){if(!d.S)return;const S=d.S;if(!S.members||!S.members.length){if(!L.S||S.leader===L.S.leader)end('ended');return}
       if(L.isLeader()){if(S.leader===o.me||!better(S,L.S)){push();return}}else if(L.S&&ep(S)<ep(L.S))return;
       const me=S.members.some(m=>m.id===o.me);if(!me){if(wasIn&&L.S&&S.leader===L.S.leader&&Date.now()-hiAt>2500){end('removed');return}if(L.isLeader()||wasIn){L.S=S}else L.S0=S;hello();return}
-      wasIn=true;L.S=S;leaderAt=Date.now();o.status('ok');o.state();return}
+      wasIn=true;leaderAt=Date.now();/* nothing new: no need to draw it all again */const j=JSON.stringify(S);if(j===seen&&L.S&&JSON.stringify(L.S)===j&&fine){return}seen=j;L.S=S;o.status('ok');o.state();return}
     if(d.t==='full'){end('full');return}if(d.t==='no'){end(d.w==='locked'?'locked':'removed');return}
     if(d.t==='hi?'){if(!L.isLeader())hello();return}
     if(d.t==='relay'){o.relay({ch:String(d.ch||'').slice(0,40),d:d.d,from});return}
@@ -76,6 +76,9 @@ window.EGLink=function(o){
     if(now-heard>13000){const s=sock;sock=null;L.ids=[];s.onclose=s.onmessage=null;try{s.close()}catch(e){}o.change&&o.change();connect();return}
     if(now-pinged>5000){pinged=now;try{sock.send('p')}catch(e){}}
     if(now-born>(window.EGLIFE||235000))renew();
+    /* where everybody is gets told once, on connecting. If that was lost, put it right: each of us checks what the list says about us, and the leader asks again about anybody who seems to be somewhere else */
+    /*fix*/if(L.S&&now-hiAt>2500&&now-born>1500){const m=L.S.members.find(x=>x.id===o.me),h=o.hi();if(L.isLeader()){if(m&&m.at!==h.at){m.at=h.at;push()}}else if(L.ids.includes(L.S.leader)&&(!m||m.at!==h.at||m.away||m.re))hello()}
+    if(L.isLeader()&&n%4===0){const at=o.hi().at;if(at!=='hub'&&L.S.members.some(m=>m.id!==o.me&&L.ids.includes(m.id)&&(m.at!==at||m.away||m.re)))cast({t:'hi?'})}
     const S=L.S||L.S0,ld=S&&S.leader;if(L.isLeader()){if(n%5===0&&S.members.some(m=>m.re))heal();return}
     if(S&&L.ids.includes(ld)){leaderAt=now;if(!L.S&&now-hiAt>2500)hello();return}
     if(!S){if(now-hiAt>3000)hello();return}

@@ -230,3 +230,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 pool, after a full review: new physics (spin, a break that opens the pack, honest pockets), a computer that plans ahead, saved games, a cup, trick shots, cues and cloths, records, and a sideways table on wide screens.
 - 2026-12-27 pool: the Cue Room, a full shop with 105 things in eight parts, nine sets, a live table to see them on and a practice table to try them.
 - 2026-12-27 party: the leader can sit people out, hand over, remove, lock, and choose who picks games; others can suggest.
+- 2026-12-27 party: the list of who is where puts itself right within seconds, so Start works when you are both there.
