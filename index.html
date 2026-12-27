@@ -1703,8 +1703,9 @@ const PARTY=(()=>{
   function push(){link&&link.push()}
   function send(m){link&&link.send(m)}
   function close(){if(link)link.close();link=null}
-  function leave(){if(link){if(isLeader())link.cast({t:"state",S:{...S,members:[]}});else send({t:"bye"})}
+  function leave(){if(link){if(isLeader()){link.finish();link=null}else send({t:"bye"})}
     close();S=null;saved=null;ls.set("eg.party",null);status="";paint()}
+  function hand(){const c=EGPartyUI.lead.handOver(S,me);if(!c||!link)return leave();link.cast({t:"state",S:c});close();S=null;saved=null;ls.set("eg.party",null);status="";paint()}
   /* ---------- choosing and launching ---------- */
   const here=()=>S?S.members.filter(m=>!m.away):[];
   const live=()=>here().filter(m=>!m.re);
@@ -1743,7 +1744,7 @@ const PARTY=(()=>{
   let toastT;function toastP(t){const o=document.querySelector(".pt .note.tt");if(o){o.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>{o.textContent=""},2600)}}
   function paint(){if(S&&S.poll&&S.mode==="vote"&&!iOut()&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;const btn=document.getElementById("partyBtn");if(btn)btn.innerHTML=S?`👥 Party <b>${here().length}</b>`:"👥 Party";
     let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("button");pill.id="ptpill";pill.className="ptpill";pill.onclick=()=>{openUI=true;paint()};document.body.appendChild(pill)}pill.textContent=`👥 Party ${S.code} · ${here().length} here${S.launch&&S.launch.at>Date.now()?" · starting":iOut()?" · sitting out":S.sug&&isLeader()?` · ${S.sug.n} wants ${gname(S.sug.g)}`:""}`}else if(pill)pill.remove();
-    let ov=document.getElementById("ptov");if(!openUI){if(ov)ov.remove();return}
+    let ov=document.getElementById("ptov");if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
     const keepFocus=document.activeElement&&document.activeElement.id;
     ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);EGStats.bind(ov);if(S)mountPick(ov);
@@ -1761,7 +1762,7 @@ const PARTY=(()=>{
       :S.mode==="free"?`<div><h3>Pick a game</h3><p style="margin:4px 0 8px">Whoever picks first takes everyone there.</p><div id="ptpick"></div></div>`
       :lead?`<div><h3>Pick the game</h3><div id="ptpick" style="margin-top:6px"></div></div><button class="b" data-a="start" ${pk?"":"aria-disabled=\"true\""}>${pk?`Start ${esc(gname(pk))} for ${playing().length===here().length?"everyone":playing().length}`:"Pick a game first"}</button>`
       :`<div><h3>The leader picks</h3>${pk?`<div class="pkd">${EGPartyUI.thumb(pk,"")}<b>${esc(gname(pk))}</b></div>`:`<p style="margin-top:4px">Waiting for the leader to pick a game.</p>`}<div style="margin-top:8px"><div id="ptpick"></div></div></div>`;
-    const next=lead&&S.members.find(m=>m.id!==me&&!m.away&&!m.re),pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
+    const pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
       <div><h3>In the party (${here().length})</h3><div id="ptcrew" style="margin-top:6px"></div>
@@ -1769,7 +1770,7 @@ const PARTY=(()=>{
       <div><h3>How we choose</h3>${lead?`<div style="margin-top:6px">${EGPartyUI.modes(S)}</div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":S.mode==="free"?"Anyone can pick, and everyone goes.":"The party leader picks the game. You can suggest one."}</p>`}</div>
       ${sec}
       <p class="note tt" aria-live="polite">${esc(status)}</p>
-      <button class="b alt" data-a="leave">${lead?"End the party for everyone":"Leave the party"}</button>${next?`<button class="b alt" data-a="hand">Leave, and ${esc(next.name)} leads</button>`:""}`}
+      <div id="ptexit"></div>`}
   function wire(ov){const q=s=>ov.querySelector(s);
     ov.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==="close")closeUI();
@@ -1779,12 +1780,12 @@ const PARTY=(()=>{
         if(a==="create")createParty();else{const c=(q("#ptcode").value||"").trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){status="Party codes are 5 letters or numbers.";paint();return}joinParty(c)}}
       if(a==="invite"){const url=location.origin+location.pathname.replace(/index\.html$/,'')+"?party="+S.code,t=`Join my EveryGame party: ${url}`;
         if(navigator.share)navigator.share({title:"EveryGame party",text:"Join my EveryGame party",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toastP("Link copied. Send it to your friends."),()=>{})}
-      if(a==="hand"){const c=EGPartyUI.lead.handOver(S,me);if(c&&link){link.cast({t:"state",S:c});close();S=null;saved=null;ls.set("eg.party",null);status="";paint()}}
-      if(a==="start")start();if(a==="leave")leave()});
+      if(a==="start")start()});
     ov.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.votes={};S.poll=null;S.pick=null;S.sug=null;push()});
     ov.addEventListener("keydown",e=>{if(e.key==="Escape")closeUI()})}
   /* the game picker (every game) and the vote card, from shared/partyui.js */
-  function mountPick(ov){const n=playing().length,cw=ov.querySelector("#ptcrew"),pk=ov.querySelector("#ptpick"),pb=ov.querySelector("#ptpoll");
+  function mountPick(ov){const n=playing().length,cw=ov.querySelector("#ptcrew"),ex=ov.querySelector("#ptexit"),pk=ov.querySelector("#ptpick"),pb=ov.querySelector("#ptpoll");
+    if(ex)EGPartyUI.exit(ex,{S,me,leave,hand,end:leave});
     if(cw)EGPartyUI.crew(cw,{S,me,gname,face:m=>m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?`<img src="${EGPEOPLE.url(m.av)}" alt="">`:esc((m.name||"?")[0]),where:m=>m.away?"away":m.re?"reconnecting…":m.at&&m.at!=="hub"?"in "+gname(m.at):"on the home screen",pick:requestGo,act,self:v=>send({t:"out",v})});
     if(pk&&iOut()){pk.innerHTML=mine().out==="lead"?"":"<p>You're sitting out. Tap your name to join back in.</p>"}
     else if(pk&&S.mode==="vote")EGPartyUI.picker(pk,{id:"hub",n,label:"Pick a game to vote for",onPick:g=>send({t:"vote",g}),onBlocked:toastP});

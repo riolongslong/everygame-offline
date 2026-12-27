@@ -12,7 +12,7 @@
 const URL_=()=>window.EGRELAY||(location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/party',nap=ms=>new Promise(r=>setTimeout(r,ms));
 window.EGLink=function(o){
   const L={S:o.S||null,code:o.code,ids:[],inst:'',isLeader:()=>!!L.S&&L.S.leader===o.me,open:()=>!!sock&&sock.readyState===1,
-    connected:()=>L.open()&&!!L.S&&(L.isLeader()||L.ids.includes(L.S.leader)),send,cast,push,to,wake,close,relay:(ch,d)=>cast({t:'relay',ch,d})};
+    connected:()=>L.open()&&!!L.S&&(L.isLeader()||L.ids.includes(L.S.leader)),send,cast,push,to,wake,close,finish,relay:(ch,d)=>cast({t:'relay',ch,d})};
   let sock=null,busy=false,dead=false,born=0,heard=0,leaderAt=Date.now(),looks=0,wasIn=!!(o.S&&o.S.members.some(m=>m.id===o.me)),queue=[],hiAt=0,door=0,fails=0,paused=false,seen='',fine=false;const say0=o.status;o.status=(w,n)=>{fine=w==='ok';say0(w,n)};
   const ep=S=>S&&S.ep||0,better=(a,b)=>ep(a)>ep(b)||ep(a)===ep(b)&&a.leader<b.leader,has=(i,id)=>i.ids.includes(id);
   /* open one connection just to see who is on that copy */
@@ -23,7 +23,7 @@ window.EGLink=function(o){
   const round=(n,good)=>new Promise(res=>{const got=[];let left=n,won=false;for(let i=0;i<n;i++)look().then(v=>{left--;if(won){if(v)drop(v);return}if(v){got.push(v);if(good&&good(v)){won=true;got.filter(x=>x!==v).forEach(drop);res([v]);return}}if(!left)res(got)})});
   const drop=v=>{try{v.ws.onclose=v.ws.onerror=v.ws.onmessage=null;v.ws.close()}catch(e){}};
   function join(v){const old=sock;sock=v.ws;L.inst=v.inst;born=heard=Date.now();fails=0;
-    sock.onmessage=e=>{if(v.ws!==sock)return;heard=Date.now();if(e.data==='p')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.ids&&!m.look)who(m.ids);else if(m.d)got(m.d,m.from)};
+    sock.onmessage=e=>{if(v.ws!==sock)return;heard=Date.now();if(last){if(e.data!=='p')cast(last);return}if(e.data==='p')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.ids&&!m.look)who(m.ids);else if(m.d)got(m.d,m.from)};
     sock.onclose=e=>{if(v.ws!==sock)return;sock=null;L.ids=[];if(dead)return;if(e.code===4001){paused=true;o.change&&o.change();return}if(e.code===4002){end('full');return}o.change&&o.change();connect()};sock.onerror=()=>{};
     sock.send('j');if(old){old.onclose=old.onmessage=old.onerror=null;try{old.close()}catch(e){}}}
   const withLeader=i=>i.st&&has(i,i.st.leader)&&(!L.S||ep(i.st)>=ep(L.S))||!!L.S&&has(i,L.S.leader);
@@ -60,6 +60,9 @@ window.EGLink=function(o){
   /* to whoever leads (me, perhaps); kept for a moment if we are between connections */
   function send(d){d.id=o.me;if(L.isLeader())o.lead(d);else if(!raw(L.S&&L.ids.includes(L.S.leader)?{to:L.S.leader,d}:{d})&&queue.length<20)queue.push(d)}
   function push(){if(L.isLeader())cast({t:'state',S:L.S});o.state()}
+  /* the party is over: a phone that is changing page would miss it if it were said only once, so it is said for a few seconds, out of sight */
+  let last=null;
+  function finish(){if(dead||last||!L.S)return;last={t:'state',S:Object.assign({},L.S,{members:[]})};clearInterval(beat);o.change=o.state=o.ended=o.status=o.relay=o.lead=()=>{};cast(last);const t=setInterval(()=>cast(last),400);setTimeout(()=>{clearInterval(t);close()},6000)}
   function end(why){close();o.ended(why)}
   function close(){dead=true;clearInterval(beat);const s=sock;sock=null;L.ids=[];if(s){s.onclose=s.onmessage=null;setTimeout(()=>{try{s.close()}catch(e){}},60)}}
   /* the leader has been gone long enough: the first of us still here takes the party on */

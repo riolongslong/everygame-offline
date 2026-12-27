@@ -359,9 +359,9 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(connected()?'':' off');
     chip.innerHTML='<i></i>👥 '+(S?n:'…')+(S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
-    var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){ov&&ov.remove();return}
+    var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     people();if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
-    var here=S?S.members:[],others=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),next=S&&S.members.filter(function(m){return m.id!==me&&!m.away&&!m.re})[0],ask=S&&S.mode==='leader'&&!lead;
+    var here=S?S.members:[],others=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),ask=S&&S.mode==='leader'&&!lead;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
       (S?'<div id="egpCrew"></div>':'<p class="note">Connecting to the party…</p>')+feed+
@@ -370,7 +370,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
       (S&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
       (S?'<button class="b alt" data-a="hub">'+(ask?'Go to the home screen':'Back to the home screen together')+'</button>'+(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':''):'')+
-      (lead&&next?'<button class="b alt" data-a="hand">Leave, and '+esc(next.name)+' leads</button>':'')+'<button class="b alt" data-a="leave">'+(lead?'End the party for everyone':'Leave the party')+'</button>'+
+      '<div id="egpExit"></div>'+
       '<p class="note">Tap somebody to see what you can do. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
     window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
       onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else{requestGo(g);if(S&&S.mode==='leader'&&!api.isLeader())toast('Sent to the leader.')}paint()},onBlocked:toast})});
@@ -380,10 +380,12 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       if(a==='x'){openUI=false;paint()}
       else if(a==='start'){openUI=false;pressStart();paint()}
       else if(a==='here'){if(others){if(S.mode==='vote')send({t:'vote',g:game});else{requestGo(game);if(ask)toast('Sent to the leader.')}}openUI=false;paint()}
-      else if(a==='hub'){if(ask||iOut()){location.href='../index.html';return}requestGo('hub');openUI=false;paint()}
-      else if(a==='hand'){var c=EGPartyUI.lead.handOver(S,me);if(c&&link){link.cast({t:'state',S:c});link.close();link=null;S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}
-      else if(a==='leave'){if(link){if(api.isLeader())link.cast({t:'state',S:Object.assign({},S,{members:[]})});else send({t:'bye'})}
-        if(link)link.close();link=null;S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}}})}
+      else if(a==='hub'){if(ask||iOut()){location.href='../index.html';return}requestGo('hub');openUI=false;paint()}}});
+    var xb=ov.querySelector('#egpExit');if(xb){if(S)ui(function(){if(S)EGPartyUI.exit(xb,{S:S,me:me,leave:quit,hand:hand,end:quit})});else{xb.innerHTML='<button class="b alt">Leave the party</button>';xb.firstChild.onclick=quit}}}
+  function gone(kept){if(link&&!kept)link.close();link=null;S=null;ls.set('eg.party',null);api.active=false;openUI=false;paint()}
+  /* out of the party; for the leader that ends it, so exit() in partyui.js asks first */
+  function quit(){var l=link&&S&&api.isLeader();if(l)link.finish();else if(link&&S)send({t:'bye'});gone(l)}
+  function hand(){var c=S&&EGPartyUI.lead.handOver(S,me);if(!c||!link)return quit();link.cast({t:'state',S:c});gone()}
   /* the leader's controls. Making somebody else leader has to be told to everyone before this page stops leading */
   function act(k,id){if(!api.isLeader())return;if(EGPartyUI.lead.act(S,k,id)){if(k==='crown'){link.cast({t:'state',S:S});keep();changed()}else push()}paint()}
   function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){if(b){b.remove();paintCard()}return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');

@@ -232,3 +232,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 party: the leader can sit people out, hand over, remove, lock, and choose who picks games; others can suggest.
 - 2026-12-27 party: the list of who is where puts itself right within seconds, so Start works when you are both there.
 - 2026-12-27 Rod's Bingo: 117,000 answers (was 68,000), real lists for all 30 categories that had none, 30 new categories, and the first Bingo ends the round.
+- 2026-12-27 Party: leaving hands the party on; ending it for everybody asks first and reaches phones that are changing page.
