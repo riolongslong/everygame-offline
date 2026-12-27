@@ -1,13 +1,17 @@
 """Makes rodsbingo/bank.js: every category's answers, from Rarebit's lists (rarebit/bank/q) and our own (lists.txt).   python3 src/rodsbingo/bank.py
-Each category: [id, name, group, {letter: "common|answers|~less common|~~rare"}]. "a;b" are two ways to say one answer. An answer is filed under the letter it starts with, leaving out The, A and An."""
+Also our thought-up lists for categories no reference book covers (ideas.txt), more common answers (more.txt) and thousands that are accepted but never played (bulk.txt, see bulk.py).
+Each category: [id, name, group, {letter: "common|answers|~less common|~~rare"}, {a: other categories that count too, k: 1 if the first word is enough, p: 1 for people, whose surname will do}]. "a;b" are two ways to say one answer. An answer is filed under the letter it starts with, leaving out The, A and An."""
 import json,os,re,unicodedata,collections
 H=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(os.path.dirname(H));Q=os.path.join(R,'rarebit/bank/q')
-own={};cur=None
-for l in open(os.path.join(H,'lists.txt')):
-    l=l.strip()
-    if not l or l[0]=='#':continue
-    if l[0]=='=':cur=l[1:].strip();own[cur]=[];continue
-    own[cur]+=[x.strip() for x in l.split(',') if x.strip()]
+def read(f):
+    o={};cur=None
+    for l in open(os.path.join(H,f)):
+        l=l.strip()
+        if not l or l[0]=='#':continue
+        if l[0]=='=':cur=l[1:].strip();o.setdefault(cur,[]);continue
+        o[cur]+=[x.strip() for x in l.split(',') if x.strip()]
+    return o
+own=read('lists.txt');more=read('more.txt');bulk=read('bulk.txt');ideas=read('ideas.txt')
 ids=[f[:-5] for f in os.listdir(Q)]
 films=[i for i in ids if i.startswith('films-')];cities=[i for i in ids if i.startswith('city-')]
 # id, name, group, Rarebit lists, own list, rarest tier taken (10 common ... 100 rare), keep other spellings
@@ -43,8 +47,13 @@ CATS=[
 ('shed','Something in a shed or toolbox','Everyday','toolbox-tool shed-thing'.split(),None,100,1),('toy','Toy or game','Everyday','toy board-or-card-game video-game'.split(),None,60,1),
 ('language','Language','Clever',['language'],None,60,0),('science','Element, rock or gem','Clever','chemical-element type-of-rock gemstone mineral metal-alloy gas'.split(),None,85,1),
 ('myth','God or mythical creature','Clever','greek-god-or-goddess roman-god norse-or-egyptian-god mythical-creature'.split(),None,100,1),('history','Something from history','Clever','ancient-civilisation famous-battle war explorer famous-ship medieval-weapon armour historical-title empire famous-queen british-monarch roman-emperor'.split(),None,100,1)]
+CATS+=[('song','Song','Music',[],None,100,1),('musical','Musical or play','Screen and stage',['shakespeare-play'],None,100,1)]
+EXTRA={'celeb':{'p':1,'a':['band','footballer']},'footballer':{'p':1},'nba':{'p':1},'band':{'p':1},'character':{'p':1},'job':{},'animal':{'a':['dog','sea']},'food':{'a':['fruitveg','pud','sweet']},'house':{'a':['class']}}
+for k in ideas:
+    i,n,g,a=[x.strip() for x in k.split('|')];CATS.append((i,n,g,[],None,100,1));EXTRA[i]={'k':1,'a':[] if a=='-' else a.split()};own['idea:'+i]=ideas[k]
+EXTRA['surname'].update({'p':1,'k':0})
 def plain(s):return re.sub(r'^(the|a|an) ','',re.sub(r'[^a-z0-9 ]+',' ',unicodedata.normalize('NFD',s).encode('ascii','ignore').decode().lower().replace("'",'').replace('.','').replace('&',' and ')).strip().replace('  ',' '))
-RUDE={'homo','negro','nigger','coon','whore','queer','fag','tart','bitch','bastard'}
+RUDE={'cunt','fuck','shit','twat','wanker','rape','paedophile','hitler','adolf hitler','jimmy savile','rolf harris','harold shipman','fred west','rose west','ian huntley','gary glitter','myra hindley','peter sutcliffe','osama bin laden','homo','negro','nigger','coon','whore','queer','fag','tart','bitch','bastard'}
 out=[];tot=0
 for cid,name,grp,src,mine,top,al in CATS:
     best={}
@@ -64,12 +73,21 @@ for cid,name,grp,src,mine,top,al in CATS:
         seen=collections.Counter()
         for x in own[mine]:
             p=x.split(';');L=plain(p[0])[:1];seen[L]+=1;put(p,10 if seen[L]<=9 else 30)
+    if 'idea:'+cid in own:
+        seen=collections.Counter()
+        for x in own['idea:'+cid]:
+            p=x.split(';');L=plain(p[0])[:1];seen[L]+=1;put(p,10 if seen[L]<=8 else 25)
+    m=more.get(cid) or (more.get(mine) if mine else None) or []
+    seen=collections.Counter()
+    for x in m:
+        p=x.split(';');L=plain(p[0])[:1];seen[L]+=1;put(p,10 if seen[L]<=10 else 25)
     for i in src:
         f=os.path.join(Q,i+'.json')
         if not os.path.exists(f):print('no list',i);continue
         for e in json.load(open(f))['a']:
             if e[1]>top:continue
             ex=e[2] if len(e)>2 else {};put([e[0]]+([a for a in ex.get('a',[]) if len(a)<=26][:4] if al else []),e[1])
+    for x in bulk.get(cid,[]):put([x],22 if cid in('song','musical') else 90)
     # an answer known by another name is also filed under that name's letter
     by=collections.defaultdict(dict)
     for k,(t,ns) in best.items():
@@ -81,9 +99,8 @@ for cid,name,grp,src,mine,top,al in CATS:
     D={}
     for L in sorted(by):
         r=sorted(by[L].values(),key=lambda x:x[0]);D[L]='|'.join(('' if t<=15 else '~' if t<=30 else '~~')+';'.join(v) for t,v in r)
-    n=sum(len(v) for v in by.values());tot+=n;size=len(json.dumps(D));out.append([cid,name,grp,D]);miss=[L for L in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' if len(by.get(L,{}))<3];print(f'{name:32}{n:6} {size//1000:4}k  thin: {"".join(miss)}')
-opens=[l.strip() for l in open(os.path.join(H,'open.txt')) if l.strip() and l[0]!='#']
+    n=sum(len(v) for v in by.values());tot+=n;size=len(json.dumps(D));out.append([cid,name,grp,D]+([EXTRA[cid]] if EXTRA.get(cid) else []));miss=[L for L in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' if len(by.get(L,{}))<3];print(f'{name:32}{n:6} {size//1000:4}k  thin: {"".join(miss)}')
 os.makedirs(os.path.join(R,'rodsbingo'),exist_ok=True)
-s="/* Rod's Bingo's answers: made by src/rodsbingo/bank.py from Rarebit's lists and our own. Sources and licences are in rarebit/bank/index.json. */\nwindow.RBBANK="+json.dumps(out,ensure_ascii=False,separators=(',',':'))+";\nwindow.RBOPEN="+json.dumps(opens,ensure_ascii=False)+";\n"
+s="/* Rod's Bingo's answers: made by src/rodsbingo/bank.py from Rarebit's lists and our own. Sources and licences are in rarebit/bank/index.json. */\nwindow.RBBANK="+json.dumps(out,ensure_ascii=False,separators=(',',':'))+";\n"
 open(os.path.join(R,'rodsbingo/bank.js'),'w').write(s)
 import gzip;print(tot,'answers,',len(s.encode())//1000,'KB,',len(gzip.compress(s.encode()))//1000,'KB zipped')
