@@ -224,6 +224,8 @@ FELTS.push(
 AVATARS.splice(1,0,{id:"rio",name:"Rio",price:0,skin:"#f6d2b8",hair:"#8a6844",hs:"short",acc:"stubble",shirt:"#1d2230",bg:"#1f4a5a"});
 /* the one you make yourself: its face is w.face, a code read by shared/people.js */
 AVATARS.splice(1,0,{id:"me",name:"Make your own",price:0,skin:"#f2bd8c",hair:"#7a4a22",hs:"short",shirt:"#2f74e0",bg:"#24305a"});
+/* hidden until somebody types her name in the note box on the home page */
+AVATARS.push({id:"elira",name:"Elira",price:0,secret:1,skin:"#f0c8a0",hair:"#3a2418",hs:"long",shirt:"#4b2a6b",bg:"#3a2a6a"});
 /* things to wear, on any character: [id, name, price]. How they look is in shared/people.js (WEAR) under the same id */
 const worn=(none,L)=>[{id:"none",name:none,price:0}].concat(L.map(([id,name,price])=>({id,name,price}))),
 HATS=worn("No hat",[["cap","Baseball cap",0],["beanie","Beanie",150],["sweat","Sweatband",150],["back","Backwards cap",200],["bucket","Bucket hat",300],["beret","Beret",350],["flat","Flat cap",400],["bobble","Bobble hat",450],["party","Party hat",500],["phones","Headphones",700],["bloom","Flower crown",800],["kitty","Kitty ears",900],["hard","Hard hat",900],["fedora","Fedora",1100],["chef","Chef's hat",1200],["bunny","Bunny ears",1400],["santa","Santa hat",1500],["grad","Graduation cap",1600],["ski","Ski hat",1700],["cowboy","Cowboy hat",2000],["prop","Propeller cap",2200],["pirate","Pirate bandana",2500],["tophat","Top hat",3000],["horns","Little horns",3200],["jester","Jester's hat",3600],["wizard","Wizard hat",4200],["tiara","Tiara",4800],["viking","Viking helmet",5500],["wig","Rainbow wig",6000],["halo","Halo",8000],["astro","Space helmet",12000],["king","The crown",25000]]),
@@ -312,8 +314,11 @@ const EGS={CAT,USES,creator:CREATOR,
   creatorCode(t){const c=String(t||"").trim().toLowerCase();if(!CREATOR_CODES.includes(fnv(c)))return "";const on=localStorage.getItem("eg.creator")!=="1";creatorSet(on);return on?"on":"off"},
   wallet:load,
   balance:()=>load().bal,
-  owns(cat,id){const it=item(cat,id);return !!it&&(it.price===0||load().owned[cat].includes(id))},
-  equippedId(cat){const w=load(),id=w[CAT[cat].key];return item(cat,id)?id:CAT[cat].items[0].id},
+  owns(cat,id){const it=item(cat,id);return !!it&&(it.price===0&&!it.secret||load().owned[cat].includes(id))},
+  /* what the shop may show */items:cat=>CAT[cat].items.filter(i=>!i.secret||EGS.owns(cat,i.id)),
+  /* a secret character's name typed in the note box: its item the first time, "mine" after that, or null */
+  secret(t){const c=String(t||"").toLowerCase().replace(/[^a-z]/g,""),it=AVATARS.find(a=>a.secret&&a.id===c);if(!it)return null;if(EGS.owns("av",c))return"mine";const w=load();w.owned.av.push(c);save(w);return it},
+  equippedId(cat){const w=load(),id=w[CAT[cat].key],it=item(cat,id);return it&&(!it.secret||w.owned[cat].includes(id))?id:CAT[cat].items[0].id},
   equipped(cat){return item(cat,EGS.equippedId(cat))},
   /* everything you are wearing as one code: what parties send and shared/people.js draws. o tries something else on: {av, ht, gl, jw, nk, face} */
   look(o){o=o||{};const w=load(),g=c=>o[c]!==undefined?o[c]:EGS.equippedId(c),av=g("av"),t=w.tone||{},p=["ht","gl","jw","nk"].map(c=>{const id=g(c);return id==="none"?"":id+(t[id]!=null?t[id].toString(36):"")});return av==="me"?["me",...p,o.face||w.face||""].join("."):p.some(Boolean)?[av,...p].join("."):av},
@@ -324,7 +329,7 @@ const EGS={CAT,USES,creator:CREATOR,
   /* one thing a day is 30% off, the same for everybody that day */
   deal(){const d=today(),L=[];for(const c in CAT)for(const it of CAT[c].items)if(it.price>=500&&it.price<=15000)L.push([c,it]);const[cat,it]=L[fnv("deal"+d)%L.length];return{cat,id:it.id,was:it.price,price:Math.round(it.price*.07)*10}},
   price(cat,id){const it=item(cat,id),d=EGS.deal();return !it?0:d.cat===cat&&d.id===id?d.price:it.price},
-  buy(cat,id){const w=load(),it=item(cat,id);if(!it||w.owned[cat].includes(id)||it.price===0)return true;const cost=EGS.price(cat,id);if(w.bal<cost)return false;
+  buy(cat,id){const w=load(),it=item(cat,id);if(it&&it.secret&&!w.owned[cat].includes(id))return false;if(!it||w.owned[cat].includes(id)||it.price===0)return true;const cost=EGS.price(cat,id);if(w.bal<cost)return false;
     w.bal-=cost;w.owned[cat].push(id);w[CAT[cat].key]=id;save(w);return true},
   equip(cat,id){const w=load();if(!EGS.owns(cat,id))return false;w[CAT[cat].key]=id;save(w);return true},
   earn(n,why){if(!(n>0))return 0;const w=load(),d=today();if(w.earnDay!==d){w.earnDay=d;w.earnToday=0}const room=Math.max(0,DAY_CAP-w.earnToday),amt=Math.min(n,room);
@@ -339,7 +344,7 @@ const EGS={CAT,USES,creator:CREATOR,
   link(o,key,id){if(!o)return o;const d=Object.getOwnPropertyDescriptor(o,key);if(d&&d.get)return o;const n=o[key];delete o[key];EGS.move(id,n);Object.defineProperty(o,key,{enumerable:false,configurable:true,get:()=>load().bal,set:v=>EGS.adjust(v-load().bal)});return o},
   avatarSVG,bigHead,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
   fmt:n=>CREATOR&&n>=FULL/2?"∞":Math.round(n).toLocaleString("en-GB"),
-  rarity(p){return p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}
+  rarity(p){return p<0?["Secret","#ff9de2"]:p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}
 };
 window.EGS=EGS;
 

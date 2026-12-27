@@ -225,3 +225,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 characters: make your own, hats, glasses, extras and neckwear on anybody; head sports: stars look like themselves, My career as your own character; boxing: tiring over the fight.
 - 2026-12-27 head sports and neon hockey: no more dead balls in corners; boxing: the computer answers a wind-up instead of running to the ropes.
 - 2026-12-27 head basketball: heights, nothing in from below, threes from the drawn line, words that match the shot.
+- 2026-12-27 Elira is a secret character, unlocked by typing her name in the note box.

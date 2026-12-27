@@ -2516,6 +2516,8 @@ html{scroll-behavior:smooth}
     $('#nsend').onclick=async()=>{const text=$('#ntx').value.trim();
       const c=window.EGS&&EGS.creatorCode&&EGS.creatorCode(text);
       if(c){msg(c==='on'?'Creator mode on: unlimited chips and hints on this device.':'Creator mode off: your old balance is back.');$('#ntx').value='';setTimeout(()=>location.reload(),1300);return}
+      const sec=window.EGS&&EGS.secret&&EGS.secret(text);
+      if(sec){const it=EGS.CAT.av.items.find(a=>a.id===text.toLowerCase().replace(/[^a-z]/g,'')),b=$('#nsend');msg(sec==='mine'?`${it.name} is already yours.`:`You found a secret! ${it.name} is yours. You'll find her in the shop, under Characters.`);$('#ntx').value='';window.RG&&RG.sfx&&RG.sfx('fanfare');b.textContent=`Be ${it.name} now`;d.querySelector(".row2 [data-x]").textContent="Close";b.onclick=()=>{EGS.equip('av',it.id);EGS.apply&&EGS.apply();close()};return}
       if(text.length<3){msg('Write a little more first.');return}
       const n={text,name:$('#nnm').value.trim(),page:location.pathname,website:$('#nhp').value};$('#nsend').disabled=true;msg('Sending…');
       if(await send(n)){msg('Thanks! Your note has been sent.');window.RG&&RG.sfx&&RG.sfx('good');setTimeout(close,1600)}
