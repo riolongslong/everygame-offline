@@ -1,7 +1,7 @@
 /* Party flows test: picker launch, vote pop-up in a game, vote timeout, reconnecting, late-join pull, shop, in-game picker, Shed. See README.md.
    node src/party_test/flows.js [leaderWidth] [memberWidth] [screenshot folder] */
 const {chromium}=require('playwright');const wire=require('./relay');const U='http://localhost:8790/';
-const WA=+process.argv[2]||1280,WB=+process.argv[3]||390,SH=process.argv[4]||'s5';require('fs').mkdirSync(SH,{recursive:true});
+const WA=+process.argv[2]||1280,WB=+process.argv[3]||390,SH=process.argv[4]||require('os').tmpdir()+'/flows';require('fs').mkdirSync(SH,{recursive:true});
 const res=[];const ok=(n,c,x)=>{res.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));console.log(res[res.length-1])};
 (async()=>{const b=await chromium.launch();const vp=w=>({viewport:{width:w,height:w<500?844:800},...(w<500?{isMobile:true,hasTouch:true}:{})});
 const A=await b.newContext(vp(WA)),B=await b.newContext(vp(WB));const R=await wire([A,B]);const errs=[];
