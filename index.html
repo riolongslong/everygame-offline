@@ -2535,5 +2535,26 @@ html{scroll-behavior:smooth}
       else{setQ([...q(),n]);msg('Saved. It will send automatically next time you are online.');setTimeout(close,2200)}};
     setTimeout(()=>$('#ntx').focus(),50)};
   const l=document.getElementById('notelink');if(l)l.onclick=()=>EG_note()})();
+
+/* ---------- back from a game to where you were (owner's request), not to the top ----------
+   Kept for this visit only, so opening the app afresh starts at the top. It remembers the section you were in and where it stood on the screen, not the distance from the top:
+   "Continue" and the daily games change while you are away. Also how far along each row was, and what was typed in the search. */
+(()=>{const K='eg.hub.at',SEC='.today,.cont,.feat,.chapter,.band,.az',name=e=>e.id||e.className.split(' ')[0],ROW='.ttrack,.cont .row,.fgrid,.brow',secs=()=>[...document.querySelectorAll(SEC)].filter(e=>e.getClientRects().length),
+    rows=()=>[...document.querySelectorAll(ROW)].map(r=>[name(r.closest(SEC)||r),r]),q=()=>document.getElementById('q');
+  let hit=null,hitT=0,moved=false;
+  function save(){try{const H=innerHeight,L=secs(),c=Date.now()-hitT<4000&&hit&&hit.isConnected?hit.closest(SEC):null,y=H*.4,e=c||L.find(x=>{const r=x.getBoundingClientRect();return r.top<=y&&r.bottom>y}),x={};
+    rows().forEach(([n,r])=>{if(r.scrollLeft>4)x[n]=Math.round(r.scrollLeft)});
+    sessionStorage.setItem(K,JSON.stringify({t:Date.now(),y:Math.round(scrollY),s:scrollY>60&&e?name(e):'',top:e?Math.round(e.getBoundingClientRect().top):0,x,q:q()?q().value:''}))}catch(e){}}
+  let was=null;try{was=JSON.parse(sessionStorage.getItem(K)||'null')}catch(e){}
+  if(!was||Date.now()-was.t>432e5)was=null;
+  function put(){if(!was||moved)return;if(was.q&&q()&&!q().value){q().value=was.q;q().dispatchEvent(new Event('input'))}
+    const e=was.s&&secs().find(x=>name(x)===was.s),y=e?e.getBoundingClientRect().top+scrollY-was.top:was.y;if(Math.abs(y-scrollY)>1)scrollTo({top:y,behavior:'instant'});
+    rows().forEach(([n,r])=>{if(was.x[n]&&Math.abs(r.scrollLeft-was.x[n])>2)r.scrollTo({left:was.x[n],behavior:'instant'})})}
+  if(was){try{history.scrollRestoration='manual'}catch(e){}
+    /* pictures and letters still arriving may move things a little: put it right, unless you have started scrolling */
+    ['touchstart','wheel','pointerdown','keydown'].forEach(v=>addEventListener(v,()=>moved=true,{passive:true,capture:true}));
+    addEventListener('DOMContentLoaded',put);addEventListener('load',()=>{put();setTimeout(put,250)});try{document.fonts.ready.then(put)}catch(e){}}
+  addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a){hit=a;hitT=Date.now();save()}},true);
+  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})})();
 </script>
 </body></html>
