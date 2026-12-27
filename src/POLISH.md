@@ -213,3 +213,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 every game: back goes one step back (sheet, then the game's own menu, then all games); the Daily no longer asks to leave when a puzzle opens.
 - 2026-12-27 home page: games in each room reordered, similar ones side by side.
 - 2026-12-27 jetdash: fair layout with a way through, six places, three rides, missions, workshop, close-shave bonus, pause and two-finger fixes.
+- 2026-12-27 jetdash: a look of its own for each place with moving parts and light, score in the top bar, bigger workshop with a live stage and ride colours, new cover.
