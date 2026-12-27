@@ -236,3 +236,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 Head sports and Wonderkid: stats grow far more slowly. Head sports: skill points only, a ceiling for each league, old saves brought under it with chips refunded. Head Boxing slightly harder, stamina matters much more, and Hard gives no warning before a punch.
 - 2026-12-27 Home page: coming back from a game returns you to where you were, not the top.
 - 2026-12-27 Head Boxing: stamina matters more again, and ducking costs a little puff.
+- 2026-12-27 Six new games: Button Box, Little Bang, Hedge Hop, Nine Lives, Cup Toss and Tiny Grand Prix.

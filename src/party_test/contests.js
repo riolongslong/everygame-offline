@@ -3,6 +3,7 @@
 const {party}=require('./party');let bad=0,N=0;
 /* same: something that must match on both devices; hi / lo: end the game well on one device and badly on the other */
 const G={'2048':['JSON.stringify(tiles.map(t=>[t.v,t.r,t.c]))','score=900;over=true','score=100;over=true'],
+ buttonbox:['JSON.stringify(BBOX.S.p.map(p=>p&&p.c))+BBOX.S.moves','BBOX.S.score=9000;BBOX.S.over=2','BBOX.S.score=300;BBOX.S.over=2'],littlebang:['LBANG.S.q.join()+LBANG.S.w','LBANG.S.score=5000;LBANG.S.over=true','LBANG.S.score=90;LBANG.S.over=true'],
  digdrop:['S.lv+"/"+S.target','S.seeds=2;S.over=true;win()','S.seeds=1;S.over=true;win()'],
  gotcha:['G.i+G.diff','G.i=9;G.lives=0','G.i=2;G.lives=0'],higherlower:['G.a.n+G.b.n','G.streak=8;G.lives=0','G.streak=3;G.lives=0'],
  hotspot:['target[0]','submitGuess(target[0])','submitGuess(C.find(c=>c[0]!==target[0])[0]);submitGuess(target[0])'],

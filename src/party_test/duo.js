@@ -4,7 +4,7 @@
    OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
-const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers';
+const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
   const p=$('#ps');if(p){p.click();return 1}
@@ -18,7 +18,7 @@ function step(){
     if(G.w==null){if(S!==GAME.dr(G)||U.mode==='cpu')return 0;document.querySelector('[data-w]').click();return 1}
     if(n&&S===GAME.dr(G)){if(!G.st.length){const c=$('#pc'),r=c.getBoundingClientRect(),e=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:3,clientX:r.left+x,clientY:r.top+y,bubbles:true}));e('pointerdown',30,30);e('pointermove',90,60);e('pointermove',120,120);e('pointerup',120,120)}return 0}
     if(n&&!G.st.length)return 0;window._g=(window._g||0)+1;$('#gi').value=window._g%3?'zebra':G.w;document.querySelector('.gs button').click();return 1}
-  if(!canAct(s))return 0;
+  if(!canAct(s))return 0;if(GAME.auto){if(typeof SPD!=='undefined')SPD=6;go(GAME.auto(G,s));return 1}
   if(GAME.id==='insync'){if(G.rv){if(!n||U.seat===0)$('#nx').click();return 1}const b=document.querySelector('[data-a]:not(:disabled)');if(!b)return 0;b.click();return 1}
   if(GAME.id==='seastrike'){if(!G.fl[s]){$('#rd').click();return 1}document.querySelectorAll('.big button')[topOdd(G,s)].click();return 1}
   if(GAME.id==='highfive'){if(G.l===3){$('#rl').click();return 1}document.querySelector('[data-c="'+worth(G.d,G.c[s])[1]+'"]').click();return 1}

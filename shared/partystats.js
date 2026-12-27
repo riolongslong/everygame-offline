@@ -24,7 +24,7 @@
   var head=function(){if(!M||M.mode!=='net'||M.state!=='over')return null;var s=pair(M.score,NET.client?1:0);return two(s[0],s[1])};
   var war=function(g){return vs()&&g&&g.over&&!g.over.quit?side(g.over.winner,0):null};
   var duo=function(){if(!G||U.mode!=='net'||U.seat<0)return null;var o=GAME.over(G);if(!o)return null;var s=GAME.score?GAME.score(G):null;
-    if(GAME.id==='insync'&&!G.gm)return {co:1,s:[s[0],s[0]]};return side(o.w,U.seat,s&&pair(s,U.seat))};
+    if(GAME.id==='insync'&&!G.gm)return {co:1,s:[s[0],s[0]]};if(s&&typeof s[0]!=='number')s=null;return side(o.w,U.seat,s&&pair(s,U.seat))};
   /* rooms know players by name only: match them to the party */
   var room=function(names,win){var ms=P.members(),out=[],w=[];for(var i=0;i<names.length;i++){if(!names[i])continue;var f=ms.filter(function(m){return m.name.slice(0,14)===String(names[i]).slice(0,14)});if(f.length!==1)return null;out.push([f[0].id,null]);if(win.indexOf(i)>=0)w.push(f[0].id)}
     return out.length>1?{p:out,w:w,host:true}:null};
@@ -62,7 +62,7 @@
     noggin:function(){if(!vs()||!M||M.mode!=='net'||M.state!=='over')return null;var s=pair(M.score,P.vs.seat);return two(s[0],s[1])},
     spinshot:function(){return vs()&&M&&M.over?(M.games===1?two(M.s[0],M.s[1]):two(M.g[0],M.g[1])):null}
   };
-  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers'].forEach(function(g){READ[g]=duo});
+  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers','hedgehop','ninelives','cuptoss','tinygp'].forEach(function(g){READ[g]=duo});
   var me0=function(){return typeof me!=='undefined'&&me===0};
   var LOW={puttparty:1,longdrive:1,cambio:1};
 

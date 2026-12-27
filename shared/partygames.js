@@ -14,6 +14,8 @@
   window.EGContests={
     '2048':{note:'Highest score wins.',cfg:function(){return {m:mode==='daily'?'normal':mode}},
       start:function(r,c){persist();var m=c&&MODES[c.m]?c.m:'normal';if(m!==mode)mode=m;q('#tiles').innerHTML='';ov2048();newGame();layout();draw()},get:function(){return {s:score,l:fmt(score),over:over}},limit:10},
+    buttonbox:{note:'Same board, twenty moves. Most points wins.',start:function(r){BBOX.start(Math.floor(r()*2147483648),[1,4,7,13,23][Math.floor(r()*5)])},get:function(){return BBOX.get()},limit:8},
+    littlebang:{note:'Same planets in the same order. Highest score when time runs out wins.',cfg:function(){return {l:LBANG.lvl}},start:function(r,c){LBANG.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return LBANG.get()},limit:6},
     digdrop:{note:'Same level for everyone. Most oranges wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},
       get:function(){if(!S)return null;if(ARC.state==='over'&&S.over&&/happy|done/i.test(q('#overCard h1').textContent)&&!this.f)this.f=(Date.now()-this.t)/1000;
         return this.f?{s:1000+S.seeds*1000-Math.min(900,this.f),l:'🍊'.repeat(S.seeds)+' '+Math.round(this.f)+'s',over:true}:{s:S.seeds||0,l:S.seeds+' 🍊',p:S.target?Math.min(1,(S.got||0)/S.target):0}},limit:5},
