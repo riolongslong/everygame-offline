@@ -214,3 +214,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-27 home page: games in each room reordered, similar ones side by side.
 - 2026-12-27 jetdash: fair layout with a way through, six places, three rides, missions, workshop, close-shave bonus, pause and two-finger fixes.
 - 2026-12-27 jetdash: a look of its own for each place with moving parts and light, score in the top bar, bigger workshop with a live stage and ride colours, new cover.
+- 2026-12-27 jetdash: chunky pixel look after the owner's reference, worn steel, fire and smoke, crowds, bigger machines, the Big Kettle ride, sideways play.
