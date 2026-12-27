@@ -563,7 +563,7 @@ const RG=(()=>{
 /* ARC: how far the three-point line drawn on the court (shared/headstage.js, scene 'basketball') is from the end wall */const ARC=336,RIM=258,HOOP=[{x:88,board:40,dir:1},{x:872,board:920,dir:-1}],RIMW=31;
 const SPORT={hudBg:'rgba(26,14,8,.88)',nameCol:'#ff8a2a',timeCol:'#ffd166',key:'hbb',title:'Head Basketball',logo:['HEAD','BASKETBALL'],act:'SHOOT',timed:true,ballR:17,grav:.5,bounce:.78,air:.08,floorFric:.04,wallE:.7,headE:.7,headBoost:70,reach:16,
   lens:[[60,'1 min'],[90,'90 sec'],[120,'2 min']],goldenMsg:'NEXT BASKET WINS',goldenText:'NEXT BASKET',hintMsg:'Dots show the ball’s path. Shoot when it’s by your hand',
-  rules:`<p>Shoot into your opponent’s hoop. You defend the hoop behind you.</p><ul><li><b>Space</b> swings your hand. Hit the ball and it flies at the far hoop. Jump shots are more accurate.</li><li>Get right under the hoop and jump to <b>slam dunk</b>.</li><li>Baskets are worth 2, or 3 if you're behind the three-point line when you shoot. It still counts as 3 off the wall or the backboard.</li><li>The ball has to drop in from above. From right under the hoop, jump and dunk it.</li><li>Head the ball or jump in its way to block shots.</li><li>Touch the ball, block shots and take hits to fill your <b>fire meter</b>. When it glows, your next shot is a fireball that flies straight and can’t be blocked.</li><li>Level at the buzzer? Next basket wins.</li></ul>`,
+  rules:`<p>Shoot into your opponent’s hoop. You defend the hoop behind you.</p><ul><li><b>Space</b> swings your hand. Hit the ball and it flies at the far hoop. Jump shots are more accurate.</li><li>Get right under the hoop and jump to <b>slam dunk</b>.</li><li>Baskets are worth 2, or 3 if you're behind the three-point line when you shoot. It still counts as 3 off the wall or the backboard.</li><li>The ball has to drop in from above. From right under the hoop, jump and dunk it.</li><li>Head the ball or jump in its way to block shots.</li><li>Touch the ball, block shots and take hits to fill your <b>fire meter</b>. When it glows, your next shot is a fireball that flies straight and can’t be blocked.</li><li>A shot that is already in the air when the clock hits zero still counts. <b>Buzzer beater!</b></li><li>Level at the buzzer? Next basket wins.</li></ul>`,
   start(M){M.netT=[0,0];M.pow=[0,0];M.fire=-1;M.pops=[];M.fl=[];M.sparks=[];M.powCD=[0,0];this.tip(M,true)},
   tip(M,first){const b=M.ball;Object.assign(b,{x:W/2,y:first?300:230,vx:(Math.random()-.5)*60,vy:first?-520:-200});M.state='ready';M.t=first?1.4:.9;M.msg=first?'TIP OFF':'';M.msgT=first?1.2:0;if(first)sfx('whistle');
     M.fire=-1;M.p.forEach(p=>{p.x=p.side===0?300:W-300;p.y=GROUND;p.vx=p.vy=0})},
@@ -716,17 +716,18 @@ function stepBall(dt){const b=M.ball;M.clock=(M.clock||0)+dt;if(M.state==='serve
   S.collide&&S.collide(M,b,dt);
   for(const p of M.p){if(M.fire>=0&&p.side!==M.fire||M.pin&&M.pin.go>0/* squirting free: nobody can hold it down */)continue;const h=headC(p);if(collideCircle(b,h.x,h.y,p.hr,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
     if(S.body){const bd=S.body(p);if(bd&&collideCircle(b,bd.x,bd.y,bd.r,p.vx,p.vy,.3,0))touch(p,'body')}
-    if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
+    if(p.swingT>0&&!p.swung&&!(M.buzz>0)){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
   const sp=Math.hypot(b.vx,b.vy),mx=S.maxSpeed||1100;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
   if(M.state==='play'||M.state==='golden')if(HK.unpin(M,b,dt,{W,g:GRAV*S.grav,hr:HR,heads:M.p.map(headC)}))sfx('bounce');
   M.stallT=(M.stallT||0)+dt;if(!M.stallP)M.stallP={x:b.x,y:b.y};
   if(Math.hypot(b.x-M.stallP.x,b.y-M.stallP.y)>60){M.stallP={x:b.x,y:b.y};M.stallT=0}else if(M.stallT>4&&S.unstick){M.stallT=0;M.stallP=null;S.unstick(M,b)}
   const sc=S.check?S.check(M,b):null;if(sc!==null&&sc!==undefined)point(sc)}
-function touch(p,how){const prev=M.last;M.last=p.side;M.lastHow=how;S.onTouch&&S.onTouch(M,p,how,prev)}
-function point(side,why){if(M.state!=='play'&&M.state!=='golden')return;const golden=M.state==='golden';const r=S.award(M,side,why);
+/* after the buzzer only the shot already in the air counts: anybody who touches it now has stopped it */
+function touch(p,how){if(M.buzz>0)M.live=false;const prev=M.last;M.last=p.side;M.lastHow=how;S.onTouch&&S.onTouch(M,p,how,prev)}
+function point(side,why){if(M.state!=='play'&&M.state!=='golden')return;const golden=M.state==='golden',beat=M.buzz>0;const r=S.award(M,side,why);if(beat){M.buzz=0;if(M.score[side]-3<=M.score[1-side])M.beat=side;r.msg=r.msg.includes('3')||r.msg.includes('THREE')?'BUZZER BEATER! 3!':'BUZZER BEATER!';r.pause=2.3;r.sfx='fanfare'}
   M.state='point';M.t=r.pause||1.8;M.msg=r.msg;M.msgT=1.6;M.flash=r.big?1:.5;M.shake=r.big?.35:.15;M.lastScorer=side;M.nextServe=r.next??(1-side);
   sfx(r.sfx||'cheer');buzz([30,40,60]);burst(M.ball.x,M.ball.y,side===0?'#38bdf8':'#fb7185',30);
-  M.endNow=r.over||golden||(S.timed&&M.time<=0&&M.score[0]!==M.score[1])}
+  M.endNow=r.over||golden||(S.timed&&M.time<=0&&M.score[0]!==M.score[1]);if(beat){M.msgT=2.2;M.shake=.5;for(const c of['#ffd23a','#ffffff','#ff5b4a'])burst(M.ball.x,M.ball.y,c,26);if(!M.endNow)M.wentGolden=true}}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*320;M.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:.9,col})}}
 /* predict where the ball goes, ignoring players */
 function predict(n,dt,stop){const b={...M.ball},out=[];for(let i=0;i<n;i++){b.vy+=GRAV*S.grav*dt;b.vx*=1-(S.air||.1)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
@@ -740,7 +741,7 @@ function draw(){if(!M)return;const t=performance.now()/1000;
   if(!SC_)SC_=HK.scene('basketball');
   const V=HK.cam(M,$('#cvw'),dtD,M.netc?1:0);if(V.ch)size();ctx.setTransform(cv.width/V.vw,0,0,cv.height/H,0,0);
   ctx.save();ctx.translate(-V.x,0);if(M.shake>0)ctx.translate((Math.random()-.5)*14*M.shake,(Math.random()-.5)*14*M.shake);
-  HK.drawScene(ctx,SC_,M.state==='over'||M.state==='point',t);S.back&&S.back(ctx,M,t);
+  HK.drawScene(ctx,SC_,M.state==='over'||M.state==='point',t);S.back&&S.back(ctx,M,t);if(M.buzz>0)for(const h of HOOP){/* the backboards light up red */ctx.save();ctx.shadowColor='#ff2a1c';ctx.shadowBlur=26;ctx.strokeStyle='#ff4a3a';ctx.lineWidth=6;ctx.strokeRect(Math.min(h.board,h.board-h.dir*8)-4,RIM-96,16,116);ctx.restore()}
   HK.bar(ctx,[M.mode==='two'?'WASD  |  Arrows, Space':HK.COARSE?M.p[0].ch.nick:'Arrows · Move   Space · '+S.act[0]+S.act.slice(1).toLowerCase(),M.mode==='champ'?`${TIERS[TR.tier].n} League · Match ${Math.min(7,TR.round+1)} of 7`:M.mode==='net'?'Party Match':M.mode==='demo'?'Warm-up':S.timed?`${M.len} Second Match`:'Exhibition',S.title,HK.COARSE?M.p[1].ch.nick:'H · Hint   P · Pause']);
   const b=M.ball;for(const p of M.p)HK.shadow(ctx,p.x,GROUND-p.y,34);HK.shadow(ctx,b.x,GROUND-b.y,b.r*1.15);
   if(M.hintT>0&&(M.state==='play'||M.state==='golden')){const pts=predict(110,1/60);ctx.fillStyle='rgba(255,255,255,.85)';pts.forEach((q,i)=>{if(i%4===0){ctx.globalAlpha=.9*(1-i/110);ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}});ctx.globalAlpha=1;
@@ -784,10 +785,12 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,Math.max(0,(n
     const sp=Math.hypot(M.ball.vx,M.ball.vy);if(sp>650){M.trail.push({x:M.ball.x,y:M.ball.y});if(M.trail.length>8)M.trail.shift()}else if(M.trail.length)M.trail.shift();
     if(M.state==='ready'){M.t-=dt;stepPlayers(dt);if(M.t<=0){M.state=S.timed&&M.time<=0?'golden':(S.afterReady?S.afterReady(M):'play')}}
     else if(M.state==='point'){M.t-=dt;const n=4;for(let i=0;i<n;i++){S.settle?S.settle(M,dt/n):null}stepPlayers(dt);if(M.t<=0){if(M.endNow)return finish();S.reset(M,M.nextServe)}}
-    else{const n=6;if(!(M.stop>0))for(let i=0;i<n;i++){stepPlayers(dt/n);stepBall(dt/n);if(M.state==='point')break}
-      if(S.timed&&M.state==='play'){const before=Math.ceil(M.time);M.time-=dt;if(Math.ceil(M.time)!==before&&M.time<=5&&M.time>0)sfx('tick');
-        if(M.time<=0){M.time=0;sfx('buzzer');if(M.score[0]===M.score[1]){M.state='golden';M.wentGolden=true;M.msg=S.goldenMsg||'SUDDEN DEATH';M.msgT=1.4}else return finish()}}}}
+    else{if(M.buzz>0)dt*=.6;/* everyone holds their breath */const n=6;if(!(M.stop>0))for(let i=0;i<n;i++){stepPlayers(dt/n);stepBall(dt/n);if(M.state==='point')break}
+      if(M.buzz>0&&M.state==='play'){M.buzz-=dt;if(!M.live||M.buzz<=0){M.buzz=0;timeUp()}}
+      else if(S.timed&&M.state==='play'){const before=Math.ceil(M.time);M.time-=dt;if(Math.ceil(M.time)!==before&&M.time<=5&&M.time>0)sfx('tick');
+        if(M.time<=0){M.time=0;sfx('buzzer');/* a shot that has already left the hand still counts (owner's request) */if(M.live&&M.lastHow==='swing'){M.buzz=4;M.shake=.12;buzz(60)}else timeUp()}}}}
   draw()}
+function timeUp(){if(M.score[0]===M.score[1]){M.state='golden';M.wentGolden=true;M.msg=S.goldenMsg||'SUDDEN DEATH';M.msgT=1.4}else finish()}
 function finish(){if(M.state==='over')return;M.state='over';M.msg=S.overMsg||'FULL TIME';M.msgT=2;sfx('whistle');draw();const sc=M.score.slice();setTimeout(()=>M.onEnd&&M.onEnd(sc),1300)}
 /* ---------- input ---------- */
 const KEYS={0:{l:['ArrowLeft'],r:['ArrowRight'],j:['ArrowUp'],k:[' ','Space']},1:{l:['a','A'],r:['d','D'],j:['w','W'],k:['s','S','f','F']}};
@@ -816,14 +819,14 @@ addEventListener('eg-equip',()=>{if(ov==='menu'||ov==='champ'||ov==='pick')rende
 const GKEY=document.documentElement.dataset.game||S.key,SPN=S.title||'Head Sports';
 const TIERS=[{n:'Bronze',c:'#d99058',ai:0,pay:1},{n:'Silver',c:'#cfd8e3',ai:.08,pay:1.3},{n:'Gold',c:'#ffd84d',ai:.16,pay:1.7},{n:'Legends',c:'#c4a2ff',ai:.26,pay:2.2}];
 const ACH=[['win1','First win','Beat the computer in any match',50],['clean','Whitewash','Win without the computer scoring',75],
-  ['golden','Sudden death','Win a match that went to sudden death',75],['streak5','On fire','Win 5 league matches in a row',150],
+  ['golden','Sudden death','Win a match that went to sudden death',75],['buzz','At the buzzer','Win with a shot that drops after the clock hits zero',150],['streak5','On fire','Win 5 league matches in a row',150],
   ['maxed','Fully loaded','Raise a stat as far as it will go',100],['t0','Bronze trophy','Win the Bronze League',100],['t1','Silver trophy','Win the Silver League',150],
   ['t2','Gold trophy','Win the Gold League',250],['t3','Legend','Win the Legends League',500],['flaw','Flawless','Win a league without losing a match',300]];
 let achDef=false;
 function defAch(){if(achDef||!window.EGA)return;EGA.define(GKEY,SPN,ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}
 function ach(id){try{defAch();window.EGA&&EGA.unlock(GKEY,id)}catch(e){}}
 addEventListener('load',()=>setTimeout(()=>{try{defAch()}catch(e){}},400));
-function matchAch(sc,mode){if(mode==='two'||sc[0]<=sc[1])return;ach('win1');if(sc[1]===0)ach('clean');if(M&&M.wentGolden)ach('golden')}
+function matchAch(sc,mode){if(mode==='two'||sc[0]<=sc[1])return;ach('win1');if(sc[1]===0)ach('clean');if(M&&M.wentGolden)ach('golden');if(M&&M.beat===0&&!M.wentGolden)ach('buzz')}
 const RN=CAST.map(c=>c.rn);RN[-1]='Me';const mkScore=()=>{const l=6+Math.floor(Math.random()*14);return[l+1+Math.floor(Math.random()*9),l]};
 let TR=ld('season',null);
 /* the old World Tour becomes a season: coins, trophies and leagues reached are kept, and upgrade levels become points on the matching stat */
