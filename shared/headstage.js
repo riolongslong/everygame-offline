@@ -149,6 +149,13 @@ HK.plan=o=>{const{p,foe,b,s}=o,f=p.face,dt=1/50,N=Math.round(24+22*s);let best=n
     for(let n=0;n<N;n++){if(j===1&&n===0||j===2&&n===7){if(q.onGround){q.vy=-q.jumpV;q.onGround=false}}o.move(q,mv,dt);o.move(e,Math.sign(foe.vx)*(n<14?1:0),dt);o.ball(c,dt);o.touch(q,c,false);o.touch(e,c,true);if(kt<0&&o.kick(q,c))kt=n;const g=o.goal(c);if(g>=0){v+=(g===p.side?1:-1)*(1400-n*12);break}}
     v+=(c.x-W/2)*f*.55+c.vx*f*.2;const ahead=(c.x-q.x)*f;if(ahead<8)v-=150+Math.min(260,-ahead*.8);else v-=Math.max(0,ahead-46)*.34;if(c.y<300)v+=20;v+=(Math.random()-.5)*(1-s)*(1-s)*900;if(j)v-=70;if(mv===p.ai.mv)v+=10;
     if(v>bv){bv=v;best={mv,j:j===1?1:0,k:kt>=0&&kt<3?1:0}}}return best};
+/* a ball nobody can play (behind a head in the corner, on top of a net, squashed between two heads) squirts up and out after a moment.
+   o: {W, g: how hard the ball falls, hr: head radius, heads: [{x,y}]}. Returns true when it goes */
+HK.unpin=(M,b,dt,o)=>{const q=M.pin||(M.pin={x:b.x,y:b.y,t:0,go:0});
+  if(q.go>0){q.go-=dt;if(b.y<q.top||q.go<=0){b.vx=q.vx;q.go=0}else b.vx*=.8}
+  if(hyp(b.x-q.x,b.y-q.y)>34){q.x=b.x;q.y=b.y;q.t=0;return false}q.t+=dt;
+  const wall=b.x<120||b.x>o.W-120,by=o.heads.some(h=>hyp(h.x-b.x,h.y-b.y)<o.hr+b.r+26);if(q.t<(by?wall?.55:.75:wall?1.4:9))return false;
+  const rise=wall?200:150+Math.random()*40,v=Math.sqrt(2*o.g*rise),T=2*v/o.g,to=wall?(b.x<o.W/2?1:-1)*(230+Math.random()*90):(Math.random()-.5)*260;q.t=0;q.x=-999;q.top=b.y-rise*.55;q.vx=to/T*1.25;q.go=.5;b.vy=-v;b.vx=0;b.y-=2;HK.puff(b.x,b.y+b.r,'255,255,255',5,60);return true};
 /* a post or bar with the thick outline */
 HK.rod=(c,x,y,rw,rh,col)=>{c.fillStyle='#17131a';c.fillRect(x-2.5,y-2.5,rw+5,rh+5);c.fillStyle=col||'#f6f6f8';c.fillRect(x,y,rw,rh);c.fillStyle='rgba(20,20,40,.22)';rw<rh?c.fillRect(x+rw*.6,y,rw*.4,rh):c.fillRect(x,y+rh*.6,rw,rh*.4)};
 /* pictures for the menus */

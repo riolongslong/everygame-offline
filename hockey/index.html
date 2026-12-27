@@ -665,10 +665,11 @@ function stepBall(dt){const b=M.ball;if(M.state==='serve'){S.hold(M,b);return}
   if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}}
   else if(b.x<-60||b.x>W+60){S.onOut&&S.onOut(M,b);return}
   S.collide&&S.collide(M,b,dt);
-  for(const p of M.p){const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
+  if(!(M.pin&&M.pin.go>0))/* squirting free: nobody can hold it down */for(const p of M.p){const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
     if(S.body){const bd=S.body(p);if(bd&&collideCircle(b,bd.x,bd.y,bd.r,p.vx,p.vy,.3,0))touch(p,'body')}
     if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
   const sp=Math.hypot(b.vx,b.vy),mx=S.maxSpeed||1100;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
+  if(M.state==='play'||M.state==='golden')if(HK.unpin(M,b,dt,{W,g:GRAV*S.grav,hr:HR,heads:M.p.map(headC)}))sfx('bounce');
   M.stallT=(M.stallT||0)+dt;if(!M.stallP)M.stallP={x:b.x,y:b.y};
   if(Math.hypot(b.x-M.stallP.x,b.y-M.stallP.y)>60){M.stallP={x:b.x,y:b.y};M.stallT=0}else if(M.stallT>4&&S.unstick){M.stallT=0;M.stallP=null;S.unstick(M,b)}
   const sc=S.check?S.check(M,b):null;if(sc!==null&&sc!==undefined)point(sc)}

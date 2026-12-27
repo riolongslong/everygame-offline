@@ -487,7 +487,8 @@ let aiT=0,aiGoal={x:W/2,y:100};
 function think(dt){
   const a=AI[level],m=mal[1];aiT-=dt;
   if(aiT<=0){aiT=a.react;const n=()=>(Math.random()-.5)*2*a.err;
-    const inMyHalf=puck.y<H/2,behind=puck.y<m.y-6;
+    const inMyHalf=puck.y<H/2+PR-3,/* a puck on the back wall can't be got behind, and going for it only pins it there: stand off and let it come */back=puck.y<M+MR+8,behind=!back&&puck.y<m.y-6;
+    if(back)aiGoal={x:W/2+(puck.x-W/2)*.4,y:M+MR+44};else
     if(behind){ // puck got behind: swing round it rather than knocking it into our own goal
       aiGoal={x:puck.x+(puck.x<W/2?MR+PR+8:-(MR+PR+8)),y:puck.y-10}}
     else if(inMyHalf&&(Math.hypot(puck.vx,puck.vy)<520||puck.vy<0)&&Math.random()<a.atk){
@@ -531,7 +532,11 @@ function step(dt){
       if(vn<0){puck.vx-=1.9*vn*nx;puck.vy-=1.9*vn*ny;const sp=Math.hypot(puck.vx,puck.vy);
         RG.sfx(sp>700?'hit':'clack');if(sp>500)RG.buzz(8);spark(m.x+nx*MR,m.y+ny*MR,m===mal[0]?COL.red:COL.grn,Math.min(16,4+sp/80),sp*.25)}}}
   const sp=Math.hypot(puck.vx,puck.vy),MAX=1500;if(sp>MAX){puck.vx*=MAX/sp;puck.vy*=MAX/sp}
-  // puck stuck on the AI's side but out of reach in a corner: nudge it
+  /* the table is banked at the edges: a puck that has nearly stopped by a wall slides back to where it can be hit */
+  if(sp<110){const e=34,k=520*dt;if(puck.x<M+PR+e)puck.vx+=k;if(puck.x>W-M-PR-e)puck.vx-=k;if(puck.y<M+PR+e&&!inMouth)puck.vy+=k;if(puck.y>H-M-PR-e&&!inMouth)puck.vy-=k}
+  if(sp<45&&inMouth){if(puck.y<M+PR+20&&puck.y>0)puck.vy+=520*dt;if(puck.y>H-M-PR-20&&puck.y<H)puck.vy-=520*dt}
+  /* and one that stops dead on the halfway line rolls to somebody */
+  if(sp<14&&Math.abs(puck.y-H/2)<4&&score[0]+score[1]>0)puck.vy+=(Math.random()<.5?-1:1)*40;
 }
 function goal(who){
   score[who]++;hud();lastScorer=who;spark(puck.x,who===0?0:H,who===0?COL.red:COL.grn,40,420);

@@ -603,10 +603,11 @@ const SPORT={hudBg:'rgba(26,14,8,.88)',nameCol:'#ff8a2a',timeCol:'#ffd166',key:'
       const threat=b.vx*-f>150&&Math.abs(b.x-myH.x)<520;let tx;
       if(threat&&Math.random()<.5+.5*s)tx=Math.max(Math.min(px,W-60),60)-f*10; else tx=px-f*(26+16*(1-s));
       tx=Math.max(60,Math.min(W-60,tx));a.mv=Math.abs(tx-p.x)<12?0:Math.sign(tx-p.x);
+      /* somebody in the way: go over the top of them */const o=M.p[1-p.side],stuckBy=a.mv&&p.onGround&&(o.x-p.x)*a.mv>0&&Math.abs(o.x-p.x)<88&&(b.x-o.x)*a.mv>0&&o.y>GROUND-30&&Math.random()<.25+.5*s;
       const g=this.gear(p,.5),h=headC(p),near=Math.hypot(px-g.x,py-g.y);
       a.k=near<70+30*s&&(b.x-p.x)*f>-20&&Math.random()<.4+.55*s?1:0;
       const nearHoop=Math.abs(b.x-their.x)<130&&b.y<RIM+60;
-      a.j=((Math.abs(b.x-p.x)<90&&b.y<h.y-20&&b.y>h.y-220&&Math.random()<.35+.5*s)||(threat&&Math.abs(b.x-p.x)<140&&b.y<GROUND-140&&Math.random()<.4*s)||(nearHoop&&Math.abs(b.x-p.x)<80&&Math.random()<.5*s))?1:0}
+      a.j=((Math.abs(b.x-p.x)<90&&b.y<h.y-20&&b.y>h.y-220&&Math.random()<.35+.5*s)||(threat&&Math.abs(b.x-p.x)<140&&b.y<GROUND-140&&Math.random()<.4*s)||(nearHoop&&Math.abs(b.x-p.x)<80&&Math.random()<.5*s)||stuckBy)?1:0}
     inp.l=a.mv<0?1:0;inp.r=a.mv>0?1:0;inp.j=a.j;inp.k=a.k;a.j=0;a.k=0},
   back(c,M,t){for(let gi=0;gi<2;gi++){const h=HOOP[gi],bx=h.board-(h.dir===1?0:8);
       HK.rod(c,h.dir===1?4:W-14,RIM-110,10,GROUND-RIM+110,'#8a90a0');HK.rod(c,h.dir===1?4:bx,RIM-100,Math.abs(bx-(h.dir===1?4:W-14))+8,8,'#8a90a0');
@@ -701,10 +702,11 @@ function stepBall(dt){const b=M.ball;M.clock=(M.clock||0)+dt;if(M.state==='serve
   if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}}
   else if(b.x<-60||b.x>W+60){S.onOut&&S.onOut(M,b);return}
   S.collide&&S.collide(M,b,dt);
-  for(const p of M.p){if(M.fire>=0&&p.side!==M.fire)continue;const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
+  for(const p of M.p){if(M.fire>=0&&p.side!==M.fire||M.pin&&M.pin.go>0/* squirting free: nobody can hold it down */)continue;const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
     if(S.body){const bd=S.body(p);if(bd&&collideCircle(b,bd.x,bd.y,bd.r,p.vx,p.vy,.3,0))touch(p,'body')}
     if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
   const sp=Math.hypot(b.vx,b.vy),mx=S.maxSpeed||1100;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
+  if(M.state==='play'||M.state==='golden')if(HK.unpin(M,b,dt,{W,g:GRAV*S.grav,hr:HR,heads:M.p.map(headC)}))sfx('bounce');
   M.stallT=(M.stallT||0)+dt;if(!M.stallP)M.stallP={x:b.x,y:b.y};
   if(Math.hypot(b.x-M.stallP.x,b.y-M.stallP.y)>60){M.stallP={x:b.x,y:b.y};M.stallT=0}else if(M.stallT>4&&S.unstick){M.stallT=0;M.stallP=null;S.unstick(M,b)}
   const sc=S.check?S.check(M,b):null;if(sc!==null&&sc!==undefined)point(sc)}

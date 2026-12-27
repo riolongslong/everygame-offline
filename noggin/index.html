@@ -642,7 +642,7 @@ function step(dt){
     const cx=Math.max(x0,Math.min(x1,b.x)),cy=top,ddx=b.x-cx,ddy=b.y-cy,d=Math.hypot(ddx,ddy);
     if(d<b.r+5&&d>0){const nx=ddx/d,ny=ddy/d;b.x=cx+nx*(b.r+5);b.y=cy+ny*(b.r+5);const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.7*dot*nx;b.vy-=1.7*dot*ny;RG.sfx('rim')}}}
   // heads, bodies, boots
-  for(const p of M.p){
+  if(!(M.pin&&M.pin.go>0))/* squirting free: nobody can hold it down */for(const p of M.p){
     const h=headC(p);if(collideCircle(b,h,headR(p),p.vx,p.vy,p.headE,(p.vy<-100?110:40)*p.headB)){M.last=p.side;const v=Math.hypot(b.vx,b.vy);if(v>380){RG.sfx('hit');HK.bump(p,2.4);if(v>560&&!(M.stop>-.25)){M.stop=.035;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,16)}}}
     const f=footPos(p);
     if(p.kickT>0&&!p.kicked&&Math.hypot(b.x-f.x,b.y-f.y)<b.r+f.r+10+p.rc){
@@ -659,6 +659,7 @@ function step(dt){
     if(taker<0&&Math.hypot(b.x-d.x,b.y-d.y)<b.r+24&&M.last>=0)taker=M.last;
     if(taker>=0){givePower(taker,d.k);d.life=-1}}
   M.drops=M.drops.filter(d=>d.life>0);
+  if(M.state==='play'||M.state==='golden')if(HK.unpin(M,b,dt,{W,g:GRAV*.44,hr:headR(M.p[0]),heads:M.p.map(headC)}))RG.sfx('bounce');
   M.stallT=(M.stallT||0)+dt;if(!M.stallP)M.stallP={x:b.x,y:b.y};
   if(Math.hypot(b.x-M.stallP.x,b.y-M.stallP.y)>70){M.stallP={x:b.x,y:b.y};M.stallT=0}
   else if(M.stallT>4){M.stallT=0;M.stallP=null;Object.assign(b,{x:W/2,y:150,vx:(Math.random()-.5)*120,vy:0});M.last=-1;M.msg='DROP BALL';M.msgT=1;RG.sfx('whistle')}

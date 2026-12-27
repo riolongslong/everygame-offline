@@ -655,21 +655,29 @@ const short=p=>M.mode==='net'?p.ch.name:p.ch.name.split(' ').slice(1).join(' ')|
 function think(p,dt){const a=p.ai,e=other(p),s=p.skill,i=p.inp,d=gap(),f=p.face;i.l=i.r=i.j=0;i.k=a.hold>0?1:0;if(a.hold>0){a.hold-=dt;if(a.hold<=0){a.hold=0;i.k=0}}
   if(M.state!=='play'&&M.state!=='golden'){a.q=0;a.tell=0;p.tell=0;a.hold=0;i.k=0;return}
   a.rd=Math.max(0,(a.rd||0)-dt*.45);const corner=(f>0?p.x<190:p.x>W-190)&&d<JAB.reach+p.rc+40&&spam(e);a.cn=corner?(a.cn||0)+dt:0;
-  if(e.pt>0&&!a.jud){a.jud=1;if(e.pk===1)a.rd=Math.min(4,a.rd+1);a.slip=e.pk===1&&Math.random()<.02+.3*s+(p.speed/265-1)*.7+Math.max(0,a.rd-1.35)*(.1+.13*s)+(corner?.15+.6*s:spam(e)?.25+.55*s:0)}if(!e.pt)a.jud=0;
+  if(e.pt>0&&!a.jud){a.jud=1;if(e.pk===1)a.rd=Math.min(4,a.rd+1);a.slip=e.pk===1&&Math.random()<.02+.3*s+(p.speed/265-1)*.7+Math.max(0,a.rd-1.35)*(.1+.13*s)+(corner?.15+.6*s:spam(e)?.25+.55*s:(f>0?p.x:W-p.x)<265?(.04+.42*s)*Math.max(.35,Math.min(1.05,.95-(p.rc-e.rc)/40)):0)/* near the ropes, and more the shorter your arms */}if(!e.pt)a.jud=0;
+  /* the wind-up it has made up its mind about is over; and it remembers people who throw a lot of them */
+  if(a.cp&&e.chg<=0&&!e.pt)a.cp=0;a.ru=Math.max(0,(a.ru||0)-dt*.14);if(e.pt>0&&e.pk===2&&!a.ju){a.ju=1;a.ru=Math.min(4,a.ru+1)}if(!e.pt)a.ju=0;
   if(p.stun>0){a.next=Math.min(a.next??1,.12+.35*(1-s));a.q=0;a.tell=0;p.tell=0;a.hold=0;i.k=0;return}
   const reach=JAB.reach+p.rc,late=.3-.19*s;
   /* notice things a moment after they start */
-  a.seeP=e.pt>0?(a.seeP||0)+dt:0;a.seeC=e.chg>.2?(a.seeC||0)+dt:0;a.seeD=duck(e)?(a.seeD||0)+dt:0;
+  a.seeP=e.pt>0?(a.seeP||0)+dt:0;a.seeC=e.chg>.12?(a.seeC||0)+dt:0;a.seeD=duck(e)?(a.seeD||0)+dt:0;
   /* it reads a rhythm: the third jab in a row is the one it is waiting for */
   if(a.duck>0){a.duck-=dt;i.j=1;if(a.duck<=0&&p.cw>0&&Math.random()<.3+.65*s){a.tell=.02;a.q=1}return}
   if(p.cw>0&&!p.pt&&a.q!==1&&Math.random()<dt*(4+16*s)){a.q=1;a.tell=.01}
-  if(a.seeC>late&&!p.pt&&!a.hold){if(d<reach-6&&Math.random()<dt*(3+14*s)){a.q=1;a.tell=.01}else if(Math.random()<.6+.4*s){a.back=.12}}
+  /* somebody winding up at it: choose once what to do. stop: step in to where a jab reaches and an uppercut doesn't, and stop it. slip: back off just out of reach,
+     let it miss and punch straight back, but only with room behind and not for long. stare: too slow to do anything, most often on Easy */
+  /* rs: longer arms are no help in stopping a wind-up, so height stays a small thing */const room=(f>0?p.x:W-p.x)-95,upr=UPP.reach+e.rc,rs=JAB.reach+Math.min(0,p.rc);
+  if(a.seeC>late*.85/(1+.2*a.ru)&&!a.cp){const r=Math.random(),st=1.12*(1-s)**1.35/(1+.22*a.ru);a.cd=.12*(1-s)*Math.random();a.cp=r<st?'stare':room>130&&r<st+.42?'slip':'stop';a.cpT=.35+Math.random()*.5}
+  if(a.cp==='slip'&&e.pt<=0&&((a.cpT-=dt)<=0||room<45))a.cp='stop';
+  if(a.cp==='stop'&&e.chg>.12&&!p.pt&&d<rs-2&&(a.cd-=dt)<=0){a.cp='jab';a.hold=0;a.q=1;a.tell=.01}
+  if(a.cp==='slip'&&e.pk===2&&e.pt>UPP.w&&!a.q&&!p.pt&&!a.hit2){a.hit2=1;if(Math.random()<.3+.65*s){a.q=1;a.tell=.09;a.n=2}}if(!e.pt)a.hit2=0;
   if(a.seeD>late+.08&&d<UPP.reach+p.rc+30&&!a.hold&&!a.q&&p.st>30&&Math.random()<dt*(1+7*s)){a.hold=CHG+.05}
   if(a.q){a.tell-=dt;p.tell=a.tell;if(a.tell<=0){if(!p.pt){if(d<reach+14){i.k=1;a.hold=.05}a.q=0;p.tell=0;a.n=(a.n||0)-1;a.next=a.n>0?.05+.2*(1-s):.45+Math.random()*(1.5-1.05*s)}}}
   else if(!a.hold&&!p.pt){a.next=(a.next??.7)-dt;if(a.next<=0&&p.st>(a.n>0?16:38-8*s)){if(d<reach-4){if(!(a.n>0))a.n=1+Math.floor(Math.random()*(1.5+2*s));if(Math.random()<.16+.1*s&&a.n<2){a.hold=CHG+.12+.5*(1-s)*Math.random();a.next=.8;a.n=0}else{a.q=1;a.tell=a.tell>0?a.tell:.34-.2*s}}else a.next=.05}}
   /* feet: hang about just out of range, step in to work, get off the ropes */
   a.mt=(a.mt||0)-dt;if(a.mt<=0){a.mt=.25+Math.random()*.5;a.rest=p.st<32||p.hp<p.mhp*.25&&Math.random()<.4;a.want=a.rest?reach+70:Math.random()<.35+.4*s?reach-34:reach+16+Math.random()*34}
-  let q=d-a.want;if(a.q||a.hold)q=d-(reach-30);if(a.back>0){a.back-=dt;q=-60}const wall=f>0?p.x<150:p.x>W-150;if(wall&&q<0&&!(a.back>0))q=30;if(Math.abs(q)>14)(q>0)===(f>0)?i.r=1:i.l=1;
+  let q=d-a.want;if(a.q||a.hold)q=d-(reach-30);if(a.cp&&(e.chg>.12||e.pt>0)){if(a.cp==='stop'&&!a.q)q=d>rs-7?30:d<Math.min(rs-34,upr-20)?-30:0;else if(a.cp==='slip'&&!a.q)q=d<upr+22?-30:d>upr+70?30:0}/* don't be walked back to the ropes: hold the ground once there is little of it left, and come out swinging from the last of it */if(q<0&&room<170&&a.cp!=='slip'){q=0;if(room<120&&!a.q&&!a.hold&&!p.pt&&p.st>30&&d<reach)a.next=Math.min(a.next,.42-.45*s)}if(Math.abs(q)>14)(q>0)===(f>0)?i.r=1:i.l=1;
   if(a.cn>.5&&!p.pt&&!a.q&&!a.hold&&p.st>20&&e.pt<=0&&Math.random()<dt*(2+10*s)){a.q=1;a.tell=.01;a.cn=0}
   if(a.slip&&e.pt>0&&d<reach+20&&p.dc<=0&&!p.pt&&!a.hold){a.slip=0;a.duck=.26;i.j=1;i.k=0;a.q=0;p.tell=0}}
 /* ---------- drawing ---------- */
