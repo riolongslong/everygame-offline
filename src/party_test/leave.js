@@ -7,8 +7,8 @@ let L=fs.readdirSync(R).filter(d=>fs.existsSync(path.join(R,d,'index.html'))&&!/
   const arrow=()=>p.evaluate(()=>{const a=[...document.querySelectorAll('a[href="../index.html"]')].find(e=>e.getClientRects().length);if(!a)return false;a.click();return true});
   try{await p.goto(U+'index.html',{waitUntil:'domcontentloaded'});await p.goto(U+g+'/index.html',{waitUntil:'load'});await p.waitForTimeout(350);
    await p.touchscreen.tap(195,836);await p.waitForTimeout(80);
-   if(!at().includes('/'+g+'/'))E.push('tap left the page');if(!await arrow())E.push('no arrow showing');await p.waitForTimeout(60);if(!await q())E.push('arrow did not ask');else{await p.locator('#egLeave .k').click();if(await q())E.push('question stayed')}
-   await p.evaluate(()=>history.back());await p.waitForTimeout(150);if(!at().includes('/'+g+'/'))E.push('back left at once');else if(!await q())E.push('back did not ask');
+   if(!at().includes('/'+g+'/'))E.push('tap left the page');if(!await arrow())E.push('no arrow showing');await p.waitForTimeout(60);/* an open sheet is closed first */for(let k=0;k<2&&!await q();k++){await arrow();await p.waitForTimeout(200)}if(!await q())E.push('arrow did not ask');else{await p.locator('#egLeave .k').click();if(await q())E.push('question stayed')}
+   for(let k=0;k<3&&!await q()&&at().includes('/'+g+'/');k++){await p.evaluate(()=>history.back());await p.waitForTimeout(200)}if(!at().includes('/'+g+'/'))E.push('back left at once');else if(!await q())E.push('back did not ask');
    else{await p.locator('#egLeave .k').click();await p.evaluate(()=>history.back());await p.waitForTimeout(150);if(!await q())E.push('second back did not ask');else{await p.locator('#egLeave .l').click();await p.waitForTimeout(250);if(at()!=='/index.html')E.push('Leave went to '+at())}}
   }catch(e){E.push(e.message.split('\n')[0])}
   if(E.length){bad++;console.log('FAIL '+g+': '+E.join('; '))}await p.close()}

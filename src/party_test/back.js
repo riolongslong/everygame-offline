@@ -1,0 +1,26 @@
+/* Back means one step back, in every game: node src/party_test/back.js [part of 4, 0-3] [game,game]  (serve the repo on 8790)
+   Starts each game as a person would, then presses the back arrow (or swipes back where the arrow is not showing) and checks that
+   the game's own menu is offered, that it really goes there, and that from the menu the way out is to all games. */
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'../..'),part=process.argv[2];
+let L=fs.readdirSync(R).filter(d=>fs.existsSync(path.join(R,d,'index.html'))&&!/^(shop|rarebit|src|390|\.)/.test(d)).sort();if(process.argv[3])L=process.argv[3].split(',');else if(part!=null)L=L.filter((_,i)=>i%4===+part);
+const ONE=/^(fiver|twisty|hotspot|2048|minesweeper|numbermatch|solitaire|rummy|memory|connect4|backgammon)$/;
+/* what to press to be properly under way, where "the biggest Play button" is not enough */
+const GO={boardroom:['.crest,button:has-text("Take")'],darts:['text=/^(throw|start|play|game on|step up)/i'],digdrop:['text="1"'],wayfarer:['text=Set out'],railrush:['text=RUN!'],grainfall:['text=/^Sandbox/'],inklegion:['text=/^Skirmish/'],boardhoops:['text=Make your own'],rodsbingo:['text=/^(eyes down|start|play|spin)/i'],casino:['text=/^Roulette/'],daily:['text=/DEDUCTION/i'],pool:['text=Rack them up']};
+(async()=>{const b=await chromium.launch(),U='http://localhost:8790/';let bad=0;const kinds={};
+ for(const g of L){const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await c.newPage(),E=[];await c.route(/^https:/,r=>r.abort());p.setDefaultTimeout(5000);p.on('pageerror',e=>/Transition/.test(e.message)||E.push('error '+e.message.slice(0,90)));let how='';
+  const box=()=>p.evaluate(()=>{const e=document.querySelector('#egLeave');return e?[...e.shadowRoot.querySelectorAll('button')].map(b=>b.textContent):null});
+  const step=async()=>{const a=await p.evaluate(()=>{const a=[...document.querySelectorAll('.eg-back')].find(e=>e.getClientRects().length&&(t=>t&&(e.contains(t)||t.contains(e)))(document.elementFromPoint(e.getBoundingClientRect().x+9,e.getBoundingClientRect().y+9)));if(a){a.click();return'arrow'}history.back();return'swipe'});await p.waitForTimeout(220);return a};
+  try{await p.goto(U+'index.html',{waitUntil:'domcontentloaded'});await p.goto(U+g+'/index.html',{waitUntil:'load'});await p.waitForTimeout(500);
+   const press=async()=>p.evaluate(()=>{const V=[...document.querySelectorAll('button,[role=button]')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight||e.disabled)return false;const t=document.elementFromPoint(r.x+r.width/2,Math.min(innerHeight-1,r.y+r.height/2));return t&&(e.contains(t)||t.contains(e))&&!/how to|records/i.test(e.innerText||'')}),T=e=>(e.innerText||'').trim();for(const re of[/^got it$/i,/^start playing$/i,/^(start game|play|run!|deal|deal me in|kick off|tip off|begin|start the|new career|new gladiator|new battle|rack them|eyes down|raise the|quick (match|test|fight)|60-second|⚡|continue|new game$)/i,/^(start|free play|⚔)/i]){const e=V.filter(e=>re.test(T(e)))[0];if(e){const r=e.getBoundingClientRect();return[r.x+r.width/2,Math.min(innerHeight-4,r.y+r.height/2),T(e).replace(/\s+/g,' ').slice(0,18)]}}return null});
+   let did=[];const tap=async q=>{await p.touchscreen.tap(q[0],q[1]);did.push(q[2]);await p.waitForTimeout(450)};
+   if(GO[g]){for(const s of GO[g]){const e=p.locator(s).first();await e.scrollIntoViewIfNeeded();await e.tap();did.push(s);await p.waitForTimeout(700)}}
+   else for(let k=0;k<2;k++){const q=await press();if(!q||did.includes(q[2]))break;await tap(q);if(!/got it|start playing/i.test(q[2])&&!await p.evaluate(()=>EGLeave.atStart()))break}
+   if(!did.length)await p.touchscreen.tap(195,836);
+   await p.waitForTimeout(400);const inPlay=!ONE.test(g)&&!await p.evaluate(()=>EGLeave.atStart());let B=null;
+   for(let k=0;k<4&&!B;k++){how+=(await step())+' ';B=await box()}
+   if(!B)E.push('back never asked');else if(!ONE.test(g)&&B.length!==3&&inPlay&&how.trim().split(' ').length<2)E.push('no menu offered: '+B.join('/'));
+   kinds[g]=[did.join(' > '),how.trim(),(B||[]).join('/')];
+   if(B&&B.length===3){await p.locator('#egLeave .m').click();await p.waitForTimeout(900);if(!p.url().includes('/'+g+'/'))E.push('menu left the game');await p.evaluate(()=>{for(const t of['pointerdown','pointerup'])document.body.dispatchEvent(new PointerEvent(t,{bubbles:true}))});await p.waitForTimeout(120);if(!await p.evaluate(()=>EGLeave.atStart()))E.push('not on the menu after going back');await p.evaluate(()=>history.back());await p.waitForTimeout(250);let C=await box();if(!C){await p.evaluate(()=>history.back());await p.waitForTimeout(250);C=await box()}if(!C||C.length!==2)E.push('from the menu: '+(C||'nothing'));else{await p.locator('#egLeave .l').click();await p.waitForTimeout(300);if(new URL(p.url()).pathname!=='/index.html')E.push('did not reach all games')}}
+  }catch(e){E.push(e.message.split('\n')[0].slice(0,140))}
+  if(E.length)bad++;console.log((E.length?'FAIL ':'ok   ')+g+': '+(kinds[g]||[]).join(' | ')+(E.length?' — '+E.join('; '):''));await c.close()}
+ console.log(bad+' failed of '+L.length);await b.close()})();

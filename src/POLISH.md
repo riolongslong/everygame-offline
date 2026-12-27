@@ -210,3 +210,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-26 crossbar: fifteen feats as squares (hat-trick, four in a game, 20-goal season, 100 caps and so on).
 - 2026-12-26 crossbar, threepeat: real team logos until release (src/no_logos.py takes them out).
 - 2026-12-26 starsigns: new game, Elira's Star Signs.
+- 2026-12-27 every game: back goes one step back (sheet, then the game's own menu, then all games); the Daily no longer asks to leave when a puzzle opens.
