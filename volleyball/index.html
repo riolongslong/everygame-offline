@@ -553,7 +553,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script><script src="../shared/headpick.js"></script>
 <script>RG.init({game:'volleyball',accent:'#ffb347',theme:{bpm:112,root:62,scale:'major',prog:[0,5,3,4],flavour:'pulse'}});document.getElementById('snd').appendChild(RG.button());</script>
 <script>
 /* ===== GAME ===== */
@@ -869,7 +869,7 @@ const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
     if(m.state==='play'||m.state==='golden'||m.state==='serve'||m.state==='point'){m.ball.x+=m.ball.vx*dt;m.ball.y+=m.ball.vy*dt;for(const p of m.p){p.x+=p.vx*dt;p.y=Math.min(GROUND,p.y+p.vy*dt);if(p.swingT>0)p.swingT-=dt}}
     const me={side:0,inp:{}},keep=m.mode;m.mode='quick';readInput(me);m.mode=keep;latch.clear();touchL[0]={};touchL[1]={};
     const i=me.inp;NET.tap.j|=i.j;NET.tap.k|=i.k;const now=performance.now();
-    if(now-NET.lastSend>45||i.l!==NET.prev.l||i.r!==NET.prev.r){NET.lastSend=now;NET.prev={l:i.l,r:i.r};NET.D.send({k:'in',l:i.l,r:i.r,j:NET.tap.j,x:NET.tap.k});NET.tap={j:0,k:0}}},
+    if(now-NET.lastSend>45||i.l!==NET.prev.l||i.r!==NET.prev.r){NET.lastSend=now;NET.prev={l:i.l,r:i.r};if(NET.D.seat()===1)NET.D.send({k:'in',l:i.l,r:i.r,j:NET.tap.j,x:NET.tap.k});NET.tap={j:0,k:0}}},
   tap:{j:0,k:0},prev:{l:0,r:0},lastSend:0,
   pack(){const m=M,o={};for(const k in m){const v=m[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'||v===null)o[k]=v}o.score=m.score;
     const pk=x=>{const r={};for(const k in x){const v=x[k];if(typeof v==='number'||typeof v==='boolean')r[k]=v}return r};
@@ -878,28 +878,37 @@ const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
     for(const k in s.m)if(k!=='mode'&&k!=='netc')m[k]=s.m[k];Object.assign(m.ball,s.b);s.p.forEach((q,i)=>{if(m.p[i])Object.assign(m.p[i],q)});
     if(String(m.score)!==sc){sfx('cheer');buzz([30,40,60]);burst(m.ball.x,m.ball.y,m.lastScorer===0?'#38bdf8':'#fb7185',30)}
     if(m.state==='over'&&was!=='over')sfx('whistle')},
-  begin(o){const host=NET.D.seat()===0;const a=o.hm===-1?HK.you(String(o.hw||'')):CAST[o.hm]||CAST[0];let b=o.gm===-1?HK.you(String(o.gw||'')):CAST[o.gm]||CAST[1];if(b===a)b=CAST[(o.gm+1)%CAST.length];
+  begin(o){const host=NET.D.seat()===0;const a=o.hm===-1?HK.you(String(o.hw||'')):CAST[o.hm]||CAST[0];const b=o.gm===-1?HK.you(String(o.gw||'')):CAST[o.gm]||CAST[1];/* both may choose the same star */
     /* the players' party names in place of the cast names */
     const nm=NET.D.names(),as=(c,i)=>Object.assign(Object.create(Object.getPrototypeOf(c)),c,{name:String(nm[i]||'Player').replace(/ /g,'\u00a0')});
     start({mode:'net',len:o.len,me:as(a,0),them:as(b,1),c0:host?'human':'remote',c1:'remote',onEnd:sc=>{if(host)NET.D.send({k:'end',sc});show('result',{sc,mode:'net',side:host?0:1})}});
     M.hints=host?3:0;if(!host){M.netc=true}},
   again(){if(NET.D.seat()===0)NET.host();else NET.D.send({k:'again'})},
-  host(){const o={k:'go',len:opts.len,hm:opts.me,gm:NET.gm,hw:EGS.look(),gw:NET.gw};NET.D.send(o);NET.begin(o)}};
+  /* before every match both choose who to play as (shared/headpick.js); the first player's phone keeps the time and starts it */
+  host(){NET.pid=Date.now()%1e9+1;NET.go=null;NET.D.send({k:'pick',n:NET.pid});NET.pick()},
+  pick(){const s=NET.D.seat(),n=NET.pid,nm=NET.D.names();if(s<0)return;close();if(M&&M.mode==='net')demo();
+    const pic=(v,who)=>avatar(v===-1?HK.you(who):CAST[v]).url;
+    NET.C=HK.choose({seat:s,sel:opts.me,who:EGS.look(),foe:nm[1-s]||'Your friend',pic,save:v=>{opts.me=v;sv('opts',opts)},send:m=>NET.D.send({k:'sel',n,v:m.v,who:m.who,ok:m.ok}),
+      list:ALL().map(([v,c])=>({v,name:c.name,sub:v<0?'Your own character':c.nick||c.nation,ov:HK.overall(HK.rate(SPK,c.rn)),img:avatar(c).url})),
+      go:r=>{if(!NET.on||NET.D.seat()!==0)return;const b=r.b||{v:NET.gm,who:NET.gw},o={k:'go',len:opts.len,hm:r.a.v,gm:b.v,hw:r.a.who,gw:b.who};NET.go=o;NET.D.send(o);NET.begin(o)}})}};
 (function(){let tries=0,timer=null;
   function roster(){const ready=NET.D.ready();
-    if(ready&&!NET.on){NET.on=true;NET.client=NET.D.seat()!==0;if(NET.client)NET.D.send({k:'hello',me:opts.me,who:EGS.look()});
+    if(ready&&!NET.on){NET.on=true;NET.client=NET.D.seat()!==0;if(NET.client)NET.D.send(NET.D.seat()===1?{k:'hello',me:opts.me,who:EGS.look()}:{k:'watch'});
       timer=setInterval(()=>{if(NET.on&&!NET.client&&M&&M.mode==='net')NET.D.send(NET.pack())},50)}
-    else if(!ready&&NET.on){NET.on=false;clearInterval(timer);if(M&&(M.mode==='net'))demo();show('menu')}}
+    else if(!ready&&NET.on){NET.on=false;if(NET.C)NET.C.close();NET.go=null;clearInterval(timer);if(M&&(M.mode==='net'))demo();show('menu')}}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
     NET.D=EGParty.duel({fast:['in','s']});
     NET.D.on(m=>{if(!m||!NET.on)return;
       if(m.k==='hello'&&NET.D.seat()===0){NET.gm=Math.max(-1,Math.min(CAST.length-1,m.me|0));NET.gw=String(m.who||'').slice(0,110);NET.host()}
-      else if(m.k==='go'&&NET.D.seat()!==0)NET.begin(m);
+      else if(m.k==='pick'&&NET.D.seat()!==0){NET.pid=m.n;NET.pick()}
+      else if(m.k==='sel'&&m.n===NET.pid&&NET.D.seat()>=0){if(NET.C)NET.C.got(m)}
+      else if(m.k==='watch'&&NET.D.seat()===0){if(NET.go)NET.D.send(Object.assign({},NET.go,{w:1}))}
+      else if(m.k==='go'&&NET.D.seat()!==0){if(m.w&&(NET.D.seat()>0||M&&M.netc))return;if(NET.C)NET.C.close();NET.begin(m)}
       else if(m.k==='s'&&M&&M.netc)NET.apply(m);
       else if(m.k==='in'&&NET.D.seat()===0){NET.in.l=m.l?1:0;NET.in.r=m.r?1:0;NET.in.j|=m.j?1:0;NET.in.k|=m.x?1:0}
       else if(m.k==='end'&&M&&M.netc){M.state='over';show('result',{sc:m.sc,mode:'net',side:1})}
       else if(m.k==='again'&&NET.D.seat()===0)NET.host()});
-    NET.D.onRoster(roster);NET.D.onStart(()=>{if(NET.on&&NET.D.seat()===0)NET.host()});roster()}
+    NET.D.onRoster(roster);NET.D.onStart(()=>{if(NET.on&&NET.D.seat()===0&&!(NET.C&&NET.C.open))NET.host()});roster()}
   hook()})();
 size();requestAnimationFrame(loop);
 /* demo match behind the title screen */

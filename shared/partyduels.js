@@ -190,9 +190,15 @@
         newGame()},
       ready:function(m){return !!G&&(!!m.d||!G.over&&G.turn==='O')},
       act:function(m){if(m.d)return TURN.got(m);if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
-    noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len,h:pick.home,a:pick.away,w:EGS.look()}},
-      start:function(c,r,n){N=n;var me=this,tm=function(k,d){return k==='YOU'?youTeam(String(c.w||'').slice(0,110)):T[k]||d},home=tm(c.h,T.ENG),away=tm(c.a,T.BRA);if(c.h==='YOU'&&c.a==='YOU')away=T.BRA;if(away===home)away=T[home===T.BRA?'ENG':'BRA'];var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
-        var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};me.host=N.seat===0;
+    noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len}},
+      /* first both choose who to play as (shared/headpick.js), then the first player's phone says go */
+      start:function(c,r,n){N=n;var me=this,saved=null,all=[T.YOU].concat(TEAMS);me.c=c;me.host=N.seat===0;if(M&&M.mode==='net'&&M.state!=='over')M.state='paused';ov=null;render();try{saved=localStorage.getItem('ngl.party')}catch(e){}
+        me.C=HK.choose({seat:N.seat,sel:pick.party||saved||(N.seat?'BRA':'ENG'),who:EGS.look(),foe:N.them,pic:function(v,w){return headURL(v==='YOU'?youTeam(w):T[v]||T.ENG)},
+          save:function(v){pick.party=v;try{localStorage.setItem('ngl.party',v)}catch(e){}},send:function(m){N.act({sel:m})},
+          list:all.map(function(t){return {v:t.code,name:t.star.name,sub:t.nick,ov:HK.overall(HK.rate('football',t.code==='YOU'?'You':t.star.name)),img:headURL(t)}}),
+          go:function(r){var g={a:r.a,b:r.b||{v:'BRA',who:''}};N.act({go:g});me.play(g)}})},
+      play:function(g){var me=this,c=me.c,tm=function(x){return x.v==='YOU'?youTeam(String(x.who||'').slice(0,110)):T[x.v]||T.ENG},home=tm(g.a),away=tm(g.b);var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
+        var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};
         once(function(){var r0=readInput,l0=loop,t0=togglePause;me.r0=r0;
           readInput=function(p){if(M.mode==='net'&&p.ctrl==='remote'){p.inp={l:me.inp.l,r:me.inp.r,j:me.inp.j,k:me.inp.k};me.inp.j=me.hold?me.hold.j:0;me.inp.k=me.hold?me.hold.k:0;return}r0(p)};
           togglePause=function(){if(!(M&&M.mode==='net'))t0()};q('#pauseBtn').onclick=function(){togglePause()};
@@ -204,8 +210,8 @@
         M.last=-1;q('#pauseBtn').style.display='none';M.hints=0;if(q('#hintBtn'))q('#hintBtn').style.display='none'},
       done:function(s){pick.qs=s;show('qres');var h=q('.sheet .res h2');if(h){var mine=s[N.seat>0?1:0],th=s[N.seat>0?0:1];h.textContent=mine>th?'You win!':th>mine?N.them+' wins':'Draw';}if(N.seat>=0&&s[N.seat]>s[1-N.seat])N.won();
         var b=[].slice.call(document.querySelectorAll('.sheet button'));b.forEach(function(x){if(/again|rematch|start/i.test(x.textContent+x.dataset.v)){x.onclick=function(e){e.stopPropagation();N.again()}}})},
-      ready:function(){return true},act:function(m){if(m.end){M.state='over';this.done(m.end)}},
-      tick:function(t){if(!M||M.mode!=='net')return;if(this.host){var o={},m=M;for(var k in m)if(/number|string|boolean/.test(typeof m[k]))o[k]=m[k];o.score=m.score;o.gt=m.gt;o.fx=m.fx;o.drops=m.drops;
+      ready:function(){return true},act:function(m){if(m.sel){if(this.C)this.C.got(m.sel)}else if(m.go){if(this.C)this.C.close();this.play(m.go)}else if(m.end){M.state='over';this.done(m.end)}},
+      tick:function(t){if(!M||M.mode!=='net'||this.C&&this.C.open)return;if(this.host){var o={},m=M;for(var k in m)if(/number|string|boolean/.test(typeof m[k]))o[k]=m[k];o.score=m.score;o.gt=m.gt;o.fx=m.fx;o.drops=m.drops;
           var pk=function(x){var r={};for(var k in x)if(/number|boolean/.test(typeof x[k]))r[k]=Math.round(x[k]*100)/100;if(x.fx)r.fx=x.fx;return r};N.fast({m:o,b:pk(m.ball),p:m.p.map(pk)})}
         else if(this.mine&&N.seat>0){var i=this.mine;N.fast({l:i.l,r:i.r,j:this.tap.j|i.j,k:this.tap.k|i.k,hj:i.j,hk:i.k});this.tap={j:0,k:0}}},
       fast:function(d){if(!M||M.mode!=='net')return;if(this.host){if(!d.m){this.inp.l=d.l?1:0;this.inp.r=d.r?1:0;this.inp.j|=d.j?1:0;this.inp.k|=d.k?1:0;this.hold={j:d.hj?1:0,k:d.hk?1:0}}return}

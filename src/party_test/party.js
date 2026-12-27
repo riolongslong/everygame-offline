@@ -19,7 +19,9 @@ exports.party=async function({names=['Leo','Lila'],widths=[1280,390],shots,args}
     /* straight to a game: every device opens it, as after the leader's countdown */
     go:async g=>{await Promise.all(pages.map(p=>p.goto(U+g+'/index.html')));const ok=await P.connected();await sleep(300);return ok},
     /* press Start with party on one device and wait out the 3-2-1 */
-    start:async(i=0)=>{await wait(()=>pages[i].evaluate(()=>{const b=document.querySelector('.egp-card .go');return b&&!b.disabled}));await pages[i].click('.egp-card .go');await sleep(4200)},
+    /* the head sports ask both players who they want to be first: keep whoever is highlighted */
+    pick:async(ms=3000)=>{const two=pages.slice(0,2);if(!await wait(async()=>(await Promise.all(two.map(p=>p.evaluate(()=>!!document.querySelector('.hkp .kp'))))).every(Boolean),ms))return false;for(const p of two)await p.click('.hkp .kp');await sleep(500);return true},
+    start:async(i=0)=>{const heads=await pages[i].evaluate(()=>!!(window.HK&&HK.choose));if(heads&&await P.pick(await pages[i].evaluate(()=>document.documentElement.dataset.game)==='noggin'?1:3000))return;await wait(()=>pages[i].evaluate(()=>{const b=document.querySelector('.egp-card .go');return b&&!b.disabled}));await pages[i].click('.egp-card .go');await sleep(4200);if(heads)await P.pick()},
     shot:async(n)=>{if(shots)for(let i=0;i<pages.length;i++)if(!pages[i].isClosed())await pages[i].screenshot({path:`${shots}/${n}-${names[i]}.png`}).catch(()=>{})},
     /* what the party stats kept, from each device (they should agree) */
     stats:async()=>{const L=await Promise.all(pages.map(p=>p.isClosed()?null:p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('eg.rivals')||'{"r":[]}');return d.r.map(x=>x.g+' '+(x.co?'together ':'')+x.p.map(a=>a[1]+(x.w.includes(a[0])?'*':'')+(a[2]==null?'':' '+a[2])).join(' v '))}).catch(()=>null)));const u=[...new Set(L.filter(Boolean).map(x=>x.join(' | ')))];return u.length===1?(u[0]||'none'):'DIFFERENT: '+JSON.stringify(L)},
