@@ -27,6 +27,7 @@ function say(t){msgT=t;said=null;$('#msg').textContent=t}
 function tell(q){const N=names(),n=N[q.p],me=n==='You';let t='';
   if(q.k==='foul')t=`Foul. ${q.x} ${me?'You have':n+' has'} the ball in hand.`;
   if(q.k==='again')t=me?(q.n>2?`${q.n} in a row! Go again.`:'Potted! Go again.'):`${n} potted. ${n} goes again.`;
+  if(q.k==='late')t=`Time's up. ${q.brk?me?'You break':n+' breaks':(me?'You have':n+' has')+' the ball in hand'}.`;
   if(q.k==='turn')t=me?'Your turn.':`${n} to play.`;
   if(q.k==='win')t=`${n} potted the black to win!`;
   if(q.k==='early')t=`${n} potted the black ${q.x||'too early'}.`;
@@ -37,7 +38,7 @@ function tell(q){const N=names(),n=N[q.p],me=n==='You';let t='';
 
 /* ---------- starting, saving, carrying on ---------- */
 function newGame(seed){seed=typeof seed==='number'?seed:1+Math.floor(Math.random()*1e8);balls=rackBalls(seed);turn=0;groups=[null,null];over=null;hints=3;nShot=0;visit=0;mine=0;live_=true;fresh();tell({k:'break',p:0});save();render()}
-function fresh(){ballInHand=false;hintShot=null;aim=aimV=-Math.PI/2;moving=false;strike=null;power=pullV=0;gone=0;falls=[];acc=0;ai=null;jobs=[];spX=spY=0;lastU=0;PT.wait=false;spinDot();setPow()}
+let rackNo=0;function fresh(){rackNo++;ballInHand=false;hintShot=null;aim=aimV=-Math.PI/2;moving=false;strike=null;power=pullV=0;gone=0;falls=[];acc=0;ai=null;jobs=[];spX=spY=0;lastU=0;PT.wait=false;spinDot();setPow()}
 function save(){if(online()||solo())return;if(!live_||over){sv('save',null);return}if(moving)return;
   sv('save',{m:cfg.mode,l:cfg.level,b:balls.map(b=>[+b.x.toFixed(4),+b.y.toFixed(4),b.in?1:0,b.c]),t:turn,g:groups,h:ballInHand,hi:hints,n:nShot,v:visit,mi:mine,s:said})}
 const kept=()=>{const s=ld('save',null);return s&&Array.isArray(s.b)&&s.b.length===16&&(s.m!=='cup'||cup&&!cup.out&&!cup.won)?s:null};
@@ -71,6 +72,17 @@ let judge=function(){moving=false;if(cfg.mode==='trick'){judgeTrick();return}if(
   if(own){visit+=pots.filter(b=>!groups[p]||b.c===groups[p]).length;if(p===0&&vsCpu()&&visit>=5)ach('run5');if(p===0&&vsCpu()&&visit>RC.run)RC.run=visit;tell(!g&&groups[p]?{k:'col',p,x:groups[p]}:{k:'again',p,n:visit})}
   else{turn=o;visit=0;if(foul){ballInHand=true;RG.sfx('buzzer');tell({k:'foul',p:o,x:foul})}else tell({k:'turn',p:o})}
   saveRec();save();if(online())sendTable();render()};
+/* ---------- the shot clock (owner's request): a minute for each shot, then the other player has the ball in hand ----------
+   It runs on the phone of whoever is to play, which says when it is out; a friend's phone only shows it. Playing alone or on one phone, it waits while something is open over the table. */
+const CLOCK=60;let clkKey='',clkLeft=0,clkT=Date.now(),clkS=null;
+setInterval(()=>{const t=Date.now(),dt=t-clkT;clkT=t;const run=live_&&!over&&!moving&&!strike&&!PT.wait&&!solo()&&!cpuTurn();
+  if(!run){if(clkS!==null&&(moving||over||!live_||solo()||cpuTurn())){clkS=null;clkKey='';render()}return}
+  const k=[cfg.mode,rackNo,nShot,turn].join();if(k!==clkKey){clkKey=k;clkLeft=CLOCK*1000}
+  else if(online())clkLeft-=dt;else if(!ov&&!document.hidden&&!document.getElementById('egLeave')&&!document.getElementById('egf'))clkLeft-=Math.min(dt,1000);
+  const s=Math.max(0,Math.ceil(clkLeft/1000));if(s!==clkS){clkS=s;if(s>0&&s<=5&&canAct())RG.sfx('tick');render()}
+  if(clkLeft<=0&&canAct())timeUp()},200);
+function timeUp(){const o=1-turn,brk=nShot===0;/* whatever a finger was doing is dropped, or letting go would play the other person's shot */ptr=null;dragging=null;pwStart=null;turnKey=0;spT=null;power=0;hintShot=null;spX=spY=0;spinDot();spinOpen(false);setPow();
+  turn=o;visit=0;ballInHand=!brk;ai=null;RG.sfx('buzzer');tell({k:'late',p:o,brk:brk?1:0});save();if(online())sendTable();render()}
 const groupLeft=g=>leftOf(balls,g);
 function nudgeFree(c){for(let k=0;k<400;k++){if(live().every(b=>b===c||Math.hypot(b.x-c.x,b.y-c.y)>2*R+.1))return;c.y-=.4;if(c.y<R){c.y=TL-R;c.x=R+Math.random()*(TW-2*R)}}}
 function finish(){const w=over.w===0;live_=true;
@@ -116,7 +128,7 @@ const X=x=>OX+x*S,Y=y=>OY+y*S,PX=(x,y)=>LS?VR.width-Y(y):X(x),PY=(x,y)=>LS?X(x):
 function render(){dirty=true}
 const dot=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
 const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(PX(x1,y1),PY(x1,y1));ctx.lineTo(PX(x2,y2),PY(x2,y2));ctx.stroke()};
-const AIDS={easy:[999,26,30],normal:[999,13,12],hard:[34,4,0]},aids=()=>AIDS[solo()?'easy':vsCpu()?cfg.level:'normal'];
+/* how far the aiming lines go: to the first ball, on from that ball, and on for the white (short at the owner's request) */const AIDS={easy:[999,11,11],normal:[999,6,6],hard:[34,3,0]},aids=()=>AIDS[solo()?'easy':vsCpu()?cfg.level:'normal'];
 function rayHit(x,y,a){let best=null,bt=1e9;const dx=Math.cos(a),dy=Math.sin(a);for(const b of balls){if(b.in||b.id===0)continue;const fx=b.x-x,fy=b.y-y,t=fx*dx+fy*dy;if(t<=0)continue;const s=Math.abs(fx*dy-fy*dx);if(s>2*R)continue;const tt=t-Math.sqrt(4*R*R-s*s);if(tt<bt){bt=tt;best=b}}return best?{b:best,t:bt,cx:x+dx*bt,cy:y+dy*bt}:null}
 const wallT=(x,y,a)=>{const dx=Math.cos(a),dy=Math.sin(a);let t=1e9;if(dx>0)t=Math.min(t,(TW-R-x)/dx);if(dx<0)t=Math.min(t,(R-x)/dx);if(dy>0)t=Math.min(t,(TL-R-y)/dy);if(dy<0)t=Math.min(t,(R-y)/dy);return Math.max(0,t)};
 /* where the white goes after it hits: played out with just the two balls, so spin shows */
@@ -175,8 +187,8 @@ function renderPlayers(){
   const N=names(),k=COL();let h;
   if(cfg.mode==='try')h='<div class="pl on"><span class="nm">Practice table</span><span class="grp"><span class="sm">Nothing bought yet</span></span></div>';
   else if(cfg.mode==='trick')h=`<div class="pl on"><span class="nm">${trick+1}. ${TRICKS[trick].n}</span><span class="grp"><span class="sm">${tries?tries+(tries===1?' try':' tries'):'First go'}</span></span></div>`;
-  else h=[0,1].map(p=>{const g=groups[p],dots=g?balls.filter(b=>b.c===g).map(b=>`<i class="${b.in?'':'in'}" style="background:${g==='red'?k.red:k.yel}"></i>`).join('')+`<i class="bk${groupLeft(g)?'':' in'}"></i>`:'<span class="sm">Any colour</span>';
-    return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}</span><span class="grp">${dots}</span></div>`}).join('');
+  else h=[0,1].map(p=>{const g=groups[p],dots=g?balls.filter(b=>b.c===g).sort((a,b)=>b.in-a.in).map(b=>`<i class="${b.in?'gone':'in'}" style="--c:${g==='red'?k.red:k.yel}"></i>`).join('')+`<i class="bk${groupLeft(g)?'':' in'}"></i>`:/* nobody has a colour yet: both, so you can see what has gone in */`<span class="both" role="img" aria-label="Potted so far: ${['red','yel'].map(q=>balls.filter(b=>b.c===q&&b.in).length+' '+calls(q)).join(', ')}">${['red','yel'].map(q=>`<span>${balls.filter(b=>b.c===q).sort((a,b)=>b.in-a.in).map(b=>`<i class="${b.in?'gone':'in'}" style="--c:${q==='red'?k.red:k.yel}"></i>`).join('')}</span>`).join('')}</span>`,ck=!over&&turn===p&&clkS!==null?`<span class="ck${clkS<=10?' low':''}">${clkS>=60?'1:00':'0:'+String(clkS).padStart(2,'0')}</span>`:'';
+    return `<div class="pl${!over&&turn===p?' on':''}"><span class="nm">${N[p]}${ck}</span><span class="grp${g?' set':''}">${dots}</span></div>`}).join('');
   if(h!==PLK){PLK=h;$('#players').innerHTML=h}
   const ht=`Hint (${EGH.n(hints)})`,hb=$('#hint');if(hb.textContent!==ht)hb.textContent=ht;hb.hidden=cfg.mode==='try';hb.disabled=moving||!!over||!EGH.has(hints)||theirs();$('#spin').disabled=moving||!!over||theirs();
   /* where the hint says to pull to, or where you pulled to last time on a trick shot */const m=hintShot?toPull(hintShot.p):cfg.mode==='trick'&&lastU?lastU:0,e=$('#mark');e.hidden=!m||moving;e.className=hintShot?'mk':'mk old';if(m)e.style.top=4+m*(pwH-8)+'px'}
