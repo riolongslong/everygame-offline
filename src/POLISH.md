@@ -274,3 +274,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Lucky Dozen: a British fruit machine with twelve games, in the Casino. The line counting the rooms is gone.
 - 2026-12-28 Horse racing rebuilt: a stable with real form, days of six races, jumps, galloping horses and riders, photo finishes, simpler betting.
 - 2026-12-28 The Daily Stock: chart first, buy or sell in one tap, five trades a session, bigger swings, a day report, a hint that reads the chart.
+- 2026-12-28 Back up and move: a backup file, and a code that brings everything to another phone or icon.
