@@ -25,7 +25,7 @@
   function script(f,ok,then){if(ok())return then&&then();var s=document.createElement('script');s.src=SRC+f;s.onload=function(){then&&then()};(document.head||document.documentElement).appendChild(s)}
   function gname(g){return g==='hub'||!g?'the home screen':g==='shop'?'the shop':window.EGPartyUI?EGPartyUI.name(g):g.charAt(0).toUpperCase()+g.slice(1)}
   function party(){var p=get('eg.party');return p&&p.code&&p.S?p:null}
-  function look(){try{if(window.EGS&&EGS.look)return EGS.look()}catch(e){}var w=get('rio-casino-v1')||{},t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});return a==='me'?['me'].concat(p,[w.face||'']).join('.'):p.some(Boolean)?[a].concat(p).join('.'):a}
+  function look(){try{if(window.EGS&&EGS.look)return EGS.look()}catch(e){}var w=get('rio-casino-v1')||{},t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}
 
   /* ---------- what my friends may see ---------- */
   function card(){var D=get('eg.ach.defs')||{},U=get('eg.ach')||{},c={a:0,ag:{},ach:[],b:{},top:{}},all=[];

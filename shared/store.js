@@ -232,6 +232,8 @@ HATS=worn("No hat",[["cap","Baseball cap",0],["beanie","Beanie",150],["sweat","S
 SPECS=worn("No glasses",[["round","Round specs",0],["square","Square specs",150],["shades","Shades",400],["threed","3D glasses",500],["patch","Eyepatch",700],["aviator","Aviators",900],["heart","Heart shades",1100],["goggles","Ski goggles",1500],["stars","Star shades",1800],["mask","Secret mask",2200],["monocle","Monocle",2800],["vr","VR headset",4500],["pixel","Pixel shades",9000]]),
 EXTRAS=worn("No extras",[["plaster","Plaster",0],["stud","Ear stud",250],["hoop","Gold hoop",350],["stripes","Face paint",400],["clown","Red nose",500],["gum","Bubble gum",600],["nosering","Nose ring",700],["lolly","Lollipop",800],["tash","Stick-on moustache",900],["tiger","Tiger stripes",1400],["gems","Festival gems",1600],["rose","A rose",2400]]),
 NECKS=worn("Nothing",[["scarf","Scarf",0],["bandana","Neckerchief",250],["bow","Bow tie",400],["tie","Shirt and tie",600],["lei","Flower garland",800],["cape","Cape",1500],["pearls","Pearls",2000],["ruff","Ruff",2600],["chain","Gold chain",4000],["medal","Gold medal",7000]]);
+const EARS=worn("Your own ears",[]),PEEPERS=worn("Your own eyes",[]),NOSES=worn("Your own nose",[]),
+/* what you play with in the head sports: drawn by shared/gear.js under the same ids */BOOTS=worn("Club boots",[]),STICKS=worn("Wooden stick",[]),RACKETS=worn("House racket",[]),GLOVES=worn("Corner gloves",[]),HANDS=worn("Bare hands",[]);
 BACKS[0].name="House design";FELTS[0].name="House table";
 const THEMES=[
   {id:"midnight",name:"Midnight",price:0,dark:1,v:{bg:"#0d0d10",text:"#f1eee8",muted:"#8e8a85",line:"rgba(255,255,255,.1)"},back:"#0d0d10",acc:"#f1eee8"},
@@ -329,6 +331,20 @@ stock("th",THEMES,[
   {id:"desert",name:"Desert moon",price:3200,sc:"desert",dark:1,v:{bg:"#150f28",text:"#fff4e4",muted:"#c4a9b4",line:"rgba(255,200,150,.18)"},back:"linear-gradient(#150f28,#7a4454)",acc:"#ffc27a"},
   {id:"stadium",name:"Floodlights",price:4000,sc:"stadium",dark:1,v:{bg:"#07121c",text:"#f0fff4",muted:"#98b8a8",line:"rgba(160,240,190,.18)"},back:"linear-gradient(#07121c,#1f5a34)",acc:"#7df08a"},
   {id:"dino",name:"Lost valley",price:6000,sc:"dino",dark:1,v:{bg:"#0c1c1a",text:"#f2ffee",muted:"#a0c0a4",line:"rgba(170,230,160,.18)"},back:"linear-gradient(#0c1c1a,#4a7a4a)",acc:"#b8f07a"}]);
+for(const c in NEW)delete NEW[c];/* everything above has been in long enough: only what comes next is New in */
+/* the superhero restock (December 2026): six heroes of our own, parts of faces, and things to play with */
+stock("av",AVATARS,[{id:"kettle",name:"Captain Kettle",price:1900,shirt:"#e0342c",bg:"#1f3f6a"},{id:"badger",name:"Midnight Badger",price:3000,shirt:"#3a3e4c",bg:"#1a2038"},{id:"drizzle",name:"Doctor Drizzle",price:3600,shirt:"#24406a",bg:"#3a4a60"},{id:"comet",name:"Comet Kid",price:4800,shirt:"#1f7fd0",bg:"#20104a"},{id:"volt",name:"Lady Voltage",price:6000,shirt:"#7a45d6",bg:"#2a1a5a"},{id:"granite",name:"Granite",price:9500,shirt:"#c9742e",bg:"#3a2a24"}]);
+{const W=(c,L,A)=>stock(c,L,A.map(([id,name,price])=>({id,name,price})));
+W("ht",HATS,[["heroh","Hero's helmet",2300],["cowl","Beetle cowl",3300],["flameh","Hair on fire",7000]]);W("gl",SPECS,[["hmask","Hero mask",800],["laser","Laser eyes",5500]]);W("nk",NECKS,[["suit","Hero suit",1400],["boltsuit","Lightning suit",2600]]);
+W("er",EARS,[["pig","Pig ears",300],["bear","Bear ears",400],["mouse","Mouse ears",500],["elf","Elf ears",600],["floppy","Floppy ears",750],["fox","Fox ears",900],["panda","Panda ears",1000],["cow","Cow ears and horns",1200],["wolf","Wolf ears",1500],["koala","Koala ears",1700],["goblin","Goblin ears",2200],["eleph","Elephant ears",2800],["finned","Fish fins",3600]]);
+W("ey",PEEPERS,[["pig","Piggy eyes",300],["goat","Goat eyes",500],["cat","Cat eyes",650],["big","Big shiny eyes",800],["love","Heart eyes",950],["owl","Owl eyes",1200],["starry","Star eyes",1500],["gecko","Gecko eyes",1800],["hero","Hero eyes",2300],["alien","Alien eyes",2700],["robot","Robot eyes",3400],["cyclops","Just the one eye",5000]]);
+W("ns",NOSES,[["pig","Pig snout",300],["dog","Dog nose",400],["button","Button nose",450],["cat","Cat nose",600],["carrot","Carrot",700],["duck","Duck bill",950],["glow","Glowing nose",1100],["witch","Witch's nose",1300],["fib","Fibber's nose",1600],["toucan","Toucan beak",2200],["croc","Croc snout",2900],["trunk","Elephant trunk",3800],["gold","Solid gold nose",10000]]);
+W("bt",BOOTS,[["white","White classics",250],["neon","Neon pair",400],["odd","Odd boots",650],["welly","Wellies",800],["flash","Lightning boots",1000],["leopard","Leopard print",1400],["clown","Clown shoes",1700],["slipper","Bunny slippers",2000],["galaxy","Galaxy boots",2500],["roller","Roller boots",3000],["flame","Boots on fire",3800],["winged","Winged boots",5500],["rocket","Rocket boots",8500],["gold","Solid gold boots",14000]]);
+W("hs",STICKS,[["black","Carbon black",250],["white","Blue tape",400],["broom","Old broom",550],["bag","Baguette",900],["candy","Candy cane",1100],["bone","Big old bone",1500],["ice","Icicle",2000],["tent","Tentacle",2700],["guitar","Electric guitar",3600],["flame","Stick on fire",4500],["beam","Light stick",7500],["gold","Solid gold stick",14000]]);
+W("rk",RACKETS,[["wood","Old wooden one",250],["black","Black and gold",450],["neon","Neon racket",600],["swat","Fly swatter",800],["pan","Frying pan",1200],["waffle","Waffle",1500],["heart","Heart racket",1900],["lolly","Giant lollipop",2400],["web","Spider's web",3000],["banjo","Banjo",3700],["beam","Light racket",7500],["gold","Solid gold racket",14000]]);
+W("gv",GLOVES,[["black","Black and red",250],["white","White and blue",400],["mitten","Winter mittens",600],["oven","Oven gloves",850],["leopard","Leopard print",1300],["cactus","Cactus gloves",1700],["cat","Cat paws",2100],["claw","Lobster claws",2700],["iron","Iron fists",3600],["flame","Fists of fire",4500],["hero","Hero gloves",6000],["gold","Solid gold gloves",14000]]);
+W("hw",HANDS,[["red","Red wristbands",200],["rainbow","Rainbow wristbands",450],["rubber","Washing-up gloves",600],["foam","Foam finger",950],["bear","Bear paws",1500],["green","Zombie hands",1800],["bones","Bony hands",2300],["bling","Gold rings",3000],["robot","Robot hands",3900],["hero","Hero hands",5000],["gold","Solid gold hands",14000]])}
+stock("kit",KITS,[{id:"heroic",name:"Truth and capes",price:1100,kit:"#1f4fc0",trim:"#ff3a3a"},{id:"badgerkit",name:"Midnight crew",price:1600,kit:"#24262f",trim:"#f6f7fa"}]);
 for(const c in NEW)NEW[c]=new Set(NEW[c]);
 /* ---------- earned, never sold (owner's request): the only way to get these is to do something in a game. need: {n} that many achievements altogether, or {g: "game.achievement ...", k} at least k of those (all of them
    without k), read live from the achievements (eg.ach), so what somebody did long ago counts and nothing has to be handed out. txt says what to do; go is the game to play. Never put a price on one ---------- */
@@ -383,13 +399,21 @@ const CAT={
   gl:{label:"Glasses",key:"specs",items:SPECS,wear:1,blurb:"Specs, shades and stranger things, on any character.",used:["Wherever you see your character"]},
   jw:{label:"Extras",key:"extra",items:EXTRAS,wear:1,blurb:"Studs, face paint, a stick-on moustache.",used:["Wherever you see your character"]},
   nk:{label:"Neck",key:"neck",items:NECKS,wear:1,blurb:"Scarves, bow ties, medals and capes.",used:["Wherever you see your character"]},
+  er:{label:"Ears",key:"ears",items:EARS,wear:1,blurb:"Animal ears, and a few stranger ones.",used:["Wherever you see your character"]},
+  ey:{label:"Eyes",key:"eyes",items:PEEPERS,wear:1,blurb:"A new pair of eyes. They still blink.",used:["Wherever you see your character"]},
+  ns:{label:"Noses",key:"nose",items:NOSES,wear:1,blurb:"Snouts, beaks and one very long fib.",used:["Wherever you see your character"]},
+  bt:{label:"Football boots",key:"boots",items:BOOTS,gear:1,blurb:"For your player in Noggin League. Friends see them in parties too.",used:["Noggin League"]},
+  hs:{label:"Hockey sticks",key:"stick",items:STICKS,gear:1,blurb:"For Head Hockey. They all hit the same.",used:["Head Hockey"]},
+  rk:{label:"Rackets",key:"racket",items:RACKETS,gear:1,blurb:"For Head Tennis. Yes, one is a frying pan.",used:["Head Tennis"]},
+  gv:{label:"Boxing gloves",key:"gloves",items:GLOVES,gear:1,blurb:"For Head Boxing. No extra punch, just extra style.",used:["Head Boxing"]},
+  hw:{label:"Hands",key:"hands",items:HANDS,gear:1,blurb:"Wristbands, gloves and a giant foam finger.",used:["Head Basketball","Head Volleyball"]},
   th:{label:"Themes",key:"theme",items:THEMES,blurb:"A moving scene behind the home page and the shop.",used:["Home page","Shop"]},
   kit:{label:"Kit",key:"kit",items:KITS,blurb:"Headband, helmet, glove and gear colours for your player in the head sports games.",used:["Head Basketball","Head Tennis","Head Hockey","Head Volleyball","Head Boxing"]},
   cb:{label:"Card backs",key:"back",items:BACKS,blurb:"The back of every card you deal. House design keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   ch:{label:"Win party",key:"cheer",items:CHEERS,blurb:"What bursts across the screen when you win, in nearly every game.",used:["Every win, in nearly every game"]},
   fe:{label:"Table felt",key:"felt",items:FELTS,blurb:"The cloth under your cards. House table keeps each game's own.",used:["Solitaire","Gin Rummy","Shed","Cheat","Cambio","Blackjack","Hold'em"]},
   bs:{label:"Board sets",key:"board",items:BOARDS,blurb:"Squares, frame and pieces for the board games.",used:["Chess","Checkers"]}};
-const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","ht","gl","jw","nk","kit"],tennis:["av","ht","gl","jw","nk","kit"],hockey:["av","ht","gl","jw","nk","kit"],volleyball:["av","ht","gl","jw","nk","kit"],boxing:["av","ht","gl","jw","nk","kit"],noggin:["av","ht","gl","jw","nk"]};
+const USES={wonderkid:["av"],solitaire:["cb","fe"],rummy:["cb","fe"],shed:["cb","fe"],cheat:["cb","fe"],cambio:["cb","fe"],chess:["bs"],checkers:["bs"],basketball:["av","ht","gl","jw","nk","er","ey","ns","hw","kit"],tennis:["av","ht","gl","jw","nk","er","ey","ns","rk","kit"],hockey:["av","ht","gl","jw","nk","er","ey","ns","hs","kit"],volleyball:["av","ht","gl","jw","nk","er","ey","ns","hw","kit"],boxing:["av","ht","gl","jw","nk","er","ey","ns","gv","kit"],noggin:["av","ht","gl","jw","nk","er","ey","ns","bt"]};
 const FELTPANEL={solitaire:["#app",860],rummy:["#app",900]};
 const BACKSEL={solitaire:".card .bk",rummy:".back .f",shed:".card.back",cheat:".card.back",cambio:".card.bk,.bk"};
 
@@ -429,14 +453,14 @@ const EGS={CAT,USES,isNew:(c,id)=>!!NEW[c]&&NEW[c].has(id),creator:CREATOR,
   secret(t){const c=String(t||"").toLowerCase().replace(/[^a-z]/g,""),it=AVATARS.find(a=>a.secret&&a.id===c);if(!it)return null;if(EGS.owns("av",c))return"mine";const w=load();w.owned.av.push(c);save(w);return it},
   equippedId(cat){const w=load(),id=w[CAT[cat].key],it=item(cat,id);return it&&(!it.secret||w.owned[cat].includes(id))&&(!it.earn||EGS.prog(it).done)?id:CAT[cat].items[0].id},
   equipped(cat){return item(cat,EGS.equippedId(cat))},
-  /* everything you are wearing as one code: what parties send and shared/people.js draws. o tries something else on: {av, ht, gl, jw, nk, face} */
-  look(o){o=o||{};const w=load(),g=c=>o[c]!==undefined?o[c]:EGS.equippedId(c),av=g("av"),t=w.tone||{},p=["ht","gl","jw","nk"].map(c=>{const id=g(c);return id==="none"?"":id+(t[id]!=null?t[id].toString(36):"")});return av==="me"?["me",...p,o.face||w.face||""].join("."):p.some(Boolean)?[av,...p].join("."):av},
+  /* everything you are wearing as one code: what parties send and shared/people.js draws. o tries something else on: {av, ht, gl, jw, nk, er, ey, ns, face} */
+  look(o){o=o||{};const w=load(),g=c=>o[c]!==undefined?o[c]:EGS.equippedId(c),av=g("av"),t=w.tone||{},p=["ht","gl","jw","nk","er","ey","ns"].map(c=>{const id=g(c);return id==="none"?"":id+(t[id]!=null?t[id].toString(36):"")});p.splice(4,0,av==="me"?o.face||w.face||"":"");return av==="me"||p.some(Boolean)?[av,...p].join(".").replace(/\.+$/,""):av},
   me(){const id=EGS.look(),a=byCode(id);return a.id===id?a:Object.assign({},a,{id})},
   tone(id,n){const w=load();w.tone=w.tone||{};w.tone[id]=n;save(w)},toneOf:id=>(load().tone||{})[id],
   face(c){const w=load();if(c!==undefined){w.face=c;save(w)}return w.face||""},
   /* put on a whole look from its code, and own what is in it: for somebody getting back a character they had (shared/backup.js). Things that are earned still have to be */
   wear(code){const p=String(code||"").slice(0,110).split("."),w=load(),av=AVATARS.find(a=>a.id===p[0]);if(!av)return false;const own=(c,i)=>{if((i.price>0||i.secret)&&!i.earn&&!w.owned[c].includes(i.id))w.owned[c].push(i.id)};own("av",av);w.avatar=av.id;w.tone=w.tone||{};
-    ["ht","gl","jw","nk"].forEach((c,n)=>{const s=p[n+1]||"",it=s&&(item(c,s)||item(c,s.slice(0,-1)));w[CAT[c].key]=it?it.id:"none";if(it){own(c,it);if(it.id!==s&&/^[0-9a-z]$/.test(s.slice(-1)))w.tone[it.id]=parseInt(s.slice(-1),36)}});if(p[0]==="me"&&/^[0-9a-z]{0,60}$/i.test(p[5]||""))w.face=p[5]||"";save(w);return true},
+    ["ht","gl","jw","nk","","er","ey","ns"].forEach((c,n)=>{if(!c)return;const s=p[n+1]||"",it=s&&(item(c,s)||item(c,s.slice(0,-1)));w[CAT[c].key]=it?it.id:"none";if(it){own(c,it);if(it.id!==s&&/^[0-9a-z]$/.test(s.slice(-1)))w.tone[it.id]=parseInt(s.slice(-1),36)}});if(p[0]==="me"&&/^[0-9a-z]{0,60}$/i.test(p[5]||""))w.face=p[5]||"";save(w);return true},
   isCustom(cat){return EGS.equippedId(cat)!==CAT[cat].items[0].id},
   /* one thing a day is 30% off, the same for everybody that day */
   deal(){const d=today(),L=[];for(const c in CAT)for(const it of CAT[c].items)if(it.price>=500&&it.price<=15000)L.push([c,it]);const[cat,it]=L[fnv("deal"+d)%L.length];return{cat,id:it.id,was:it.price,price:Math.round(it.price*.07)*10}},

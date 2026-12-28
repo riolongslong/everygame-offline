@@ -42,7 +42,7 @@
   /* ---------- leader ---------- */
   /* everybody's character (shared/people.js): which one you are comes from the shop, the drawing code is fetched once a party is on */
   /* what I look like, as one code (EGS.look in store.js does the same for pages that load it) */
-  function myAv(){try{if(window.EGS&&EGS.look)return EGS.look();var w=JSON.parse(localStorage.getItem('rio-casino-v1')),t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});return a==='me'?['me'].concat(p,[w.face||'']).join('.'):p.some(Boolean)?[a].concat(p).join('.'):a}catch(e){return 'rookie'}}
+  function myAv(){try{if(window.EGS&&EGS.look)return EGS.look();var w=JSON.parse(localStorage.getItem('rio-casino-v1')),t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}catch(e){return 'rookie'}}
   var base=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'');
   function people(){if(window.EGPEOPLE||people.on)return;people.on=1;var add=function(f,then){var u=document.createElement('script');u.src=base+f;u.onload=then;document.head.appendChild(u)},go=function(){add('people.js',function(){paint()})};window.HK?go():add('heads.js',go)}
   function face(m){return m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?'<img src="'+EGPEOPLE.url(m.av)+'" alt="">':esc((m.name||'?')[0])}

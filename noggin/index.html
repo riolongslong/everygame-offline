@@ -542,7 +542,7 @@ const RG=(()=>{
 })();
 
 </script>
-<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script><script src="../shared/headpick.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/gear.js"></script><script src="../shared/headstage.js"></script><script src="../shared/headstats.js"></script><script src="../shared/headpick.js"></script>
 <script>
 RG.init({game:'noggin',accent:'#ffd84d',theme:{bpm:128,root:60,scale:'mixo',prog:[0,5,3,4],flavour:'drive'}});
 document.getElementById('snd').appendChild(RG.button());
@@ -761,7 +761,7 @@ function drawPlayer(p,t){
   const hr=headR(p),hc=headC(p),fp=footPos(p),[md,cel]=mood(p);
   ctx.save();if(p.fx.freeze>0)ctx.filter='hue-rotate(180deg) saturate(.45) brightness(1.25)';
   const hop=HK.head(ctx,p,p.team.star.who?{who:p.team.star.who}:p.team.star.face,hc.x,hc.y,hr,{mood:md,cel,t});
-  HK.boot(ctx,p,fp.x,fp.y-(cel>0?hop:0),fp.a,{col:p.fx.boot>0?'#ffb02e':p.team.kit==='#ffffff'||p.team.kit==='#f5f5f5'?'#d8d8e0':p.team.kit});ctx.restore();
+  HK.boot(ctx,p,fp.x,fp.y-(cel>0?hop:0),fp.a,{gear:p.team.gear,col:p.fx.boot>0?'#ffb02e':p.team.kit==='#ffffff'||p.team.kit==='#f5f5f5'?'#d8d8e0':p.team.kit});ctx.restore();
   if(p.fx.freeze>0){ctx.fillStyle='rgba(180,230,255,.45)';ctx.strokeStyle='#fff';ctx.lineWidth=2;roundRect(hc.x-hr-8,hc.y-hr-8,hr*2+16,hr*2+20,8);ctx.fill();ctx.stroke()}
   if(p.fx.speed>0&&Math.abs(p.vx)>60)HK.puff(p.x-Math.sign(p.vx)*30,GROUND-14,'255,220,90',1,30);
   const act=Object.keys(p.fx).filter(k=>p.fx[k]>0&&POWERS[k]);
@@ -999,7 +999,7 @@ function render(){
   if(ov==='qres'){const s=pick.qs;h=`<div class="sheet"><div class="res"><h2>${pick.two?(s[0]>s[1]?'Left player wins':s[1]>s[0]?'Right player wins':'Draw'):(s[0]>s[1]?'You win!':s[1]>s[0]?'Defeat':'Draw')}</h2><div class="sc"><span>${s[0]}</span>–<em>${s[1]}</em></div></div>
     <div class="row"><button class="btn" data-go="${pick.two?'start2':'start1'}">Rematch</button><button class="btn alt" data-go="menu">Menu</button></div></div>`}
   $('#ov').innerHTML=h?`<div class="ov">${h}</div>`:''}
-function start(o){close();$('#pad2').hidden=o.mode!=='two';$('#keys').textContent=o.mode==='two'?'Left: A D move · W jump · S kick   |   Right: ← → move · ↑ jump · Space kick':'Keyboard: ← → move · ↑ jump · Space kick';
+function start(o){close();/* your own boots, from the shop */if(o.mode!=='net')o.home=HK.withGear(o.home,HK.gearId('noggin'));$('#pad2').hidden=o.mode!=='two';$('#keys').textContent=o.mode==='two'?'Left: A D move · W jump · S kick   |   Right: ← → move · ↑ jump · Space kick':'Keyboard: ← → move · ↑ jump · Space kick';
   newMatch(o);size();RG.sfx('whistle')}
 function careerScreen(){if(!L)return'menu';if(L.phase==='cup'&&L.cup)return L.cup.done?'seasonend':'cup';if(L.done)return'season';return'league'}
 document.addEventListener('click',e=>{

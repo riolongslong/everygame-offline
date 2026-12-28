@@ -282,3 +282,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Cannon Cove made over: five places, seven weapons, barrels, supply balloons, proper forts, new cover. Rarebit: hundreds more answers for the thin everyday prompts, and reports of missing answers reach the owner.
 - 2026-12-28 Party puzzles no longer depend on each phone's clock: friends in different countries got different grids (GeoGrid, Hotspot, Twisty). Party tests now run their phones in different time zones.
 - 2026-12-28 Daily games in a party: always a fresh one, or today's if the leader asks. In games for two a deal can no longer arrive too early and be lost.
+- 2026-12-28 Shop: sports gear for every head sport (boots, sticks, rackets, gloves, hands), ears, eyes and noses for anybody, six superheroes of our own.

@@ -193,11 +193,11 @@
     noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len}},
       /* first both choose who to play as (shared/headpick.js), then the first player's phone says go */
       start:function(c,r,n){N=n;var me=this,saved=null,all=[T.YOU].concat(TEAMS);me.c=c;me.host=N.seat===0;if(M&&M.mode==='net'&&M.state!=='over')M.state='paused';ov=null;render();try{saved=localStorage.getItem('ngl.party')}catch(e){}
-        me.C=HK.choose({seat:N.seat,sel:pick.party||saved||(N.seat?'BRA':'ENG'),who:EGS.look(),foe:N.them,pic:function(v,w){return headURL(v==='YOU'?youTeam(w):T[v]||T.ENG)},
+        me.C=HK.choose({seat:N.seat,sel:pick.party||saved||(N.seat?'BRA':'ENG'),who:EGS.look()+HK.gearTag('noggin'),foe:N.them,pic:function(v,w){return headURL(v==='YOU'?youTeam(w):T[v]||T.ENG)},
           save:function(v){pick.party=v;try{localStorage.setItem('ngl.party',v)}catch(e){}},send:function(m){N.act({sel:m})},
           list:all.map(function(t){return {v:t.code,name:t.star.name,sub:t.nick,ov:HK.overall(HK.rate('football',t.code==='YOU'?'You':t.star.name)),img:headURL(t)}}),
           go:function(r){var g={a:r.a,b:r.b||{v:'BRA',who:''}};N.act({go:g});me.play(g)}})},
-      play:function(g){var me=this,c=me.c,tm=function(x){return x.v==='YOU'?youTeam(String(x.who||'').slice(0,110)):T[x.v]||T.ENG},home=tm(g.a),away=tm(g.b);var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
+      play:function(g){var me=this,c=me.c,tm=function(x){return HK.withGear(x.v==='YOU'?youTeam(String(x.who||'').slice(0,110)):T[x.v]||T.ENG,HK.gearIn('noggin',x.who))},home=tm(g.a),away=tm(g.b);var nm=N.seat===0||N.seat<0?[N.meName,N.them]:[N.them,N.meName];if(N.seat<0)nm=N.names;
         var as=function(t,i){return Object.assign({},t,{nation:nm[i]})};me.inp={l:0,r:0,j:0,k:0};me.tap={j:0,k:0};
         once(function(){var r0=readInput,l0=loop,t0=togglePause;me.r0=r0;
           readInput=function(p){if(M.mode==='net'&&p.ctrl==='remote'){p.inp={l:me.inp.l,r:me.inp.r,j:me.inp.j,k:me.inp.k};me.inp.j=me.hold?me.hold.j:0;me.inp.k=me.hold?me.hold.k:0;return}r0(p)};

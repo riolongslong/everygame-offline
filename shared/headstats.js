@@ -63,7 +63,7 @@ HK.maxed=(sp,n,k)=>B[sp][n][k]+(mine(sp,n).up[k]||0)>=top(sp,n,k);
 HK.train=(sp,n,k)=>{const g=mine(sp,n),c=HK.trainCost(sp,n,k);if(HK.maxed(sp,n,k)||HK.held(sp,n,k)||g.pts<c)return-1;g.pts-=c;g.up[k]=(g.up[k]||0)+1;delete load(sp)._back;save(sp);return 0};
 /* ---------- pictures of the numbers ---------- */
 /* you as a player: your character from the shop (or a friend's, from its code), with your party name. id 0, and number -1 wherever players are kept by number */
-HK.you=code=>{const E=window.EGS,mineToo=code===undefined;let nm='';if(mineToo){try{nm=localStorage.getItem('eg.name')||'';try{nm=JSON.parse(nm)}catch(e){}}catch(e){}code=E&&E.look?E.look():'rookie'}if(!(window.EGPEOPLE&&EGPEOPLE.has(code)))code='rookie';
+HK.you=code=>{const E=window.EGS,mineToo=code===undefined;let nm='';if(mineToo){try{nm=localStorage.getItem('eg.name')||'';try{nm=JSON.parse(nm)}catch(e){}}catch(e){}code=E&&E.look?E.look():'rookie'}code=String(code).split('~')[0];/* what they play with comes after a ~ (shared/gear.js) */if(!(window.EGPEOPLE&&EGPEOPLE.has(code)))code='rookie';
   nm=String(nm||'You').replace(/[<>&"'`]/g,'').trim().slice(0,14).replace(/ /g,'\u00a0')||'You';const cm=window.EGPEOPLE&&EGPEOPLE.tall?EGPEOPLE.tall(code):0;return{id:0,_key:'you:'+code,name:nm,rn:'You',nat:'',nation:'Your own character',nick:'That\'s you',kit:'#2f74e0',trim:'#ffffff',face:{id:code},px:null,cm:cm||180}};
 const hue=v=>v>=90?'#14893c':v>=80?'#5c8a12':v>=70?'#a67a00':v>=60?'#c8641a':'#c8321e';
 HK.mini=(sp,r)=>`<span class="hs-m">${HK.SIX[sp].map(([k,s])=>`<u>${s}<b style="color:${hue(r[k])}">${r[k]}</b></u>`).join('')}</span>`;
