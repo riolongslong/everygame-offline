@@ -267,3 +267,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Head Boxing: Mike Typhoon is a beast; Jake Brawl, KS Eye, Logan Tall, Daniel Du Blow and Ryan Garseeya join, each with a style of their own.
 - 2026-12-28 Head Boxing: the faces of Mike Typhoon and the five newcomers redrawn to look like who they are.
 - 2026-12-28 New covers: Era Siege at dusk with fire in the air; Sand & Steel with a full arena and a blow landing (`esCover`, `drawCover`).
+- 2026-12-28 Head Boxing: the other ten original fighters redrawn from photos too.

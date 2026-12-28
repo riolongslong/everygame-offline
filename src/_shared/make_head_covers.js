@@ -1,7 +1,7 @@
 /* Covers for Noggin League and the four Head sports, drawn from the games' own pixel art. Serve the repo on port 8790, then:
    node src/_shared/make_head_covers.js <folder for the PNGs> [games]   (convert each to <game>/cover.webp) */
 const {chromium}=require('playwright');const out=process.argv[2];
-const G={noggin:['football',['Noggin','League'],0,9,2],basketball:['basketball',['Head','Basketball'],0,3,2],tennis:['tennis',['Head','Tennis'],9,0,6],hockey:['hockey',['Head','Hockey'],0,5,4],volleyball:['volleyball',['Head','Volleyball'],0,2,5],boxing:['boxing',['Head','Boxing'],2,4,0]};
+const G={noggin:['football',['Noggin','League'],0,9,2],basketball:['basketball',['Head','Basketball'],0,3,2],tennis:['tennis',['Head','Tennis'],9,0,6],hockey:['hockey',['Head','Hockey'],0,5,4],volleyball:['volleyball',['Head','Volleyball'],0,2,5],boxing:['boxing',['Head','Boxing'],1,2,0]};
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:780}});for(const k of process.argv[3]?process.argv[3].split(','):Object.keys(G)){await p.goto('http://localhost:8790/'+k+'/index.html');await p.waitForTimeout(700);
   await p.evaluate(([k,[kind,L,a,z]])=>{const c=document.createElement('canvas');c.width=1280;c.height=780;c.id='cov';const g=c.getContext('2d'),W=1280,T=HK.CAST[kind];g.imageSmoothingEnabled=false;
     g.drawImage(HK.scene(kind)[1],0,42,480,195,0,0,1280,520);g.drawImage(HK.scene(kind)[1],0,200,480,34,0,520,1280,222);g.drawImage(HK.scene(kind)[1],0,235,480,15,0,740,1280,44);
