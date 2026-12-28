@@ -210,4 +210,4 @@ Each Cult Classics game shows `<game>/art/title.png` behind its logo if that fil
 - **Test real gameplay, not just the loading screen, at 390px and 1280px wide.** Play the actual rules, not only menus.
 - Work in small steps and don't break other games.
 - UK English in all text.
-- Commit as `Rio Atherton <riolongslong@users.noreply.github.com>`. After pushing, wait for Vercel and check `https://everygame-offline.vercel.app/sw.js` shows the new `VERSION`.
+- Commit as `Rio Atherton <riolongslong@users.noreply.github.com>`. After pushing, wait for Vercel and check `https://everygame-offline.vercel.app/sw.js` shows the new `VERSION`. If it still shows the old one after two minutes, Vercel may have built only the working branch and missed `main` (one status on the commit instead of two: `gh api repos/<owner>/<repo>/commits/<sha>/statuses`); the next release puts it right.
