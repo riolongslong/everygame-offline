@@ -259,3 +259,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Perfect Season: levels, hints, chemistry, a sixth man, choices and play-offs. Spin XI: a captain and a gauntlet you manage. Starting XI: foil cards, both elevens on show, tactics, a match at the end and a cup. New covers for all three.
 - 2026-12-28 Pool: a one-minute shot clock, every ball shown before colours are settled, shorter aiming lines. Friends: lists say only who is on; the rest is on their profile.
 - 2026-12-28 Rail Rush rebuilt in 3D: five places, ten runners, seven boards, the inspector on his trolley, missions, lost property, a shop, hints and a new cover.
+- 2026-12-28 Pop Patrol rebuilt: twelve animals with two routes each, our own balloons and airships, six maps, powers, medals, saving, hints that plan ahead and a new cover.
