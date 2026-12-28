@@ -34,3 +34,7 @@ What reviewers are likely to raise:
 - Adverts or purchases later: Apple's and Google's own payment systems, and new privacy answers. Children's rules get much stricter with adverts.
 
 Check Apple's and Google's current rules before submitting; they change often.
+
+## Before changing the web address
+
+Automatic backups are opened with passkeys, and a passkey only works on the address it was made on. Before moving to a new domain, keep the old address working and give people a way to carry their backup over, or everybody's backup is out of reach.

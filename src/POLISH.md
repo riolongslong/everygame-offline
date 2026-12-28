@@ -277,3 +277,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Back up and move: a backup file, and a code that brings everything to another phone or icon.
 - 2026-12-28 A friend's phone can give back a lost name, character, messages and party record.
 - 2026-12-28 Back up and move: a right code on an old copy of the app now says to update, and the page fetches the newest version by itself.
+- 2026-12-28 Automatic backup with a passkey (no codes, no accounts), waiting for storage to be switched on. The owner's original logo is back everywhere; on a Home Screen the app is called EVERYGAME™.
