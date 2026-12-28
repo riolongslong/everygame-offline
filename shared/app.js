@@ -5,7 +5,7 @@
   var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   function get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   /* the latest arrivals, newest first: add a game here when it joins (and drop the last) */
-  var NEW=['contagion','doughrings','buttonbox','littlebang','zoopile','tinygp','cuptoss','ninelives','hedgehop'];
+  var NEW=['luckydozen','contagion','doughrings','buttonbox','littlebang','zoopile','tinygp','cuptoss','ninelives','hedgehop'];
   var G=null;function games(){if(G)return G;G={};$$('.band').forEach(function(s){var room=(($('h2',s)||{}).textContent||'').trim(),id=s.id;$$('a.tile',s).forEach(function(t){var h=t.getAttribute('href')||'',g=h.split('/')[0];if(!g||h.indexOf('#')>0&&G[g])return;G[g]={g:g,n:window.EGFILES&&EGFILES.n[g]||(($('h3',t)||{}).textContent||g).trim(),room:room,id:id,sub:(($('.info>p',t)||{}).textContent||'').trim(),href:g+'/index.html'}})});
     [['daily','EveryGame Daily','Three small puzzles, one edition a day']].forEach(function(x){G[x[0]]=G[x[0]]||{g:x[0],n:x[1],room:'Today',sub:x[2],href:x[0]+'/index.html'}});return G}
   function list(){var o=games();return Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return a.n.localeCompare(b.n,'en-GB',{sensitivity:'base'})})}

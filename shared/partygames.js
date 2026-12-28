@@ -18,6 +18,7 @@
     doughrings:{note:'Same three trays. Sort them all fastest to win.',cfg:function(){return {l:DRING.lvl()}},start:function(r,c){var a=Math.floor(r()*4);DRING.start([3+a,8+Math.floor(r()*5),15+Math.floor(r()*6)],c&&c.l)},get:function(){return DRING.get()},limit:10},
     buttonbox:{note:'Same board, twenty moves. Most points wins.',start:function(r){BBOX.start(Math.floor(r()*2147483648),[1,4,7,13,23][Math.floor(r()*5)])},get:function(){return BBOX.get()},limit:8},
     contagion:{note:'Same disease, same country. Best score when time runs out wins.',cfg:function(){return {l:CONTAG.lvl}},start:function(r,c){CONTAG.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return CONTAG.get()},limit:8},
+    luckydozen:{note:'Same machine, 1,000 chips and 25 goes each. Highest stack wins.',start:function(r){LDZ.start(Math.floor(r()*2147483648))},get:function(){return LDZ.get()},limit:8},
     littlebang:{note:'Same planets in the same order. Highest score when time runs out wins.',cfg:function(){return {l:LBANG.lvl}},start:function(r,c){LBANG.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return LBANG.get()},limit:6},
     digdrop:{note:'Same level for everyone. Most oranges wins, then the fastest.',cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c)ARC.diff=c.d;this.t=Date.now();this.f=0;this.b=0;ARC.start({lv:Math.floor(r()*Math.min(6,LEVELS.length))})},
       get:function(){if(!S)return null;if(ARC.state==='over'&&S.over&&/happy|done/i.test(q('#overCard h1').textContent)&&!this.f)this.f=(Date.now()-this.t)/1000;

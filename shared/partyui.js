@@ -39,7 +39,7 @@
     ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','duel','🥅','#2e7d32',''],['geogrid','GeoGrid','duel','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
     ['ninenations','Nine Nations','contest','🏳️','#efe2c2','c'],['twisty','Twisty','contest','🌀','#6a1b9a',''],['2048','2048','contest','🔷','#edc22e',''],['memory','Memory','duel','🧠','#ad1457',''],
     ['findmatch','Find Match','live','👀','#00838f',''],['numbermatch','Number Match','contest','🔟','#5e35b1',''],['solitaire','Solitaire','contest','♠️','#1b5e20',''],
-    ['doughrings','Dough Rings','contest','🍩','#1c1422','c'],['buttonbox','Button Box','contest','🔘','#1a2130','c'],['contagion','Contagion','contest','🌍','#3a0810','c'],['littlebang','Little Bang','contest','🪐','#3a2180','c'],
+    ['doughrings','Dough Rings','contest','🍩','#1c1422','c'],['buttonbox','Button Box','contest','🔘','#1a2130','c'],['contagion','Contagion','contest','🌍','#3a0810','c'],['luckydozen','Lucky Dozen','contest','🎰','#7a0f5a','c'],['littlebang','Little Bang','contest','🪐','#3a2180','c'],
     ['jetdash','Jet Dash','contest','🚀','#2f3770','c'],['quackers','Quackers','contest','🦆','#5fc4f0','c'],['digdrop','Dig Drop','contest','💧','#6a3c1c','c'],['slicerush','Slice Rush','contest','🍉','#6e3c1c','c'],
     ['railrush','Rail Rush','contest','🚂','#2f9cf2','c'],['shortfuse','Short Fuse','contest','💣','#d9691c','c'],['poppatrol','Pop Patrol','arena','🎈','#6cc04a','c'],['skywaddle','Sky Waddle','contest','🐧','#8fd0f6','c'],
     ['rodsbingo','Rod\'s Bingo','arena','🎱','#a5143a','c'],['stowaway','Stowaway','arena','🕵️','#03050c','c'],['mugshots','Mugshots','duel','🧑','#6b3f1e','c']];
