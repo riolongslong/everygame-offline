@@ -277,6 +277,6 @@ input{font:600 16px Figtree,system-ui,sans-serif;color:#f1eee8;background:#0d0d1
   setInterval(function(){if(!document.hidden&&(sheet||hubPage)&&on())paint()},20000);
   /* a friend's link: ?friend=CODE&t=token&n=name */
   function landed(c,tk,n){c=tidy(c).slice(0,10);if(c.length!==10)return;tk=String(tk||'').replace(/[^a-z0-9]/gi,'').slice(0,12);n=String(n||'').slice(0,16);var d=db();if(d.k){var w=add(c,tk,n);open();if(w)say(w);return}d.next={c:c,tk:tk,n:n};save(d);open()}
-  window.EGFriends={open:open,chat:openChat,write:write,side:side,count:function(){return on()?count():{on:0,ask:0,all:0}},shut:shut,strip:strip,row:partyRow,wire:wire,heard:heard,member:member,ask:askMember,landed:landed,on:on,hub:function(o){hubApi=o},soon:soon,sync:sync,state:db,card:card};
+  window.EGFriends={look:look,open:open,chat:openChat,write:write,side:side,count:function(){return on()?count():{on:0,ask:0,all:0}},shut:shut,strip:strip,row:partyRow,wire:wire,heard:heard,member:member,ask:askMember,landed:landed,on:on,hub:function(o){hubApi=o},soon:soon,sync:sync,state:db,card:card};
   if(on()){people();nextAt=Date.now()+700;setTimeout(calm,2500)}
 })();

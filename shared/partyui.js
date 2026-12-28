@@ -159,7 +159,7 @@
     check:function(S,ids,leader,now){now=now||Date.now();var P=S.poll;if(!P)return null;var v=S.votes||{},all=ids.length>0&&ids.every(function(i){return v[i]});
       if(!all&&now<P.ends)return null;var w=lead.winner(S,ids,leader);S.poll=null;S.votes={};return{winner:w}}};
   /* ---------- who plays, and what the leader can do ----------
-     m.out: sitting out ('lead' if the leader said so, 'me' if they chose to). S.mode: vote, leader (only the leader starts games; others suggest) or free (anyone).
+     m.out: 'lead' if the leader sat them out, 'me' if they are playing on their own. S.mode: vote, leader (only the leader starts games; others suggest) or free (anyone).
      S.lock: nobody new gets in. S.ban: people the leader removed. S.sug: the last suggestion. */
   function plays(m){return !m.out}
   /* which player's page should host a room: the leader, or the first one playing if the leader sits out */
@@ -167,7 +167,7 @@
   lead.locked=function(S,id){return S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':''};
   /* changes made by the leader. Returns true if something changed */
   lead.act=function(S,k,id){var m=S.members.filter(function(x){return x.id===id})[0];
-    if(k==='out'&&m){m.out='lead';delete (S.votes||{})[id];return true}if(k==='in'&&m){delete m.out;return true}
+    if(k==='out'&&m){m.out='lead';delete (S.votes||{})[id];return true}/* somebody who chose to play alone comes back when they choose to */if(k==='in'&&m){if(m.out==='me'&&m.id!==S.leader)return false;delete m.out;return true}
     if(k==='crown'&&m&&!m.away&&!m.re){S.leader=id;S.ep=(S.ep||1)+1;return true}
     if(k==='remove'&&m&&id!==S.leader){S.members=S.members.filter(function(x){return x.id!==id});delete (S.votes||{})[id];S.ban=(S.ban||[]).filter(function(b){return b.id!==id}).concat([{id:id,n:m.name}]).slice(-20);return true}
     if(k==='pardon'){S.ban=(S.ban||[]).filter(function(b){return b.id!==id});return true}
@@ -183,13 +183,13 @@
   function crew(host,o){var S=o.S,me=o.me,L=S.leader===me,P=S.members.filter(function(m){return !m.away&&plays(m)}).length,out=S.members.filter(function(m){return !plays(m)});crewCss();
     host.innerHTML='<ul class="crw">'+S.members.map(function(m){var mine=m.id===me,op=openP===m.id,nm=esc(m.name||'Player'),A='';
       if(op){var b=function(k,t,s,c){return '<button type="button" data-c="'+k+'" data-id="'+m.id+'"'+(c?' class="'+c+'"':'')+'><b>'+t+'</b><small>'+s+'</small></button>'};
-        if(L||mine)A+=m.out?(L||m.out==='me'?b('in',mine?'Join back in':'Bring '+nm+' back in',mine?'You go with the party again.':'They go with the party again.','ok'):'<p>The leader has you sitting out for now.</p>'):b('out',mine?'Sit out':'Sit '+nm+' out',mine?'Games start without you until you join back in.':'Games start without them until you bring them back.');
+        if(m.out==='me'&&!mine)A+='<p>'+nm+' is playing on their own for now, and can join back in whenever they like.</p>';else if(L||mine)A+=m.out?(L||m.out==='me'?b('in',mine?'Play together':'Bring '+nm+' back in',mine?'Join in with the others again.':'They go with the party again.','ok'):'<p>The leader has you sitting out for now.</p>'):b('out',mine?'Play on my own':'Sit '+nm+' out',mine?'Stay in the party, but the games you open are just yours.':'Games start without them until you bring them back.');
         if(L&&!mine){if(!m.away&&!m.re)A+=b('crown','Make '+nm+' the leader','They pick and start the games. You stay in the party.');
           A+=sure===m.id?b('remove','Yes, remove '+nm,'They can\'t come back in unless you let them.','bad'):b('ask','Remove from the party','You\'ll be asked to check first.')}
         if(!mine&&window.EGFriends){var fm=EGFriends.member(m.id);A+=fm==='ask'?b('friend','Add '+nm+' as a friend','See when they\'re on and invite them in one tap.','ok'):fm==='asked'?'<p>You\'ve asked '+nm+' to be friends.</p>':''}
         if(!L&&!mine)A+='<p>Only the leader can change who plays.</p>'}
-      return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===S.leader?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
-      (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+' sitting out.</p>':'')+
+      return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===S.leader?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':m.out==='me'?(mine?'On your own · ':'On their own · '):'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
+      (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+(out.every(function(m){return m.out==='me'})?' playing alone.':' sitting out.')+'</p>':'')+
       (L&&S.sug?'<div class="crs"><span><b>'+esc(S.sug.n)+'</b> wants to play <b>'+esc(o.gname(S.sug.g))+'</b></span><button type="button" data-c="yes">Start it</button><button type="button" data-c="nosug" class="no">Not now</button></div>':'')+
       (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button></div>'+
         ((S.ban||[]).length?'<p class="crn">Removed: '+S.ban.map(function(b){return '<button type="button" data-c="pardon" data-id="'+b.id+'">'+esc(b.n)+' · let back in</button>'}).join(' ')+'</p>':''):'');

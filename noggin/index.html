@@ -604,7 +604,13 @@ function kickoff(conceder,first){
 /* ---------- physics ---------- */
 const headR=p=>40*(p.fx.head>0?1.4:1);
 const headC=p=>({x:p.x,y:p.y-15-headR(p)});
-function footPos(p){const t=p.kickT>0?1-p.kickT/.2:0,s=Math.sin(Math.min(1,t)*Math.PI);return{x:p.x+p.face*(6+30*s),y:p.y-11-24*s,r:13,a:s}}
+const KT=.26;
+function footPos(p){const t=p.kickT>0?1-p.kickT/KT:0,s=Math.sin(Math.min(1,t)*Math.PI);return{x:p.x+p.face*(6+54*s),y:p.y-11-32*s,r:13,a:s}}
+/* the boot. It used to lose the ball to the big head in front of it: four kicks in twenty-five touched the ball and one goal in eight came from one (owner's complaint).
+   Now a swing takes anything in front of you from the grass to the chin, before the head gets it, and where you steer decides where it goes:
+   running at it drives it low and hard, standing still lifts it, pulling back chips it over them. A ball out of the air, or a kick off the ground, is a volley and goes harder */
+function reaches(p,b){const dx=(b.x-p.x)*p.face,dy=p.y-b.y,m=b.r*.55+p.rc;return dx>-14-b.r*.3&&dx<80+m&&dy>-4&&dy<94+m}
+function strike(p,b,dir){const vol=!p.onGround||b.y<p.y-58,kp=p.kickP*1.16*(p.fx.boot>0?1.45:1)*(M.fx.big>0?.85:1)*(vol?1.14:1);b.vx=p.face*kp*(dir>0?1.08:dir<0?.58:.9)+p.vx*.25;b.vy=-kp*(dir>0?vol?.12:.26:dir<0?1:.56);return vol}
 function ballR(){return 18*(M.fx.big>0?1.65:M.fx.tiny>0?.6:1)}
 function collideCircle(b,c,r,vx,vy,e,boost){
   const dx=b.x-c.x,dy=b.y-c.y,d=Math.hypot(dx,dy),min=b.r+r;if(d>=min||d===0)return false;
@@ -617,9 +623,9 @@ function step(dt){
   for(const k in M.fx)if(M.fx[k]>0)M.fx[k]-=dt;
   for(const p of M.p){for(const k in p.fx)if(p.fx[k]>0)p.fx[k]-=dt;
     const frozen=p.fx.freeze>0,i=p.inp,sp=p.speed*(p.fx.speed>0?1.5:1);
-    if(frozen)p.vx=0;else HK.steer(p,(i.r-i.l)*sp,dt,p.onGround);
-    if(i.j&&p.onGround&&!frozen){p.vy=-p.jumpV;p.onGround=false;RG.sfx('tap')}
-    if(i.k&&p.kickT<=0&&!frozen){p.kickT=.2;p.kicked=false;RG.sfx('slide')}
+    /* frozen (owner's request): no running, but you can still jump and kick */if(frozen)p.vx=0;else HK.steer(p,(i.r-i.l)*sp,dt,p.onGround);
+    if(i.j&&p.onGround){p.vy=-p.jumpV;p.onGround=false;RG.sfx('tap')}
+    if(i.k&&p.kickT<=0){p.kickT=KT;p.kicked=false;RG.sfx('slide')}
     p.vy+=GRAV*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
     if(p.y>=GROUND){p.y=GROUND;p.vy=0;p.onGround=true}
     p.x=Math.max(42,Math.min(W-42,p.x));
@@ -643,13 +649,13 @@ function step(dt){
     if(d<b.r+5&&d>0){const nx=ddx/d,ny=ddy/d;b.x=cx+nx*(b.r+5);b.y=cy+ny*(b.r+5);const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.7*dot*nx;b.vy-=1.7*dot*ny;RG.sfx('rim')}}}
   // heads, bodies, boots
   if(!(M.pin&&M.pin.go>0))/* squirting free: nobody can hold it down */for(const p of M.p){
+    if(p.kickT>0&&!p.kicked&&reaches(p,b)){const f=footPos(p),vol=strike(p,b,(p.inp.r-p.inp.l)*p.face);
+      p.kicked=true;M.last=p.side;RG.sfx('kick');RG.buzz(vol?22:12);HK.pow(b.x-p.face*b.r*.7,b.y+4,vol?34:24);HK.puff(f.x,GROUND-3,'120,190,70',6,90);M.stop=p.fx.boot>0?.09:vol?.07:.05;if(vol&&p.ctrl!=='cpu'&&M.mode!=='demo'){M.msg='VOLLEY!';M.msgT=.6}
+      if(p.fx.boot>0){M.shake=.25;burst(b.x,b.y,'#ffd84d',14)}continue}
+    if(p.kicked&&p.kickT>0)continue;/* it has just left your boot: your own head doesn't get in its way */
     const h=headC(p);if(collideCircle(b,h,headR(p),p.vx,p.vy,p.headE,(p.vy<-100?110:40)*p.headB)){M.last=p.side;const v=Math.hypot(b.vx,b.vy);if(v>380){RG.sfx('hit');HK.bump(p,2.4);if(v>560&&!(M.stop>-.25)){M.stop=.035;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,16)}}}
     const f=footPos(p);
-    if(p.kickT>0&&!p.kicked&&Math.hypot(b.x-f.x,b.y-f.y)<b.r+f.r+10+p.rc){
-      p.kicked=true;M.last=p.side;let kp=p.kickP*(p.fx.boot>0?1.55:1)*(M.fx.big>0?.85:1);
-      const lob=b.y<f.y-14;b.vx=p.face*kp*(lob?.72:1)+p.vx*.3;b.vy=-kp*(lob?.8:.42);RG.sfx('kick');RG.buzz(10);HK.pow(b.x-p.face*b.r*.7,b.y+4,20);HK.puff(f.x,GROUND-3,'120,190,70',6,90);M.stop=p.fx.boot>0?.09:.05;
-      if(p.fx.boot>0){M.shake=.25;burst(b.x,b.y,'#ffd84d',14)}}
-    else if(collideCircle(b,f,f.r,p.vx,p.vy,.5,0))M.last=p.side;
+    if(collideCircle(b,f,f.r,p.vx,p.vy,.5,0))M.last=p.side;
   }
   const sp=Math.hypot(b.vx,b.vy);if(sp>950){b.vx*=950/sp;b.vy*=950/sp}
   // power-up drops
@@ -675,7 +681,7 @@ function givePower(side,k){const P=POWERS[k],me=M.p[side],them=M.p[1-side];RG.sf
   else if(P.self)me.fx[k]=P.dur;
   else if(k==='freeze')them.fx.freeze=P.dur;
   else if(k==='goal'){const b=M.ball,g=1-side,on=b.y<M.gt[g]&&(g===0?b.x<GW+b.r:b.x>W-GW-b.r);M.gt[g]=BASE_GT-70;if(on)b.y=Math.min(b.y,M.gt[g]-b.r-6);M.fx['goal'+(1-side)]=P.dur}
-  M.msg=`${P.ic} ${P.name.toUpperCase()}`;M.msgT=1.2;burst(me.x,me.y-110,'#fff',12)}
+  M.msg=P.name.toUpperCase();M.msgT=1.2;burst(me.x,me.y-110,'#fff',12)}
 function goal(scorer){M.score[scorer]++;M.state='goal';M.t=2.1;M.msg='GOAL!';M.msgT=1.9;M.flash=1;M.shake=.4;
   RG.sfx('cheer');setTimeout(()=>RG.sfx('whistle'),250);RG.buzz([30,40,60]);M.conceder=1-scorer;
   burst(M.ball.x,M.ball.y,scorer===0?'#38bdf8':'#fb7185',40)}
@@ -683,11 +689,11 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 
 /* ---------- computer player: looks ahead with HK.plan (shared/headstage.js) ---------- */
 const THINK={
-  move(q,mv,dt){const sp=q.speed*(q.fx.speed>0?1.5:1);if(q.fx.freeze>0)q.vx=0;else HK.steer(q,mv*sp,dt,q.onGround);q.vy+=GRAV*dt;q.x=Math.max(42,Math.min(W-42,q.x+q.vx*dt));q.y+=q.vy*dt;if(q.y>=GROUND){q.y=GROUND;q.vy=0;q.onGround=true}},
+  move(q,mv,dt){q.dir=mv*q.face;const sp=q.speed*(q.fx.speed>0?1.5:1);if(q.fx.freeze>0)q.vx=0;else HK.steer(q,mv*sp,dt,q.onGround);q.vy+=GRAV*dt;q.x=Math.max(42,Math.min(W-42,q.x+q.vx*dt));q.y+=q.vy*dt;if(q.y>=GROUND){q.y=GROUND;q.vy=0;q.onGround=true}},
   ball(b,dt){b.vy+=GRAV*.44*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy*=-.72}if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.6}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.6}
     for(const g of[0,1])if((g?b.x>W-GW-8:b.x<GW+8)&&Math.abs(b.y-M.gt[g])<b.r+5){b.vy=b.y<M.gt[g]?-Math.abs(b.vy)*.6:Math.abs(b.vy)*.6;b.y=M.gt[g]+(b.y<M.gt[g]?-1:1)*(b.r+6)}},
   touch(q,b){collideCircle(b,headC(q),headR(q),q.vx,q.vy,q.headE,(q.vy<-100?110:40)*q.headB)},
-  kick(q,b){const x=q.x+q.face*30,y=q.y-28;if(Math.hypot(b.x-x,b.y-y)>b.r+20+q.rc)return false;const kp=q.kickP*(q.fx.boot>0?1.55:1),lob=b.y<y-14;b.vx=q.face*kp*(lob?.72:1)+q.vx*.3;b.vy=-kp*(lob?.8:.42);return true},
+  kick(q,b){if(!reaches(q,b))return false;strike(q,b,q.dir||0);return true},
   goal(b){return b.x+b.r<GW&&b.y>M.gt[0]?1:b.x-b.r>W-GW&&b.y>M.gt[1]?0:-1}};
 /* It sees the match a moment late, like a person (LATE), sometimes misses its kick, and takes its foot off when it is well ahead. */
 const LATE=s=>.34-.24*s,GUESS=s=>Math.min(1,.35+.75*s);
@@ -696,7 +702,7 @@ function think(p,dt){const a=p.ai,inp=p.inp,b=M.ball,foe=M.p[1-p.side],up=M.scor
   a.t-=dt;
   if(a.t<=0){a.t=.3-.2*s+Math.random()*.1*(1.2-s);
     if(Math.random()<.45*(1-s)*(1-s))a.mv=Math.random()<.6?0:a.mv;
-    else{const seen={x:o.x,y:o.y,vx:o.vx,vy:o.vy,r:o.r},f2=Object.assign({},foe,{x:o.fx,y:o.fy});/* then works out where the ball should be by now, better at higher levels */for(let k=age*GUESS(s);k>0;k-=1/60)THINK.ball(seen,1/60);const r=HK.plan(Object.assign({p,foe:f2,b:seen,s},THINK));if(r){a.mv=r.mv;a.j=r.j;a.k=r.k&&Math.random()<.55+.45*s?1:0}}}
+    else{const seen={x:o.x,y:o.y,vx:o.vx,vy:o.vy,r:o.r},f2=Object.assign({},foe,{x:o.fx,y:o.fy});/* then works out where the ball should be by now, better at higher levels */for(let k=age*GUESS(s);k>0;k-=1/60)THINK.ball(seen,1/60);const r=HK.plan(Object.assign({p,foe:f2,b:seen,s},THINK));if(r){a.mv=r.mv;a.j=r.j;a.k=r.k&&Math.random()<.4+.5*s?1:0}}}
   inp.l=a.mv<0?1:0;inp.r=a.mv>0?1:0;inp.j=a.j;inp.k=a.k;a.j=0;a.k=0}
 
 /* ---------- drawing ---------- */
@@ -728,10 +734,20 @@ function drawHint(t){const q=Object.assign({},M.ball),me=M.p.find(p=>p.ctrl==='h
   for(let i=0;i<90;i++){THINK.ball(q,1/60);if(i%5===4){ctx.beginPath();ctx.arc(q.x,q.y,4.5-i*.03,0,7);ctx.fill();ctx.stroke()}if(!spot&&i>8&&q.y>GROUND-110)spot=q.x}
   if(spot!=null){const x=Math.max(60,Math.min(W-60,spot-me.face*42)),y=GROUND-52+Math.sin(t*7)*4;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-13,y);ctx.lineTo(x+13,y);ctx.lineTo(x,y+22);ctx.closePath();ctx.stroke();ctx.fill()}}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+/* each power's own logo, drawn, so it looks the same on every phone (owner's request: say what is falling). s is half its width */
+const PCOL={speed:'#ffd23a',freeze:'#7fd4ff',big:'#ff9a3d',tiny:'#b9a2ff',goal:'#7ee08a',boot:'#ff6a4d',head:'#ff9ecf'};
+function logo(k,x,y,s){const c=ctx;c.save();c.translate(x,y);c.scale(s/16,s/16);c.lineJoin=c.lineCap='round';c.strokeStyle='#17131a';c.fillStyle='#fff';c.lineWidth=3;const P=(...a)=>{c.beginPath();a.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]))},fs=()=>{c.closePath();c.stroke();c.fill()},ball=(r,x=0,y=0)=>{c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.fill()};
+  if(k==='speed'){P([4,-15],[-9,3],[-1,3],[-4,15],[9,-3],[1,-3]);fs()}
+  else if(k==='freeze'){for(const[w,col]of[[6.5,'#17131a'],[3,'#fff']]){c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<6;i++){c.save();c.rotate(i*1.0472);P([0,0],[0,-14]);c.stroke();P([-4,-12],[0,-8],[4,-12]);c.stroke();c.restore()}}}
+  else if(k==='big'){ball(14);['#e0453a','#fff','#3f8ad0','#fff','#ffd23a','#fff'].forEach((q,i)=>{c.fillStyle=q;c.beginPath();c.moveTo(0,0);c.arc(0,0,12.6,i*1.0472,(i+1)*1.0472);c.fill()});c.fillStyle='#17131a';c.beginPath();c.arc(0,0,2.6,0,7);c.fill()}
+  else if(k==='tiny'){ball(6);c.fillStyle='#17131a';c.beginPath();c.arc(0,0,2.2,0,7);c.fill();c.lineWidth=2.6;for(let i=0;i<4;i++){c.save();c.rotate(.785+i*1.571);P([0,-15],[0,-9]);c.stroke();P([-3,-11.5],[0,-8.5],[3,-11.5]);c.stroke();c.restore()}}
+  else if(k==='goal'){c.lineWidth=1.4;c.beginPath();for(let i=-9;i<=9;i+=4.5){c.moveTo(i,-9);c.lineTo(i,11)}for(let i=-5;i<11;i+=4.5){c.moveTo(-12,i);c.lineTo(12,i)}c.stroke();for(const[w,col]of[[7,'#17131a'],[3.5,'#fff']]){c.lineWidth=w;c.strokeStyle=col;P([-12.5,12],[-12.5,-10],[12.5,-10],[12.5,12]);c.stroke()}}
+  else if(k==='boot'){P([-10,-13],[0,-13],[1,-3],[12,1],[14,7],[-10,7]);fs();c.lineWidth=2.6;for(const q of[-7,-1,5,11]){P([q,9],[q,12.5]);c.stroke()}c.lineWidth=2;P([-9,-8],[0,-8]);c.stroke()}
+  else{ball(12,0,1);c.fillStyle='#17131a';for(const q of[-4.5,4.5]){c.beginPath();c.arc(q,-1,1.9,0,7);c.fill()}c.lineWidth=2.4;c.beginPath();c.arc(0,2.5,5,.3,2.84);c.stroke();P([-8,-13],[-4,-10],[-1,-15],[2,-10],[7,-13]);c.stroke()}
+  c.restore()}
 function drawDrop(d,t){const P=POWERS[d.k],air=d.y<GROUND-28,sw=air?Math.sin(t*3)*.12:0;ctx.save();ctx.translate(d.x,d.y-40);ctx.rotate(sw);ctx.translate(0,40);ctx.lineJoin='round';
   if(air){ctx.strokeStyle='#17131a';ctx.lineWidth=1.8;ctx.beginPath();for(const x of[-26,-9,9,26]){ctx.moveTo(x,-46);ctx.lineTo(x*.3,-16)}ctx.stroke();for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#f4f4f4':'#e0453a';ctx.beginPath();ctx.moveTo(-28+i*14,-44);ctx.quadraticCurveTo(-21+i*14,-40,-14+i*14,-44);ctx.quadraticCurveTo((-14+i*14)*.7,-70,0,-72);ctx.quadraticCurveTo((-28+i*14)*.7,-70,-28+i*14,-44);ctx.fill()}ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-44,28,Math.PI,0);ctx.stroke()}
-  ctx.globalAlpha=d.life<2?(Math.sin(t*20)>0?1:.35):1;const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff');g.addColorStop(1,'#c3c9c6');ctx.fillStyle=g;roundRect(-20,-20,40,40,8);ctx.strokeStyle='#17131a';ctx.lineWidth=6;ctx.stroke();ctx.fill();
-  ctx.font='24px '+EMO;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(P.ic,0,1);ctx.restore()}
+  ctx.globalAlpha=d.life<2?(Math.sin(t*20)>0?1:.35):1;const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff');g.addColorStop(1,'#c3c9c6');ctx.fillStyle=g;roundRect(-25,-26,50,50,10);ctx.strokeStyle='#17131a';ctx.lineWidth=6;ctx.stroke();ctx.fill();ctx.fillStyle=PCOL[d.k];roundRect(-20,-21,40,40,7);ctx.fill();logo(d.k,0,-1,15);ctx.rotate(-sw);ctx.textBaseline='alphabetic';HK.text(ctx,P.name,0,air?46:-36,20,'#fff','center','#17131a',6);ctx.textAlign='left';ctx.restore()}
 function drawGoal(gi,front){const top=M.gt[gi],x0=gi===0?0:W-GW,x1=x0+GW,D=gi?-1:1,X=x=>gi?W-x:x;ctx.lineJoin='round';
   if(!front){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x0,top,GW,GROUND-top);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.5;ctx.beginPath();const sag=M.state==='goal'&&M.conceder===gi?Math.sin(performance.now()/45)*3:0;
     for(let x=5;x<GW;x+=10){ctx.moveTo(X(x),top);ctx.quadraticCurveTo(X(x-3+sag),(top+GROUND)/2,X(x),GROUND)}for(let y=top+8;y<GROUND;y+=10){ctx.moveTo(X(0),y);ctx.lineTo(X(GW),y)}ctx.stroke();ctx.strokeStyle='#17131a';ctx.lineWidth=2;ctx.strokeRect(X(3)-(gi?0:0),top,gi?-10:10,GROUND-top);return}
@@ -748,9 +764,9 @@ function drawPlayer(p,t){
   HK.boot(ctx,p,fp.x,fp.y-(cel>0?hop:0),fp.a,{col:p.fx.boot>0?'#ffb02e':p.team.kit==='#ffffff'||p.team.kit==='#f5f5f5'?'#d8d8e0':p.team.kit});ctx.restore();
   if(p.fx.freeze>0){ctx.fillStyle='rgba(180,230,255,.45)';ctx.strokeStyle='#fff';ctx.lineWidth=2;roundRect(hc.x-hr-8,hc.y-hr-8,hr*2+16,hr*2+20,8);ctx.fill();ctx.stroke()}
   if(p.fx.speed>0&&Math.abs(p.vx)>60)HK.puff(p.x-Math.sign(p.vx)*30,GROUND-14,'255,220,90',1,30);
-  const act=Object.keys(p.fx).filter(k=>p.fx[k]>0&&POWERS[k]);ctx.font='18px '+EMO;ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  act.forEach((k,i)=>ctx.fillText(POWERS[k].ic,hc.x-(act.length-1)*11+i*22,hc.y-hr-14));ctx.textAlign='left';
-  if((M.mode==='net'?p.side===(M.p[0].ctrl==='remote'?1:0):M.mode!=='two'&&p.ctrl==='human')&&!cel){const y=hc.y-hr-34+Math.sin(t*5)*2;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(hc.x-9,y);ctx.lineTo(hc.x+9,y);ctx.lineTo(hc.x,y+12);ctx.closePath();ctx.stroke();ctx.fill()}
+  const act=Object.keys(p.fx).filter(k=>p.fx[k]>0&&POWERS[k]);
+  act.forEach((k,i)=>{const x=hc.x-(act.length-1)*15+i*30,y=hc.y-hr-24;ctx.fillStyle='#17131a';roundRect(x-14,y-14,28,28,7);ctx.fill();ctx.fillStyle=PCOL[k];roundRect(x-11.5,y-11.5,23,23,5);ctx.fill();logo(k,x,y,8.5)});const top=act.length?34:0;
+  if((M.mode==='net'?p.side===(M.p[0].ctrl==='remote'?1:0):M.mode!=='two'&&p.ctrl==='human')&&!cel){const y=hc.y-hr-34-top+Math.sin(t*5)*2;ctx.fillStyle='#ffd23a';ctx.strokeStyle='#17131a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(hc.x-9,y);ctx.lineTo(hc.x+9,y);ctx.lineTo(hc.x,y+12);ctx.closePath();ctx.stroke();ctx.fill()}
 }
 function drawBall(b){if(!(M.fx.big>0))return HK.ball(ctx,b,b.r);
   ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.rot);['#ffd23a','#e0453a','#f4f4f4','#3f8ad0','#ffd23a','#4aa85a'].forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,b.r,i*1.0472,(i+1)*1.0472+.02);ctx.fill()});ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,b.r*.2,0,7);ctx.fill();ctx.restore();HK.ring(ctx,b.x,b.y,b.r)}
@@ -849,7 +865,8 @@ const div=()=>DIVS[L?L.div:0];
 /* how far stats can go is set by the best league each career has reached */
 const topDiv=l=>l?Math.max(l.cab?l.cab.top:0,l.div||0,l.nextDiv||0):0;HK.league=n=>topDiv(n==='Me'?(L&&L.team==='YOU'?L:MYL):(L&&L.team!=='YOU'?L:STL));HK.settle('football');
 function strength(code){const t=T[code];return(t.star.v-60)/35}
-function aiSkill(code){return Math.max(.15,Math.min(.95,.17+strength(code)*.45+div().ai+({easy:-.18,normal:0,hard:.15}[opts.level]||0)))}
+/* the computer aims the new boot better than most people, so it is a little slower than it was */const QUICKLV={easy:.1,normal:.28,hard:.58};
+function aiSkill(code){return Math.max(.12,Math.min(.88,.03+strength(code)*.45+div().ai+({easy:-.18,normal:0,hard:.15}[opts.level]||0)))}
 function record(a,b,ga,gb){const A=L.table[a],B=L.table[b];A.p++;B.p++;A.f+=ga;A.a+=gb;B.f+=gb;B.a+=ga;
   if(ga>gb){A.w++;B.l++;A.pts+=3}else if(gb>ga){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}}
 function simGoals(code){const s=strength(code);let g=0;const lam=.9+s*1.6;let p=Math.exp(-lam),c=p,u=Math.random();while(u>c&&g<7){g++;p*=lam/g;c+=p}return g}
@@ -922,7 +939,7 @@ function render(){
     <p><b>Score more goals than your opponent before the clock runs out.</b> Head it, volley it, lob the keeper. Level at full time in a career match? Next goal wins.</p>
     <p><b>Keyboard:</b> ← → move, ↑ jump, Space kick. In 2 players, the left player uses A D, W to jump and S to kick; the right player uses the arrows and Space.</p>
     <p><b>Touch:</b> use the buttons under the pitch. Turn your phone sideways for a bigger pitch.</p>
-    <p><b>Kicks:</b> kick a low ball to drive it, or a ball above your boot to lob it. Jump into the ball for a header.</p>
+    <p><b>Kicks:</b> your boot takes anything in front of you, from the grass up to your chin. <b>Run at it</b> to drive it low and hard, <b>stand still</b> to lift it, or <b>pull back</b> to chip it over them. Kick it out of the air for a <b>volley</b>, which goes harder. Jump into the ball for a header.</p><p><b>Frozen?</b> You can't run, but you can still jump and kick.</p>
     <p><b>Hints:</b> three a match. Press 💡 or H to see where the ball is going and where to stand.</p>
     <p><b>Power-ups</b> parachute in. Grab one with your head or body, or hit it with the ball:</p>
     <p>${Object.values(POWERS).map(p=>`${p.ic} ${p.name}`).join(' · ')}</p>
@@ -1002,7 +1019,7 @@ document.addEventListener('click',e=>{
   if(v==='cupgo'){if(!L.cup)startCup();return show('cup')}
   if(v==='cupplay')return playCupMatch();
   if(v==='play')return playLeagueMatch();
-  if(v==='start1'){pick.two=false;const lv=opts.level;return start({mode:'quick',home:T[pick.home],homeUp:HK.rate('football',RQ(pick.home),1),away:T[pick.away],c0:'human',c1:'cpu',s1:{easy:.26,normal:.5,hard:.85}[lv],len:opts.len,onEnd:(s,info)=>{pick.qs=s;matchAch(s,info);show('qres')}})}
+  if(v==='start1'){pick.two=false;const lv=opts.level;return start({mode:'quick',home:T[pick.home],homeUp:HK.rate('football',RQ(pick.home),1),away:T[pick.away],c0:'human',c1:'cpu',s1:QUICKLV[lv],len:opts.len,onEnd:(s,info)=>{pick.qs=s;matchAch(s,info);show('qres')}})}
   if(v==='start2'){pick.two=true;return start({mode:'two',home:T[pick.home],away:T[pick.away],c0:'human',c1:'human',len:opts.len,onEnd:s=>{pick.qs=s;show('qres')}})}
   show(v)});
 addEventListener('eg-equip',()=>{if(['menu','league','newleague','quick','two'].includes(ov))render()});
