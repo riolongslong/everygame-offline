@@ -11,8 +11,8 @@ const conn=()=>wait(()=>pa.evaluate(()=>window.EGParty&&EGParty.members().length
 const at=(p,g)=>new RegExp(g==='hub'?'8790/(index\\.html)?([?#].*)?$':'/'+g+'/index');
 const shot=async(p,n)=>p.screenshot({path:`${SH}/${n}.png`});
 for(const [p,nm] of [[pa,'Leo'],[pb,'Lila']]){await p.goto(U);await p.evaluate(n=>{localStorage.clear();localStorage.setItem('eg.name',JSON.stringify(n))},nm);await p.reload();await p.waitForTimeout(400)}
-await pa.click('#partyBtn');await pa.click('[data-a=create]');await pa.waitForTimeout(700);const code=await pa.evaluate(()=>JSON.parse(localStorage.getItem('eg.party')).code);
-await pb.click('#partyBtn');await pb.fill('#ptcode',code);await pb.click('[data-a=join]');
+await pa.evaluate(()=>PARTY_open());await pa.click('[data-a=create]');await pa.waitForTimeout(700);const code=await pa.evaluate(()=>JSON.parse(localStorage.getItem('eg.party')).code);
+await pb.evaluate(()=>PARTY_open());await pb.fill('#ptcode',code);await pb.click('[data-a=join]');
 ok('B joins the party',await wait(()=>pa.evaluate(()=>/\(2\)/.test(document.querySelector('#ptov').innerText))));
 // 1. leader picks 2048 from the picker
 await pa.click('[data-mode=leader]');await pa.waitForTimeout(300);await pa.click('#ptpick .egk-btn');await pa.waitForTimeout(400);await shot(pa,'1-picker-open');
@@ -23,7 +23,7 @@ ok('1 party reconnects in 2048',await wait(()=>pb.evaluate(()=>window.EGParty&&E
 // back to the hub together, switch to voting
 await conn();await pa.evaluate(()=>EGParty.go('hub'));ok('back to hub together',await wait(async()=>at(pa,'hub').test(pa.url())&&at(pb,'hub').test(pb.url())));
 await wait(()=>pa.evaluate(()=>/\(2\)/.test((document.querySelector('#ptov')||document.body).innerText)||/2 here/.test(document.getElementById('ptpill')?.textContent||'')));
-await pa.evaluate(()=>{if(!document.getElementById('ptov'))document.getElementById('partyBtn').click()});await pa.waitForTimeout(300);await pa.click('[data-mode=vote]');await pa.waitForTimeout(300);await pa.evaluate(()=>document.querySelector('#ptov [data-a=close]').click());
+await pa.evaluate(()=>{if(!document.getElementById('ptov'))PARTY_open()});await pa.waitForTimeout(300);await pa.click('[data-mode=vote]');await pa.waitForTimeout(300);await pa.evaluate(()=>document.querySelector('#ptov [data-a=close]').click());
 // 2. B wanders into Memory on its own; A taps a tile -> vote pops up in B's game
 await pb.goto(U+'memory/index.html');await wait(()=>pb.evaluate(()=>window.EGParty&&EGParty.members().length===2));await pb.waitForTimeout(600);
 await pa.evaluate(()=>document.querySelector('a[href="connect4/index.html"]').click());
@@ -61,7 +61,7 @@ await pb.click('#egpPoll .egk-op[data-v=tennis]');
 ok('7 both go to Head Tennis',await wait(async()=>at(pa,'tennis').test(pa.url())&&at(pb,'tennis').test(pb.url())));
 // 8. a game from the old menu still works (Shed room)
 await conn();await pa.evaluate(()=>EGParty.go('hub'));await wait(async()=>at(pa,'hub').test(pa.url())&&at(pb,'hub').test(pb.url()));await pa.waitForTimeout(2500);
-await pa.evaluate(()=>{if(!document.getElementById('ptov'))document.getElementById('partyBtn').click()});await pa.click('[data-mode=leader]');await pa.waitForTimeout(300);
+await pa.evaluate(()=>{if(!document.getElementById('ptov'))PARTY_open()});await pa.click('[data-mode=leader]');await pa.waitForTimeout(300);
 await pa.click('#ptpick .egk-btn');await pa.click('#ptpick [data-g=shed]');await pa.click('[data-a=start]');
 ok('8 Shed via picker: both taken to Shed, leader hosting a room',await wait(async()=>at(pa,'shed').test(pa.url())&&at(pb,'shed').test(pb.url())&&/ROOM CODE/i.test(await pa.innerText('body')),20000));await shot(pa,'8-shed-A');await shot(pb,'8-shed-B');
 ok('8 party still connected inside Shed',await wait(()=>pb.evaluate(()=>window.EGParty&&EGParty.members().length===2&&!document.querySelector('.egp-chip.off'))));

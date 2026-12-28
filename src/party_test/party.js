@@ -9,9 +9,9 @@ exports.party=async function({names=['Leo','Lila'],widths=[1280,390],shots,args}
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const wait=async(fn,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){try{if(await fn())return true}catch(e){}await sleep(200)}return false};
   await Promise.all(pages.map(async(p,i)=>{await p.goto(U);await p.evaluate(n=>{localStorage.clear();localStorage.setItem('eg.name',JSON.stringify(n))},names[i]);await p.reload();await p.waitForTimeout(400)}));
-  await pages[0].click('#partyBtn');await pages[0].click('[data-a=create]');await sleep(700);
+  await pages[0].evaluate(()=>PARTY_open());await pages[0].click('[data-a=create]');await sleep(700);
   const code=await pages[0].evaluate(()=>JSON.parse(localStorage.getItem('eg.party')).code);
-  for(const p of pages.slice(1)){await p.click('#partyBtn');await p.fill('#ptcode',code);await p.click('[data-a=join]');await sleep(300)}
+  for(const p of pages.slice(1)){await p.evaluate(()=>PARTY_open());await p.fill('#ptcode',code);await p.click('[data-a=join]');await sleep(300)}
   await wait(()=>pages[0].evaluate(n=>JSON.parse(localStorage.getItem('eg.party')).S.members.length===n,names.length));
   await pages[0].click('[data-mode=leader]').catch(()=>{});await sleep(200);
   const P={b,ctx,pages,errs,relay,sleep,wait,names,

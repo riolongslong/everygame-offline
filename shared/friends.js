@@ -5,7 +5,7 @@
      out people I have asked {code: {n, t, asked, tk}} · inn people who asked me · no people I said no to · done requests to take off the server's list
      iv  my invitations {code: [party, time, game]} · wv my waves {code: time} · got the last of each I was shown · tk the token in my link: whoever has it is let in without asking
    The server can be a second or two behind, so anything older than what we already know is ignored, and a friend is only dropped after being gone twice.
-   The home page calls strip(), button() and hub(); the party sheets call row() and wire(). Banners go away by themselves: never something that has to be closed (owner's rule). */
+   The home page calls strip(), side() (the side panel) and hub(); the party sheets call row() and wire(). Banners go away by themselves: never something that has to be closed (owner's rule). */
 (function(){
   if(window.EGFriends||window.top!==window)return;/* the shop opened over a game is a page inside it */
   var KEY='eg.friends',SRC=(document.currentScript&&document.currentScript.src||'shared/friends.js').replace(/friends\.js(\?.*)?$/,''),ROOT=SRC.replace(/shared\/$/,'');
@@ -187,17 +187,25 @@ input{font:600 16px Figtree,system-ui,sans-serif;color:#f1eee8;background:#0d0d1
 
   /* ---------- on the home page and in the party sheets ---------- */
   function count(){var d=db();return {on:Object.keys(d.f).filter(function(c){return live(d.f[c])}).length,ask:d.inn.length+Object.keys(d.f).filter(function(c){return d.f[c].inv&&now()-d.f[c].inv[1]<10*MIN}).length,all:Object.keys(d.f).length}}
-  function button(b){b.onclick=function(){open()};var was='';views.push(function(){var c=on()?count():{on:0,ask:0},h='👋 Friends'+(c.ask?' <b class="new">'+c.ask+'</b>':c.on?' <b>'+c.on+'</b>':'');if(h!==was){b.innerHTML=was=h;b.setAttribute('aria-label','Friends'+(c.ask?', '+c.ask+' waiting for you':c.on?', '+c.on+' on now':''))}});paint()}
+  /* the friends part of the side panel: who is waiting for an answer, who is on, and the way to everybody */
+  function side(host){if(!host)return;var r=host.shadowRoot;if(!r){r=host.attachShadow({mode:'open'});setTimeout(people,0);r.innerHTML='<style>'+CSS+'h3{margin:22px 2px 4px}.r{padding:8px 2px}.sr .b{min-height:44px;width:100%;margin-top:10px}.non{padding:8px 2px;color:#aaa4b0}</style><div class="sr"></div>';
+      r.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var x=b.dataset;if(x.who)open(x.who);else if(x.yes)accept(x.yes);else if(x.no)refuse(x.no);else if(x.join){window.EGSide&&EGSide.shut();join(x.join)}else if(x.inv){var w=invite(x.inv);if(w)say(w)}else open();side(host)})}
+    var d=db(),L=d.k?order(d):[],up=L.filter(function(c){return live(d.f[c])}),b=r.querySelector('.sr'),h;
+    if(!d.k)h='<h3>Friends</h3><p class="non">See who\'s on, invite them in one tap and compare trophies.</p><button class="b" id="palsBtn">Turn on Friends</button>';
+    else h=(d.inn.length?'<h3>Wants to be friends</h3>'+d.inn.slice(0,3).map(function(q){return '<div class="r"><i class="fc">'+face(q.av,q.n)+'</i><span class="t"><b>'+esc(q.n)+'</b></span><button class="b alt" style="width:auto;margin:0" data-no="'+q.c+'">No</button><button class="b" style="width:auto;margin:0" data-yes="'+q.c+'">Accept</button></div>'}).join(''):'')
+      +'<h3>Friends'+(up.length?' <em>'+up.length+' on now</em>':'')+'</h3>'+(up.length?up.slice(0,4).map(function(c){return row(d,c).replace('class="b"','class="b" style="width:auto;margin:0"').replace('class="b hot"','class="b hot" style="width:auto;margin:0"')}).join(''):L.length?'<p class="non">Nobody\'s on right now.</p>':'<p class="non">Send a friend your link to get started.</p>')
+      +'<button class="b alt" id="palsBtn">'+(L.length?'All friends'+(L.length>1?' ('+L.length+')':''):'Add a friend')+'</button>';
+    if(r.was!==h)b.innerHTML=r.was=h}
   function strip(host){var was='';people();host.addEventListener('click',function(e){var b=e.target.closest('button');if(b)open(b.dataset.who)});
     views.push(function(){var d=db(),L=d.k?order(d):[],n=L.filter(function(c){return live(d.f[c])}).length;host.hidden=!L.length;if(!L.length)return;
       var h='<div class="sechead"><h2>Friends</h2><span>'+(n?n+' on now':'Nobody on right now')+'</span></div><div class="prow">'+L.slice(0,14).map(function(c){var f=d.f[c],l=live(f);return '<button type="button" data-who="'+c+'" class="pal'+(l?' on':'')+'"><i>'+face(f.av,f.n)+'</i><b>'+esc(f.n)+'</b><small>'+esc(l?(f.at&&f.at!=='hub'?gname(f.at):'On now'):f.ts?ago(f.ts).replace(' minutes','m').replace(/ hours?/,'h'):'')+'</small></button>'}).join('')+'<button type="button" class="pal add"><i>+</i><b>Add</b><small>a friend</small></button></div>';if(h!==was)host.innerHTML=was=h});paint()}
   /* friends to bring into this party, for the party sheets */
   function partyRow(host){if(!on()||!host)return;var r=host.shadowRoot;if(!r){r=host.attachShadow({mode:'open'});r.addEventListener('click',function(e){var b=e.target.closest('[data-i]');if(!b||b.disabled)return;var w=invite(b.dataset.i);if(w)say(w);partyRow(host)})}var d=db(),p=party(),L=order(d).filter(function(c){return live(d.f[c])&&!(p&&d.f[c].pc===p.code)&&!(p&&p.S.members.some(function(m){return m.id===d.f[c].id&&!m.away}))});
     r.innerHTML=L.length?'<style>'+CSS+'h3{margin:0 0 6px}</style><h3>Invite friends who are on</h3><div class="pr">'+L.map(function(c){var f=d.f[c];return '<button type="button" data-i="'+c+'"'+(invited(d,c)?' disabled':'')+'><i class="fc on">'+face(f.av,f.n)+'</i>'+esc(f.n)+' <em>'+(invited(d,c)?'Invited':'Invite')+'</em></button>'}).join('')+'</div>':'';}
-  function paint(){views.forEach(function(f){try{f()}catch(e){console.error(e)}});draw()}
+  function paint(){if(hubPage&&window.EGSide)EGSide.paint();views.forEach(function(f){try{f()}catch(e){console.error(e)}});draw()}
   setInterval(function(){if(!document.hidden&&(sheet||hubPage)&&on())paint()},20000);
   /* a friend's link: ?friend=CODE&t=token&n=name */
   function landed(c,tk,n){c=tidy(c).slice(0,10);if(c.length!==10)return;tk=String(tk||'').replace(/[^a-z0-9]/gi,'').slice(0,12);n=String(n||'').slice(0,16);var d=db();if(d.k){var w=add(c,tk,n);open();if(w)say(w);return}d.next={c:c,tk:tk,n:n};save(d);open()}
-  window.EGFriends={open:open,shut:shut,button:button,strip:strip,row:partyRow,wire:wire,heard:heard,member:member,ask:askMember,landed:landed,on:on,hub:function(o){hubApi=o},soon:soon,sync:sync,state:db,card:card};
+  window.EGFriends={open:open,side:side,count:function(){return on()?count():{on:0,ask:0,all:0}},shut:shut,strip:strip,row:partyRow,wire:wire,heard:heard,member:member,ask:askMember,landed:landed,on:on,hub:function(o){hubApi=o},soon:soon,sync:sync,state:db,card:card};
   if(on()){people();nextAt=Date.now()+700}
 })();

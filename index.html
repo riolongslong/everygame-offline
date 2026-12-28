@@ -626,11 +626,11 @@ body.v-retro .cats button[aria-pressed="true"]{background:#ff4fd8;color:#16041f;
 
 <main>
   <div class="top">
+    <button class="sidebtn" id="sideBtn" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><i class="myface" id="myface"></i><em aria-hidden="true"><s></s><s></s><s></s></em></button>
     <h1 class="brand" aria-label="EveryGame Offline™"><span class="kick"><i class="live" aria-hidden="true"></i>Play anywhere · no signal needed</span><b class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></b><span class="wm"><span class="w1">Every</span><span class="w2">Game</span> <span class="w3">Offline<sup class="tm">™</sup></span></span></h1>
     <p>Card games, word games, puzzles, board games and sport. All free, all with hints. Settings has music, sound, themes and colourblind modes.</p>
     <div class="tools" id="tools">
-      <a class="chipbtn" id="chipbtn" href="shop/index.html" aria-label="Open the shop"><i class="myface" id="myface" aria-hidden="true"></i><i class="egs-coin" aria-hidden="true"></i><span><small>Chips</small><b id="chipbal">1,000</b></span><em>Shop</em></a>
-      <button class="setbtn" id="setbtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <a class="chipbtn" id="chipbtn" href="shop/index.html" aria-label="Open the shop"><i class="egs-coin" aria-hidden="true"></i><span><small>Chips</small><b id="chipbal">1,000</b></span><em>Shop</em></a>
     </div>
   </div>
 
@@ -1661,6 +1661,47 @@ RG.init({game:'hub',accent:'#f1eee8'});
   document.getElementById('installX').onclick=()=>{box.classList.remove('on');try{localStorage.setItem('rg.installHidden','1')}catch(e){}};
 })();
 </script>
+<!--SIDE--><script>
+/* ---------- the side panel (owner's request) ----------
+   Opened by your face at the top left. It holds what used to crowd the top of the page: you, the party, friends, trophies, stats, settings. No list of games in here: the page is that.
+   Sheets open over it, so closing one brings you back to it. Swipe it left to shut; nothing opens it from the edge, because that swipe means "back" on an iPhone.
+   EGSide.paint() after anything in it changes; the party and friends parts fill themselves in (PARTY.side, EGFriends.side). */
+window.EGSide=(()=>{const btn=document.getElementById("sideBtn"),get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const I={cup:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>',flame:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 3.2 4.8 5.7 4.8 11a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.3-5 .2 1.7 1 2.8 2.1 3.2C11 8.8 11 5.4 12 2z"/></svg>',bars:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="5" height="9" rx="1.5"/><rect x="9.5" y="4" width="5" height="17" rx="1.5"/><rect x="16" y="9" width="5" height="12" rx="1.5"/></svg>',bag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 8V7a4 4 0 0 1 8 0v1h3.2l1 12.2a1.7 1.7 0 0 1-1.7 1.8h-13a1.7 1.7 0 0 1-1.7-1.8L4.8 8H8zm2 0h4V7a2 2 0 0 0-4 0v1z"/></svg>',two:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="4"/><circle cx="17" cy="9.5" r="3"/><path d="M1.5 20a7 7 0 0 1 14 0zM17 13.8c-.8 0-1.5.1-2.2.4a9 9 0 0 1 2.7 5.8h5a5.5 5.5 0 0 0-5.5-6.2z"/></svg>',
+    cog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>',pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16 4.5a2 2 0 0 1 3 0l.500.5a2 2 0 0 1 0 3L8.5 19z"/></svg>'};
+  let ov=null,was={},naming=false,sayT;const q=s=>ov&&ov.querySelector(s),put=(s,h)=>{const e=q(s);if(e&&was[s]!==h){e.innerHTML=h;was[s]=h}};
+  const row=(id,col,ic,b,small)=>`<button type="button" class="rw" ${id}><i class="ic" style="--c:${col}" aria-hidden="true">${ic}</i><span><b>${b}</b><small>${small}</small></span></button>`;
+  function badge(){const c=window.EGFriends&&EGFriends.count&&EGFriends.count()||{on:0,ask:0},em=btn.querySelector("em"),h=c.ask||c.on?String(c.ask||c.on):"<s></s><s></s><s></s>";if(em.innerHTML!==h)em.innerHTML=h;em.className=c.ask?"new":c.on?"on":"";btn.setAttribute("aria-label","Menu"+(c.ask?", "+c.ask+" waiting for you":c.on?", "+c.on+(c.on===1?" friend":" friends")+" on now":""))}
+  function paint(){if(!btn)return;badge();if(!ov)return;const E=window.EGS,n=get("eg.name"),P=window.EGP,s=P?P.streak():{current:0},dn=P?P.today().filter(x=>x.done).length:0,T=window.EGA?EGA.summary():{got:0,all:0},pr=P?P.profile():null;
+    if(E){put(".pic",E.avatarSVG(E.me()));put(".ln",`<i class="egs-coin" aria-hidden="true"></i>${E.fmt(E.balance())}<span style="white-space:nowrap"> chips</span>`)}
+    if(!naming)put(".who",`<button type="button" class="nm" data-s="name">${n?esc(n)+"<small>Edit</small>":"Add your name"}</button>`);
+    put("#sidePt",window.PARTY_side?PARTY_side():"");
+    put(".mine",row('data-s="day"',"#ffb547",I.flame,s.current?`${s.current}-day streak`:"Daily puzzles",dn?`${dn} done today`:s.current?"Finish one today to keep it going":"Finish one to start a streak")+row('data-s="cup"',"#ffd75e",I.cup,"Trophies",T.got?`${T.got} unlocked`:"Unlocked as you play")
+      +(window.EGStats&&EGStats.has()?row('data-s="ps"',"#ff8ec0",I.two,"Party stats","Who beats who, game by game"):"")+row('data-s="st"',"#8fd3ff",I.bars,"Your stats",pr&&pr.gamesTried?`${pr.wins} ${pr.wins===1?"win":"wins"}, ${pr.gamesTried} ${pr.gamesTried===1?"game":"games"} tried`:"Wins, best scores and favourites")+row('data-s="shop"',"#c9a7ff",I.bag,"Shop","Characters, themes, kits and more"));
+    window.EGFriends&&EGFriends.side(q("#sidePals"))}
+  function open(){if(ov||!btn)return;was={};naming=false;ov=document.createElement("div");ov.className="side-ov";ov.id="side";
+    ov.innerHTML=`<aside class="side" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1"><div class="you"><span class="pic" aria-hidden="true"></span><div style="min-width:0;flex:1"><div class="who"></div><div class="ln"></div><a href="shop/index.html#av">Change your look</a></div><button type="button" class="shut" data-s="shut" aria-label="Close menu">✕</button></div><div id="sidePt"></div><div id="sidePals"></div><h3>Yours</h3><div class="mine"></div><div class="bot"><button type="button" data-s="set">${I.cog}Settings</button><button type="button" data-s="note">${I.pen}Leave a note</button></div><div class="say" role="status"></div></aside>`;
+    document.body.appendChild(ov);document.documentElement.classList.add("side-on");const m=document.querySelector("main");if(m)m.inert=true;btn.setAttribute("aria-expanded","true");paint();q(".side").focus({preventScroll:true});requestAnimationFrame(()=>requestAnimationFrame(()=>ov&&ov.classList.add("in")));
+    ov.addEventListener("click",click);swipe(q(".side"))}
+  function shut(now){if(!ov)return;const o=ov;ov=null;o.style.pointerEvents="none";const s=o.querySelector(".side");s.style.transform="";o.style.opacity="";o.classList.remove("drag","in");setTimeout(()=>o.remove(),now===true?0:320);document.documentElement.classList.remove("side-on");const m=document.querySelector("main");if(m)m.inert=false;btn.setAttribute("aria-expanded","false");btn.focus({preventScroll:true})}
+  function name(){naming=true;put(".who",`<input id="sidenm" maxlength="16" aria-label="Your name" autocomplete="nickname" value="${esc(get("eg.name")||"")}">`);const i=q("#sidenm");i.focus();i.select();const done=ok=>{if(!naming)return;naming=false;const v=i.value.trim().slice(0,16);if(ok&&v&&v!==get("eg.name")){try{localStorage.setItem("eg.name",JSON.stringify(v))}catch(e){}window.PARTY_named&&PARTY_named(v);window.EGFriends&&EGFriends.on()&&EGFriends.soon()}paint()};
+    i.onblur=()=>done(true);i.onkeydown=e=>{if(e.key==="Enter")i.blur();if(e.key==="Escape"){e.stopPropagation();done(false)}}}
+  /* your own numbers, in the look of the settings sheet */
+  function stats(){const p=window.EGP?EGP.profile():{},gn=g=>window.EGPartyUI?EGPartyUI.name(g):g,B={"2048":"2048",hotspot:"Hotspot",perfectseason:"Perfect Season",spinxi:"Spin XI",fiver:"Fiver streak",twisty:"Twisty streak"},d=document.createElement("div"),nf=n=>(n||0).toLocaleString("en-GB"),ln=(a,b)=>`<div class="srow"><span><b>${a}</b></span><b>${b}</b></div>`;d.className="egsheet";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Your stats");
+    d.innerHTML=`<div class="box"><h2>Your stats</h2>${ln("Wins",nf(p.wins))}${ln("Games tried",nf(p.gamesTried))}${ln("Times played",nf(p.plays))}${ln("Daily streak",nf(p.streak&&p.streak.current))}${ln("Best daily streak",nf(p.streak&&p.streak.best))}${Object.keys(p.bests||{}).length?`<h3>Best scores</h3>${Object.keys(p.bests).map(g=>ln(B[g]||esc(gn(g)),nf(p.bests[g]))).join("")}`:""}${(p.mostPlayed||[]).length?`<h3>You play the most</h3>${p.mostPlayed.map(g=>{const n=(EGP.game(g)||{}).o||0;return ln(esc(gn(g)),n+(n===1?" time":" times"))}).join("")}`:""}<div class="row2"><button type="button" data-x>Done</button></div></div>`;
+    document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-x]"))d.remove()});addEventListener("keydown",function k(e){if(e.key==="Escape"){d.remove();removeEventListener("keydown",k)}});d.querySelector("[data-x]").focus({preventScroll:true})}
+  function click(e){if(e.target===ov){shut();return}const b=e.target.closest("[data-s]");if(!b)return;const k=b.dataset.s;
+    if(k==="shut")shut();if(k==="name")name();if(k==="party")PARTY_open();if(k==="cup")window.EG_trophies&&EG_trophies();if(k==="ps")EGStats.open();if(k==="st")stats();if(k==="set")window.EG_settings&&EG_settings();if(k==="note")window.EG_note&&EG_note();if(k==="shop")location.href="shop/index.html";
+    if(k==="day"){shut();const t=document.getElementById("today");t&&t.scrollIntoView({behavior:"smooth",block:"center"})}}
+  function swipe(el){let x0=0,y0=0,dx=0,go=0;el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;go=0},{passive:true});
+    el.addEventListener("touchmove",e=>{const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;if(!go)go=Math.abs(x)>10&&Math.abs(x)>Math.abs(y)*1.4?1:Math.abs(y)>10?-1:0;if(go!==1||!ov)return;dx=Math.min(0,x);ov.classList.add("drag");el.style.transform=`translateX(${dx}px)`;ov.style.opacity=String(Math.max(.2,1+dx/el.offsetWidth))},{passive:true});
+    const end=()=>{if(go!==1||!ov)return;go=0;ov.classList.remove("drag");if(dx<-70)shut();else{el.style.transform="";ov.style.opacity=""}};el.addEventListener("touchend",end);el.addEventListener("touchcancel",end)}
+  /* Escape closes whatever is on top first */
+  addEventListener("keydown",e=>{if(!ov||naming)return;if(document.querySelector(".egsheet,.trov,#egf,#egs,#ptov"))return;if(e.key==="Escape")shut();
+    if(e.key==="Tab"){const L=[...ov.querySelectorAll("button,a,input")].filter(x=>x.getClientRects().length),f=L[0],l=L[L.length-1],a=document.activeElement;if(e.shiftKey&&(a===f||a===q(".side"))){e.preventDefault();l.focus()}else if(!e.shiftKey&&a===l){e.preventDefault();f.focus()}}},true);
+  if(btn)btn.onclick=open;["eg-store","eg-people","eg-stats","storage"].forEach(k=>addEventListener(k,paint));addEventListener("pagehide",()=>shut(true));addEventListener("load",paint);
+  return{open,shut,paint,get on(){return !!ov},say(t){if(!ov)return false;q(".say").textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>{const s=q(".say");if(s)s.textContent=""},3000);return true}}})();
+</script><!--/SIDE-->
 <!--PARTY--><style>
 /* ---------- Party ---------- */
 .partybtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--text);background:rgba(255,255,255,.04)}
@@ -1712,7 +1753,7 @@ RG.init({game:'hub',accent:'#f1eee8'});
 <script src="shared/partyui.js"></script>
 <script src="shared/partystats.js"></script>
 <script src="shared/friends.js"></script>
-<script>/* if that file ever fails to load, the rest of the page must still work */window.EGFriends=window.EGFriends||new Proxy({},{get:(t,k)=>k==="button"?b=>b.remove():()=>{}})</script>
+<script>/* if that file ever fails to load, the rest of the page must still work */window.EGFriends=window.EGFriends||new Proxy({},{get:(t,k)=>k==="count"?()=>({on:0,ask:0}):()=>{}})</script>
 <script>
 /* ===== Party: invite friends, vote on a game (or the leader picks), then everyone is sent into the same room =====
    Everyone is connected through shared/partylink.js; whoever leads keeps the party's state (S) and sends it to the others. */
@@ -1793,7 +1834,7 @@ const PARTY=(()=>{
       if(Date.now()>=pull.at){clearInterval(pullT);goTo(l)}else paint()},500)}
   /* ---------- UI ---------- */
   let toastT;function toastP(t){const o=document.querySelector(".pt .note.tt");if(o){o.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>{o.textContent=""},2600)}}
-  function paint(){if(S&&S.poll&&S.mode==="vote"&&!iOut()&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;const btn=document.getElementById("partyBtn");if(btn)btn.innerHTML=S?`👥 Party <b>${here().length}</b>`:"👥 Party";
+  function paint(){if(S&&S.poll&&S.mode==="vote"&&!iOut()&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;EGSide.paint();
     let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("button");pill.id="ptpill";pill.className="ptpill";pill.onclick=()=>{openUI=true;paint()};document.body.appendChild(pill)}pill.textContent=`👥 Party ${S.code} · ${here().length} here${S.launch&&S.launch.at>Date.now()?" · starting":iOut()?" · sitting out":S.sug&&isLeader()?` · ${S.sug.n} wants ${gname(S.sug.g)}`:""}`}else if(pill)pill.remove();
     let ov=document.getElementById("ptov");if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
@@ -1847,7 +1888,7 @@ const PARTY=(()=>{
     const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.closest("#ptov"))return;
     const m=(a.getAttribute("href")||"").match(/^(?:\.\/)?([a-z0-9]+)\/index\.html/);if(!m||m[1]==="shop")return;
     e.preventDefault();e.stopPropagation();if(S.mode==="vote")send({t:"vote",g:m[1]});else requestGo(m[1]);openUI=true;paint();if(S.mode==="leader"&&!isLeader())toastP("Sent to the leader.")},true);
-  function init(){const top=document.getElementById("tools")||document.querySelector(".top");if(top&&!document.getElementById("partyBtn")){const b=document.createElement("button");b.id="partyBtn";b.className="partybtn";b.type="button";b.onclick=()=>{openUI=true;paint()};const so=document.createElement("div");so.className="social";top.appendChild(so);so.appendChild(b);const f=document.createElement("button");f.id="palsBtn";f.className="partybtn pals";f.type="button";so.appendChild(f);EGFriends.button(f)}
+  function init(){
     /* an invite link (?party=CODE) joins straight away */
     let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}
       /* a friend's link (?friend=CODE&t=token&n=name) */const fc=u.searchParams.get("friend");if(fc){const t=u.searchParams.get("t"),n=u.searchParams.get("n");["friend","t","n"].forEach(k=>u.searchParams.delete(k));history.replaceState(null,"",u.pathname+u.search+u.hash);setTimeout(()=>EGFriends.landed(fc,t,n),60)}}catch(e){}
@@ -1857,7 +1898,13 @@ const PARTY=(()=>{
   init();
   /* friends (shared/friends.js): a party for an invitation, joining a friend's, and asking somebody in this one */
   EGFriends.wire({send:d=>link&&link.relay("friend",d)});
-  EGFriends.hub({create(){if(!S){name=ls.get("eg.name")||name||"Player";createParty()}},join(code){if(S&&S.code===code){openUI=true;paint();return}if(S){isLeader()?hand():send({t:"bye"});setTimeout(()=>go(),150)}else go();function go(){close();S=null;name=ls.get("eg.name")||name;openUI=true;joinParty(code)}},named(n){name=n},say(t){toastP(t)}});
+  EGFriends.hub({create(){if(!S){name=ls.get("eg.name")||name||"Player";createParty()}},join(code){if(S&&S.code===code){openUI=true;paint();return}if(S){isLeader()?hand():send({t:"bye"});setTimeout(()=>go(),150)}else go();function go(){close();S=null;name=ls.get("eg.name")||name;openUI=true;joinParty(code)}},named(n){PARTY_named(n)},say(t){EGSide.say(t)||toastP(t)}});
+  window.PARTY_open=()=>{openUI=true;paint()};
+  window.PARTY_named=n=>{name=n;if(S){const m=mine();if(isLeader()){if(m)m.name=n;push()}else send({t:"hi",name:n,av:myAv(),at:"hub"})}};
+  /* the party's place in the side panel */
+  window.PARTY_side=()=>{const L=here(),f=m=>m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?`<img src="${EGPEOPLE.url(m.av)}" alt="">`:esc((m.name||"?")[0]);
+    return S?`<button type="button" class="rw pbox" id="partyBtn" data-s="party"><i class="crew" aria-hidden="true">${L.slice(0,3).map(m=>`<i>${f(m)}</i>`).join("")}</i><span><b>Your party <u class="code" style="text-decoration:none">${esc(S.code)}</u></b><small>${L.length===1?"Just you so far":esc(L.map(m=>m.id===me?"You":m.name).join(", "))}</small></span></button>`
+      :`<button type="button" class="rw pbox" id="partyBtn" data-s="party"><i class="ic" style="--c:#ff5fa2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 21l5-13 8 8zM14 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM20 10l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></i><span><b>Party</b><small>Start one, or join with a code</small></span></button>`};
   return{get state(){return S},get connected(){return !!link&&link.connected()}};
 })();
 </script>
@@ -2347,6 +2394,42 @@ html{scroll-behavior:smooth}
 @media (max-width:340px){body:not([class*="v-"]) .top h1.brand{font-size:17px;column-gap:7px}}
 @media (min-width:760px) and (max-width:1259px){.tnav.prev{left:-8px}.tnav.next{right:-8px}}
 .fgrid a.tile::after{display:none}
+
+/* ===== The side panel (owner's request): one row at the top, everything about you and your friends behind your own face ===== */
+main .top,body main .top{display:flex!important;flex-wrap:nowrap;align-items:center;gap:12px}
+main .top .tools{display:flex!important;width:auto;margin:0 0 0 auto;flex-wrap:nowrap}
+main .top h1.brand{min-width:0;flex:0 1 auto}
+.sidebtn{all:unset;box-sizing:border-box;cursor:pointer;position:relative;flex:none;width:50px;height:50px;border-radius:17px;background:#2a2440;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.sidebtn:active{transform:scale(.94)}.sidebtn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.sidebtn .myface{display:block;width:100%;height:100%;margin:0;border-radius:17px;box-shadow:none}
+.sidebtn em{position:absolute;right:-6px;bottom:-5px;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#f1eee8;color:#17151f;border:3px solid var(--bg);box-sizing:content-box;min-width:10px;height:18px;padding:0 4px;display:grid;place-content:center;gap:2px;font:900 12px/1 var(--body)}
+.sidebtn em s{display:block;width:10px;height:2px;border-radius:2px;background:currentColor}
+.sidebtn em.on{background:#3ddc97;color:#06251a}.sidebtn em.new{background:#ff5fa2;color:#1a0b14}
+@media (max-width:430px){main .top{gap:11px}body:not([class*="v-"]) main .top h1.brand{font-size:20px;column-gap:7px}main .top .chipbtn{gap:6px;padding:5px}main .top .chipbtn .egs-coin{width:24px;height:24px}main .top .chipbtn b{font-size:16px}main .top .chipbtn em{padding:9px 10px;margin-left:2px}}
+@media (max-width:374px){main .top .chipbtn em{display:none}main .top .chipbtn{padding-right:14px}}
+.side-ov{position:fixed;inset:0;z-index:70;background:rgba(5,6,12,.66);opacity:0;transition:opacity .28s;touch-action:none}
+.side{position:absolute;left:0;top:0;bottom:0;width:min(88vw,370px);box-sizing:border-box;background:#17151f;color:#f1eee8;transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.8,.25,1);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);font-family:var(--body);outline:0;box-shadow:24px 0 60px rgba(0,0,0,.45);display:flex;flex-direction:column}
+@media (min-width:700px){.side{width:410px;padding-inline:22px}}
+.side-ov.in{opacity:1}.side-ov.in .side{transform:none}.side-ov.drag .side,.side-ov.drag{transition:none}html.side-on{overflow:hidden}html.side-on .ptpill{display:none}
+.side button,.side a{-webkit-tap-highlight-color:transparent}.side button:focus-visible,.side a:focus-visible,.side input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.side .you{position:relative;display:flex;align-items:center;gap:14px;padding:16px 14px;border-radius:22px;background:radial-gradient(130% 150% at 10% 0,#5b46a8,#2a2146 62%,#1f1a30)}
+.side .you .pic{flex:none;width:84px;height:84px;border-radius:24px;background:rgba(255,255,255,.12);display:block;overflow:hidden}.side .you .pic svg,.side .you .pic img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.side .who{padding-right:24px}.side .nm{all:unset;cursor:pointer;display:block;max-width:100%;box-sizing:border-box;font:900 23px/1.15 var(--body);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side .nm small{font:700 13px var(--body);letter-spacing:0;color:#c9bfe6;margin-left:6px}
+.side .you input{font:800 18px var(--body);width:100%;box-sizing:border-box;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:0 12px}
+.side .you .ln{display:flex;align-items:center;gap:7px;margin-top:5px;font:700 15px var(--body);color:#ffd977;font-variant-numeric:tabular-nums}.side .you .ln .egs-coin{width:18px;height:18px}
+.side .you a{display:inline-block;margin-top:9px;padding:7px 13px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:800 13.5px var(--body);text-decoration:none}
+.side .shut{all:unset;cursor:pointer;position:absolute;right:6px;top:6px;width:42px;height:42px;display:grid;place-items:center;color:#cfc4ea;font-size:17px;border-radius:12px}
+.side h3{margin:22px 2px 8px;font:800 13px/1.2 var(--body);color:#b3adba}
+.side .rw{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:13px;padding:10px 6px;border-radius:14px;color:#f1eee8;min-height:56px}.side .rw+.rw{margin-top:0}.side .rw:hover{background:rgba(255,255,255,.06)}
+.side .rw .ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--c,#2c2839);color:#17151f}.side .rw .ic svg{width:22px;height:22px;display:block}
+.side .rw span{flex:1;min-width:0}.side .rw b{display:block;font:800 16px/1.25 var(--body)}.side .rw small{display:block;font:600 13.5px/1.35 var(--body);color:#aaa4b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .rw::after{content:"";flex:none;width:8px;height:8px;border:solid #6f697a;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px}
+.side .pbox{background:#24172a;box-shadow:inset 0 0 0 1.5px rgba(255,95,162,.4);padding:12px;margin-top:14px}.side .pbox:hover{background:#2c1b33}.side .pbox .code{font:800 15px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#ff9ecf}
+.side .pbox .crew{display:flex;flex:none}.side .pbox .crew i{width:38px;height:38px;border-radius:12px;margin-left:-12px;background:#3a2c44;border:3px solid #24172a;box-sizing:content-box;overflow:hidden;display:grid;place-items:center;font:900 15px var(--body);font-style:normal}.side .pbox .crew i:first-child{margin-left:0}.side .pbox .crew img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.side .bot{display:flex;gap:8px;margin-top:auto;padding-top:22px}.side .bot button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;text-align:center;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;background:rgba(255,255,255,.08);font:800 14.5px var(--body);color:#f1eee8}.side .bot svg{width:18px;height:18px}
+.side .say{position:sticky;bottom:4px;align-self:center;background:#f1eee8;color:#17151f;border-radius:12px;padding:9px 15px;font:800 14px var(--body);margin-top:10px}.side .say:empty{display:none}
+@media (max-width:350px){body main .top h1.brand .mark{display:none}.side .you{padding:14px 12px;gap:11px}.side .you .pic{width:66px;height:66px}.side .nm{font-size:18px}.side .you .ln{flex-wrap:wrap}.side .you .ln span{display:none}}
+@media (prefers-reduced-motion:reduce){.side,.side-ov,.sidebtn{transition:none}}
 </style>
 <script src="shared/progress.js"></script><script src="shared/achieve.js"></script><script>try{EGP.sync()}catch(e){}</script><script id="eg-hub-js">
 /* Home screen (release 2): Today, Continue, Featured, then a searchable library and small collections.
@@ -2373,26 +2456,18 @@ html{scroll-behavior:smooth}
   ORDER.forEach(([n,keys])=>keys.forEach(k=>{const t=by[k];if(!t)return;used.add(t);t.classList.remove('n-c','n-p');t.classList.add('n-'+n);frag.appendChild(t)}));
   tiles.forEach(t=>{if(!used.has(t))frag.appendChild(t)});shelf.appendChild(frag);
 
-  /* ---------- top bar: streak ---------- */
-  const tools=document.getElementById('tools'),P=window.EGP;
-  const st=P?P.streak():{current:0,best:0,today:false};
-  const flame='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.2 4.8 5.7 4.8 11a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.3-5 .2 1.7 1 2.8 2.1 3.2C11 8.8 11 5.4 12 2z" fill="currentColor"/></svg>';
-  if(tools){const s=el('a','streak'+(st.today?' lit':'')+(st.current?'':' zero'),st.current?`${flame}<b>${st.current}</b><small>${st.current===1?'day':'days'}</small>`:`${flame}<small>Start a streak</small>`);s.href='#today';
-    s.setAttribute('aria-label',st.current?`${st.current}-day streak${st.today?', done today':', play a daily to keep it'}`:'No streak yet. Finish any daily game to start one');tools.prepend(s)}
+  const P=window.EGP,st=P?P.streak():{current:0,best:0,today:false};
   /* ---------- trophies: achievements from every game ---------- */
-  if(tools&&window.EGA){const sm=EGA.summary(),cup='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>';
-    const tb=el('button','trophybtn'+(sm.got?' lit':''),`${cup}${sm.all?`<b>${sm.got}</b><small>/ ${sm.all}</small>`:'<small>Trophies</small>'}`);tb.type='button';
-    tb.setAttribute('aria-label',sm.all?`Trophies: ${sm.got} of ${sm.all} achievements`:'Trophies');
-    const sk=tools.querySelector('.streak'),grp=el('span','tgrp','');if(sk){sk.replaceWith(grp);grp.append(sk,tb)}else tools.prepend(tb);
+  if(window.EGA){
     const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    tb.addEventListener('click',()=>{const s2=EGA.summary(),ov=el('div','trov','');ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Trophies');
+    window.EG_trophies=()=>{const s2=EGA.summary(),ov=el('div','trov','');ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Trophies');
       const games=s2.games.sort((x,y)=>y.got-x.got||x.t.localeCompare(y.t));
       ov.innerHTML=`<div class="trc"><div class="trh"><div><h2>Trophies</h2><p>${s2.all?`${s2.got} of ${s2.all} achievements`:'None unlocked yet'}</p></div><button class="x" type="button" aria-label="Close">✕</button></div>
         ${s2.all?`<div class="trbar"><i style="width:${Math.round(100*s2.got/Math.max(1,s2.all))}%"></i></div>`:''}
         ${games.length?games.map(g=>`<section><h3><a href="${esc(g.g)}/index.html">${esc(g.t)}</a><span>${g.got} / ${g.all}</span></h3><div class="tra">${EGA.list(g.g).map(a=>`<div class="${a.at?'got':''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small><i>${a.at?'✓':'+'+a.c}</i></div>`).join('')}</div></section>`).join(''):'<p class="none">Achievements appear here as you play. Noggin League has the first set: win a career league, lift the Noggin Cup, go a season unbeaten.</p>'}</div>`;
       const shut=()=>{ov.classList.remove('in');setTimeout(()=>ov.remove(),250)};ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))shut()});
       addEventListener('keydown',function k(e){if(e.key==='Escape'){shut();removeEventListener('keydown',k)}});
-      document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('in'));ov.querySelector('.x').focus()})}
+      document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('in'));ov.querySelector('.x').focus()}}
 
   /* ---------- Today ---------- */
   const d=new Date(),dayIdx=(y,m,dd)=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(y,m,dd))/864e5);
@@ -2532,9 +2607,8 @@ html{scroll-behavior:smooth}
 <script>
 /* ---------- chips, shop and settings on the hub ---------- */
 (()=>{const E=window.EGS;if(!E)return;const bal=document.getElementById('chipbal');
-  const face=()=>{const e=document.getElementById('myface');if(e&&window.EGPEOPLE){e.innerHTML=E.avatarSVG(E.me());e.classList.add('on')}},paint=()=>{if(bal)bal.textContent=E.fmt(E.balance());face()};paint();addEventListener('eg-people',face);addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
-  const btn=document.getElementById('setbtn');if(!btn)return;
-  btn.onclick=()=>{const KEY='eg.covers2',mode=(()=>{try{return localStorage.getItem(KEY)||'hover'}catch(e){return 'hover'}})();
+  const face=()=>{const e=document.getElementById('myface');if(e&&window.EGPEOPLE){e.innerHTML=E.avatarSVG(E.me());e.classList.add('on')}},paint=()=>{if(bal){const n=E.balance(),t=E.fmt(n);/* a big wallet is shortened on a phone, so it never runs into the logo; the panel has it in full */bal.textContent=innerWidth<480&&n>=1e5&&/\d,\d/.test(t)?new Intl.NumberFormat("en-GB",{notation:"compact",maximumFractionDigits:1}).format(n).toUpperCase():t}face()};paint();addEventListener('eg-people',face);addEventListener('storage',paint);addEventListener('eg-store',paint);addEventListener('pageshow',()=>{paint();E.apply()});
+  window.EG_settings=()=>{const KEY='eg.covers2',mode=(()=>{try{return localStorage.getItem(KEY)||'hover'}catch(e){return 'hover'}})();
     const own=E.CAT.th.items.filter(t=>E.owns('th',t.id)),cur=E.equippedId('th'),P=RG.prefs;
     const seg=(attr,opts,val)=>`<div class="seg3" role="group">${opts.map(([k,l])=>`<button type="button" data-${attr}="${k}" aria-pressed="${String(k)===String(val)}">${l}</button>`).join('')}</div>`;
     const tg=(k,on,label)=>`<button type="button" class="tg" role="switch" data-tg="${k}" aria-checked="${on}" aria-label="${label}"><i></i></button>`;

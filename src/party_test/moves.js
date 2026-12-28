@@ -4,8 +4,8 @@ const {chromium}=require('playwright');const wire=require('./relay');const U='ht
 await wire([A,B]);const errs=[];const pa=await A.newPage(),pb=await B.newPage();
 for(const [n,p] of [['A',pa],['B',pb]]){p.on('pageerror',e=>errs.push(n+' '+e.message));p.on('dialog',d=>d.accept())}
 for(const [p,nm] of [[pa,'Alice'],[pb,'Bob']]){await p.goto(U);await p.evaluate(n=>{localStorage.clear();localStorage.setItem('eg.name',JSON.stringify(n))},nm);await p.reload();await p.waitForTimeout(400)}
-await pa.click('#partyBtn');await pa.click('[data-a=create]');await pa.waitForTimeout(600);const code=await pa.evaluate(()=>JSON.parse(localStorage.getItem('eg.party')).code);
-await pa.click('[data-mode=leader]');await pa.waitForTimeout(300);await pa.evaluate(()=>document.getElementById('ptov').click());await pb.click('#partyBtn');await pb.fill('#ptcode',code);await pb.click('[data-a=join]');await pb.waitForTimeout(1200);await pb.evaluate(()=>{const o=document.getElementById('ptov');o&&o.click()});
+await pa.evaluate(()=>PARTY_open());await pa.click('[data-a=create]');await pa.waitForTimeout(600);const code=await pa.evaluate(()=>JSON.parse(localStorage.getItem('eg.party')).code);
+await pa.click('[data-mode=leader]');await pa.waitForTimeout(300);await pa.evaluate(()=>document.getElementById('ptov').click());await pb.evaluate(()=>PARTY_open());await pb.fill('#ptcode',code);await pb.click('[data-a=join]');await pb.waitForTimeout(1200);await pb.evaluate(()=>{const o=document.getElementById('ptov');o&&o.click()});
 const seq=(process.argv[2]||'connect4,hub,sudoku,hub,connect4').split(',');
 for(const g of seq){const t0=Date.now();
   if(g==='hub')await pa.evaluate(()=>window.EGParty.go('hub'));else await pa.evaluate(g=>{const o=document.getElementById('ptov');if(o)o.click();document.querySelector(`a[href="${g}/index.html"]`).click()},g);

@@ -245,3 +245,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Shop: about 100 new things, a Win party shelf, a proper shop front, and every card back, table, board and kit redrawn. Blackjack now wears the cloth and cards you bought.
 - 2026-12-28 Head Boxing: more power in the punches, and they look and sound heavier.
 - 2026-12-28 Friends: who is on, invitations, waves and profiles that compare stats and achievements.
+- 2026-12-28 Home page: a side panel behind your face, and one row at the top instead of three. Privacy page covers Friends.
