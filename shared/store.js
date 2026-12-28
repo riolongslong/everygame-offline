@@ -454,6 +454,11 @@ const EGS={CAT,USES,isNew:(c,id)=>!!NEW[c]&&NEW[c].has(id),creator:CREATOR,
   move(id,n){const w=load();w.moved=w.moved||{};if(w.moved[id])return 0;w.moved[id]=1;n=Math.max(0,Math.round(+n||0));w.bal+=n;w.peak=Math.max(w.peak||0,w.bal);save(w);return n},
   /* a game's own o.coins becomes the wallet itself: reading it is the balance, += and -= pay in and out, and it is left out of the game's save */
   link(o,key,id){if(!o)return o;const d=Object.getOwnPropertyDescriptor(o,key);if(d&&d.get)return o;const n=o[key];delete o[key];EGS.move(id,n);Object.defineProperty(o,key,{enumerable:false,configurable:true,get:()=>load().bal,set:v=>EGS.adjust(v-load().bal)});return o},
+  /* a game's own coins (eg.purse): earned by playing that game and spent only on its upgrades, looks and extras. Chips are for the shop and the casino (owner's rule). The first look inside finds 100 to start with, plus whatever old: the game had kept for itself. The creator code doesn't fill these */
+  purse(id,old){const K2="eg.purse",rd=()=>{try{return JSON.parse(localStorage.getItem(K2))||{}}catch(e){return{}}},wr=(p,n)=>{p[id]=Math.max(0,Math.round(n));try{localStorage.setItem(K2,JSON.stringify(p))}catch(e){}fire()};{const p=rd();if(typeof p[id]!=="number")wr(p,100+((load().moved||{})[id]?0:Math.max(0,+old||0)))}
+    return{get n(){return rd()[id]||0},add(n){const p=rd();if(n)wr(p,(p[id]||0)+n);return p[id]||0},can(n){return(rd()[id]||0)>=n},spend(n){const p=rd();if((p[id]||0)<n)return false;wr(p,p[id]-n);return true}}},
+  /* a game's own o.coins is its purse: reading it is what is inside, += and -= pay in and out, and it is left out of the game's save */
+  own(o,key,id){if(!o)return o;const d=Object.getOwnPropertyDescriptor(o,key);if(d&&d.get)return o;const n=o[key];delete o[key];const p=EGS.purse(id,n);Object.defineProperty(o,key,{enumerable:false,configurable:true,get:()=>p.n,set:v=>p.add(v-p.n)});return o},
   avatarSVG,bigHead,faceInner:a=>avatarSVG(a,{inner:1,bare:1}),
   fmt:n=>CREATOR&&n>=FULL/2?"∞":Math.round(n).toLocaleString("en-GB"),
   rarity(p){return p===-2?["Trophy","#ffd23f"]:p<0?["Secret","#ff9de2"]:p===0?["Starter","#8e8a85"]:p<1000?["Common","#7fb3d5"]:p<3000?["Rare","#4dabf7"]:p<8000?["Epic","#c77dff"]:["Legendary","#ffc94a"]}

@@ -89,14 +89,15 @@ function finish(){const w=over.w===0;live_=true;
   RG.sfx(vsCpu()&&!w||online()&&over.w!==PT.seat()?'lose':'fanfare');
   if(cfg.mode==='cpu'){const q=RC.lv[cfg.level];q[w?0:1]++;if(w){RC.st++;RC.bs=Math.max(RC.bs,RC.st);if(!RC.quick||mine<RC.quick)RC.quick=mine;ach('first');if(cfg.level==='hard')ach('hard');if(RC.st>=5)ach('streak')}else RC.st=0}
   if(vsCpu()&&w){if(visit>RC.run)RC.run=visit;if(visit>=8)ach('clear')}
-  if(cfg.mode==='cup'&&cup){over.cup=cup.at;over.foe=cupFoe(cup).n;if(w){over.pay=PRIZE[cup.at];const n=over.pay,why=cup.at===2?'the Back Room Cup':ROUND[cup.at]+' won';later(1.6,()=>{try{EGS.earn(n,why)}catch(e){}})}cupNext(cup,w);if(cup.won){RC.cups++;ach('cup')}sv('cup',cup)}
+  if(cfg.mode==='cup'&&cup){over.cup=cup.at;over.foe=cupFoe(cup).n;if(w){over.pay=PRIZE[cup.at]*5;const n=PRIZE[cup.at],why=cup.at===2?'the Back Room Cup':ROUND[cup.at]+' won';later(1.6,()=>{try{EGS.earn(n,why)}catch(e){}})}cupNext(cup,w);if(cup.won){RC.cups++;ach('cup')}sv('cup',cup)}
+  over.coins=over.pay||(cfg.mode==='cpu'?(w?{easy:80,normal:140,hard:220}[cfg.level]||140:30):cfg.mode==='cup'?30:online()&&PT.seat()>=0?(over.w===PT.seat()?120:40):0);wonAt(over.coins);
   saveRec();save();later(.95,()=>{ov='end';overlay()})}
 
 /* ---------- trick shots ---------- */
 function startTrick(i){trick=i;tries=0;cfg.mode='trick';live_=true;over=null;hints=1;groups=[null,null];turn=0;setTrick();close();say(TRICKS[i].d)}
 function setTrick(keep){const a=aim,u=lastU;balls=trickBalls(TRICKS[trick]);fresh();if(keep){aim=aimV=a;lastU=u}else{const b=balls[1],c=cue();aim=aimV=Math.atan2(b.y-c.y,b.x-c.x)}render()}
 function judgeTrick(){const t=TRICKS[trick],bad=trickMiss(t,{...shot,balls});tries++;
-  if(!bad){RG.sfx('fanfare');RG.buzz(30);const first=!RC.tk[trick];RC.tk[trick]=Math.min(RC.tk[trick]||99,tries);saveRec();over={w:0,trick:1,first};if(first)later(1.2,()=>{try{EGS.earn(15,'trick shot')}catch(e){}});if(TRICKS.every((_,i)=>RC.tk[i]))ach('tricks');say(t.n+': done!');later(.8,()=>{ov='end';overlay()});render();return}
+  if(!bad){RG.sfx('fanfare');RG.buzz(30);const first=!RC.tk[trick];RC.tk[trick]=Math.min(RC.tk[trick]||99,tries);saveRec();over={w:0,trick:1,first};if(first){wonAt(75);later(1.2,()=>{try{EGS.earn(15,'trick shot')}catch(e){}})}if(TRICKS.every((_,i)=>RC.tk[i]))ach('tricks');say(t.n+': done!');later(.8,()=>{ov='end';overlay()});render();return}
   RG.sfx('error');say(bad+' Try again.');later(1,()=>{if(cfg.mode==='trick'&&!over){setTrick(true);say(bad+' '+t.d)}})}
 
 /* ---------- hints and the computer ---------- */
@@ -309,7 +310,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft'&&turnKey<0||e.key==='ArrowRi
 
 /* ---------- screens ---------- */
 const head=(id,s)=>window.EGPEOPLE?`<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${EGPEOPLE.svg(id)}</svg>`:`<b class="hd">${id[0].toUpperCase()}</b>`,myHead=s=>{let me='rookie';try{me=EGS.look()||me}catch(e){}return head(me,s)};
-const chips=()=>{try{return EGS.balance()}catch(e){return 0}},fmt=n=>n.toLocaleString('en-GB');
+/* the Cue Room has its own coins, won at the table */const PURSE=()=>EGS.purse('pool'),chips=()=>{try{return PURSE().n}catch(e){return 0}},wonAt=n=>{try{PURSE().add(n)}catch(e){}},fmt=n=>n.toLocaleString('en-GB');
 function overlay(){
   let h='';const seg=(k,l,c)=>`<div class="seg${c||''}">${l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${pick[k]===v}">${t}</button>`).join('')}</div>`,wrap=(x,c)=>`<div class="overlay"><div class="sheet ${c||''}"><div class="in">${x}</div></div></div>`;
   const lv=seg('level',[['easy','Easy'],['normal','Normal'],['hard','Hard']]);
@@ -322,13 +323,13 @@ function overlay(){
     <div class="row sml"><button class="alt" data-a="shop">The Cue Room</button><button class="alt" data-a="recs">Records</button></div>`)}
   if(ov==='end'){const N=names(),w=over.w===0;
     if(over.trick)h=wrap(`<h2>Nailed it!</h2><p>${TRICKS[trick].n}, ${tries===1?'first go. Show-off.':`in ${tries} tries.`}</p><div class="row">${trick<11?'<button class="go" data-a="nextT">Next trick</button>':''}<button class="alt" data-a="tricks">All tricks</button></div>`);
-    else if(cfg.mode==='cup'){const c=cup;h=wrap(`<h2>${w?(c.won?'You win the cup!':'You win!'):over.foe+' wins'}</h2><p>${msgT}</p><p>${w?`${c.won?'The Back Room Cup is yours.':`You're through to the ${ROUND[c.at].toLowerCase()}.`} +${over.pay} chips`:'You lost this one. The cup carries on without you.'}</p><div class="row"><button class="go" data-a="cup">See the draw</button></div>`)}
-    else h=wrap(`<h2>${online()?(over.w===PT.seat()?'You win!':N[over.w]+' wins. You lost this one.'):cfg.mode==='cpu'?(w?'You win!':'Computer wins'):N[over.w]+' wins!'}</h2><p>${msgT}</p>${cfg.mode==='cpu'&&w?`<p class="sm2">${mine} shots.${RC.st>1?` ${RC.st} wins in a row.`:''}${RC.quick===mine?' Your quickest yet.':''}</p>`:''}<div class="row"><button class="go" data-a="again">Play again</button>${online()?'':'<button class="alt" data-a="menu">Menu</button>'}</div>`)}
+    else if(cfg.mode==='cup'){const c=cup;h=wrap(`<h2>${w?(c.won?'You win the cup!':'You win!'):over.foe+' wins'}</h2><p>${msgT}</p><p>${w?`${c.won?'The Back Room Cup is yours.':`You're through to the ${ROUND[c.at].toLowerCase()}.`} +${over.pay} coins`:'You lost this one. The cup carries on without you.'}</p><div class="row"><button class="go" data-a="cup">See the draw</button></div>`)}
+    else h=wrap(`<h2>${online()?(over.w===PT.seat()?'You win!':N[over.w]+' wins. You lost this one.'):cfg.mode==='cpu'?(w?'You win!':'Computer wins'):N[over.w]+' wins!'}</h2><p>${msgT}</p>${over.coins?`<p class="sm2">+${over.coins} coins for the Cue Room.</p>`:''}${cfg.mode==='cpu'&&w?`<p class="sm2">${mine} shots.${RC.st>1?` ${RC.st} wins in a row.`:''}${RC.quick===mine?' Your quickest yet.':''}</p>`:''}<div class="row"><button class="go" data-a="again">Play again</button>${online()?'':'<button class="alt" data-a="menu">Menu</button>'}</div>`)}
   if(ov==='cup'){const c=cup,done=c.out||c.won,nm=i=>i===-1?'You':FOLK[i].n,col=c.r.slice(0,3).concat([[]]).slice(0,3).map((q,k)=>c.r[k]||Array(8>>k).fill(null)),foe=done?null:cupFoe(c);
     h=wrap(`<h2 class="s">The Back Room Cup</h2><div class="brk">${['Quarters','Semis','Final'].map(t=>`<span class="lbl">${t}</span>`).join('')}${col.map((R0,k)=>`<div>${Array.from({length:R0.length/2},(_,m)=>`<div class="tie">${[0,1].map(z=>{const i=R0[m*2+z],nx=c.r[k+1],lost=nx&&i!=null&&!nx.includes(i);return i==null?'<span class="who q">?</span>':`<span class="who${i===-1?' me':''}${lost?' lost':''}">${i===-1?myHead(24):head(FOLK[i].id,24)}<b>${nm(i)}</b></span>`}).join('')}</div>`).join('')}</div>`).join('')}</div>
-    ${done?`<p>${c.won?'Champion! Your name is on the board.':`${nm(c.r[c.r.length-1][0])}${c.r[c.r.length-1].length>1?' and the others play on':' takes the cup'}.`}</p>`:`<div class="foe">${head(foe.id,64)}<div><b>${ROUND[c.at]}: ${foe.n}</b><span>“${foe.say}”</span><span class="pz">Prize: ${PRIZE[c.at]} chips</span></div></div>`}
+    ${done?`<p>${c.won?'Champion! Your name is on the board.':`${nm(c.r[c.r.length-1][0])}${c.r[c.r.length-1].length>1?' and the others play on':' takes the cup'}.`}</p>`:`<div class="foe">${head(foe.id,64)}<div><b>${ROUND[c.at]}: ${foe.n}</b><span>“${foe.say}”</span><span class="pz">Prize: ${PRIZE[c.at]*5} coins</span></div></div>`}
     <div class="row"><button class="go" data-a="${done?'newcup':'playcup'}">${done?'New cup':'Play'}</button><button class="alt" data-a="menu">Back</button></div>`,'wide')}
-  if(ov==='tricks')h=wrap(`<h2 class="s">Trick shots</h2><p class="sm2">15 chips the first time you do each one.</p><div class="tks">${TRICKS.map((t,i)=>`<button data-t="${i}" class="${RC.tk[i]?'done':''}" aria-label="${t.n}${RC.tk[i]?', done':''}"><canvas data-m="${i}" width="80" height="130"></canvas><b>${t.n}</b><small>${RC.tk[i]?`✓ ${RC.tk[i]===1?'first go':RC.tk[i]+' tries'}`:['Easy','Normal','Hard'][t.lv]}</small></button>`).join('')}</div><div class="row"><button class="alt" data-a="menu">Back</button></div>`,'wide');
+  if(ov==='tricks')h=wrap(`<h2 class="s">Trick shots</h2><p class="sm2">75 coins and 15 chips the first time you do each one.</p><div class="tks">${TRICKS.map((t,i)=>`<button data-t="${i}" class="${RC.tk[i]?'done':''}" aria-label="${t.n}${RC.tk[i]?', done':''}"><canvas data-m="${i}" width="80" height="130"></canvas><b>${t.n}</b><small>${RC.tk[i]?`✓ ${RC.tk[i]===1?'first go':RC.tk[i]+' tries'}`:['Easy','Normal','Hard'][t.lv]}</small></button>`).join('')}</div><div class="row"><button class="alt" data-a="menu">Back</button></div>`,'wide');
   if(ov==='recs'){const w=['easy','normal','hard'].map(l=>`<tr><td>${l[0].toUpperCase()+l.slice(1)}</td><td>${RC.lv[l][0]}</td><td>${RC.lv[l][1]}</td></tr>`).join(''),R1=[['Best run of pots',RC.run],['Quickest win',RC.quick?RC.quick+' shots':'None yet'],['Winning streak',RC.st],['Best streak',RC.bs],['Cups won',RC.cups],['Trick shots',Object.keys(RC.tk).length+' of 12'],['Balls potted',fmt(RC.pots)]];
     h=wrap(`<h2 class="s">Records</h2><table class="rt"><tr><th>Computer</th><th>Won</th><th>Lost</th></tr>${w}</table><table class="rt">${R1.map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('')}</table><div class="row"><button class="alt" data-a="menu">Back</button></div>`)}
   if(ov==='shop'){roomOpen();return}
@@ -370,6 +371,6 @@ let sendTable=()=>{};
       else if(m.k==='snap'&&Array.isArray(m.balls)){const go=()=>{if(moving){setTimeout(go,60);return}PT.wait=false;
           for(const s of m.balls){const b=balls.find(x=>x.id===s.id);if(b){b.x=+s.x;b.y=+s.y;b.in=!!s.in;b.vx=b.vy=b.rx=b.ry=b.s=0}}
           turn=m.turn===1?1:0;groups=m.groups||[null,null];ballInHand=!!m.ballInHand;nShot=+m.n||0;visit=+m.v||0;moving=false;power=0;if(m.note)tell(m.note);
-          const was=over;over=m.over||null;render();if(over&&!was){RG.sfx(over.w===PT.seat()?'fanfare':'lose');later(.9,()=>{ov='end';overlay()})}};go()}});
+          const was=over;over=m.over||null;render();if(over&&!was){if(PT.seat()>=0){over.coins=over.w===PT.seat()?120:40;wonAt(over.coins)}else over.coins=0;RG.sfx(over.w===PT.seat()?'fanfare':'lose');later(.9,()=>{ov='end';overlay()})}};go()}});
     PT.D.onRoster(roster);PT.D.onStart(()=>{const p=PT.prev;PT.on=false;roster();PT.prev=p});roster()}
   hook()})();

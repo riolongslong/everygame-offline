@@ -1,34 +1,40 @@
 /* EveryGame Offline™: what is kept on the phone, so games open without the internet.
    shared/files.js (made by src/app/files.py) says which files the app and each game need, and the fingerprint of each one.
    - The home page and what every game shares are saved on the first visit.
-   - A game is saved whole the first time it is opened, or from Downloads (shared/offline.js).
+   - A game is saved whole the first time it is opened, or by itself while the home page is open (shared/app.js).
    - After an update only the files that changed are fetched again, and only for games already saved. Nothing saved is thrown away first.
    Saved games and scores are not in here: they live in localStorage and an update never touches them. */
-const VERSION='eb540d2532';
+const VERSION='320b66da60';
 importScripts('shared/files.js?'+VERSION);
 const CACHE='eg-files',EXTRA='eg-extra',META='eg-meta',BANK='rarebit-bank-v1',F=self.EGFILES,BASE=new URL('./',self.location).href,HASH=new Map(F.f.map(x=>[x[0],x[1]]));
 const key=(p,h)=>BASE+encodeURI(p)+'?h='+(h||HASH.get(p)),list=g=>(F.games[g]||[]).map(i=>F.f[i][0]),shell=F.shell.map(i=>F.f[i][0]);
 /* the file a web address means: '' is the home page, 'chess/' is chess/index.html */
 const pathOf=u=>{let p=decodeURI(u.href.split(/[?#]/)[0]).slice(BASE.length);if(p===''||p.endsWith('/'))p+='index.html';return p};
-async function grab(c,p){const r=await fetch(BASE+encodeURI(p),{cache:'no-cache'});if(!r.ok)throw new Error(p+' '+r.status);await c.put(key(p),r)}
-async function save(ps,tell){const c=await caches.open(CACHE),have=new Set((await c.keys()).map(r=>r.url)),L=ps.filter(p=>!have.has(key(p)));let done=0,bad=0;const N=L.length;
-  await Promise.all([0,1,2,3,4,5].map(async()=>{for(let p;p=L.shift();){try{await grab(c,p)}catch(e){try{await grab(c,p)}catch(x){bad++;if(x.name==='QuotaExceededError')L.length=0}}done++;tell&&tell(done,N,bad)}}));return bad}
+/* what is here, listed once and then kept up to date in memory: asking the phone for the whole list is slow, and it used to be done for every game opened */
+let HAVE=null;const have=async c=>HAVE||(HAVE=new Set((await c.keys()).map(r=>r.url)));
+async function grab(c,p){const r=await fetch(BASE+encodeURI(p),{cache:'no-cache'});if(!r.ok)throw new Error(p+' '+r.status);await c.put(key(p),r);if(HAVE)HAVE.add(key(p))}
+/* games known to be whole, with the fingerprint of everything in them, so an open game needs no checking at all */
+const sig=g=>{let h=7;for(const i of F.games[g]||[])for(const x of F.f[i][1])h=(h*31+x.charCodeAt(0))>>>0;return h},DONE=BASE+'done';let WHOLE=null;
+const whole=async()=>WHOLE||(WHOLE=await(await caches.open(META)).match(DONE).then(r=>r?r.json():{}).catch(()=>({}))),mark=async g=>{const w=await whole();w[g]=sig(g);await(await caches.open(META)).put(DONE,new Response(JSON.stringify(w)))};
+/* somebody opening a game comes first: background saving waits until the page has had time to load */
+let opened=0;const calm=async()=>{for(let t;(t=opened+5000-Date.now())>0;)await new Promise(k=>setTimeout(k,t))};
+async function save(ps,tell){const c=await caches.open(CACHE),H=await have(c),L=ps.filter(p=>!H.has(key(p)));let done=0,bad=0;const N=L.length;
+  await Promise.all([0,1,2].map(async()=>{for(let p;p=L.shift();){if(tell)await calm();try{await grab(c,p)}catch(e){try{await grab(c,p)}catch(x){bad++;if(x.name==='QuotaExceededError')L.length=0}}done++;tell&&tell(done,N,bad)}}));return bad}
 /* a game is kept if any copy of its page is here */
-async function kept(){const c=await caches.open(CACHE),o=new Set();for(const r of await c.keys()){const m=/^([^/]+)\/index\.html\?/.exec(r.url.slice(BASE.length));if(m&&F.games[m[1]])o.add(m[1])}return[...o]}
+async function kept(){const c=await caches.open(CACHE),o=new Set();for(const u of await have(c)){const m=/^([^/]+)\/index\.html\?/.exec(u.slice(BASE.length));if(m&&F.games[m[1]])o.add(m[1])}return[...o]}
 /* once the new copy of a file is here the old one goes; files no game uses any more go too */
-async function tidy(){const c=await caches.open(CACHE),ks=await c.keys(),have=new Set(ks.map(r=>r.url));for(const r of ks){const p=decodeURI(r.url.slice(BASE.length).split('?')[0]);if(!HASH.has(p)||r.url!==key(p)&&have.has(key(p)))await c.delete(r)}}
+async function tidy(){const c=await caches.open(CACHE),H=await have(c);for(const u of[...H]){const p=decodeURI(u.slice(BASE.length).split('?')[0]);if(!HASH.has(p)||u!==key(p)&&H.has(key(p))){await c.delete(u);H.delete(u)}}}
 /* phones from before this version have everything in one cache named after a version: move it over, checking each file against its fingerprint */
 async function bring(){for(const k of await caches.keys()){if(!/^[0-9a-f]{10}$/.test(k))continue;const o=await caches.open(k),c=await caches.open(CACHE);for(const r of await o.keys()){try{const p=pathOf(new URL(r.url));if(!HASH.has(p))continue;const m=await o.match(r),b=await m.clone().arrayBuffer(),d=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,10);if(!await c.match(key(p)))await c.put(key(p,d),m)}catch(e){}}await caches.delete(k)}}
 async function tell(m){for(const w of await self.clients.matchAll({includeUncontrolled:true}))w.postMessage({egdl:m})}
-const busy=new Map();function keep(g){if(!F.games[g])return Promise.resolve(1);if(!busy.has(g))busy.set(g,(async()=>{let last=0;const bad=await save([...shell,...list(g)],(d,n)=>{if(Date.now()-last>200){last=Date.now();tell({g,d,n})}});tell({g,ok:!bad});return bad})().finally(()=>busy.delete(g)));return busy.get(g)}
+const busy=new Map();function keep(g){if(!F.games[g])return Promise.resolve(1);if(!busy.has(g))busy.set(g,(async()=>{let last=0;const bad=await save([...shell,...list(g)],(d,n)=>{if(Date.now()-last>200){last=Date.now();tell({g,d,n})}});if(!bad)await mark(g).catch(()=>{});tell({g,ok:!bad});return bad})().finally(()=>busy.delete(g)));return busy.get(g)}
 self.addEventListener('install',e=>e.waitUntil((async()=>{await bring();const bad=await save(shell);await caches.open(EXTRA).then(c=>c.add(new Request(BASE+'shared/files.js',{cache:'no-cache'}))).catch(()=>{});if(bad>3)throw new Error('the app itself could not be saved');await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();
   for(const k of await caches.keys())if(![CACHE,EXTRA,META,BANK].includes(k))await caches.delete(k);
   /* bring the saved games up to date behind the scenes */
-  e.waitUntil?.((async()=>{for(const g of await kept())await keep(g);await tidy()})().catch(()=>{}))})()));
+  e.waitUntil?.((async()=>{const w=await whole();opened=Date.now();await calm();for(const g of await kept())if(w[g]!==sig(g))await keep(g);await tidy()})().catch(()=>{}))})()));
 self.addEventListener('message',e=>{const m=e.data&&e.data.egdl;if(!m)return;
-  if(m.keep)e.waitUntil(keep(m.keep));
-  if(m.drop)e.waitUntil((async()=>{const c=await caches.open(CACHE),K=await kept(),still=new Set(shell);for(const g of K)if(g!==m.drop)for(const p of list(g))still.add(p);for(const r of await c.keys()){const p=decodeURI(r.url.slice(BASE.length).split('?')[0]);if(list(m.drop).includes(p)&&!still.has(p))await c.delete(r)}tell({g:m.drop,gone:1})})())});
+  if(m.keep)e.waitUntil(keep(m.keep));});
 // Notifications from friends (api/friends.js, shared/friends.js). One must be shown for every push, or the phone stops allowing them
 self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch(x){}const n=String(m.n||'A friend').slice(0,16),T={msg:[n,String(m.b||'sent you a message')],inv:[n+' wants you in a party','Tap to join'],wave:[n+' waved at you 👋','Tap to say hello'],yes:[n+' is now your friend','See when they\'re on and invite them']}[m.k]||['EveryGame','Something new from a friend'];
   e.waitUntil(Promise.all([self.registration.showNotification(T[0],{body:T[1],tag:(m.k||'x')+(m.c||''),renotify:true,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{k:m.k,c:m.c,p:m.p,t:m.t}}),self.navigator.setAppBadge?self.navigator.setAppBadge().catch(()=>{}):0]))});
@@ -45,7 +51,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
   if(p.startsWith('rarebit/bank/q/')){e.respondWith(caches.open(BANK).then(c=>c.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}))));return}
   if(!HASH.has(p)){/* not part of any game: the newest there is, else the last one seen */
     e.respondWith(fetch(r).then(x=>{if(x.ok&&x.type==='basic'&&r.mode!=='navigate'){const y=x.clone();e.waitUntil(caches.open(EXTRA).then(c=>c.put(r,y)).catch(()=>{}))}return x}).catch(async()=>await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?sorry():Response.error())));return}
-  const page=r.mode==='navigate',g=p.split('/')[0];
-  e.respondWith((async()=>{const c=await caches.open(CACHE),m=await c.match(key(p));if(m){/* a page is also checked quietly, so nobody stays on an old one */if(page)e.waitUntil(grab(c,p).catch(()=>{}));return m}
-    try{const x=await fetch(r);if(x.ok){const y=x.clone();e.waitUntil(c.put(key(p),y).catch(()=>{}))}return x}catch(err){return await c.match(BASE+encodeURI(p),{ignoreSearch:true})||(page?sorry():Response.error())}})());
-  if(page&&F.games[g])e.waitUntil(keep(g).catch(()=>{}))});
+  const page=r.mode==='navigate',g=p.split('/')[0];if(page)opened=Date.now();
+  e.respondWith((async()=>{const c=await caches.open(CACHE),m=await c.match(key(p));if(m)return m;/* what is here is exactly what this version needs, so there is nothing to check */
+    try{const x=await fetch(r);if(x.ok){const y=x.clone();e.waitUntil(c.put(key(p),y).then(()=>{if(HAVE)HAVE.add(key(p))}).catch(()=>{}))}return x}catch(err){return await c.match(BASE+encodeURI(p),{ignoreSearch:true})||(page?sorry():Response.error())}})());
+  if(page&&F.games[g])e.waitUntil((async()=>{if((await whole())[g]===sig(g))return;await calm();await keep(g)})().catch(()=>{}))});

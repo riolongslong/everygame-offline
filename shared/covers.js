@@ -61,9 +61,11 @@ const K={
 };
 window.EG_K=K;
 /* ---------- detailed heads: the same big-head and shop-face art the games use ---------- */
-const HIMG={};K._dirty=0;
+const HIMG={};K._dirty=0;K._pics=0;
 /* covers painted with a game's own renderer and saved as <key>/cover.webp */
-function imgCov(key,bg){return{poster:2,draw(g,W,H,t){const im=HIMG['c_'+key]||(HIMG['c_'+key]=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src=key+'/cover.webp';return i})());
+/* A cover is 1280 by 780: 4 MB each once unpacked, and phones close a page that holds too many. So it is only held while it is being drawn or moving (ready, drop) */
+function imgCov(key,bg,src){const load=()=>HIMG['c_'+key]||(HIMG['c_'+key]=(()=>{const i=new Image();i.decoding='async';i.onload=()=>{K._pics++};i.src=src||key+'/cover.webp';return i})());
+  return{poster:2,pic:1,ready(){const i=load();return i.complete&&i.naturalWidth>0},drop(){const i=HIMG['c_'+key];if(i&&i.complete){i.onload=null;delete HIMG['c_'+key]}},draw(g,W,H,t){const im=load();
   if(!im.complete||!im.naturalWidth){g.fillStyle=bg||'#111';g.fillRect(0,0,W,H);return}const z=1.02+.02*Math.sin(t*.25),iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(W/iw,H/ih)*z;g.drawImage(im,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s)}}}
 function svgImg(key,svg){if(HIMG[key])return HIMG[key];const im=new Image();im.onload=()=>{K._dirty++};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return HIMG[key]=im}
 const flatHead=K.head;
@@ -92,20 +94,22 @@ function boot(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matc
     const it={a,cv,k,c,S:{},vis:false,hot:false,w:0,h:0,dpr:1,t:c.poster||2.4,drawn:false};items.push(it);
     const on=()=>{it.hot=true},off=()=>{it.hot=false};
     a.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')on()});a.addEventListener('pointerleave',off);
-    a.addEventListener('focus',on);a.addEventListener('blur',off);a.addEventListener('touchstart',on,{passive:true});a.addEventListener('touchend',()=>setTimeout(off,1200),{passive:true})});
-  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const it=items.find(i=>i.cv===e.target);if(it)it.vis=e.isIntersecting}),{rootMargin:'80px'}):null;
+    a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))on()});a.addEventListener('blur',off);/* nothing on touch: a tap means the game is about to open, and that comes first */});
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const it=items.find(i=>i.cv===e.target);if(it)it.vis=e.isIntersecting}),{rootMargin:'500px'}):null;
   items.forEach(it=>io?io.observe(it.cv):it.vis=true);
   window.EG_setCoverMode=m=>{mode=m;try{localStorage.setItem(MODE_KEY,m)}catch(e){}};
   addEventListener('storage',e=>{if(e.key===MODE_KEY)mode=coverMode()});
-  let last=0,seenDirty=0;
-  function frame(now){requestAnimationFrame(frame);if(document.hidden||now-last<30)return;if(K._dirty!==seenDirty){seenDirty=K._dirty;items.forEach(i=>i.drawn=false)}const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+  let last=0,seenDirty=0,swept=0,leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
+  /* pictures far up or down the page give their memory back, and are drawn again on the way */
+  function sweep(){for(const it of items){if(!it.w||it.hot)continue;const r=it.cv.getBoundingClientRect();if(!r.width||r.bottom<-1400||r.top>innerHeight+1400){it.cv.width=it.cv.height=1;it.w=it.h=0;it.drawn=false}}}
+  function frame(now){requestAnimationFrame(frame);if(document.hidden||leaving||now-last<30)return;if(now-swept>1500){swept=now;sweep()}if(K._dirty!==seenDirty){seenDirty=K._dirty;items.forEach(i=>{if(!i.c.pic)i.drawn=false})}const dt=Math.min(.1,(now-(last||now))/1000);last=now;
     for(const it of items){if(!it.vis)continue;const cw=it.cv.clientWidth,ch=it.cv.clientHeight;if(!cw||!ch)continue;
       const dpr=Math.min(2,devicePixelRatio||1);let resized=false;if(cw!==it.w||ch!==it.h||dpr!==it.dpr){it.w=cw;it.h=ch;it.dpr=dpr;it.cv.width=Math.round(cw*dpr);it.cv.height=Math.round(ch*dpr);resized=true}
       const live=!reduce&&mode!=='still'&&(mode==='always'||it.hot);
-      if(!live&&it.drawn&&!resized)continue;
+      if(!live&&it.drawn&&!resized)continue;const pic=it.c.pic,got=!pic||it.c.ready();if(!got&&(it.drawn||it.blank)&&!resized)continue;
       if(live)it.t+=dt;
       const g=it.cv.getContext('2d'),k=ch/230,W=cw/k;g.setTransform(dpr*k,0,0,dpr*k,0,0);g.clearRect(0,0,W,230);
-      try{it.c.draw(g,W,230,reduce?2.4:it.t,it.S,K);it.drawn=true}catch(e){console.warn('cover',it.k,e);it.vis=false;it.a.classList.remove('cv-on');it.cv.remove()}}}
+      try{it.c.draw(g,W,230,reduce?2.4:it.t,it.S,K);it.drawn=got;it.blank=!got;if(pic&&got&&!live&&!items.some(o=>o!==it&&o.c===it.c&&(o.hot||o.vis&&!o.drawn&&o.w)))it.c.drop()}catch(e){console.warn('cover',it.k,e);it.vis=false;it.a.classList.remove('cv-on');it.cv.remove()}}}
   requestAnimationFrame(frame)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0));else setTimeout(boot,0);
 /* covers register here */
@@ -1182,7 +1186,7 @@ COV['casino-pk']={draw(g,W,H,t,S){
   for(let k=0;k<6;k++){g.fillStyle=['#e03131','#f8f9fa','#212529'][k%3];g.beginPath();g.ellipse(W-40+(k%2)*6,H-20-k*4,13,5,0,0,K.TAU);g.fill()}
   K.side(g,W,H,.55,'18,10,31')}};
 
-COV['casino-hr']=Object.assign(imgCov('racing','#3f8a3a'),{});HIMG.c_racing=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='casino/racing.webp';return i})();
+COV['casino-hr']=imgCov('racing','#3f8a3a','casino/racing.webp');
 COV['casino-st']={draw(g,W,H,t,S){
   K.fill(g,W,H,K.lin(g,0,0,0,H,['#0b1220','#0f1b30']));g.strokeStyle='rgba(120,160,220,.08)';g.lineWidth=1;for(let y=20;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   if(!S.c){const r=K.rng(5);let v=110;S.c=[];for(let i=0;i<400;i++){const o=v,c2=v+(r()-.47)*16+Math.sin(i*.15)*6;S.c.push([o,c2,Math.max(o,c2)+r()*6,Math.min(o,c2)-r()*6]);v=Math.max(40,Math.min(190,c2))}}
