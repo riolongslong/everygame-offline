@@ -8,7 +8,7 @@
   /* everything at once shares files, so it takes less than the games added up */
   function total(L){var s=new Set();L.forEach(function(g){F.games[g].forEach(function(i){s.add(i)})});var b=0;s.forEach(function(i){b+=F.f[i][2]});return b}
   async function post(m){if(!can)throw new Error('no');var r=await navigator.serviceWorker.ready;(navigator.serviceWorker.controller||r.active).postMessage({egdl:m})}
-  function keep(g){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return new Promise(function(ok){wait[g]=ok;post({keep:g}).catch(function(){ok(false)});setTimeout(function(){ok(false)},120000)})}
+  function keep(g,soft){if(!soft)try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return new Promise(function(ok){wait[g]=ok;post({keep:g}).catch(function(){ok(false)});setTimeout(function(){ok(false)},120000)})}
   async function all(L,each){var bad=0;for(var i=0;i<L.length;i++){if(all.stop)break;if(!await keep(L[i]))bad++;each&&each(i+1,L.length,bad)}return bad}
   if(can)navigator.serviceWorker.addEventListener('message',function(e){var m=e.data&&e.data.egdl;if(!m)return;if('ok' in m&&wait[m.g]){wait[m.g](m.ok);delete wait[m.g]}fns.forEach(function(f){try{f(m)}catch(x){}})});
   window.EGOFF={can:can,files:files,state:state,keep:keep,drop:function(g){return post({drop:g})},all:all,total:total,on:function(f){fns.push(f)},mb:function(b){return b<1e5?'under 0.1 MB':(b/1e6).toFixed(b<1e7?1:0)+' MB'},
