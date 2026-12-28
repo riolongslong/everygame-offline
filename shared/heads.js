@@ -62,6 +62,20 @@ const HAIR={
     p.blob([[6,24],[3,16],[7,8],[13,3],[20,0],[27,-3],[34,-2],[41,-2],[48,3],[53,9],[56,15],[51,17],[44,15],[36,16],[29,17],[22,19],[16,22],[11,25]],c,2);
     for(const[P,k]of[[[[27,12],[33,15],[34,21],[30,17]],c],[[[34,12],[41,14],[44,21],[38,17]],c],[[[45,10],[52,13],[56,21],[49,17]],c],[[[18,14],[25,16],[23,23],[19,20]],c],[[[4,14],[0,9],[7,8]],c],[[[14,5],[13,-3],[21,1]],c],[[[29,1],[32,-6],[38,0]],c],[[[43,2],[50,-3],[51,5]],c],[[[51,9],[60,9],[55,15]],c]])p.poly(P,k,2);
     for(const[a,b,x,y,k]of[[9,18,18,6,d],[13,20,25,5,l],[20,17,32,3,d],[25,16,37,3,l],[32,14,42,4,d],[38,14,46,6,l],[45,14,50,9,d],[17,7,26,1,l],[31,1,40,1,l],[31,15,33,20,d],[40,15,43,20,d],[51,14,54,19,d]])p.line(a,b,x,y,k)},
+  /* short curls piled on top and over the forehead, cropped at the sides */
+  curltop(p,f,K){cap(p,f,K,[[52,19],[47,15],[39,13],[30,14],[24,18],[20.5,24],[17,27],[15,36]],{grow:.5,nape:45,col:(x,y)=>noise(x,y)>.5?f.hc2||mul(f.hc,.6):mul(f.hc2||f.hc,.8)});const c=[f.hc,mul(f.hc,.82),mul(f.hc,1.2)],q=[[17,13],[22,6],[28,2],[35,0],[42,1],[48,4],[53,9],[20,17],[26,10],[33,7],[40,7],[47,10],[53,15],[27,16],[34,14],[41,14],[48,16],[38,18]];
+    q.forEach(([x,y],i)=>p.area((a,b)=>Math.hypot(a-x,b-y)<4.4,(a,b)=>noise(a>>1,b>>1)>.72?c[1]:c[0],2));
+    /* loose ringlets: a light curve with its own shadow, turned every way */for(let i=0;i<34;i++){const x=15+noise(i,3)*39,y=-3+noise(i,8)*23,a0=noise(i,5)*6.3,R=1.7+noise(i,9)*1.2;for(let k=0;k<7;k++){const a=a0+k*.52,X=Math.round(x+Math.cos(a)*R),Y=Math.round(y+Math.sin(a)*R);if(p.tg(X,Y)===2&&Y<20&&!(X<21&&Y>13)){p.dot(X,Y,c[2]);if(p.tg(X,Y+1)===2)p.dot(X,Y+1,mul(f.hc,.58))}}}},
+  /* long and wavy, past the jaw, with loose strands over the forehead */
+  mane(p,f,K){const c=hairCol(f),l=mul(f.hc,1.3),d=mul(f.hc,.7),dd=mul(f.hc,.52);p.blob([[3,24],[7,9],[17,1],[30,-2],[43,1],[51,9],[54,20],[50,21],[44,14],[37,12],[31,16],[25,21],[21,30],[20,42],[21,53],[17,61],[9,60],[5,63],[-1,57],[1,49],[-3,42],[1,33]],c,2);cap(p,f,K,[[54,18],[48,14],[40,13],[33,16],[26,21],[21,28],[19,46]],{grow:1.6,top:1,nape:60});
+    p.blob([[50,12],[55,17],[57,27],[56,38],[58,47],[54,52],[52,42],[53,30],[50,20]],c,2);for(const P of[[[38,11],[43,13],[45,20],[42,19]],[[31,13],[36,14],[32,22],[29,20]]])p.poly(P,c,2);
+    for(const[P,k]of[[[[34,2],[22,6],[13,14],[8,26],[9,36],[5,46],[8,57]],l],[[[36,6],[26,10],[18,19],[14,31],[16,42],[13,51],[16,59]],d],[[[27,1],[14,8],[6,19],[3,32],[5,42],[1,51]],d],[[[40,8],[30,12],[22,22],[18,34],[19,47]],l],[[[38,2],[47,7],[52,15]],l],[[[55,22],[54,34],[56,46]],d],[[[36,10],[34,6],[32,1]],dd]])p.path(P,k)},
+  /* locs tied up over a bandana (extra 'bandana'), falling every way */
+  locs(p,f,K){cap(p,f,K,[[52,20],[47,17],[39,16],[30,17],[24,20],[21,24],[17,26],[15,33]],{grow:.2,nape:41,col:buzzCol(f)});const t=f.hc2||mul(f.hc,1.6),L=[[24,9,12,4,6,13],[27,8,16,-2,11,5],[29,8,21,-6,15,-3],[32,7,27,-8,21,-8],[35,7,34,-9,29,-8],[38,7,41,-9,37,-9],[41,7,47,-7,46,-3],[44,8,53,-4,56,2],[46,9,56,2,59,9],[33,8,30,-4,24,2],[39,8,45,-2,50,6],[26,10,17,6,9,18],[36,8,38,-4,43,3]];p.blob([[21,11],[25,3],[34,-3],[43,-2],[49,5],[50,11],[36,9]],f.hc,2);
+    L.forEach(([a,b,x,y,u,v],i)=>{for(let k=0;k<=14;k++){const q=k/14,X=(1-q)**2*a+2*q*(1-q)*x+q*q*u,Y=3+((1-q)**2*b+2*q*(1-q)*y+q*q*v)*.86,c=q>.68?t:k%3?f.hc:mul(f.hc,1.12);p.dot(X,Y,c,2);p.dot(X+1,Y,q>.68?mul(t,.75):mul(f.hc,.7),2);p.dot(X,Y+1,c,2)}})},
+  /* a tall, tousled front with a clean fade */
+  pomp(p,f,K){cap(p,f,K,[[53,18],[47,15],[38,14],[30,15],[24,19],[21,24],[17,26],[15,33]],{grow:.25,nape:42,col:buzzCol(f)});const c=hairCol(f),l=mul(f.hc,1.45),d=mul(f.hc,.6);p.blob([[14,20],[12,11],[18,3],[28,-2],[40,-4],[51,-1],[57,5],[56,13],[50,17],[43,14],[34,14],[26,16],[20,20]],c,2);for(const P of[[[45,13],[50,16],[53,22],[48,18]],[[35,13],[40,14],[41,19],[37,16]],[[50,0],[57,-2],[57,6]],[[30,-1],[33,-6],[38,-2]]])p.poly(P,c,2);
+    for(const[P,k]of[[[[18,14],[23,5],[33,-1]],l],[[[24,15],[29,6],[41,0]],d],[[[31,13],[37,5],[48,2]],l],[[[39,13],[44,7],[53,5]],d],[[[47,14],[51,9],[55,8]],l]])p.path(P,k)},
   mullet(p,f,K){p.blob([[4,22],[11,6],[29,1],[45,6],[52,14],[45,13],[36,12],[27,15],[21,24],[18,28],[17,46],[15,60],[4,62],[-1,50]],hairCol(f),2);cap(p,f,K,[[54,19],[48,17],[40,18],[32,16],[25,18],[21,25],[18,28]],{grow:2,top:2.5,nape:62})}
 };
 const curl=f=>(x,y)=>{const a=(x+(y>>2)*2)%4,b=y%4;return a===1&&b===1?mul(f.hc,1.13):a===3||b===3?mul(f.hc,.72):f.hc};
@@ -70,6 +84,8 @@ const BEARD={
   stubble(p,f,K,s){p.area((x,y)=>y>43.5+Math.abs(x-38)*.05-Math.max(0,26-x)*.75&&x>14&&!(x>33&&x<44&&y>49&&y<51),(x,y)=>{const c=p.get(x,y);return c&&c[0]==='#'?mixc(c,f.bc||f.hc,noise(x,y)>.5?.26:.17):null},null,1)},
   full(p,f,K,s){const h0=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2),g0=f.bg&&hairCol(Object.assign({},f,{hc:f.bg}),2),/* bg: going grey, most of all at the sides */h=g0?(x,y)=>noise(x>>1,y)<(x<27?.86:y>53?.5:.16)?g0(x,y):h0(x,y):h0;p.area((x,y)=>y>42-(x<21?(21-x)*2.4:0)-(x>47?(x-47)*1.6:0)&&x>14&&!(y<44.5&&x>28),h,null,1);p.area((x,y)=>y>=42&&y<46&&x>30&&x<46,h,null,1)},
   big(p,f,K,s){const h=hairCol(Object.assign({},f,{hc:f.bc||f.hc}),2);p.blob([[16,34],[20,42],[30,43],[46,42],[53,34],[55,48],[49,60],[38,66],[24,64],[15,54]],h,3);p.area((x,y)=>y>=41&&y<46&&x>29&&x<47,h,null,1)},
+  /* full but cut close, so the skin shows a little */
+  trim(p,f,K,s){const c=f.bc||f.hc;p.area((x,y)=>(y>43-(x<21?(21-x)*2.2:0)-(x>47?(x-47)*1.4:0)&&x>14&&!(y<46&&x>27&&x<46)&&!(x>32&&x<44&&y>46&&y<51.4))||(x>30&&x<46&&y>42.4&&y<45),(x,y)=>{const q=p.get(x,y);return q&&q[0]==='#'?mixc(q,c,noise(x,y)>.35?.78:.5):mixc(s[2],c,noise(x,y)>.35?.8:.55)},null,1)},
   goatee(p,f,K,s){const c=f.bc||f.hc;p.area((x,y)=>Math.abs(x-38)<5.5&&y>51&&y<58,hairCol(Object.assign({},f,{hc:c}),2),null,1);p.area((x,y)=>((x>30&&x<33)||(x>43&&x<46))&&y>44&&y<54,c,null,1);p.area((x,y)=>x>31&&x<45&&y>42.5&&y<45,c,null,1)},
   mous(p,f){const c=f.bc||f.hc;p.area((x,y)=>x>30&&x<46&&y>42&&y<45.5+Math.abs(x-38)*.16,hairCol(Object.assign({},f,{hc:c}),2),null,1)},
   /* the little patch under the lip */
@@ -115,7 +131,7 @@ function pixels(f,m){const p=Px(),s=SKIN[f.sk],K=skull(f),ey=f.ey||29,X=38,art=f
   if((f.brow?.a??1)>0||m==='e'){p.line(X-1,ey-5,X-1,ey-3,s[2]);p.line(X+3,ey-5,X+3,ey-4,s[2])}
   if(f.lines){p.path([[X-6,ey-9],[X-3,ey-10],[X+6,ey-10],[X+8,ey-9]],s[2],1);p.path([[X-4,ey-12],[X+5,ey-12]],s[2],1)}
   p.path([[X-10,ey+12],[X-9,ey+15],[X-9,ey+18]],s[2],1);if(m==='h'||m==='e')p.path([[X+10,ey+13],[X+9,ey+17]],s[2],1);
-  mouth(p,f,m,s);
+  mouth(p,f,m,s);if(f.lips&&(m==='n'||m==='b')){const q=mixc(s[2],'#a8484a',.42),w=(f.mw||6);p.line(X-w+3,47-(f.mouth==='grin'?1:0),X+w-4,47-(f.mouth==='grin'?1:0),q,1);p.line(X-w+3,50+(f.mouth==='grin'?2:0),X+w-4,50+(f.mouth==='grin'?2:0),q);p.line(X-w+5,51+(f.mouth==='grin'?2:0),X+w-6,51+(f.mouth==='grin'?2:0),mixc(s[1],'#a8484a',.3))}
   if(f.freck)for(const[a,b]of[[25,37],[28,39],[27,35],[31,38],[45,37],[48,38],[47,35]])p.on(a,b,mixc(s[2],'#b5623a',.4));
   if(f.blush)p.area((x,y)=>Math.hypot(x-27,y-39)<3.6,mixc(s[1],'#ee7a70',.2),null,1);
   (HAIR[f.hair]||HAIR.none)(p,f,K)}
@@ -123,6 +139,10 @@ function pixels(f,m){const p=Px(),s=SKIN[f.sk],K=skull(f),ey=f.ey||29,X=38,art=f
     if(k==='band'){p.area((x,y)=>{const u=(x-29)/26,m0=15+7*(1-u*.35)*Math.max(0,1-u*u)*.0+(x<20?(20-x)*.35:0);return y>m0&&y<m0+5&&(p.tg(x|0,y|0)>0)},(x,y)=>y>(15+(x<20?(20-x)*.35:0))+3.2?mul(c,.75):c,3);if(c2)p.area((x,y)=>Math.abs(y-17.6-(x<20?(20-x)*.35:0))<.8&&x>38&&x<45&&p.tg(x|0,y|0)>0,c2,3)}
     /* sides: thin, close-cropped hair left round the side and back of a bald head, fading out towards the top */
     if(k==='sides'){const E=cat(EAR,6),edge=y=>y<9?10+(y-5)*1.1:y<24?14.4+(y-9)*.45:y<31?21.2:21.2-(y-31)*.9;p.area((x,y)=>{const d=edge(y)-x;return y>5&&y<49&&d>0&&!inside(E,x,y)&&(d>3||noise(x|0,y|0)<.3+d*.22)},(x,y)=>{const n=noise(x,y>>1),d=edge(y)-x;return mixc(x<13?s[3]:s[2],n<.3?c2||c:c,Math.min(.8,.36+d*.06))},null,1)}
+    /* a folded bandana with a printed edge */
+    if(k==='bandana'){const m=x=>16.5+(x<20?(20-x)*.5:0)-(x>38?(x-38)*.12:0);p.area((x,y)=>y>7+(x<20?(20-x)*.55:0)+(x>44?(x-44)*.2:0)&&y<m(x)+4&&p.tg(x|0,y|0)>0,(x,y)=>{const e=m(x)+4-y;return e<1.6?mul(c,.55):e>2.2&&e<3.4?((x+y)&1?c2:c):e>5.5&&(x*3+y*5)%17<2?c2:noise(x>>1,y>>1)>.8?mul(c,1.12):c},3)}
+    /* Mike Typhoon's own mark: a little typhoon turning beside the eye */
+    if(k==='swirl'){for(let i=0;i<46;i++){const a=i*.21,q=.7+i*.115;p.on(Math.round(21.5+Math.cos(a)*q),Math.round(27+Math.sin(a)*q*1.25),c)}p.path([[25,21],[28,19],[32,18]],c,1);p.path([[19,33],[22,36],[26,37]],c,1)}
     if(k==='thin'){p.path([[52,16],[44,12],[34,11],[24,14],[15,21],[7,25]],c)}
     if(k==='shades'){p.area((x,y)=>y>ey-3&&y<ey+5&&((x>X-13&&x<X-2)||(x>X+2&&x<X+13)),(x,y)=>y<ey?mul(c,1.5):c,3);p.line(X-2,ey-2,X+2,ey-2,'#111');p.line(9,ey-1,X-13,ey-2,'#111');p.line(X-10,ey-1,X-7,ey-1,'#fff');p.line(X+5,ey-1,X+7,ey-1,'#fff')}
     if(k==='stud'){p.dot(2,38,c);p.dot(3,38,'#fff');p.dot(2,39,c)}
@@ -140,7 +160,7 @@ function face(f,m='n'){const key=(f.key||f.name)+m;if(memo[key])return memo[key]
   const c=document.createElement('canvas');c.width=GW*SC;c.height=GH*SC;const g=c.getContext('2d'),A=pixels(f,m);for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=A[y*GW+x];if(v){g.fillStyle=v;g.fillRect(x*SC,y*SC,SC,SC)}}
   return memo[key]=c}
 /* the same head from behind, for games seen from above and behind the players */
-const LONG={long:62,curtains:54,mullet:62,dreads:62,tail:46,braids:50,tied:46,topknot:44};
+const LONG={long:62,mane:63,curtains:54,mullet:62,dreads:62,tail:46,braids:50,tied:46,topknot:44};
 function backPix(f){const p=Px(),s=SKIN[f.sk],K=skull(f).map(q=>[29+(q[0]-29)*.98,q[1]]),h=f.hair,hc=hairCol(f),art=f.art&&HK.ART&&HK.ART[f.art];
   if(art)ready(p,art('^'));else{  for(const x of[4.5,53.5])p.area((a,b)=>((a-x)/3.4)**2+((b-31)/6)**2<1,s[2],1);p.area((x,y)=>inside(K,x,y),s[1],1);p.area((x,y)=>x<14||x>46,s[2],null,1);p.area((x,y)=>y>50,s[2],null,1);
   if(h!=='bald'&&h!=='none'){const thin=h==='buzz'||h==='receding'||h==='moon',nape=LONG[h]||(thin?43:46),g=thin?.3:h==='afro'?3.4:h==='curls'||h==='mop'?2.6:1.4,big=K.map(q=>{const dx=q[0]-29,dy=q[1]-30,l=Math.hypot(dx,dy)||1;return[q[0]+dx/l*g,q[1]+dy/l*g]}),top=h==='crown'?17:-20;
@@ -233,7 +253,7 @@ HK.CAST.volleyball=[
  N('Paola Egogo','ITA','Boom Boom',1,1.12,1.1,{sk:5,w:.94,h:1.01,jaw:.2,hair:'buzz',hc:'#120d0a',brow:{a:.6,t:1},eye:{h:3,lash:1},nose:{w:2,l:.95},mouth:'pout',lip:'#a8404a',extra:['stud:#ffe45c']})];
 HK.CAST.boxing=[
  N('Muhammad Allie-Oop','USA','Float Like A Boat',1.12,1.05,1.06,{sk:4,w:.95,h:1.02,jaw:.6,hair:'crop',hc:'#17110d',brow:{a:.1,t:2,up:1},eye:{h:3},nose:{w:2,l:.95},mouth:'grin',mw:7}),
- N('Mike Typhoon','USA','Baddest Man In The Loft',1.06,1.02,1.2,{sk:4,w:1.1,h:.97,jaw:1,hair:'buzz',hc:'#17110d',brow:{a:2,t:3},eye:{h:2,hood:1},nose:{w:3,l:.9},mouth:'grim',gap:1,beard:'stubble',lines:1}),
+ N('Mike Typhoon','USA','Baddest Man In The Loft',1.06,1.02,1.2,{sk:4,w:1.08,h:.99,jaw:.85,hair:'bald',hc:'#120d0a',brow:{a:1.5,t:2},eye:{h:2,hood:1},nose:{w:3,l:.88},mouth:'grin',mw:8,gap:1,lines:1,beard:'stubble',bc:'#cfcac4',extra:['swirl:#1d1411']}),
  N('Tyson Furry','ENG','The Singing King',.98,1.04,1.06,{sk:0,w:1.02,h:1.08,jaw:.5,hair:'bald',hc:'#3a281c',brow:{a:.3,t:2},eye:{h:2,c:'#4a6a86'},nose:{w:1},mouth:'grin',beard:'big',bc:'#3f2c1e'}),
  N('Anthony Joshing','ENG',"I'm Heavy",.98,1.04,1.12,{sk:4,w:.98,h:1.03,jaw:.8,hair:'short',hc:'#17110d',brow:{a:.2,t:2},eye:{h:2},nose:{w:2,l:1},mouth:'grin',beard:'stubble'}),
  N('Oleksandr Unique','UKR','Dancing Feet',1.1,1.04,1.04,{sk:1,w:.96,h:1.02,jaw:.7,hair:'mohawk',hc:'#6a5040',hc2:'#4a3626',brow:{a:.9,t:2},eye:{h:2,c:'#5b7a94'},nose:{w:1,l:1.05},mouth:'smirk',gap:1,beard:'stubble'}),
@@ -251,9 +271,9 @@ for(const sp in HK.CAST)HK.CAST[sp].push(N('Rio','ENG','Runs The Place',1.06,1.0
 HK.CAST.boxing.push(N('Conor McSwagger','IRL','Billion Dollar Strut',1.06,1.04,1.1,{sk:0,w:.97,h:1.02,jaw:.75,hair:'swept',fade:1,hc:'#8a5230',brow:{a:.7,t:2,c:'#7a4526'},eye:{h:2,c:'#5b7fa0'},nose:{w:1,l:1},mouth:'grin',beard:'full',bc:'#a5602f'}));
 /* five more the owner asked for, with the ring names he gave them */
 HK.CAST.boxing.push(
- N('Jake Brawl','USA','The Problem Child',1.02,1.02,1.1,{sk:1,w:1,h:1.03,jaw:.75,hair:'quiff',hc:'#5f4330',brow:{a:.5,t:2,c:'#4e3626'},eye:{h:2,c:'#5f7f8e'},nose:{w:1,l:1.05},mouth:'smirk',beard:'full',bc:'#6d4a33'}),
- N('KS Eye','ENG','The Nightmare',1.05,1.05,1.08,{sk:4,w:.98,h:1.02,jaw:.55,hair:'afro',hc:'#15100d',brow:{a:.3,t:2},eye:{h:3},nose:{w:2,l:.95},mouth:'grin',mw:7,beard:'goatee+stubble',extra:['band:#d3212d:#ffffff']}),
- N('Logan Tall','USA','The Maverick',1,1.04,1.1,{sk:1,w:.98,h:1.08,jaw:.9,hair:'swept',fade:1,hc:'#d8b368',brow:{a:.2,t:2,c:'#a8854a'},eye:{h:2,c:'#5a8cb0'},nose:{w:1,l:1.1},mouth:'grin',mw:7,beard:'stubble',bc:'#b08a50'}),
- N('Daniel Du Blow','ENG','Short Fuse',.96,1,1.17,{sk:4,w:1.05,h:1.05,jaw:.8,hair:'buzz',hc:'#15100d',brow:{a:.7,t:2},eye:{h:2,hood:1},nose:{w:3,l:1},mouth:'flat',beard:'chin+mous',bc:'#1a130f'}),
- N('Ryan Garseeya','USA','King Rye',1.1,1.05,1.08,{sk:1,w:.94,h:1,jaw:.6,hair:'curtains',hc:'#2a1a12',brow:{a:.3,t:3},eye:{h:3,c:'#6a4a2a'},nose:{w:1,l:1},mouth:'smile',extra:['stud:#cfe8ff']}));
+ N('Jake Brawl','USA','The Problem Child',1.02,1.02,1.1,{sk:1,w:.98,h:1,jaw:.6,hair:'curltop',hc:'#d9b45e',hc2:'#6b4c30',brow:{a:.3,t:2,c:'#5a4026'},eye:{h:2,c:'#5a4a30'},nose:{w:2,l:1.02},mouth:'smirk',lip:'#c86a66',beard:'big',bc:'#7d5733'}),
+ N('KS Eye','ENG','The Nightmare',1.05,1.05,1.08,{sk:4,w:.94,h:.94,jaw:.35,chin:1,hair:'locs',hc:'#1c1310',hc2:'#7a3a1e',brow:{a:-.1,t:2},eye:{h:2,hood:1},nose:{w:3,l:.92},mouth:'grin',mw:8,lips:1,beard:'stubble',bc:'#0f0a08',extra:['bandana:#23222a:#f2f2f4']}),
+ N('Logan Tall','USA','The Maverick',1,1.04,1.1,{sk:1,w:.92,h:1.06,jaw:.8,hair:'mane',hc:'#e2c27a',brow:{a:-.5,t:2,c:'#6f5030'},eye:{h:2,c:'#4a3622',hood:1},nose:{w:2,l:1.1},mouth:'pout',lip:'#c46a66',beard:'trim',bc:'#8a5c3c'}),
+ N('Daniel Du Blow','ENG','Short Fuse',.96,1,1.17,{sk:4,w:1.02,h:1.03,jaw:.6,hair:'receding',hc:'#120d0a',brow:{a:.2,t:2},eye:{h:2,hood:1},nose:{w:3,l:1},mouth:'flat',mw:7,lips:1,beard:'trim',bc:'#1f1611'}),
+ N('Ryan Garseeya','USA','King Rye',1.1,1.05,1.08,{sk:2,w:.94,h:1.01,jaw:.85,hair:'pomp',hc:'#22150e',brow:{a:.35,t:3,c:'#24160e'},eye:{h:3,c:'#7a7a48'},nose:{w:1,l:1.02},mouth:'smile',mw:7,lips:1,extra:['stud:#cfe8ff']}));
 })();
