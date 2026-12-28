@@ -24,3 +24,4 @@
 - The Share button appears on result cards that use the shared overlay. Games with their own result screens (Pool, Sand & Steel, Wonderkid and others) don't have it yet.
 - A phone can clear any website's storage when it runs short of space. Installing makes it less likely; only a shop app avoids it.
 - On an iPhone the Home Screen app keeps its own scores, separate from Safari. Apple gives no way round that.
+- Speed on the live site (Lighthouse, a slow phone on a slow connection): Pool 96 of 100; the home page 67, because a first visit fetches about forty fonts for the games' lettering. After that they are on the phone. Laying the lower rooms out late didn't help and broke going back to the same place, so it was taken out. The real fix is saving that lettering as pictures.
