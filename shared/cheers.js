@@ -9,6 +9,7 @@ var SP={
  balloon:[['..aaa..','.abbba.','abcbbba','abcbbba','abbbbba','.abbba.','..aaa..','...a...','...w...','..w....','...w...','....w..','...w...'],[{a:'#a01f1a',b:'#e0342c',c:'#fff',w:'#d8d2c8'},{a:'#1d4f9e',b:'#3f8cff',c:'#fff',w:'#d8d2c8'},{a:'#b88a10',b:'#ffd02e',c:'#fff',w:'#d8d2c8'},{a:'#1f7a3a',b:'#46c864',c:'#fff',w:'#d8d2c8'},{a:'#5a2f9e',b:'#a064ff',c:'#fff',w:'#d8d2c8'}]],
  bubble:[['..aaaa..','.a....a.','a.cc...a','a.c....a','a......a','a.....da','.a..dda.','..aaaa..'],[{a:'#bfeaff',c:'#ffffff',d:'#8ad0ff'},{a:'#ffd0f0',c:'#ffffff',d:'#ff9ae0'},{a:'#d0ffe8',c:'#ffffff',d:'#8af0c0'}]],
  petal:[['.aa..','aaab.','aaabb','.abb.'],[{a:'#ffd3e4',b:'#ff9ec4'},{a:'#ffb8d4',b:'#f07fae'},{a:'#ffffff',b:'#ffd0e2'}]],
+ cup:[['.aaaaaaa.','caabbaaac','c.abaaa.c','.cabaaac.','...aaa...','....a....','...aaa...','..ddddd..'],[{a:'#f2c230',b:'#fff6c8',c:'#c8901c',d:'#5a3820'},{a:'#c8d2de',b:'#ffffff',c:'#8492a4',d:'#3a3038'},{a:'#c87a42',b:'#ffd0a0',c:'#8a4a20',d:'#3a2212'}]],
  star:[['....a....','....a....','...aba...','aaaabaaaa','.aabbbaa.','..abbba..','..aabaa..','.aaa.aaa.','.a.....a.'],[{a:'#ffb81f',b:'#fff3b0'},{a:'#ff9a2e',b:'#ffe08a'},{a:'#8ad8ff',b:'#ffffff'}]],
  duck:[['...aaaa...','..aaaaaa..','..aakaaaoo','..aaaaaooo','...aaaa...','a.aaaaaa..','aaaabbbaa.','aaabbbbaa.','.aaaaaaaa.','..aaaaaa..'],[{a:'#ffd83a',b:'#f0b01c',k:'#17171d',o:'#ff8a1f'}]],
  coin:[['..aaaa..','.abbbba.','abbcabba','abbcabba','abbcabba','abbcabba','.abbbba.','..aaaa..'],[{a:'#b8860b',b:'#ffd23f',c:'#fff3b0'}]],
@@ -28,7 +29,7 @@ var FC=['#ffd23f','#ff5c8a','#6fe3ff','#8fe388','#ffffff','#b7a6ff'];
 var A={
  confetti:function(g,W,H,k,u,n){for(var i=0;i<n;i++){var s=i%2?1:-1,T=k*1.8,a=-Math.PI/2+s*(.2+N(i,1)*.7),v=H*(.7+N(i,2)*.8),x=W/2+s*W*.16+Math.cos(a)*v*T,y=H*.66+Math.sin(a)*v*T+H*.95*T*T;g.save();g.translate(x,y);g.rotate(i+T*4);g.scale(1,Math.cos(T*9+i));g.fillStyle=FC[i%6];g.fillRect(-u*1.4,-u*2,u*2.8,u*4);g.restore()}},
  hearts:rise('heart',4),balloons:rise('balloon',3),bubbles:rise('bubble',5),petals:fall('petal',9,9),flakes:fall('snow',6,3),
- ducks:burst('duck',5),stars:burst('star',9),pizza:burst('pizza',8),coins:burst('coin',0,1),
+ ducks:burst('duck',5),stars:burst('star',9),pizza:burst('pizza',8),coins:burst('coin',0,1),trophies:burst('cup',3),
  ghosts:rise('ghost',9),
  fireworks:function(g,W,H,k,u,n){var S=Math.max(4,Math.round(n/7));for(var j=0;j<S;j++){var t0=j/S*.62,T=(k-t0)/.38;if(T<0||T>1)continue;var X=W*(.14+N(j,1)*.72),Y=H*(.16+N(j,2)*.36),c=FC[j%6];if(T<.25){var q=T/.25;for(var m=0;m<5;m++){g.globalAlpha=1-m/5;g.fillStyle='#fff3c0';g.fillRect(X-u/2,H-(H-Y)*(1-(1-q)*(1-q))+m*u*2.4,u,u*2)}g.globalAlpha=1;continue}
    var b=(T-.25)/.75,R=Math.min(W,H)*(.2+N(j,3)*.12)*(1-Math.pow(1-b,3));for(var r=1;r>.3;r-=.33)for(var i=0;i<20;i++){var a=i/20*TAU+j;for(var h=0;h<3;h++){g.globalAlpha=Math.max(0,1-b)*(1-h*.3);g.fillStyle=h?c:'#fffbe0';var d=R*r*(1-h*.09);g.fillRect(X+Math.cos(a)*d-u*.7,Y+Math.sin(a)*d+b*b*H*.06-u*.7,u*1.5,u*1.5)}}g.globalAlpha=1}},

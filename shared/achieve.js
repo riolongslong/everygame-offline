@@ -48,12 +48,12 @@ const CUP='<svg viewBox="0 0 24 24" fill="#5a3b06"><path d="M7 3h10v2h3v3a4 4 0 
 function css(){if(document.getElementById('ega-css'))return;const s=document.createElement('style');s.id='ega-css';s.textContent=CSS;(document.head||document.documentElement).appendChild(s)}
 function pump(){if(busy||!queue.length||!document.body)return;busy=true;css();const a=queue.shift();
   const b=document.createElement('div');b.className='ega-b';b.setAttribute('role','status');
-  b.innerHTML=`<span class="cup">${CUP}</span><span><small>Achievement</small><b>${esc(a.n)}</b><em>${esc(a.d||'')}</em></span>${a.c?`<span class="pay">+${a.c}</span>`:''}`;
+  b.innerHTML=`<span class="cup">${CUP}</span><span><small>${esc(a.t||'Achievement')}</small><b>${esc(a.n)}</b><em>${esc(a.d||'')}</em></span>${a.c?`<span class="pay">+${a.c}</span>`:''}`;
   document.body.appendChild(b);
   try{if(window.RG&&RG.sfx)RG.sfx('coin');if(navigator.vibrate)navigator.vibrate([12,40,18])}catch(e){}
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
   setTimeout(()=>{b.classList.remove('in');setTimeout(()=>{b.remove();busy=false;pump()},450)},3200)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pump);
 
-window.EGA={define,unlock,has,best,getBest,list,summary};
+window.EGA={/* a banner of somebody else's in the same queue */show(a){queue.push(a);pump()},define,unlock,has,best,getBest,list,summary};
 })();
