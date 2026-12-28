@@ -53,7 +53,7 @@ const ALLNATS=Object.values(NATS).flat();
 const KEY='eg.wonderkid.save';
 let G=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}})();
 let oldSave=false;if(G&&G.v!==2){oldSave=true;G=null}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const save=()=>{if(PT)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
 const L=()=>LEVEL[G.lvl];
 const LGc=()=>LG[G.lg];
 const money=n=>LGc().cur+Math.round(n).toLocaleString('en-GB');

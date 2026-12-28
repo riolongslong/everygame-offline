@@ -1,0 +1,10 @@
+/* ===================== TWELVE DAYS (a party contest) =====================
+   Everybody sets out from Wheatley with the same purse and the same markets: richest after twelve days wins. Your own journey waits in PT.keep, untouched. */
+let PT=null;const PTD=12;
+function ptStart(seed,lvl,name){const keep=PT?PT.keep:[S,META];PT={keep,over:0};META={endings:{},best:0,games:0};EGParty.seeded(seed,()=>{S=newGame(DIFFS[lvl]?lvl:'normal')});S.hero=newHero({name:name||'Wren'});closeModal();$('#road').hidden=true;UI.travel=false;UI.mtab='market';UI.tab='market';document.body.classList.add('pt');startGame();
+  modal(`<h2>Twelve days</h2><p>Everybody has the same ${S.coin} crowns and the same markets. The richest after twelve days wins. Your goods and your ride count too.</p><button class="big" data-x>Open the market</button>`);$('#ov [data-x]').onclick=()=>{closeModal();setTab('market')}}
+/* called whenever the town screen is drawn */
+function ptCheck(){if(PT.over||!S.ending&&S.day<PTD)return;PT.over=1;PT.w=Math.max(0,worth(S));sfx('fanfare');modal(`<h2>${S.ending?'The journey is over':'Twelve days are up'}</h2><div class="kv"><span>Your fortune</span><b>${cr(PT.w)}</b><span>Best trade</span><b>${cr(S.stats.best||0)}</b><span>Journeys</span><b>${S.stats.trips||0}</b></div><p class="mut">The board shows how everybody else is getting on.</p><button class="big" id="ptb">${PT.keep[0]?'Back to my journey':'Close'}</button>`);$('#ptb').onclick=ptHome}
+function ptMenu(){modal(`<h2>Day ${Math.min(PTD,S.day)} of ${PTD}</h2><p>You are worth ${cr(Math.max(0,worth(S)))}.</p><button class="big" data-x>Keep trading</button><button class="alt" id="ptb">Stop here</button>`);$('#ov [data-x]').onclick=closeModal;$('#ptb').onclick=ptHome}
+function ptHome(){if(!PT)return;[S,META]=PT.keep;PT=null;document.body.classList.remove('pt');closeModal();UI.travel=false;titleScreen()}
+window.WFP={lvl:()=>{const s=PT?PT.keep[0]:S;return s?s.diff:'normal'},start:ptStart,get:()=>{if(!PT||!S)return null;const w=PT.over?PT.w:Math.max(0,worth(S));return{s:w,l:fmtN(w)+' cr',p:Math.min(1,S.day/PTD),over:!!PT.over}},home:ptHome};

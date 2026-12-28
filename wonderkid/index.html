@@ -460,6 +460,7 @@ td.zone-sh{color:#c9b3ff!important}.tapc{cursor:pointer}.sc u{color:var(--acc);t
 .sb .t{position:relative}.sb .t.hit::after{content:'';position:absolute;inset:0;background:#fff;opacity:0;animation:gflash .5s ease-in-out 3;pointer-events:none}
 @keyframes gflash{0%,100%{opacity:0}45%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.fl .fr.goal.now::after,.sb .t.hit::after{animation:none}}
+.ptd{display:inline-flex;gap:6px}.ptd i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff70;box-sizing:border-box}.ptd i.y{background:#4fd06a;border-color:#4fd06a}.ptd i.n{background:#e0523f;border-color:#e0523f}.ptd i.c{border-color:#ffe14a}
 </style>
 </head><body>
 <header><div class="wm">Wonder<b>kid</b></div><div class="grow"></div><span id="snd"></span><button class="hb" id="helpBtn" aria-label="How to play">?</button></header>
@@ -1228,7 +1229,7 @@ const ALLNATS=Object.values(NATS).flat();
 const KEY='eg.wonderkid.save';
 let G=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}})();
 let oldSave=false;if(G&&G.v!==2){oldSave=true;G=null}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const save=()=>{if(PT)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
 const L=()=>LEVEL[G.lvl];
 const LGc=()=>LG[G.lg];
 const money=n=>LGc().cur+Math.round(n).toLocaleString('en-GB');
@@ -2102,7 +2103,7 @@ function keeper(dt,spd,since){const b=S.ball,Lv=L();
     else if(spd<16&&b.y<11&&b.z<1&&Math.abs(b.x-55)<16){tx=b.x;ty=Math.max(1,b.y)}
     else if(!S.pen&&S.type!=='fk'&&S.type!=='corner'&&b.y<24&&b.z<1&&spd<30&&Math.abs(b.x-55)<20&&S.me&&hyp(S.me.x-b.x,S.me.y-b.y)<4){tx=55+(b.x-55)*.6;ty=clamp(b.y*.33,1.6,7.5)}
     if((!k.dive||S.t-k.dive>1.1)&&b.vy<-15&&b.y<7&&Math.abs(b.x-k.x)>.8){k.dive=S.t;k.diveS=b.x>k.x?1:-1;const t=b.y/Math.max(1,-b.vy);k.dx=clamp(b.x+b.vx*t,GL-1.5,GR+1.5)}
-    if(k.dive&&S.t-k.dive<.42){stepTo(k,k.dx,k.y,ks*2.3,dt);return}
+    if(k.dive&&S.t-k.dive<.42){stepTo(k,k.dx??k.x,k.y,ks*2.3,dt);return}
     if(k.dive&&S.t-k.dive<.95)return;
     stepTo(k,clamp(tx,GL-2.5,GR+2.5),ty,ks,dt)}}
 function penDive(){const b=S.ball,t=b.y/Math.max(1,-b.vy),px=b.x+b.vx*t,Lv=L();S.dive=Math.random()<Lv.pg?px:Math.random()<.3?55:(px>55?GL+1.5:GR-1.5)}
@@ -2219,7 +2220,7 @@ function end(kind){if(S.ph==='done')return;S.ph='done';if(S.mode==='match'&&M){i
   if(M.cur){M.ch=M.ch||[];M.ch.push({min:M.cur.min,type:M.cur.type,kind,mine,fromPass:!!S.fromMyPass,d:M.rating-M.cur.r0});M.cur=null}
   let t=TXT[kind];if(!mine&&kind==='goal')t=S.fromMyPass?'Assist!':'GOAL!';if(!mine&&['parry','catch'].includes(kind))t='Saved!';
   call(t,t.length>8);com(commentary(kind,mine));
-  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){M.focusNow=false;M.i++;const gl=kind==='goal';M.feed.push({t:res,side:'us',m:M.min,g:gl?1:0,my:1});feedShow();if(gl)feedPaint(true);setTimeout(feedRun,gl?GOALWAIT:1000)}};
+  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){if(PT){ptNext(kind==='goal');return}M.focusNow=false;M.i++;const gl=kind==='goal';M.feed.push({t:res,side:'us',m:M.min,g:gl?1:0,my:1});feedShow();if(gl)feedPaint(true);setTimeout(feedRun,gl?GOALWAIT:1000)}};
   if(kind==='goal'&&S.rec&&S.rec.length>20&&!(G.opt&&G.opt.noRep)){S.goalT=S.t;S.repStart=S.t+3.1;S.repGo=go}else setTimeout(go,kind==='goal'?2800:1300)}
 
 /* ---------- hitting the ball ----------
@@ -2711,6 +2712,24 @@ function newSeason(offer){const Rv=G.reviewed,cur=G.table[myIdx()],nx=turnSeason
   G.callup=null;G.season++;G.age++;G.week=0;G.train=2;G.social=2;G.energy=100;G.fx=fixtures(12);G.reviewed=null;
   G.stat={apps:0,goals:0,assists:0,passes:0,ratings:[],starman:0,hat:0};setTargets();news('New season targets',`The manager wants ${G.tg.goals} goals, ${G.tg.apps} appearances and an average rating of ${G.tg.avg.toFixed(1)} from ${G.name}.`);save();sfx('fanfare');hub()}
 
+/* =================== EIGHT CHANCES (a party contest) ===================
+   Everybody gets the same eight chances with the same player: most goals wins. Your own career waits in PT.keep and nothing is saved meanwhile (save()). */
+var PT=null;const PTN=8;
+function ptStart(seed,lvl,name){stopLoop();S=null;M=null;$$('.scr,.ov').forEach(x=>x.remove());document.body.style.overflow='';const keep=PT?PT.keep:G;PT={keep,seed,i:0,g:0,ok:[]};
+  EGParty.seeded(seed,()=>{newCareer({name:name||'Player',pos:'ST',lvl:LEVEL[lvl]?lvl:'normal',nat:'England',lg:'England'});for(const k in G.sk)G.sk[k]=62;G.opt={...(keep&&keep.opt),noRep:1};const T=G.table,me=T[myIdx()],opp=T.find(t=>t!==me);
+    PT.ty=['oneon','fk','cross','pen','oneon','fk','cross','pen'].map(t=>[t,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+    M={comp:null,intl:false,me,opp:{...opp,str:me.str},home:true,us:0,them:0,n:0,i:0,min:0,rating:6,goals:0,assists:0,passes:0,lost:0,shots:0,sot:0,kp:0,drb:0,wx:'sun',pads:0,touches:0,onetwo:0,hints:L().hints,sc:[],sc2:[],log:[],feed:[],q:[],kit:'home',luck:1,lastCh:-9}});
+  ticker(false);ptChance()}
+function ptDots(){return `<span class="ptd" aria-label="${PT.g} goals">${Array.from({length:PTN},(_,i)=>`<i class="${i<PT.ok.length?PT.ok[i]?'y':'n':i===PT.i?'c':''}"></i>`).join('')}</span>`}
+function ptChance(){M.n=PT.i+1;M.min=PT.i*11+4;G.energy=95;A.innerHTML=`<div class="minr" style="margin-top:6px"><span class="it" style="font-size:22px;color:#fff">Chance ${PT.i+1} of ${PTN}</span>${ptDots()}</div>
+    <div class="stage" id="stage"><canvas id="cv"></canvas><div class="tip" id="tip" style="display:none"></div></div><div class="minr" style="min-height:22px"><span id="com" style="color:#fff"></span></div><div class="mfoot"><button class="gb grey" id="hint">Hint · ${EGH.n(M.hints)}</button></div>`;
+  $('#hint').onclick=hint;scrollTo(0,0);M.cur=null;EGParty.seeded(PT.seed+PT.i*7919+1,()=>scene(PT.ty[PT.i]));PT.sg=PT.ty.join()+S.ball.x+S.defs.map(d=>d.x)}
+/* after each one: any goal your side scores counts, yours or a team-mate's from your pass */
+function ptNext(goal){PT.ok.push(goal?1:0);if(goal)PT.g++;PT.i++;if(PT.i<PTN){setTimeout(()=>PT&&ptChance(),350);return}stopLoop();S=null;PT.over=1;sfx(PT.g>=4?'fanfare':'tick');
+  A.innerHTML=`<div class="plate ft"><div class="k">Eight chances</div><div class="ttl it" style="margin:8px 0 4px;font-size:44px">${PT.g} goal${PT.g===1?'':'s'}</div>${ptDots()}<p style="margin:12px 0">The board shows how everybody else is getting on.</p><button class="gb full" id="ptb">${PT.keep?'Back to my career':'Close'}</button></div>`;$('#ptb').onclick=ptHome}
+function ptHome(){if(!PT)return;stopLoop();G=PT.keep;PT=null;S=null;M=null;hub()}
+window.WKP={lvl:()=>PT&&PT.keep?PT.keep.lvl:G?G.lvl:'normal',start:ptStart,get:()=>PT?{s:PT.g*100-(PT.over?0:.5),l:PT.g+' / '+PT.ok.length,p:PT.i/PTN,over:!!PT.over}:null,
+  sig:()=>PT.sg,test(n){PT.g=n;PT.i=PTN-1;PT.ok=Array(PTN-1).fill(0);ptNext(false)},home:ptHome};
 /* ---------- title + new career ---------- */
 function title(){ticker(false);A.innerHTML=`<div class="titl"><canvas id="tcv"></canvas><div class="tw"><div class="logo it">WONDER<b>KID</b></div><div class="sub it">Live the life of a football star</div></div>
   <div class="tb">${oldSave?'<p class="mut" style="text-align:center;margin:0;color:#fff;text-shadow:0 1px 3px #000">Wonderkid has been rebuilt, so careers start fresh.</p>':''}<button class="gb full" id="newc" style="min-height:62px;font-size:28px">New career</button></div></div>`;

@@ -1,0 +1,10 @@
+/* =================== THE SHOOT-OUT (a party contest) ===================
+   Two rounds of five racks with the same shooter for everybody: most points over both wins. Your own career waits in PT.keep and nothing is saved meanwhile (save()). */
+var PT=null;
+function ptStart(seed,lvl,name){stopLoop();if(S){removeEventListener('resize',onResize);S=null}closeSheet();const keep=PT?PT.keep:[G,WD];PT={keep,r:[],over:0};
+  EGParty.seeded(seed,()=>{newCareer({name:name||'Player',pos:'SG',lvl:LEVEL[lvl]?lvl:'normal',look:keep[0]&&keep[0].look||{skin:SKINS[2],hair:HAIRS[0],band:'',style:1,shoe:'#111'},ht:keep[0]&&keep[0].ht})});G.sk.sht=66;ptRound()}
+function ptRound(){const n=PT.r.length;startPoss({...courtOpts(),mode:'shoot',con:true,title:`Round ${n+1} of 2`,sit:'',head:`Round ${n+1} of 2`,sub:'Hold Shoot and let go in the green. The gold ball at the end of each rack is worth two.'},res=>{if(!PT)return;PT.r.push(res.score||0);if(PT.r.length<2&&res.kind!=='quit'&&res.kind!=='skip')ptRound();else ptOver()});setTimeout(()=>{if(PT&&PT.r.length===n)begin()},1800)}
+const ptSum=()=>PT.r.reduce((a,b)=>a+b,0);
+function ptOver(){PT.over=1;sfx(ptSum()>=24?'fanfare':'tap');A.innerHTML=`<div class="plate pad" style="margin:80px auto 0;max-width:460px;text-align:center"><div class="k">The shoot-out</div><div style="font:italic 900 64px/1.1 'Barlow Condensed',sans-serif">${ptSum()} points</div><p>${PT.r.map((x,i)=>`Round ${i+1}: ${x}`).join(' · ')}</p><p class="mut">The board shows how everybody else is getting on.</p><button class="gb full" id="ptb">${PT.keep[0]?'Back to my career':'Close'}</button></div>`;$('#ptb').onclick=ptHome}
+function ptHome(){if(!PT)return;[G,WD]=PT.keep;PT=null;S=null;closeSheet();if(G)hub();else title()}
+window.PRP={lvl:()=>{const g=PT?PT.keep[0]:G;return g?g.lvl:'normal'},start:ptStart,get:()=>{if(!PT)return null;const s=ptSum()+(S&&S.con&&!PT.over&&S.res==null?S.score:S&&S.res?S.res.score||0:0);return{s,l:s+' pts',p:(PT.r.length+(S?Math.min(1,S.shots/25):0))/2,over:!!PT.over}},sig:()=>G.lvl+G.sk.sht+S.mode,test(n){stopLoop();removeEventListener('resize',onResize);S=null;PT.r=[n,0];ptOver()},home:ptHome};

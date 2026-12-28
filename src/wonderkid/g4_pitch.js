@@ -284,7 +284,7 @@ function keeper(dt,spd,since){const b=S.ball,Lv=L();
     else if(spd<16&&b.y<11&&b.z<1&&Math.abs(b.x-55)<16){tx=b.x;ty=Math.max(1,b.y)}
     else if(!S.pen&&S.type!=='fk'&&S.type!=='corner'&&b.y<24&&b.z<1&&spd<30&&Math.abs(b.x-55)<20&&S.me&&hyp(S.me.x-b.x,S.me.y-b.y)<4){tx=55+(b.x-55)*.6;ty=clamp(b.y*.33,1.6,7.5)}
     if((!k.dive||S.t-k.dive>1.1)&&b.vy<-15&&b.y<7&&Math.abs(b.x-k.x)>.8){k.dive=S.t;k.diveS=b.x>k.x?1:-1;const t=b.y/Math.max(1,-b.vy);k.dx=clamp(b.x+b.vx*t,GL-1.5,GR+1.5)}
-    if(k.dive&&S.t-k.dive<.42){stepTo(k,k.dx,k.y,ks*2.3,dt);return}
+    if(k.dive&&S.t-k.dive<.42){stepTo(k,k.dx??k.x,k.y,ks*2.3,dt);return}
     if(k.dive&&S.t-k.dive<.95)return;
     stepTo(k,clamp(tx,GL-2.5,GR+2.5),ty,ks,dt)}}
 function penDive(){const b=S.ball,t=b.y/Math.max(1,-b.vy),px=b.x+b.vx*t,Lv=L();S.dive=Math.random()<Lv.pg?px:Math.random()<.3?55:(px>55?GL+1.5:GR-1.5)}
@@ -401,6 +401,6 @@ function end(kind){if(S.ph==='done')return;S.ph='done';if(S.mode==='match'&&M){i
   if(M.cur){M.ch=M.ch||[];M.ch.push({min:M.cur.min,type:M.cur.type,kind,mine,fromPass:!!S.fromMyPass,d:M.rating-M.cur.r0});M.cur=null}
   let t=TXT[kind];if(!mine&&kind==='goal')t=S.fromMyPass?'Assist!':'GOAL!';if(!mine&&['parry','catch'].includes(kind))t='Saved!';
   call(t,t.length>8);com(commentary(kind,mine));
-  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){M.focusNow=false;M.i++;const gl=kind==='goal';M.feed.push({t:res,side:'us',m:M.min,g:gl?1:0,my:1});feedShow();if(gl)feedPaint(true);setTimeout(feedRun,gl?GOALWAIT:1000)}};
+  const res=commentary(kind,mine),go=()=>{if(M&&S&&S.mode==='match'){if(PT){ptNext(kind==='goal');return}M.focusNow=false;M.i++;const gl=kind==='goal';M.feed.push({t:res,side:'us',m:M.min,g:gl?1:0,my:1});feedShow();if(gl)feedPaint(true);setTimeout(feedRun,gl?GOALWAIT:1000)}};
   if(kind==='goal'&&S.rec&&S.rec.length>20&&!(G.opt&&G.opt.noRep)){S.goalT=S.t;S.repStart=S.t+3.1;S.repGo=go}else setTimeout(go,kind==='goal'?2800:1300)}
 

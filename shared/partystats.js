@@ -29,6 +29,7 @@
   var room=function(names,win){var ms=P.members(),out=[],w=[];for(var i=0;i<names.length;i++){if(!names[i])continue;var f=ms.filter(function(m){return m.name.slice(0,14)===String(names[i]).slice(0,14)});if(f.length!==1)return null;out.push([f[0].id,null]);if(win.indexOf(i)>=0)w.push(f[0].id)}
     return out.length>1?{p:out,w:w,host:true}:null};
   var READ={
+    boardroom:function(){return window.EGClubEnd},boardhoops:function(){return window.EGClubEnd},
     chess:function(){return G&&G.online&&G.side&&G.over?side(G.winner||null,G.side):null},
     checkers:function(){if(!G||!G.online||G.watch||!G.over)return null;return side(/draw/i.test(G.result)?null:-G.turn,G.side)},
     connect4:function(){return cfg.mode==='online'&&over&&PT.seat()>=0?side(over.p?over.p-1:null,PT.seat()):null},
@@ -41,6 +42,7 @@
       var t=G.players.map(function(p){return [p.remote||myId(),p.total]}),b=Math.min.apply(null,t.map(function(x){return x[1]}));return {p:t,w:t.filter(function(x){return x[1]===b}).map(function(x){return x[0]}),host:true}},
     basketball:head,tennis:head,hockey:head,volleyball:head,boxing:head,
     neonhockey:function(){return mode==='net'&&!running&&(score[0]>=WIN||score[1]>=WIN)?two(score[0],score[1]):null},
+    poppatrol:function(){var e=typeof CO!=='undefined'&&CO.end;return e&&e.host&&e.p.length>1?{p:e.p,w:e.win?e.p.map(function(a){return a[0]}):[],co:1,k:e.g}:null},
     blobfeast:function(){if(!W||!W.party||!W.won||!NET.host)return null;var l=Object.keys(W.P).map(function(k){return W.P[k]}).filter(function(p){return p.hum});return l.length>1?{p:l.map(function(p){return [p.id,Math.floor(p.peak)]}),w:[(W.P[W.won]||{}).id],host:true}:null},
     rodsbingo:function(){var s=window.RODB&&RODB.st;if(!s||!s.net||s.ph!=='end'||s.host!==myId()||s.P.length<2)return null;var t=s.P.map(function(p){return [p.id,RODB.total(p.id)]}),b=Math.max.apply(null,t.map(function(x){return x[1]}));return {p:t,w:t.filter(function(x){return x[1]===b}).map(function(x){return x[0]}),host:true}},
     stowaway:function(){if(!SP.on||!SP.host||!G||!G.over||G.winImp==null)return null;var l=G.ppl.filter(function(p){return p.me||p.rem}),id=function(p){return p.me?myId():p.rem};

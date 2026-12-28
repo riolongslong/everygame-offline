@@ -7,7 +7,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};
 const fmtN=n=>Math.round(n).toLocaleString('en-GB');
 const cr=n=>`<span class="cr">${fmtN(n)}</span>`;
-function save(){try{if(S)localStorage.setItem(SAVEK,JSON.stringify(S));localStorage.setItem(METAK,JSON.stringify(META))}catch(e){}}
+function save(){if(PT)return;try{if(S)localStorage.setItem(SAVEK,JSON.stringify(S));localStorage.setItem(METAK,JSON.stringify(META))}catch(e){}}
 function loadAll(){try{META=Object.assign(META,JSON.parse(localStorage.getItem(METAK)||'{}'));S=JSON.parse(localStorage.getItem(SAVEK)||'null')}catch(e){S=null}if(S&&S.v!==1)S=null;if(S&&S.trip){S.at=S.trip.from;S.trip=null}}
 /* ---------- trophies ---------- */
 const ACH=[['profit','First profit','Sell goods for more than you paid',20],['cart','Wheels','Buy a horse and cart',30],['wagon','Rolling warehouse','Buy an ox wagon',50],['k5','Comfortable','Be worth 5,000 crowns',40],
@@ -58,7 +58,7 @@ function endingsGallery(){modal(`<h2>Endings</h2><div class="egal">${Object.entr
 /* ---------- the game screen ---------- */
 function startGame(){$('#title').hidden=true;$('#game').hidden=false;document.body.classList.add('ingame');UI.sel=null;MAPK='';resize();render();}
 function setTab(t){UI.tab=t==='map'?UI.tab:t;UI.mtab=t;render()}
-function render(){if(!S)return;if(S.ending)return endingScreen();renderTop();renderPanel();renderInfo();drawMapNow();checkAch();save();flushNotes()}
+function render(){if(!S)return;if(S.ending)return PT?ptCheck():endingScreen();renderTop();renderPanel();renderInfo();drawMapNow();if(!PT)checkAch();save();flushNotes();if(PT)ptCheck()}
 function flushNotes(){if(!S.fresh||!S.fresh.length)return;const n=S.fresh.splice(0);for(const x of n.slice(-2))toast(x.t)}
 function renderTop(){const L=load(S),C=cap(S);
   $('#stats').innerHTML=`<span class="st coin" title="Crowns">${cr(S.coin)}</span><span class="st" title="Date">📅 ${dateStr(S.day)}</span><span class="st ${S.hp<40?'warn':''}" title="Health">❤ ${Math.max(0,Math.round(S.hp))}</span>
@@ -208,5 +208,5 @@ function boot(){loadAll();
    c.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x;if(Math.abs(dx)>6)UI.dragged=true;if(UI.dragged){const M=mapGeom();UI.panX=st.p-dx/M.k;drawMapNow()}});
    addEventListener('pointerup',()=>{st=null;setTimeout(()=>UI.dragged=false,30)})}addEventListener('resize',()=>{if(S&&!$('#game').hidden){resize();renderPanel()}});
   $$('#mtabs button').forEach(b=>b.onclick=()=>{if(UI.travel)return;sfx('tab');setTab(b.dataset.t)});$$('#ptabs button').forEach(b=>b.onclick=()=>{if(UI.travel)return;sfx('tab');UI.tab=b.dataset.t;render()});
-  $('#menuB').onclick=()=>{if(UI.travel)return;save();titleScreen()};
+  $('#menuB').onclick=()=>{if(UI.travel)return;if(PT){ptMenu();return}save();titleScreen()};
   document.fonts.ready.then(()=>titleScreen());setInterval(()=>{if(S&&!UI.travel&&!$('#game').hidden)drawMapNow()},1000)}

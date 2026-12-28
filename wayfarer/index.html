@@ -155,6 +155,8 @@ body.onroad #game{visibility:hidden}
 @media (min-width:1000px){.tin:has(#tDiff){justify-items:end;padding-right:6vw}}
 @media (max-width:700px){.tin:has(#tDiff){align-items:start;padding-top:max(58px,env(safe-area-inset-top,0px))}}
 
+@media(max-width:899px){body.pt #game{padding-bottom:48px;box-sizing:border-box}body.pt #road{padding-bottom:48px;box-sizing:border-box}}
+
 </style>
 </head><body>
 <section id="title" aria-label="Wayfarer"></section>
@@ -1815,7 +1817,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const sfx=n=>{try{RG.sfx(n)}catch(e){}};
 const fmtN=n=>Math.round(n).toLocaleString('en-GB');
 const cr=n=>`<span class="cr">${fmtN(n)}</span>`;
-function save(){try{if(S)localStorage.setItem(SAVEK,JSON.stringify(S));localStorage.setItem(METAK,JSON.stringify(META))}catch(e){}}
+function save(){if(PT)return;try{if(S)localStorage.setItem(SAVEK,JSON.stringify(S));localStorage.setItem(METAK,JSON.stringify(META))}catch(e){}}
 function loadAll(){try{META=Object.assign(META,JSON.parse(localStorage.getItem(METAK)||'{}'));S=JSON.parse(localStorage.getItem(SAVEK)||'null')}catch(e){S=null}if(S&&S.v!==1)S=null;if(S&&S.trip){S.at=S.trip.from;S.trip=null}}
 /* ---------- trophies ---------- */
 const ACH=[['profit','First profit','Sell goods for more than you paid',20],['cart','Wheels','Buy a horse and cart',30],['wagon','Rolling warehouse','Buy an ox wagon',50],['k5','Comfortable','Be worth 5,000 crowns',40],
@@ -1866,7 +1868,7 @@ function endingsGallery(){modal(`<h2>Endings</h2><div class="egal">${Object.entr
 /* ---------- the game screen ---------- */
 function startGame(){$('#title').hidden=true;$('#game').hidden=false;document.body.classList.add('ingame');UI.sel=null;MAPK='';resize();render();}
 function setTab(t){UI.tab=t==='map'?UI.tab:t;UI.mtab=t;render()}
-function render(){if(!S)return;if(S.ending)return endingScreen();renderTop();renderPanel();renderInfo();drawMapNow();checkAch();save();flushNotes()}
+function render(){if(!S)return;if(S.ending)return PT?ptCheck():endingScreen();renderTop();renderPanel();renderInfo();drawMapNow();if(!PT)checkAch();save();flushNotes();if(PT)ptCheck()}
 function flushNotes(){if(!S.fresh||!S.fresh.length)return;const n=S.fresh.splice(0);for(const x of n.slice(-2))toast(x.t)}
 function renderTop(){const L=load(S),C=cap(S);
   $('#stats').innerHTML=`<span class="st coin" title="Crowns">${cr(S.coin)}</span><span class="st" title="Date">📅 ${dateStr(S.day)}</span><span class="st ${S.hp<40?'warn':''}" title="Health">❤ ${Math.max(0,Math.round(S.hp))}</span>
@@ -2016,7 +2018,7 @@ function boot(){loadAll();
    c.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x;if(Math.abs(dx)>6)UI.dragged=true;if(UI.dragged){const M=mapGeom();UI.panX=st.p-dx/M.k;drawMapNow()}});
    addEventListener('pointerup',()=>{st=null;setTimeout(()=>UI.dragged=false,30)})}addEventListener('resize',()=>{if(S&&!$('#game').hidden){resize();renderPanel()}});
   $$('#mtabs button').forEach(b=>b.onclick=()=>{if(UI.travel)return;sfx('tab');setTab(b.dataset.t)});$$('#ptabs button').forEach(b=>b.onclick=()=>{if(UI.travel)return;sfx('tab');UI.tab=b.dataset.t;render()});
-  $('#menuB').onclick=()=>{if(UI.travel)return;save();titleScreen()};
+  $('#menuB').onclick=()=>{if(UI.travel)return;if(PT){ptMenu();return}save();titleScreen()};
   document.fonts.ready.then(()=>titleScreen());setInterval(()=>{if(S&&!UI.travel&&!$('#game').hidden)drawMapNow()},1000)}
 
 /* ===================== WAYFARER: the journey screen ===================== */
@@ -2163,6 +2165,17 @@ function titleSetup(W,H,d,s,hour){const T=titleParty();Object.assign(RS,{terr:'r
 let titleRaf=0;function titleScene(){cancelAnimationFrame(titleRaf);let T=null,last=0,w=0,h=0;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const f=now=>{const c=$('#tmap');if(!c||$('#title').hidden||!$('#road').hidden)return;titleRaf=requestAnimationFrame(f);if(c.style.visibility==='hidden')return;const r=c.parentElement.getBoundingClientRect();if(!r.width)return;
   if(!T||w!==r.width||h!==r.height){w=r.width;h=r.height;const d=Math.min(w*h>900000?1.25:2,devicePixelRatio||1);c.style.width=w+'px';c.style.height=h+'px';c.width=w*d;c.height=h*d;T=titleSetup(w,h,d,Math.max(1.5,Math.min(h*.0062,w>999?w/262:w/190)),17.6);RS.wx=900;last=0}
   const dt=last?Math.min(.05,(now-last)/1000):.016;if(still&&last)return;last=now;RS.want=still?0:13*RS.s;roadFrame(c.getContext('2d'),T,dt)};titleRaf=requestAnimationFrame(f)}
+
+/* ===================== TWELVE DAYS (a party contest) =====================
+   Everybody sets out from Wheatley with the same purse and the same markets: richest after twelve days wins. Your own journey waits in PT.keep, untouched. */
+let PT=null;const PTD=12;
+function ptStart(seed,lvl,name){const keep=PT?PT.keep:[S,META];PT={keep,over:0};META={endings:{},best:0,games:0};EGParty.seeded(seed,()=>{S=newGame(DIFFS[lvl]?lvl:'normal')});S.hero=newHero({name:name||'Wren'});closeModal();$('#road').hidden=true;UI.travel=false;UI.mtab='market';UI.tab='market';document.body.classList.add('pt');startGame();
+  modal(`<h2>Twelve days</h2><p>Everybody has the same ${S.coin} crowns and the same markets. The richest after twelve days wins. Your goods and your ride count too.</p><button class="big" data-x>Open the market</button>`);$('#ov [data-x]').onclick=()=>{closeModal();setTab('market')}}
+/* called whenever the town screen is drawn */
+function ptCheck(){if(PT.over||!S.ending&&S.day<PTD)return;PT.over=1;PT.w=Math.max(0,worth(S));sfx('fanfare');modal(`<h2>${S.ending?'The journey is over':'Twelve days are up'}</h2><div class="kv"><span>Your fortune</span><b>${cr(PT.w)}</b><span>Best trade</span><b>${cr(S.stats.best||0)}</b><span>Journeys</span><b>${S.stats.trips||0}</b></div><p class="mut">The board shows how everybody else is getting on.</p><button class="big" id="ptb">${PT.keep[0]?'Back to my journey':'Close'}</button>`);$('#ptb').onclick=ptHome}
+function ptMenu(){modal(`<h2>Day ${Math.min(PTD,S.day)} of ${PTD}</h2><p>You are worth ${cr(Math.max(0,worth(S)))}.</p><button class="big" data-x>Keep trading</button><button class="alt" id="ptb">Stop here</button>`);$('#ov [data-x]').onclick=closeModal;$('#ptb').onclick=ptHome}
+function ptHome(){if(!PT)return;[S,META]=PT.keep;PT=null;document.body.classList.remove('pt');closeModal();UI.travel=false;titleScreen()}
+window.WFP={lvl:()=>{const s=PT?PT.keep[0]:S;return s?s.diff:'normal'},start:ptStart,get:()=>{if(!PT||!S)return null;const w=PT.over?PT.w:Math.max(0,worth(S));return{s:w,l:fmtN(w)+' cr',p:Math.min(1,S.day/PTD),over:!!PT.over}},home:ptHome};
 
 /* ===================== WAYFARER: wood-type logo ===================== */
 const WF_FONTS=['400 90px "Rye"'];

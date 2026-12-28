@@ -12,7 +12,7 @@ function sheet(html,onClose){closeSheet();const d=document.createElement('div');
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]')){closeSheet();onClose&&onClose()}});const b=d.querySelector('button');b&&b.focus();return d}
 function closeSheet(){$$('.ov').forEach(o=>o.remove())}
 const KEY='pr2.save';let G=null;
-function save(){const put=()=>localStorage.setItem(KEY,JSON.stringify({...G,W:packWorld(WD)}));try{put()}catch(e){/* storage is nearly full: drop other players' older seasons and try again */try{for(const i in WD.P)if(!WD.P[i].me)WD.P[i].h=WD.P[i].h.slice(-1);put()}catch(x){toast('This device is out of storage space, so progress cannot be saved.')}}}
+function save(){if(PT)return;const put=()=>localStorage.setItem(KEY,JSON.stringify({...G,W:packWorld(WD)}));try{put()}catch(e){/* storage is nearly full: drop other players' older seasons and try again */try{for(const i in WD.P)if(!WD.P[i].me)WD.P[i].h=WD.P[i].h.slice(-1);put()}catch(x){toast('This device is out of storage space, so progress cannot be saved.')}}}
 const hasSave=()=>{try{return!!(localStorage.getItem(KEY)||localStorage.getItem('pr1.save'))}catch(e){return false}};
 function loadSave(){try{const g=JSON.parse(localStorage.getItem(KEY));if(g&&g.v===2){WD=unpackWorld(g.W);WD.L.forEach(shorten);delete g.W;G=g;hookAwards();return g}const o=JSON.parse(localStorage.getItem('pr1.save'));if(o&&o.v===1){const n=fromOld(o);localStorage.removeItem('pr1.save');return n}}catch(e){console.error('Prospect save',e)}return null}
 /* Easy, Normal and Hard: shot window, how long a steal is telegraphed, defender speed, hints a game */
@@ -23,8 +23,8 @@ const L=()=>LEVEL[G&&G.lvl||'normal'];
 /* achievements */
 const ACH=[['debut','Tip-off','Play your first game',5],['three','From downtown','Hit a three in a game',10],['dunk','Posterised','Throw down a dunk',15],['cross','Ankle breaker','Beat a steal attempt with a crossover',10],
   ['twenty','Twenty-piece','Score 20 points in a game',20],['title','Silverware','Win a championship at any level',30],['pro','Campus life','Commit to a college',20],['elite','Draft night','Get to the pros',40],['madness','One shining moment','Win the college national championship',50],['star','All-star','Be voted an all-star at any level',25],['mvp','Most valuable','Win a player of the year or MVP award',40],['ring','Ring season','Win the pro championship',60],['three3','Money ball','Score 20 or more in a three-point contest round',15],['dunk50','Perfect fifty','Score a 50 in the dunk contest',20],['ovr80','Franchise player','Reach an overall rating of 80',40],['green','Green light','Release a jumper perfectly in the green',5],['steal','Pickpocket','Steal the ball on defence',10],['block','Rejected','Block a shot on defence',15],['dbl','Double-double','Score 10 points with 10 rebounds or 10 assists',25]];
-let achDef=false;function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('prospect','Prospect',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}EGA.unlock('prospect',id)}catch(e){}}
-function earn(n,why){try{if(window.EGS)EGS.earn(n,why)}catch(e){}}
+let achDef=false;function ach(id){try{if(!window.EGA||PT)return;if(!achDef){EGA.define('prospect','Prospect',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}EGA.unlock('prospect',id)}catch(e){}}
+function earn(n,why){try{if(window.EGS&&!PT)EGS.earn(n,why)}catch(e){}}
 const ICON={ball:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5v19M5 5.5c3 3 3 10 0 13M19 5.5c-3 3-3 10 0 13"/></svg>',
   table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 20V5M5 11l7-7 7 7"/></svg>',

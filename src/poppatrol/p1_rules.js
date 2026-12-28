@@ -49,6 +49,9 @@ MAPS.forEach(m=>{m.way=m.ways.map(lay);/* a coarse picture of where the path is,
 const at=(w,d)=>{const i=Math.max(0,Math.min(w.X.length-1,d/2)),a=i|0,b=Math.min(w.X.length-1,a+1),t=i-a;return[w.X[a]+(w.X[b]-w.X[a])*t,w.Y[a]+(w.Y[b]-w.Y[a])*t]};
 /* ---------- a game ---------- */
 function makeGame(o){const L=LV[o.d];return{map:o.map,d:o.d,seed:o.seed,rs:o.seed,lives:L.lives,cash:L.cash+(MAPS[o.map].extra||0),round:0,tw:[],bals:[],shots:[],items:[],queue:[],running:false,over:false,won:false,free:false,t:0,rt:0,popped:0,id:1,cd:{gust:0,hail:0},ev:[],spent:0,lost:0,kinds:o.kinds||KINDS,hints:3}}
+/* played together (S.who, from p4_party.js): everybody has their own purse (S.pu) and their own defenders (t.o is whose). There is a little less money each, and a few more balloons */
+const SHARE=[1,1,.62,.47,.39,.34,.3,.27,.25],share=S=>S.who?SHARE[Math.min(8,S.who.length)]:1;
+const pay=(S,o,n)=>{if(S.pu){const i=o==null||S.pu[o]==null?0:o;S.pu[i]+=n;S.cash=S.pu[S.me]}else S.cash+=n};
 const rnd=S=>{const r=rng(S.rs);const v=r();S.rs=(S.rs+0x6D2B79F5)|0;return v};
 const M=S=>MAPS[S.map];
 const inWater=(m,x,y,grow=1)=>m.water.some(w=>((x-w[0])/(w[2]*grow))**2+((y-w[1])/(w[3]*grow))**2<1);
@@ -58,17 +61,17 @@ const priceOf=(S,c)=>Math.round(c*LV[S.d].price/5)*5;
 /* what each defender can do now, the drums included */
 function tune(S){for(const t of S.tw)t.s=baseOf(t.k,t.a,t.b);for(const r of S.tw)if(r.k==='rabbit')for(const t of S.tw)if(t!==r&&t.k!=='rabbit'&&Math.hypot(t.x-r.x,t.y-r.y)<r.s.r){const s=t.s,q=r.s;s.up=Math.max(s.up||0,q.buff);if(q.gsee)s.see=1;if(q.br&&s.r<9000)s.rx=Math.max(s.rx||0,q.br);if(q.bd)s.bd=1}
   for(const t of S.tw){const s=t.s;if(s.up&&s.rate)s.rate*=1+s.up;if(s.rx)s.r*=1+s.rx;if(s.bd&&(s.d||s.k==='sharp'))s.d+=1}S.pay=S.tw.filter(t=>t.s.pay)}
-function put(S,k,x,y){if(!canPlace(S,k,x,y))return false;const c=priceOf(S,(T[k]||ITEM[k]).cost);if(S.cash<c)return false;S.cash-=c;if(ITEM[k]){S.items.push({k,x,y,p:ITEM[k].p||0,t:0,id:S.id++});return true}S.spent+=c;S.tw.push({k,x,y,a:0,b:0,cd:.2,aim:-Math.PI/2,mode:0,spent:c,pops:0,id:S.id++,roll:2});tune(S);return true}
+function put(S,k,x,y){if(!canPlace(S,k,x,y))return false;const c=priceOf(S,(T[k]||ITEM[k]).cost);if(S.cash<c)return false;S.cash-=c;if(ITEM[k]){S.items.push({k,x,y,p:ITEM[k].p||0,t:0,id:S.id++});return true}S.spent+=c;S.tw.push({o:S.act||0,k,x,y,a:0,b:0,cd:.2,aim:-Math.PI/2,mode:0,spent:c,pops:0,id:S.id++,roll:2});tune(S);return true}
 /* one route can go all the way, the other only its first step */
 const nextUp=(t,w)=>{const n=t[w],o=t[w==='a'?'b':'a'];if(n>=3||n>=1&&o>=2)return null;const u=T[t.k][w==='a'?'A':'B'][n];return{n:u[0],cost:u[1],t:u[2],p:u[3]}};
 function upgrade(S,t,w){const u=nextUp(t,w);if(!u)return false;const c=priceOf(S,u.cost);if(S.cash<c)return false;S.cash-=c;S.spent+=c;t.spent+=c;t[w]++;tune(S);return true}
 const sellFor=t=>Math.floor(t.spent*.75);
 function sell(S,t){S.cash+=sellFor(t);S.tw=S.tw.filter(q=>q!==t);tune(S)}
-function startRound(S){if(S.running||S.over)return false;S.round++;S.queue=waveFor(S.round);S.rt=0;S.running=true;S.lane=0;return true}
+function startRound(S){if(S.running||S.over)return false;S.round++;S.queue=waveFor(S.round);if(S.who&&S.who.length>1){let q=0;const more=[];for(const w of S.queue)if((q+=.2*(S.who.length-1))>=1){q--;more.push([w[0]+.13,w[1],w[2]])}S.queue=S.queue.concat(more).sort((a,b)=>a[0]-b[0])}S.rt=0;S.running=true;S.lane=0;return true}
 function spawn(S,k,mod,d,w,from){const q=B[k],b={k,d:d||0,w,hp:q.boss||q.hp>1?Math.max(1,Math.round(q.hp*(q.boss||q.hp>5?LV[S.d].hp*hpUp(S.round):1))):1,id:S.id++,x:0,y:0,fz:0,st:0,sl:1,slT:0,g:mod.includes('g')?1:0,o:mod.includes('o')?1:0};b.max=b.hp;if(from){b.sl=from.sl;b.slT=from.slT;b.dot=from.dot;b.dotT=from.dotT;b.dotN=from.dotN;b.dotp=from.dotp}const p=at(M(S).way[w],b.d);b.x=p[0];b.y=p[1];S.bals.push(b);return b}
 /* one hit. how: sharp, blast, cold, zap, fire, goo. Returns whether it did anything */
 function hit(S,b,d,how,s,t){if(b.dead)return false;const q=B[b.k];if(q.no===how&&!(how==='sharp'&&s&&s.tin))return false;if(b.o){b.o=0;S.ev.push(['bub',b.x,b.y]);return true}if(d<=0)return true;if(q.boss&&s&&s.boss)d*=s.boss;if(b.fz>0&&b.br)d*=2;b.hp-=d;if(b.hp>0){S.ev.push(['chip',b.x,b.y,b.k]);return true}pop(S,b,-b.hp,how,s,t);return true}
-function pop(S,b,over,how,s,t){b.dead=1;S.popped++;if(t)t.pops++;const near=S.pay&&S.pay.length&&S.pay.some(r=>Math.hypot(r.x-b.x,r.y-b.y)<r.s.r);S.cash+=near?2:1;S.ev.push(['pop',b.x,b.y,b.k]);const q=B[b.k];let i=0;for(const c of q.in){const n=spawn(S,c,b.g?'g':'',Math.max(0,b.d-(i-(q.in.length-1)/2)*(q.boss?26:11)),b.w,b);i++;if(over>0&&!q.boss)if(!(B[c].no===how&&!(how==='sharp'&&s&&s.tin))){const d=Math.min(over,n.hp);n.hp-=over;over-=d;if(n.hp<=0)pop(S,n,-n.hp,how,s,t)}}}
+function pop(S,b,over,how,s,t){b.dead=1;S.popped++;if(t)t.pops++;const near=S.pay&&S.pay.length&&S.pay.some(r=>Math.hypot(r.x-b.x,r.y-b.y)<r.s.r);pay(S,t?t.o:S.popped%(S.pu?S.pu.length:1),near?2:1);S.ev.push(['pop',b.x,b.y,b.k]);const q=B[b.k];let i=0;for(const c of q.in){const n=spawn(S,c,b.g?'g':'',Math.max(0,b.d-(i-(q.in.length-1)/2)*(q.boss?26:11)),b.w,b);i++;if(over>0&&!q.boss)if(!(B[c].no===how&&!(how==='sharp'&&s&&s.tin))){const d=Math.min(over,n.hp);n.hp-=over;over-=d;if(n.hp<=0)pop(S,n,-n.hp,how,s,t)}}}
 const seen=(s,b)=>!b.g||s.see;
 /* mode: 0 first, 1 last, 2 strongest, 3 nearest */
 function pick(S,t,s,ok){let best=null,v=-1e9;for(const b of S.bals){if(b.dead||!seen(s,b))continue;const dx=b.x-t.x,dy=b.y-t.y,l=dx*dx+dy*dy,rr=s.r+(B[b.k].R||10)*.7;if(l>rr*rr)continue;if(B[b.k].no===s.k&&!s.tin&&!b.o)continue;if(ok&&!ok(b))continue;const w=M(S).way[b.w].len,q=t.mode===0?b.d/w:t.mode===1?-b.d/w:t.mode===2?layer(b.k)*10+b.hp+b.d/w:-l;if(q>v){v=q;best=b}}return best}
@@ -93,7 +96,7 @@ function step(S,dt){if(S.over)return;S.t+=dt;const m=M(S);for(const k in S.cd)S.
   if(S.running){S.rt+=dt;while(S.queue.length&&S.queue[0][0]<=S.rt){const q=S.queue.shift();spawn(S,q[1],q[2],0,B[q[1]].boss?S.lane%m.way.length:S.lane%m.way.length);S.lane++}}
   for(const b of S.bals){if(b.dead)continue;if(b.hk>0)b.hk-=dt;if(b.dot){b.dotT-=dt;b.dotN-=dt;if(b.dotN<=0){b.dotN=b.dot;if(!B[b.k].boss||b.slT>0)if(hit(S,b,1,b.dotp?'zap':'goo',null,null)&&b.dead)continue}if(b.dotT<=0)b.dot=0}
     if(b.slT>0){b.slT-=dt;if(b.slT<=0)b.sl=1}if(b.fi>0)b.fi-=dt;if(b.fz>0){b.fz-=dt;if(b.fz<=0){b.br=0;b.fi=.9}continue}if(b.st>0){b.st-=dt;continue}b.d+=B[b.k].sp*SPD*m.sp*b.sl*dt;const w=m.way[b.w];if(b.d>=w.len){b.dead=1;const n=layer(b.k);S.lives-=n;S.lost+=n;S.ev.push(['leak',w.X[w.X.length-1],w.Y[w.Y.length-1],n]);continue}const i=b.d/2|0;b.x=w.X[i];b.y=w.Y[i]}
-  if(S.lives<=0){S.lives=0;S.over=true;S.ev.push(['over']);return}
+  if(S.lives<=0&&S.cl)S.lives=1;/* a friend's phone: the first phone says when it is over */if(S.lives<=0){S.lives=0;S.over=true;S.ev.push(['over']);return}
   for(const t of S.tw)fire(S,t,dt);
   for(const s of S.shots){s.t+=dt;if(s.q==='bomb'||s.q==='goo'){if(s.q==='goo'&&s.to){const b=S.bals.find(b=>b.id===s.to&&!b.dead);if(b){s.tx=b.x;s.ty=b.y}else s.to=0}const dx=s.tx-s.x,dy=s.ty-s.y,l=Math.hypot(dx,dy),go=s.v*dt;if(l<=go+3){s.dead=1;const t=owner(S,s);if(s.q==='bomb'){blast(S,s.tx,s.ty,s.s,t,s.s.splash,s.s.d,s.s.p);if(s.s.cluster)for(let i=0;i<s.s.cluster;i++){const a=i/s.s.cluster*Math.PI*2;blast(S,s.tx+Math.cos(a)*s.s.splash*.95,s.ty+Math.sin(a)*s.s.splash*.95,s.s,t,s.s.splash*.55,Math.max(1,Math.floor(s.s.d/2)),8)}}
         else{let p=s.s.p;const r=s.s.splash||12;S.ev.push(['splat',s.tx,s.ty,r]);for(const b of S.bals){if(b.dead||(b.x-s.tx)**2+(b.y-s.ty)**2>(r+8)**2||!seen(s.s,b))continue;if(b.o){b.o=0;S.ev.push(['bub',b.x,b.y])}else gooIt(b,s.s);if(--p<=0)break}}}else{s.x+=dx/l*go;s.y+=dy/l*go}continue}
@@ -102,8 +105,8 @@ function step(S,dt){if(S.over)return;S.t+=dt;const m=M(S);for(const k in S.cd)S.
     s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.t>s.l||s.p<=0){s.dead=1;continue}strike(S,s,s.q==='flame'?9+s.t*22:s.q==='harp'?8:5);if(s.p<=0)s.dead=1}
   for(const q of S.items){q.t+=dt;if(q.k==='jack'){if(q.t>3){q.dead=1;blast(S,q.x,q.y,{k:'blast'},null,ITEM.jack.r,ITEM.jack.d,60)}}else for(const b of S.bals){if(b.dead||(b.x-q.x)**2+(b.y-q.y)**2>15*15||(q.hit||(q.hit=[])).includes(b.id))continue;const n=S.bals.length;hit(S,b,1,'pin',null,null);q.hit.push(b.id);for(let i=n;i<S.bals.length;i++)q.hit.push(S.bals[i].id);if(--q.p<=0){q.dead=1;break}}}
   if(S.bals.some(b=>b.dead))S.bals=S.bals.filter(b=>!b.dead);if(S.shots.some(b=>b.dead))S.shots=S.shots.filter(b=>!b.dead);if(S.items.some(b=>b.dead))S.items=S.items.filter(b=>!b.dead);
-  if(S.running&&!S.queue.length&&!S.bals.length)endRound(S)}
-function endRound(S){S.running=false;S.shots=S.shots.filter(s=>s.q!=='roll');let got=120+S.round*14,dug=0;for(const t of S.tw){const s=t.s;let n=s.inc||0;if(s.bank)n+=Math.min(s.bank,Math.floor(S.cash*.1));if(n){dug+=n;S.ev.push(['dig',t.x,t.y,n])}if(s.life){S.lives+=s.life;S.ev.push(['life',t.x,t.y,s.life])}}S.cash+=got+dug;S.ev.push(['round',S.round,got+dug]);if(S.round===LV[S.d].rounds&&!S.free){S.won=true;S.over=true;S.ev.push(['won'])}}
+  if(S.running&&!S.queue.length&&!S.bals.length&&!S.cl)endRound(S)}
+function endRound(S){S.running=false;S.shots=S.shots.filter(s=>s.q!=='roll');let got=120+S.round*14,dug=0;for(const t of S.tw){const s=t.s;let n=s.inc||0;if(s.bank)n+=Math.min(s.bank,Math.floor((S.pu?S.pu[t.o]||0:S.cash)*.1));if(n){if(S.pu)pay(S,t.o,n);else dug+=n;S.ev.push(['dig',t.x,t.y,n])}if(s.life){S.lives+=s.life;S.ev.push(['life',t.x,t.y,s.life])}}if(S.pu){got=Math.round(got*share(S));S.pu.forEach((q,i)=>pay(S,i,got))}else S.cash+=got+dug;S.ev.push(['round',S.round,got+dug]);if(S.round===LV[S.d].rounds&&!S.free){S.won=true;S.over=true;S.ev.push(['won'])}}
 /* the two powers */
 function power(S,k){if(S.over||!S.running||S.round<POW[k].from||S.cd[k]>0||!S.bals.length)return false;S.cd[k]=POW[k].cd;S.ev.push([k]);if(k==='gust')for(const b of S.bals)b.d=Math.max(0,b.d-(B[b.k].boss?45:150));else for(const b of S.bals.slice())hit(S,b,B[b.k].boss?40:3,'hail',null,null);return true}
 /* ---------- what to do next: the hint, and the computer player that tests the balance ---------- */

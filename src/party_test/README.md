@@ -35,3 +35,4 @@ Also: `versus.js` (friend-against-friend games, real moves on both sides), `clas
 `stats.js [games]` ends every kind of party game through its own rules and checks the party stats kept the right result, once, on both devices. Run a few groups of games side by side.
 
 `away.js` leaves the app mid-match: the leader's phone and then the member's go quiet for 70 seconds in Crossbar, and the match must carry on with the same seats and no reload; then 4 in a Row, where a page that really reloads must start a new match on both phones and say why.
+- `together.js` and `careers.js`: the games that got their party version last (see CLAUDE.md, Party).

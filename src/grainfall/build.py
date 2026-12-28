@@ -22,7 +22,7 @@ head='''<!doctype html><html lang="en-GB" data-game="grainfall"><head><meta char
 <div id="panel" role="toolbar" aria-label="Elements, tools and settings"></div><div id="stat"><span id="sFps"></span><span id="sXY"></span><span id="sDot"></span><span id="sTip"></span></div></section>
 <div id="ov" hidden></div><div id="toast" role="status" aria-live="polite"></div>
 '''
-game=open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['p1_sim.js','p2_data.js','p4_ent.js','p3_ui.js','p9_brand.js'])
+game=open(J(SRC,'_shared','brand_kit.js')).read()+'\n'+''.join(open(R+f).read()+'\n' for f in ['p1_sim.js','p2_data.js','p4_ent.js','p5_party.js','p3_ui.js','p9_brand.js'])
 page=head+kit+"\n<script>\n/* ===== GRAINFALL ===== */\n"+game+"\ntry{document.getElementById('tsnd').appendChild(RG.button())}catch(e){}\nboot();\n</script>\n<script src=\"../shared/eg.js\"></script>\n"+tail
 os.makedirs(J(REPO,'grainfall'),exist_ok=True)
 open(J(REPO,'grainfall','index.html'),'w').write(page)

@@ -28,7 +28,7 @@
     if(!v&&w&&w.at!==game){var L=S.launch;if(L&&L.g===w.at)go(L);else location.href='../'+w.at+'/index.html'}else location.reload()},100)}
 
   (function(){if(!/^(darts|geogrid|memory|findmatch|soccer|mugshots|startingxi|crossbar|noggin|spinshot|erasiege|inklegion|bannerwar|sandsteel)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyduels.js');u.onload=function(){duels()};(document.head||document.documentElement).appendChild(u)})();
-  (function(){if(!/^(2048|buttonbox|doughrings|littlebang|contagion|digdrop|gotcha|higherlower|hotspot|jetdash|quackers|slicerush|ninenations|numbermatch|perfectseason|spinxi|railrush|rarebit|skywaddle|solitaire|twisty|shortfuse|poppatrol|casino|iq|starsigns)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partygames.js');u.onload=function(){contests()};(document.head||document.documentElement).appendChild(u)})();
+  (function(){if(!/^(2048|buttonbox|doughrings|littlebang|contagion|digdrop|gotcha|higherlower|hotspot|jetdash|quackers|slicerush|ninenations|numbermatch|perfectseason|spinxi|railrush|rarebit|skywaddle|wonderkid|prospect|wayfarer|daily|solitaire|twisty|shortfuse|casino|iq|starsigns)$/.test(game))return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partygames.js');u.onload=function(){contests()};(document.head||document.documentElement).appendChild(u)})();
   var UIQ=[];function ui(fn){if(window.EGPartyUI)fn();else UIQ.push(fn)}
   /* party stats: every finished game is kept (shared/partystats.js) */
   (function(){function go(){EGStats.start(api);paint()}if(window.EGStats){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partystats.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
@@ -301,14 +301,14 @@
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
   var START={};
   /* careers and sandboxes that one person plays: the card says so and offers something to play together */
-  var SOLO={wonderkid:'career',prospect:'career',boardroom:'career',boardhoops:'career',wayfarer:'journey',grainfall:'sandbox',daily:'set of daily puzzles'};
+  var SOLO={};
   var NOCARD={hub:1,shop:1,shed:1,cheat:1,wildtrumps:1};
   var cardOff=false,lastStart=0,cdS=null;
   function here(){return S?duelPlayers():[]}
   function connected(){return !!link&&link.connected()}
   function canStart(){return !iOut()&&!(SOLO[game]&&!startFns.length)&&connected()&&here().filter(function(m){return !m.away}).length>=2&&!NOCARD[game]}
   api.on('party:start',function(m,from){beginStart(m,from)});
-  function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
+  api.start=pressStart;function pressStart(){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};relay('party:start',m);beginStart(m,me)}
   function beginStart(m,from){if(!m||m.id===lastStart||iOut())return;lastStart=m.id;cardOff=true;openUI=false;paint();
     var t0=Date.now(),who=from===me?'':(String(m.by||'Someone').slice(0,16)+' pressed start. ');clearInterval(cdS);
     (function tick(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0){banner(who+gname(game)+' starts in '+left+'…');return}

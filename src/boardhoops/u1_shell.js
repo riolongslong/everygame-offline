@@ -1,7 +1,8 @@
 /* ===================== THE SHELL: saving, small pieces, navigation ===================== */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],SAVE='eg.boardhoops.save',sfx=n=>{try{RG.sfx(n)}catch(e){}},n0=v=>Math.round(v).toLocaleString('en-GB');
+let DU=null;/* a match in a party: see u7_party.js */
 let UI={tab:'hq',sub:{},tr:null,sp:'smart',sort:'pts',cf:null},saveT=0;
-function save(now){clearTimeout(saveT);const go=()=>{if(!Z)return;try{localStorage.setItem(SAVE,JSON.stringify(Z))}catch(e){toast('Could not save: storage is full.')}};if(now)go();else saveT=setTimeout(go,250)}
+function save(now){clearTimeout(saveT);const go=()=>{if(!Z||DU)return;try{localStorage.setItem(SAVE,JSON.stringify(Z))}catch(e){toast('Could not save: storage is full.')}};if(now)go();else saveT=setTimeout(go,250)}
 function onAch(id){const a=ACH.find(x=>x[0]===id);try{window.EGA&&EGA.unlock('boardhoops',id)}catch(e){}void a}
 addEventListener('load',()=>setTimeout(()=>{try{window.EGA&&EGA.define('boardhoops','Boardroom Hoops',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})))}catch(e){}},600));
 /* ---------- faces, badges, numbers ---------- */

@@ -628,7 +628,8 @@ if(DB.ed.p1&&!DB.ed['1']){DB.ed['1']=Object.assign(DB.ed.p1,{n:1});delete DB.ed.
    stays on its own date and puzzle; 1 to 6 December become 0 and below, which keeps streaks unbroken but stays out of the archive */
 if(!DB.renum){const o={};for(const k in DB.ed){const r=DB.ed[k];if(/^-?\d+$/.test(k)){const n=+k-FILE0;o[String(n)]=Object.assign(r,{n})}else o[k]=r}
   DB.ed=o;DB.renum=1;try{localStorage.setItem('egd.v1',JSON.stringify(DB))}catch(e){}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+let PT=null;/* the same past edition for a whole party: your own results wait in PT.keep and nothing is saved */
+const save=()=>{if(PT)return;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 const rec=()=>DB.ed[ID]||(DB.ed[ID]={n:ED,late:!isLive(),tell:{},bridge:{},switch:{}});
 
 /* ---------- scoring ---------- */
@@ -676,9 +677,9 @@ const ACH=[['first','First edition','Finish all three games in one edition',20],
   ['sharp','Sharp eye','Spot the lie and name the subject first time, no hints',25],['perfect','Front page','Score a perfect 800',100],
   ['hard','Hard copy','Solve all three on Hard',60],['week','Weekly reader','Finish every game for 7 days in a row',50],['month','Subscriber','Finish every game for 30 days in a row',150]];
 let achDef=false;
-function ach(id){try{if(!window.EGA)return;if(!achDef){EGA.define('daily','EveryGame Daily',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has('daily',id))EGA.unlock('daily',id)}catch(e){}}
+function ach(id){try{if(!window.EGA||PT)return;if(!achDef){EGA.define('daily','EveryGame Daily',ACH.map(a=>({id:a[0],n:a[1],d:a[2],c:a[3]})));achDef=true}if(!EGA.has('daily',id))EGA.unlock('daily',id)}catch(e){}}
 function pay(n,why,once){try{if(!window.EGS)return;once?EGS.grant(n,why):EGS.earn(n,why)}catch(e){}}
-function reward(r){if(PREVIEW)return;const P=r.paid||(r.paid={}),all=nDone(r)===3;
+function reward(r){if(PREVIEW||PT)return;const P=r.paid||(r.paid={}),all=nDone(r)===3;
   if(r.tell.done&&r.tell.lieOK&&r.tell.solved&&r.tell.guesses.length===1&&!r.tell.hints&&r.tell.cleared==null)ach('sharp');
   if(all){ach('first');if(GAMES.every(([g])=>r[g].solved)){ach('sweep');if(lvOf(r)==='h')ach('hard')}if(total(r)===800)ach('perfect')}
   if(r.late){save();return}
@@ -694,7 +695,7 @@ function home(){
   const nxt=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),mins=Math.max(0,Math.round((nxt-new Date())/6e4));
   V.innerHTML=`<section class="front">
     ${PREVIEW?`<div class="preview"><span>Preview edition. ${no(1)} goes live on ${longDate(dateOf(1))}. Nothing here counts yet.</span><button id="resetP">Reset preview</button></div>`:''}
-    ${isLive()?'':`<div class="arch-bn"><span>Archive edition from ${longDate(d)}. Scores here don't count towards your streak.</span><a href="#today">Today's edition →</a></div>`}
+    ${PT?'<div class="arch-bn"><span>Your party has these same three puzzles. Highest score wins.</span></div>':isLive()?'':`<div class="arch-bn"><span>Archive edition from ${longDate(d)}. Scores here don't count towards your streak.</span><a href="#today">Today's edition →</a></div>`}
     <div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1><div class="meta"><b>${no(ED)}</b><span>${longDate(d)}</span><span>Three games</span></div>
     <p class="tag">Three games. One daily ritual. How many can you solve?</p></div>
     ${levelHTML(r)}
@@ -703,7 +704,7 @@ function home(){
     <div class="cards">${GAMES.map(([g,t,tag],i)=>{const s=r[g],st=s.done?(s.solved?`<span class="st done">Solved · ${s.score}</span>`:`<span class="st miss">Not solved · ${s.score}</span>`):(s.ms?'<span class="st">In progress</span>':'<span class="st">About 2 min</span>');
       return `<a class="gc${s.done?' done':''}" href="#${g}" data-cov="${g}"><canvas width="640" height="400" aria-hidden="true"></canvas><div class="b"><span class="k">${String(i+1).padStart(2,'0')} · ${['Deduction','Words','Logic'][i]}</span><h2>${t}</h2><p>${tag}</p><div class="row">${st}<span class="go">${s.done?'Review':s.ms?'Continue':'Play'}</span></div></div></a>`}).join('')}</div>
     ${nd===3?`<div style="margin-top:14px"><a class="btn" href="#results" style="width:100%">See ${isLive()?"today's ":''}results</a></div>`:''}
-    ${statsHTML()}
+    ${PT?'':statsHTML()}
     <a class="arch-lk" href="../iq/index.html"><span><b>The IQ Test</b><small>Six sections, a proper score. Take your time over this one</small></span><span aria-hidden="true">→</span></a>
     <a class="arch-lk" href="#archive"><span><b>The archive</b><small>${LIVE>1?`${LIVE-1} earlier edition${LIVE>2?'s':''} to play or replay`:'Earlier editions will appear here'}</small></span><span aria-hidden="true">→</span></a>
     <div class="foot"><span>${PREVIEW?`Goes live in ${Math.ceil((LAUNCH-day0(new Date()))/864e5)} days`:isLive()?`New edition in ${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`:`Today is ${no(LIVE)}`}</span><span>Same puzzles for everyone, every day.</span></div>
@@ -909,6 +910,7 @@ function openEdition(n){n=Math.max(1,Math.min(LIVE,n|0));if(n===ED&&E){location.
 /* ================= router ================= */
 const VIEWS={'':home,tell,bridge,switch:swtch,results,archive};
 function route(){stopClock();const k=location.hash.slice(1);
+  if(PT&&(k==='archive'||k==='today'||k.startsWith('ed/'))){DB=PT.keep;PT=null;E=null;openEdition(LIVE);return}
   if(k.startsWith('ed/')){openEdition(parseInt(k.slice(3)));return}
   if(k==='today'){if(ED!==LIVE){openEdition(LIVE);return}location.hash='';return}
   cur=k in VIEWS?k:'';document.body.dataset.v=cur||'home';
@@ -923,6 +925,10 @@ $('#helpBtn').onclick=()=>{const d=document.createElement('div');d.className='sh
   <p style="margin-top:12px">Your scores are saved on this device only.</p><button class="btn" style="width:100%;margin-top:6px;background:#f1ede6;color:#111" data-x>Got it</button></div>`;
   document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.hasAttribute('data-x'))d.remove()}};
 addEventListener('hashchange',route);
+window.DLYP={cfg(){const D=PT?PT.keep:DB,L=[];for(let n=1;n<LIVE;n++)if(!D.ed[n]||!nDone(D.ed[n]))L.push(n);const all=L.length?L:Array.from({length:Math.max(1,LIVE-1)},(_,i)=>i+1);return{n:all[Math.floor(Math.random()*all.length)],l:PT?LVL():lvOf(DB.ed[ID])}},
+  start(c){stopClock();const keep=PT?PT.keep:DB;PT={keep};DB={ed:{},renum:1};document.querySelectorAll('.sheet').forEach(x=>x.remove());loadEdition(c.n).then(e=>{E=e;ED=c.n;ID='party';rec().lv=LV[c.l]?c.l:'n';if(location.hash.slice(1))location.hash='';else route()}).catch(()=>toast("Those puzzles couldn't load"))},
+  get(){if(!PT||ID!=='party')return null;const r=rec(),n=nDone(r),t=total(r),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0);return{s:t+(n===3?Math.max(0,.9-ms/4e6):0),l:t+(n<3?' · '+n+'/3':''),p:n/3,over:n===3}},
+  sig:()=>ED+LVL()+E.tell.statements,test(v){const r=rec();GAMES.forEach(([g])=>Object.assign(r[g],{done:true,solved:true,score:v,guesses:[]}))}};
 const first=location.hash.match(/^#ed\/(\d+)/);if(first){ED=Math.max(1,Math.min(LIVE,+first[1]));ID=String(ED);history.replaceState(null,'','#')}
 loadEdition(ED).then(e=>{E=e;route()}).catch(()=>{V.innerHTML=`<div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1></div><p style="text-align:center;color:var(--muted)">Today's edition couldn't load. Check your connection and try again.</p>`});
 })();

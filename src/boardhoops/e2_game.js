@@ -21,7 +21,7 @@ function timeout(G,s){const S=G.s[s];if(S.to<=0||G.over)return false;S.to--;S.on
 const VS={man:{},drop:{pnr:[-.012,0],cut:[-.03,0],spot:[.028,0],post:[-.01,0]},switch:{pnr:[-.04,.008],spot:[-.018,0],post:[.05,0],iso:[.026,0],cut:[-.008,0]},zone:{post:[-.045,.008],cut:[-.032,0],iso:[-.024,0],spot:[.036,-.004],pnr:[-.006,0]},press:{iso:[.012,.024],pnr:[.012,.03],post:[.012,.024],spot:[.014,.024],cut:[.018,.044]}};
 const TXT={three:['{p} from deep','{p} pulls up for three','{p} from the corner','{p} catches and fires','{p} from the top of the arc'],mid:['{p} pulls up from fifteen feet','{p} off the dribble','{p} with a fadeaway','{p} from the elbow'],rim:['{p} drives the lane','{p} attacks the rim','{p} slips to the basket','{p} takes it all the way'],post:['{p} backs his man down','{p} turns in the post','{p} with the hook','{p} goes to work on the block'],trans:['{p} out on the break','{p} leads the fast break','{p} runs the floor']},pk=a=>a[ri(0,a.length-1)];
 function step(G){if(G.over)return null;const s=G.pos,O=G.s[s],D=G.s[1-s],el0=elapsed(G)/60,E={s,q:G.q,n:++G.n,pts:0,k:'',sub:[]};
-  if(G.n%2===1||G.q>=4)for(const S of[O,D])if(S.auto||S.t!==Z.my||S.L.some(z=>z.on&&(z.pf>=6||z.out)))E.sub.push(...rotate(G,S).map(z=>[S.t,z.id,z.on]));
+  if(G.n%2===1||G.q>=4)for(const S of[O,D])if(S.auto||S.t!==Z.my&&!G.duel||S.L.some(z=>z.on&&(z.pf>=6||z.out)))E.sub.push(...rotate(G,S).map(z=>[S.t,z.id,z.on]));
   const T={slow:1.9,even:0,fast:-1.8},half=G.q>=4&&G.clk<150,mg=G.sc[s]-G.sc[1-s];let dur=clamp(15+(T[O.tac.tempo]*1.3+T[D.tac.tempo]*.5)-(D.tac.def==='press'?.7:0)+gauss()*4.4,4,24);if(half&&mg>0)dur=clamp(dur+6,8,24);if(half&&mg<0)dur=clamp(dur*.55,3,14);dur=Math.min(dur,G.clk);
   /* what are they running? */
   const tr=!G.call&&Math.random()<.1+(O.tac.tempo==='fast'?.055:O.tac.tempo==='slow'?-.04:0)+(G.brk?.3:0)+(D.tac.glass==='crash'?.05:D.tac.glass==='back'?-.035:0)+(D.tac.def==='press'?.035:0);G.brk=0;
@@ -58,7 +58,7 @@ function step(G){if(G.over)return null;const s=G.pos,O=G.s[s],D=G.s[1-s],el0=ela
   for(const z of[...O.L,...D.L])if(z.out&&z.on||z.on&&z.pf>=6)rotate(G,G.s[0].L.includes(z)?G.s[0]:G.s[1]);
   if(!keep)G.pos=1-s;
   /* the other bench calls time when a run gets out of hand */
-  for(const q of[0,1]){const S=G.s[q];if(q!==G.mine&&G.s[1-q].run>=9&&S.to>0&&!G.over&&Math.random()<.6){timeout(G,q);E.tm=q+1}}
+  for(const q of[0,1]){const S=G.s[q];if(q!==G.mine&&!G.duel&&G.s[1-q].run>=9&&S.to>0&&!G.over&&Math.random()<.6){timeout(G,q);E.tm=q+1}}
   if(G.clk<=.5){if(G.q>=4&&G.sc[0]!==G.sc[1]){G.over=true;E.end='final'}else{E.end=G.q>=4?'ot':'q'+G.q;G.q++;G.clk=G.q>4?300:Q;G.pos=G.q%2?G.first:1-G.first;for(const S of G.s){S.mom*=.5;S.L.forEach(z=>z.e=Math.min(100,z.e+(G.q===3?16:5)))}if(G.q>4)G.s.forEach(S=>{S.to=Math.max(S.to,1);const k=S.on;k.forEach(z=>z.tgt+=4)});G.s.forEach(S=>S.tf=0)}}
   return E}}
 const simGame=(h,a,o)=>{const G=mkGame(h,a,o);let n=0;while(!G.over&&n++<900)step(G);return G};

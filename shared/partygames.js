@@ -8,6 +8,7 @@
    Long-term saves (Sky Waddle's penguin, Hotspot's and Twisty's daily results) are left alone: contests use a throwaway one. */
 (function(){
   var fmt=function(n){return Math.round(n||0).toLocaleString('en-GB')},q=function(s){return document.querySelector(s)};
+  function partyName(){try{return JSON.parse(localStorage.getItem('eg.name'))||''}catch(e){return ''}}
   /* run a game's own generator with shared randomness, so every device gets the same sequence */
   function share(fn,r){return function(){var m=Math.random;Math.random=r;try{return fn.apply(this,arguments)}finally{Math.random=m}}}
   var arcade=function(get,note){return {note:note,cfg:function(){return {d:ARC.diff}},start:function(r,c){if(c&&c.d)ARC.diff=c.d;ARC.start()},get:function(){return S&&ARC.state!=='menu'?get(S):null}}};
@@ -40,8 +41,11 @@
     solitaire:{note:'Same deal. First to finish, or most cards home, wins.',cfg:function(){return {l:st.lvl}},start:function(r,c){try{closeOv()}catch(e){}newGame(c&&c.l||'normal')},get:function(){if(!G)return null;var n=G.found.reduce(function(a,f){return a+f.length},0);return {s:n===52?10000-G.t:n,l:n+' / 52',p:n/52,over:n===52}},limit:12},
     twisty:{note:'Same clue. Fewest hints wins, then the fastest.',cfg:function(){return {l:lv}},start:function(r,c){close();if(c)lv=c.l;var d=Math.floor(r()*Math.max(1,TODAY));this.t=Date.now();var C=pick(lv,d);G={a:C.a,v:Array(C.a.length).fill(''),giv:[],hints:0,done:false,checks:0,paid:1,C:C,key:'party',cur:0};this.g=G;result=function(){};render()},
       get:function(){var g=this.g;if(!g)return null;if(g.done&&!this.f)this.f=(Date.now()-this.t)/1000;if(!g.done)this.f=0;return {s:g.done?100000-g.hints*5000-this.f:0,l:(g.done?'✓ ':'')+g.hints+(g.hints===1?' hint':' hints'),over:g.done}}},
+    wonderkid:{note:'Same eight chances. Most goals wins, the quickest if level.',cfg:function(){return {l:WKP.lvl()}},start:function(r,c){WKP.start(Math.floor(r()*1e9),c&&c.l,partyName())},get:function(){return WKP.get()},limit:8},
+    prospect:{note:'Two rounds of five racks. Most points wins, the quickest if level.',cfg:function(){return {l:PRP.lvl()}},start:function(r,c){PRP.start(Math.floor(r()*1e9),c&&c.l,partyName())},get:function(){return PRP.get()},limit:6},
+    wayfarer:{note:'Same purse, same markets. Richest after twelve days wins.',cfg:function(){return {l:WFP.lvl()}},start:function(r,c){WFP.start(Math.floor(r()*1e9),c&&c.l,partyName())},get:function(){return WFP.get()},limit:10},
+    daily:{note:'Same three puzzles from the archive. Highest score wins, then the fastest.',cfg:function(){return DLYP.cfg()},start:function(r,c){DLYP.start(c||{n:1,l:'n'})},get:function(){return DLYP.get()},limit:12},
     shortfuse:{note:'Same level. First to the lift wins.',start:function(r){SFUSE.start(r)},get:function(){return SFUSE.get()},limit:6},
-    poppatrol:{note:'Same balloons. Whoever holds out longest wins.',cfg:function(){return {d:diff}},start:function(r,c){if(c&&LV[c.d])diff=c.d;newGame(Math.floor(r()*2147483648),Math.floor(r()*6))},get:function(){return S?{s:S.round*1e5+S.popped,l:'Round '+S.round,p:S.round/LV[diff].rounds,over:S.over}:null}},
     starsigns:{note:'Same guests, same sky, same questions. Highest score wins.',cfg:function(){return {l:STARS.lvl()}},start:function(r,c){STARS.start(Math.floor(r()*2147483648),c&&c.l)},get:function(){return STARS.get()},limit:12},
     iq:{note:'Same fifteen questions, getting harder. Harder ones are worth more.',start:function(r){partyStart(r)},get:function(){return IQT?{s:IQT.s,l:fmt(IQT.s),p:IQT.i/IQT.L.length,over:IQT.over}:null},limit:15},
     casino:{note:'Most chips won in five minutes takes it.',start:function(){this.b=W.bal+(W.seat?W.seat.stack:0)},get:function(){var s=W.bal+(W.seat?W.seat.stack:0)-this.b;return {s:s,l:(s>=0?'+':'−')+fmt(Math.abs(s))}},limit:5}
