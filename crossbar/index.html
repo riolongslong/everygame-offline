@@ -720,8 +720,8 @@ let G=null,timerId=null,cpuBusy=false;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const other=m=>m==='X'?'O':'X';
 function newGame(keepStarter){
-  const seed=cfg.mode==='solo'?'daily'+new Date().toISOString().slice(0,10)+cfg.lg:Math.random().toString(36).slice(2);
-  const grid=makeGrid(cfg.lg,seed,cfg.mode==='cpu'?cfg.lvl:'normal')||makeGrid(cfg.lg,seed+'b','easy');
+  const pd=window.EGDAY/* a party on today's grid (shared/partyduels.js) */,seed=pd?'daily'+pd+cfg.lg:cfg.mode==='solo'?'daily'+new Date().toISOString().slice(0,10)+cfg.lg:Math.random().toString(36).slice(2);
+  const grid=makeGrid(cfg.lg,seed,cfg.mode==='cpu'&&!pd?cfg.lvl:'normal')||makeGrid(cfg.lg,seed+'b','easy');
   const prev=G&&G.mode===cfg.mode?G:null;
   const starter=cfg.mode==='solo'?'X':prev?(keepStarter?prev.starter:other(prev.starter)):'X';
   G={mode:cfg.mode,lg:cfg.lg,lvl:cfg.lvl,grid,cells:Array(9).fill(null),turn:starter,starter,used:new Set(),

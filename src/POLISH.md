@@ -281,3 +281,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Faster and lighter: the home page lets covers go, games open without checking every file, two canvas leaks fixed (Spin Shot, Short Fuse). Offline games screen gone. Games sell their own things for their own coins; playing pays chips.
 - 2026-12-28 Cannon Cove made over: five places, seven weapons, barrels, supply balloons, proper forts, new cover. Rarebit: hundreds more answers for the thin everyday prompts, and reports of missing answers reach the owner.
 - 2026-12-28 Party puzzles no longer depend on each phone's clock: friends in different countries got different grids (GeoGrid, Hotspot, Twisty). Party tests now run their phones in different time zones.
+- 2026-12-28 Daily games in a party: always a fresh one, or today's if the leader asks. In games for two a deal can no longer arrive too early and be lost.

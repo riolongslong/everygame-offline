@@ -928,7 +928,7 @@ addEventListener('hashchange',route);
 window.DLYP={cfg(){const D=PT?PT.keep:DB,L=[];for(let n=1;n<LIVE;n++)if(!D.ed[n]||!nDone(D.ed[n]))L.push(n);const all=L.length?L:Array.from({length:Math.max(1,LIVE-1)},(_,i)=>i+1);return{n:all[Math.floor(Math.random()*all.length)],l:PT?LVL():lvOf(DB.ed[ID])}},
   start(c){stopClock();const keep=PT?PT.keep:DB;PT={keep};DB={ed:{},renum:1};document.querySelectorAll('.sheet').forEach(x=>x.remove());loadEdition(c.n).then(e=>{E=e;ED=c.n;ID='party';rec().lv=LV[c.l]?c.l:'n';if(location.hash.slice(1))location.hash='';else route()}).catch(()=>toast("Those puzzles couldn't load"))},
   get(){if(!PT||ID!=='party')return null;const r=rec(),n=nDone(r),t=total(r),ms=GAMES.reduce((a,[g])=>a+(r[g].ms||0),0);return{s:t+(n===3?Math.max(0,.9-ms/4e6):0),l:t+(n<3?' · '+n+'/3':''),p:n/3,over:n===3}},
-  sig:()=>ED+LVL()+E.tell.statements,test(v){const r=rec();GAMES.forEach(([g])=>Object.assign(r[g],{done:true,solved:true,score:v,guesses:[]}))}};
+  on:d=>{const p=d.split('-').map(Number);return Math.max(1,edOn(new Date(p[0],p[1]-1,p[2])))},sig:()=>ED+LVL()+JSON.stringify(E.tell),test(v){const r=rec();GAMES.forEach(([g])=>Object.assign(r[g],{done:true,solved:true,score:v,guesses:[]}))}};
 const first=location.hash.match(/^#ed\/(\d+)/);if(first){ED=Math.max(1,Math.min(LIVE,+first[1]));ID=String(ED);history.replaceState(null,'','#')}
 loadEdition(ED).then(e=>{E=e;route()}).catch(()=>{V.innerHTML=`<div class="mast"><div class="r"></div><h1>EveryGame <span>Daily</span></h1></div><p style="text-align:center;color:var(--muted)">Today's edition couldn't load. Check your connection and try again.</p>`});
 })();

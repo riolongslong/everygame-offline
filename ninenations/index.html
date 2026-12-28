@@ -611,10 +611,11 @@ function solve(cs,cats,idx,mask0){if(typeof idx==='number')idx=[...Array(cs.leng
 let cfg=Object.assign({lvl:'normal'},ld('cfg',{})),G=null;
 /* kinds: daily, past (an older daily, kept but never part of the streak) and practice */
 const skey=o=>(o.kind==='past'?'old.':'day.')+dkey(o.day);
-function start(kind,lvl,pd){const day=kind==='past'?pd:today(),dated=kind!=='practice',seed=dated?day+1:Math.floor(Math.random()*1e9),pz=build(seed,dated&&day<3,dated&&day<19);
-  const saved=dated?ld((kind==='past'?'old.':'day.')+dkey(day),null):null;
+/* kind: daily, past, practice, or party (that day's map, kept nowhere) */
+function start(kind,lvl,pd){const day=kind==='past'||kind==='party'?pd:today(),dated=kind!=='practice',seed=dated?day+1:Math.floor(Math.random()*1e9),pz=build(seed,dated&&day<3,dated&&day<19);
+  const saved=dated&&kind!=='party'?ld((kind==='past'?'old.':'day.')+dkey(day),null):null;
   if(saved&&saved.lvl===lvl&&saved.cs.join()===pz.cs.join())G=saved;
-  else G={kind,lvl,day,no:day+1,cs:pz.cs,cats:pz.cats,put:Array(9).fill(-1),at:0,hints:LV[lvl].hints,und:LV[lvl].und,hint:-1,done:false};G.seed=seed;G.tb=0;G.say=null;
+  else G={kind,lvl,day,no:day+1,cs:pz.cs,cats:pz.cats,put:Array(9).fill(-1),at:0,hints:LV[lvl].hints,und:LV[lvl].und,hint:-1,done:false};G.seed=seed;G.tb=0;G.say=null;if(kind==='party')G.kind='practice';
   G.view='mine';G.max=solve(G.cs,G.cats,0,0).best;cfg.lvl=lvl;sv('cfg',cfg);closeOv();render();if(G.done)setTimeout(results,200)}
 function persist(){if(G&&G.kind!=='practice'){const{hint,view,tb,say,seed,...o}=G;sv(skey(G),o)}}
 function total(){let t=0;G.put.forEach((j,i)=>{if(j>=0)t+=scoreOf(G.cs[i],G.cats[j])});return t}

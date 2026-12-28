@@ -598,7 +598,7 @@ function partyHook(){let tries=0;
       else if(m.k==='st'&&G&&G.online&&m.g){PT.R=true;try{const g=m.g;closeGuess();
         G.cells=g.cells;G.turn=g.turn;G.used=new Set(g.used||[]);G.passes=g.passes||0;G.line=g.line;G.winner=g.winner;G.agreed=!!g.agreed;
         const ended=g.over&&!G.over;G.over=!!g.over;paintCells();paintScore();paintActs();if(g.msg)say(g.msg);sfx('tap');if(ended)finish()}finally{PT.R=false}}});
-    PT.D.onRoster(roster);PT.D.onStart(()=>{PT.on=false;roster()});roster()}
+    PT.D.onRoster(roster);PT.D.onStart(st=>{PT.day=st&&st.day;PT.on=false;roster()});roster()}
   hook()}
 async function loadData(){
   const r=await fetch('data.json');D=await r.json();
@@ -679,7 +679,7 @@ function newOnline(o){const grid=makeGrid(o.lg,o.seed,'normal')||makeGrid(o.lg,o
     steals:{X:0,O:0},hints:{X:3,O:3},over:false,winner:null,line:null,msg:'',sel:-1,guesses:0,wrong:0,passes:0,t0:Date.now(),clockLeft:0,solo:null,lastSeed:o.seed,
     clk:o.clk==null?60:o.clk,names:{X:(n[0]||'Player 1')+(PT.seat()===0?' (you)':''),O:(n[1]||'Player 2')+(PT.seat()===1?' (you)':'')}};
   const ov=$('#infoOv');if(ov)ov.hidden=true;closeGuess();sfx('whistle');render();clearInterval(timerId)}
-function hostNew(){const o={seed:Math.random().toString(36).slice(2),lg:cfg.lg,clk:cfg.clock,starter:G&&G.online?other(G.starter):'X'};PT.D.send({k:'new',o});newOnline(o)}
+function hostNew(){const pd=PT.day;PT.day=null;const o={seed:pd?'tp-daily'+pd+cfg.lg:Math.random().toString(36).slice(2),lg:cfg.lg,clk:cfg.clock,starter:G&&G.online?other(G.starter):'X'};PT.D.send({k:'new',o});newOnline(o)}
 function pushState(){if(!G||!G.online||PT.R||!PT.D)return;PT.D.send({k:'st',g:{cells:G.cells,turn:G.turn,used:[...G.used],passes:G.passes,over:G.over,winner:G.winner,agreed:G.agreed,line:G.line,msg:G.msg}})}
 function newGame(keepStarter){
   if(G&&G.online&&PT.on){if(PT.seat()===0)hostNew();else if(PT.seat()===1){PT.D.send({k:'again'});say('Asked for a rematch…')}return}

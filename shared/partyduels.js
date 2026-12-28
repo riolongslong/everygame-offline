@@ -130,7 +130,7 @@
           pass=function(){if(N.on&&!M.done&&!isCpuTurn()&&!settling)N.act({p:1});p0()};$('passBtn').onclick=function(){pass()};
           initGameWithBoard=function(b){if(N.on&&!N.starting)return N.again();i0(b);if(!N.first){M.turn=M.first='O';renderAll();renderTurn('thinking')}};
           initGame=function(){if(N.on)return N.again();return g0.apply(this,arguments)}});
-        initGameWithBoard(randomBoard())},
+        var b=c.day?generateBoard(c.day):randomBoard();b.random=true;initGameWithBoard(b)},
       ready:function(m){return m.d?!this.w:isCpuTurn()&&!this.w},
       act:function(m){var me=this;if(m.d)return TURN.got(m);if(m.p){M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
         var ok=claim(m.c|0,String(m.n));flash(m.c|0,ok);toast(N.them+': '+m.n+(ok?' ✓':' ✗ not a match'));me.w=1;setTimeout(function(){me.w=0;endTurn()},ok?250:650)}},
@@ -187,7 +187,7 @@
         once(function(){var p0=place,t0=passTurn,g0=newGame;place=function(k,m,pi){if(N.on&&m==='X')N.act({k:k,p:pi});return p0(k,m,pi)};
           passTurn=function(s){if(N.on&&s&&!G.over&&G.turn==='X')N.act({s:1});t0(s)};
           newGame=function(a){if(N.on&&!N.starting)return N.again();G=null;g0(a);G.names.O=N.them;if(!N.first)G.turn=G.starter='O';render();startClock()}});
-        newGame()},
+        window.EGDAY=c.day||null;newGame();window.EGDAY=null},
       ready:function(m){return !!G&&(!!m.d||!G.over&&G.turn==='O')},
       act:function(m){if(m.d)return TURN.got(m);if(m.s){say(esc(N.them)+' missed or skipped. Your turn.');sfx('slide');return passTurn(1)}var p=P[m.p|0];say('<span class="bad">'+esc(N.them)+'</span>: '+esc(p?p.n:'')+' ✓');if(!place(m.k|0,'O',m.p|0))passTurn()}},
     noggin:{note:'One match, one player each.',cfg:function(){return {n:opts.len}},
