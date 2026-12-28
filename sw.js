@@ -4,9 +4,9 @@
    - A game is saved whole the first time it is opened, or by itself while the home page is open (shared/app.js).
    - After an update only the files that changed are fetched again, and only for games already saved. Nothing saved is thrown away first.
    Saved games and scores are not in here: they live in localStorage and an update never touches them. */
-const VERSION='320b66da60';
+const VERSION='182995c5ef';
 importScripts('shared/files.js?'+VERSION);
-const CACHE='eg-files',EXTRA='eg-extra',META='eg-meta',BANK='rarebit-bank-v1',F=self.EGFILES,BASE=new URL('./',self.location).href,HASH=new Map(F.f.map(x=>[x[0],x[1]]));
+const CACHE='eg-files',EXTRA='eg-extra',META='eg-meta',BANK='rarebit-bank-v2',F=self.EGFILES,BASE=new URL('./',self.location).href,HASH=new Map(F.f.map(x=>[x[0],x[1]]));
 const key=(p,h)=>BASE+encodeURI(p)+'?h='+(h||HASH.get(p)),list=g=>(F.games[g]||[]).map(i=>F.f[i][0]),shell=F.shell.map(i=>F.f[i][0]);
 /* the file a web address means: '' is the home page, 'chess/' is chess/index.html */
 const pathOf=u=>{let p=decodeURI(u.href.split(/[?#]/)[0]).slice(BASE.length);if(p===''||p.endsWith('/'))p+='index.html';return p};

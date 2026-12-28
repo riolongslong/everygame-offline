@@ -739,7 +739,7 @@ const PACKS={geography:"Geography",nature:"Nature",food:"Food & drink",science:"
 
 let IDX=null;const QM=new Map(),LOADING=new Map(),BANK=new Map();
 /* offline: answer banks are kept in their own cache, which survives app updates */
-const RBC="rarebit-bank-v1";let CACHED=new Set();
+const RBC="rarebit-bank-v2";let CACHED=new Set();
 async function bankFetch(url){let c=null;try{c=await caches.open(RBC);const m=await c.match(url);if(m)return m}catch(e){}
   const r=await fetch(url);if(r.ok&&c&&url.indexOf("/q/")>=0){try{await c.put(url,r.clone());CACHED.add(url.split("/q/")[1].replace(".json",""))}catch(e){}}return r}
 async function refreshCached(){try{const c=await caches.open(RBC);const ks=await c.keys();CACHED=new Set(ks.map(r=>(r.url.match(/\/q\/([^/?]+)\.json/)||[])[1]).filter(Boolean))}catch(e){}}
@@ -926,7 +926,8 @@ function localReports(){try{return JSON.parse(localStorage.getItem("rarebit-repo
 async function sendReport(q,typed,note){
   const r={q,a:typed.slice(0,80),note:(note||"").slice(0,280),day:TODAY,at:Date.now(),st:"new"};
   try{const l=localReports();l.push(r);localStorage.setItem("rarebit-reports",JSON.stringify(l.slice(-200)))}catch(e){}
-  if(!DB||!UID)return "local";
+  /* outside a Claude artifact it goes to the owner's private notes (api/note.js), where missed answers are checked and added by hand (src/rarebit/more.txt) */
+  if(!DB||!UID){try{const x=await fetch("../api/note",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:"Rarebit, missing answer: \""+r.a+"\" for \""+qText(q)+"\" ["+q+"]"+(r.note?". Why: "+r.note:""),page:"rarebit"})});return x.ok?"sent":"local"}catch(e){return "local"}}
   try{const ref=DB.doc("reports/"+UID);const s=await ref.get();const d=s.exists?s.data():{r:{}};
     d.r=d.r||{};d.r[safeId(q+"~"+norm(typed)).slice(0,120)]=r;await ref.set(d);return "sent"}catch(e){return "local"}
 }
@@ -1710,7 +1711,7 @@ function revealView(){
 }
 function reportView(){const r=reportFor;
   return `<div class="drawer"><div class="top"><h3 style="margin:0">Report a missing answer</h3><button class="link" id="closerep">Close ✕</button></div>
-  ${r.sent?`<p class="flav">${r.sent==="sent"?"Thanks - it's in the review queue. If it's approved it counts for everyone from then on.":"Thanks - saved on this device. Sending to the shared review queue needs Contributor access to this game."}</p>`:
+  ${r.sent?`<p class="flav">${r.sent==="sent"?"Thanks, it's been sent. If it checks out, it will count for everyone in an update.":"Thanks. It couldn't be sent just now, so it is saved on this device."}</p>`:
   `<p class="flav">“${esc(r.a)}” for <b>${esc(qText(r.q))}</b>. Our editors check reports against the question's rules before adding anything.</p>
   <label class="muted" for="repnote">Why should it count? (optional)</label><textarea id="repnote" rows="3" maxlength="280" placeholder="e.g. it's a breed recognised by the Kennel Club"></textarea>
   <div class="row"><button class="btn" id="sendrep">Send report</button></div>`}</div>`}

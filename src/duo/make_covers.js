@@ -13,7 +13,6 @@ const PH={
   puttparty:()=>{G.k=8;V.k=8;V.b=[[150,420],[232,150]];V.gone=[0,0];G.b=V.b},
   longdrive:()=>{G.k=2;G.b=[G.H[2].c-150,G.H[2].c-90]},
   trueaim:()=>{G.a=[[[4,-6,10,0],[-30,18,8,0]],[[26,30,7,0],[-12,-34,7,0]]]},
-  cannoncove:()=>{G.hp=[82,64];V.bm=[[G.x[1]-60,land(G,G.x[1]-60)-6,60,.2]];burst(G.x[1]-60,land(G,G.x[1]-60)-10,['#ffcf3f','#ff7a2e','#6b4a2c'],40,190)},
   hedgehop:()=>{G.p=[31,17];G.w=[[1,3,0],[3,3,1],[4,1,0],[1,1,1],[2,4,0],[0,2,0],[5,3,1]];V={}},
   ninelives:()=>{for(const[i,v]of[[0,1],[4,1],[8,1],[1,2],[36,2],[40,2],[44,2],[37,1],[38,1],[29,1],[33,2],[31,1],[74,2],[72,1],[76,1],[10,2],[13,1],[16,2],[20,1],[24,2],[47,2],[50,1],[58,1],[60,2],[62,2],[66,1]])G.c[i]=v;G.b[0]=1;G.b[4]=2;G.b[8]=1;for(const i of[72,76,80])G.c[i]=1;G.n0=5;V={}},
   cuptoss:()=>{U.busy=true;V.s=0;V.k=10;V.c=[0,1,2,3,5,6,7,8,9];V.ball=[.1,.36,120]},
@@ -28,10 +27,10 @@ const only=process.argv[3]&&process.argv[3].split(',');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:780}});
   for(const g in PH){if(only&&!only.includes(g))continue;await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);
     await p.evaluate(()=>{U.mode='cpu';U.names=['You','Friend'];begin(11,{lvl:'normal',mode:'cpu'},0);U.tok++;if(GAME.rt){GAME.step0=GAME.step;GAME.step=()=>{};GAME.robot=()=>{}}});await p.evaluate('('+PH[g]+')()');
-    await p.evaluate(()=>{$('#toast').classList.remove('in');const l=GAME.title.split(' '),wide=GAME.id==='cannoncove'||GAME.id==='wobblewrestle'||GAME.id==='floppyballers',W=wide?760:640;
+    await p.evaluate(()=>{$('#toast').classList.remove('in');const l=GAME.title.split(' '),wide=GAME.id==='wobblewrestle'||GAME.id==='floppyballers',W=wide?760:640;
       document.head.insertAdjacentHTML('beforeend',`<style>.eg-back,header,.pls,#msg,#ex,#toast,.egp-chip{display:none!important}#app{position:fixed;right:44px;top:0;width:${W}px;max-width:none;height:780px;min-height:0;justify-content:center;padding:0}.cvw{transform:rotate(3deg)}.ttl{position:fixed;left:44px;top:0;height:780px;display:flex;flex-direction:column;justify-content:center;font:400 ${wide?104:128}px/.95 "Lilita One",var(--disp);color:var(--ink);z-index:9;transform:rotate(-4deg);-webkit-text-stroke:0;text-shadow:0 7px 0 rgba(0,0,0,.28)}.ttl span:last-child{color:var(--p1)}</style>`);
       const Z={puttparty:[1.5,-4],trueaim:[1.5,6],slidestones:[1.75,24],hedgehop:[1.35,2],ninelives:[1.1,0],cuptoss:[1.5,10],zoopile:[1.42,-4],tinygp:[1.4,9],turbokick:[1.6,6],ricochet:[1.6,6],longdrive:[1.12,0],floppyballers:[1.42,-13]}[GAME.id];if(Z)document.head.insertAdjacentHTML('beforeend',`<style>.cvw{transform:rotate(3deg) scale(${Z[0]}) translateY(${Z[1]}%)!important}</style>`);GAME.pad=wide?150:GAME.id==='longdrive'?120:30;innerHeight;GAME.draw($('#bd'),G,0,false);U.busy=!GAME.rt;U.demo=null;document.body.insertAdjacentHTML('beforeend','<div class="ttl">'+l.map(x=>'<span>'+x+'</span>').join('')+'</div>')});
-    await p.waitForTimeout(g==='cannoncove'?120:900);await p.screenshot({path:`${out}/${g}.png`})}
+    await p.waitForTimeout(900);await p.screenshot({path:`${out}/${g}.png`})}
   for(const g in SET){if(only&&!only.includes(g))continue;await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);
     await p.evaluate(()=>{U.mode='cpu';U.names=['You','Friend'];begin(11,{lvl:'normal',mode:'net'},0)});await p.evaluate('('+SET[g]+')()');
     await p.evaluate(()=>{U.tok++;paint();$('#toast').classList.remove('in');const l=GAME.title.split(' ');

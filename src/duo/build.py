@@ -20,15 +20,16 @@ PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': 
         'floppyballers': ('#3fc0f5', '#1b6fc0', '#ffffff', '#174f8f'), 'hedgehop': ('#bfe58a', '#5b9a45', '#23360f', '#2f6b2a'),
         'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#ffd98a', '#f0995a', '#4a2a14', '#a85a28')}
 WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
-FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js'}  # goes in before the game itself
+FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js'}  # goes in before the game itself
 LIVE = {'tinygp', 'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}
 HEADS = {'floppyballers'}  # these also load the pixel heads (shared/heads.js)
 
 
 def style(g):
     if g not in PHYS: return rd(H, g + '.css')
+    own = rd(H, g + '.css') if os.path.exists(os.path.join(H, g + '.css')) else ''
     a, b, ink, sheet = PHYS[g]; light = ink != '#ffffff'
-    return rd(H, 'canv.css') + f":root{{--bg:{a};--bg2:{b};--ink:{ink};--sheet:{'#fffaf0' if light else sheet};--p0:#46a6ff;--p1:#ff5b6e;" + (f"--sub:{ink}cc;--card:rgba(255,255,255,.6);--line:{ink}44;--acc:{sheet};--accInk:#fff" if light else "--acc:#ffd23f;--accInk:#2b1d00") + "}\n"
+    return rd(H, 'canv.css') + f":root{{--bg:{a};--bg2:{b};--ink:{ink};--sheet:{'#fffaf0' if light else sheet};--p0:#46a6ff;--p1:#ff5b6e;" + (f"--sub:{ink}cc;--card:rgba(255,255,255,.6);--line:{ink}44;--acc:{sheet};--accInk:#fff" if light else "--acc:#ffd23f;--accInk:#2b1d00") + "}\n" + own
 
 
 def script(g):
