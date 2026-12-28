@@ -38,16 +38,20 @@ function clean(m, code, now) {
   if (m.hid) o.hid = 1; else { o.at = key(m.at); if (/^[A-Z0-9]{5}$/.test(m.pc)) { o.pc = m.pc; o.pn = Math.min(20, num(m.pn)); if (m.pk) o.pk = 1; } }
   o.iv = {}; for (const [k, v] of Object.entries(m.iv || {}).slice(0, 20)) if (CODE.test(k) && Array.isArray(v) && /^[A-Z0-9]{5}$/.test(v[0])) o.iv[k] = [v[0], num(v[1]), key(v[2])];
   o.wv = {}; for (const [k, v] of Object.entries(m.wv || {}).slice(0, 20)) if (CODE.test(k)) o.wv[k] = num(v);
+  /* messages not yet fetched, [when, text], and how far I have read theirs: once a friend has said they have one, my phone stops sending it and it is gone from here */
+  if (m.mo) o.mo = 1; o.ms = {}; let left = 60;
+  for (const [k, v] of Object.entries(m.ms || {}).slice(0, MAXF)) if (CODE.test(k) && Array.isArray(v)) { const l = v.slice(-20).filter(x => Array.isArray(x) && num(x[0]) && x[1]).map(x => [num(x[0]), str(x[1], 300)]).slice(-left); if (l.length) { o.ms[k] = l; left -= l.length; } if (left <= 0) break; }
+  o.ak = {}; for (const [k, v] of Object.entries(m.ak || {}).slice(0, MAXF)) if (CODE.test(k)) o.ak[k] = num(v);
   const map = (x, n) => { const r = {}; for (const [k, v] of Object.entries(x && typeof x === 'object' ? x : {}).slice(0, n)) if (key(k)) r[key(k)] = num(v); return r; };
   o.card = { a: num(c.a), al: num(c.al), w: num(c.w), g: num(c.g), s: num(c.s), sb: num(c.sb), d: num(c.d), dn: num(c.dn), b: map(c.b, 12), top: map(c.top, 6), ag: map(c.ag, 40),
     ach: (Array.isArray(c.ach) ? c.ach : []).slice(0, 10).map(x => Array.isArray(x) ? [key(x[0]), str(x[1], 48), str(x[2], 100), num(x[3])] : null).filter(Boolean) };
   return o;
 }
-function view(r, me) { if (!r) return null; if (!Array.isArray(r.fr) || !r.fr.includes(me)) return 0; const o = { n: r.n, av: r.av, id: r.id, card: r.card, iv: (r.iv || {})[me] || null, wv: (r.wv || {})[me] || 0 }; if (r.hid) o.hid = 1; else Object.assign(o, { ts: r.ts, at: r.at, pc: r.pc, pn: r.pn, pk: r.pk }); return o; }
+function view(r, me) { if (!r) return null; if (!Array.isArray(r.fr) || !r.fr.includes(me)) return 0; const o = { n: r.n, av: r.av, id: r.id, card: r.card, iv: (r.iv || {})[me] || null, wv: (r.wv || {})[me] || 0, ms: (r.ms || {})[me] || [], ak: (r.ak || {})[me] || 0 }; if (r.mo) o.mo = 1; if (r.hid) o.hid = 1; else Object.assign(o, { ts: r.ts, at: r.at, pc: r.pc, pn: r.pn, pk: r.pk }); return o; }
 
 const seen = new Map(); // a light limit for each address, while this copy is warm
 function busy(ip, now) { const s = seen.get(ip); if (!s || now - s.t > 60000) { if (seen.size > 5000) seen.clear(); seen.set(ip, { t: now, n: 1 }); return false; } return ++s.n > 240; }
-async function body(req) { let b = req.body; if (b === undefined) { b = ''; for await (const c of req) { b += c; if (b.length > 40000) throw new Error('big'); } } if (typeof b === 'string' || Buffer.isBuffer(b)) b = JSON.parse(String(b)); return b && typeof b === 'object' ? b : {}; }
+async function body(req) { let b = req.body; if (b === undefined) { b = ''; for await (const c of req) { b += c; if (b.length > 90000) throw new Error('big'); } } if (typeof b === 'string' || Buffer.isBuffer(b)) b = JSON.parse(String(b)); return b && typeof b === 'object' ? b : {}; }
 
 module.exports = async (req, res) => {
   const send = (s, o) => { res.statusCode = s; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(o)); };
@@ -69,4 +73,5 @@ module.exports = async (req, res) => {
     send(200, out);
   } catch (e) { send(503, { ok: false }); }
 };
+module.exports.forget = () => mem.clear(); // for the tests
 if (require.main === module) require('http').createServer(module.exports).listen(+process.argv[2] || 8792);

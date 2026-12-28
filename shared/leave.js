@@ -11,11 +11,11 @@
 (function(){
   if(window.EGLeave)return;var game=document.documentElement.dataset.game||location.pathname.split('/').slice(-2)[0];
   if(game==='rarebit'||game==='shop')return;
-  var played=false,box=null,out=false,Q=[],qid=-1,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window);
+  var played=false,box=null,held=false,out=false,Q=[],qid=-1,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window);
   function home(a){return a&&/^(\.\.\/|\.\.\/index\.html)$/.test(a.getAttribute('href')||'')}
   function party(){return !!(window.EGParty&&EGParty.active)}
   /* animation waits while the question is up */
-  window.requestAnimationFrame=function(f){if(box&&!party()){Q.push([--qid,f]);return qid}return raf(f)};
+  window.requestAnimationFrame=function(f){if((box||held)&&!party()){Q.push([--qid,f]);return qid}return raf(f)};
   window.cancelAnimationFrame=function(i){if(i<0)Q=Q.filter(function(x){return x[0]!==i});else caf(i)};
   /* the phone's own back: a spare step in the history, so going back lands here first */
   function guard(){try{if(!(history.state&&history.state.egl))history.pushState({egl:1},'')}catch(e){}}
@@ -44,6 +44,9 @@
   function name(){return (document.title||'').split(/ [—–|·-] /)[0].trim().slice(0,28)||'game'}
   /* one step back; url is where all games live */
   function back(url){var b=party()?null:own();if(b){b.click();return}ask(url,!party()&&!atStart())}
+  /* a message being written over a game: it waits then too */
+  function hold(v){held=!!v;if(!held&&!box)go()}
+  function go(){var q=Q;Q=[];q.forEach(function(x){raf(x[1])})}
   function shut(){if(!box)return;box.remove();box=null;var q=Q;Q=[];q.forEach(function(x){raf(x[1])})}
   function ask(url,menu){if(box)return;var was=document.activeElement;box=document.createElement('div');box.id='egLeave';box.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483600';
     var r=box.attachShadow({mode:'open'});r.innerHTML='<style>*{box-sizing:border-box}.o{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(5,6,12,.66);font:16px/1.4 system-ui,-apple-system,sans-serif;touch-action:none}.b{width:min(330px,100%);background:#191a22;color:#fff;border-radius:20px;padding:22px 18px 16px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12)}h2{margin:0;font-size:21px;line-height:1.2}p{margin:6px 0 18px;color:#b9bbc8;font-size:15px}button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:15px;border-radius:13px;font-weight:800;text-align:center}.k{background:#fff;color:#14151c;font-size:17px}.m{margin-top:8px;background:#33353f;color:#fff;font-size:16px}.l{margin-top:6px;padding:12px;color:#ff9a9a;font-size:15px}button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}@media(max-height:330px){p{margin-bottom:10px}.b{padding:14px 16px 10px}button{padding:10px}}</style>'+
@@ -57,5 +60,5 @@
   addEventListener('pageshow',function(e){if(e.persisted){out=false;shut()}});
   /* the arrow says what it does */
   function say(){[].forEach.call(document.querySelectorAll('.eg-back'),function(a){if(a.getAttribute('aria-label')!=='Back'&&home(a)){a.setAttribute('aria-label','Back');a.title='Back'}})}addEventListener('load',say);addEventListener('pointerdown',say,true);
-  window.EGLeave={ask:ask,back:back,look:look,atStart:atStart};
+  window.EGLeave={hold:hold,ask:ask,back:back,look:look,atStart:atStart};
 })();

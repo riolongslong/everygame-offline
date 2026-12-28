@@ -54,7 +54,7 @@ await pb.goto(U+'shop/index.html');
 ok('6 shop stays connected',await wait(()=>pb.evaluate(()=>window.EGParty&&EGParty.active&&EGParty.members().length===2)));
 await pb.waitForTimeout(6000);ok('6 shop respects the earlier "Not now" (no pull, still in shop)',/shop\//.test(pb.url())&&!(await pb.evaluate(()=>!!document.getElementById('egpPull'))));await shot(pb,'6-shop');
 // 7. in-game picker: A in Sudoku picks Head Tennis to vote; B votes in its pop-up
-await pa.click('#egpChip');await pa.waitForTimeout(300);await pa.click('#egpPick .egk-btn');await pa.waitForTimeout(400);await pa.fill('#egk-q-gsheet','tennis');await pa.waitForTimeout(200);await shot(pa,'7-ingame-picker');
+await pa.click('#egpChip');await pa.waitForTimeout(300);await pa.click('#egpOv [data-a=pick]');await pa.waitForTimeout(150);await pa.click('#egpPick .egk-btn');await pa.waitForTimeout(400);await pa.fill('#egk-q-gsheet','tennis');await pa.waitForTimeout(200);await shot(pa,'7-ingame-picker');
 await pa.click('#egpPick [data-g=tennis]');
 ok('7 B (in shop) gets the vote pop-up',await wait(()=>pb.evaluate(()=>!!document.querySelector('#egpPoll .egk-op'))));await pb.waitForTimeout(500);await shot(pb,'7-poll-shop');
 await pb.click('#egpPoll .egk-op[data-v=tennis]');

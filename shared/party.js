@@ -29,7 +29,7 @@
   (function(){if(window.EGPartyUI)return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyui.js');
     u.onload=function(){var q=UIQ;UIQ=[];q.forEach(function(f){try{f()}catch(e){console.error(e)}});paint()};(document.head||document.documentElement).appendChild(u)})();
   /* friends (shared/friends.js): asking somebody in the party, and inviting friends who are on */
-  (function(){function go(){if(!window.EGFriends)return;EGFriends.wire({send:function(d){relay('friend',d)},say:toast});api.on('friend',function(d,from){if(from!==me)EGFriends.heard(d,from)});paint()}if(window.EGFriends){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'friends.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
+  (function(){function go(){if(!window.EGFriends)return;EGFriends.wire({send:function(d){relay('friend',d)},say:toast,news:news});api.on('friend',function(d,from){if(from!==me)EGFriends.heard(d,from)});paint()}if(window.EGFriends){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'friends.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
   /* the connection (shared/partylink.js), once the rest of this file has run */
   (function(){function go(){setTimeout(function(){connect();paint()},0)}if(window.EGLink){go();return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partylink.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
 
@@ -328,10 +328,11 @@
   var css=document.createElement('style');css.textContent='\
 .egp-chip{all:unset;position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:2147483000;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:rgba(20,12,28,.88);color:#fff;font:800 13px/1 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 18px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}\
 html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data-game=bannerwar] .egp-chip{bottom:calc(env(safe-area-inset-bottom,0px) + 178px)}.egp-chip:focus-visible{outline:3px solid #ff5fa2;outline-offset:2px}.egp-chip i{width:8px;height:8px;border-radius:50%;background:#7cf0c5}.egp-chip.off i{background:#ffb07a}\
-.egp-ov{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}\
-.egp{width:min(460px,100%);max-height:82vh;overflow:auto;background:#17111f;color:#f3eef8;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;box-sizing:border-box}\
-@media (min-width:700px){.egp-ov{align-items:center}.egp{border-radius:18px}}\
-.egp h2{margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center}.egp h3{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b9a9cc}\
+.egp-ov{position:fixed;inset:0;z-index:2147483001;background:rgba(5,6,12,.62);opacity:0;transition:opacity .26s;touch-action:none}.egp-ov.in{opacity:1}\
+.egp{position:absolute;left:0;top:0;bottom:0;width:min(88vw,370px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#17151f;color:#f1eee8;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));font:15px/1.4 Figtree,system-ui,-apple-system,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;box-shadow:24px 0 60px rgba(0,0,0,.45);transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.25,1);outline:0;text-align:left}.egp>*{flex:none}.egp-ov.in .egp{transform:none}.egp-ov.drag,.egp-ov.drag .egp{transition:none}@media (min-width:700px){.egp{width:410px;padding-inline:22px}}@media (prefers-reduced-motion:reduce){.egp-ov,.egp{transition:none}}\
+.egp .you{position:relative;display:flex;align-items:center;gap:13px;padding:12px;border-radius:20px;background:radial-gradient(130% 150% at 10% 0,#5b46a8,#2a2146 62%,#1f1a30)}.egp .you>i{flex:none;width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.12);overflow:hidden;display:grid;place-items:center;font:900 24px system-ui;font-style:normal}.egp .you img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.egp .you b{display:block;font-size:20px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.egp .you small{font-size:14px;color:#d9d2ea}.egp .you .x{position:absolute;right:4px;top:4px;width:42px;height:42px;padding:0;box-sizing:border-box;display:grid;place-items:center;color:#cfc4ea;font-size:17px}\
+.egp .two{display:flex;gap:8px}.egp .two .b{flex:1;font-size:14.5px;min-width:0}.egp .b[aria-expanded=true]{background:#f1eee8;color:#17151f}.egp .code{font:800 15px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#ff9ecf}.egp-chip u{position:absolute;right:-5px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#ff5fa2;color:#1a0b14;font:900 12px/20px system-ui;text-align:center;text-decoration:none}.egp-chip u:empty{display:none}\
+.egp h2,.egp h3{margin:20px 2px 8px;padding:0;font:800 13px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#b3adba;text-align:left}\
 .egp ul{list-style:none;margin:0;padding:0}.egp li{display:flex;align-items:center;gap:9px;padding:6px 0}.egp li i img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.egp li i{overflow:hidden;width:38px;height:38px;border-radius:50%;background:var(--c);color:#1a0b14;font:900 16px/38px system-ui;text-align:center;font-style:normal;flex:none}\
 .egp li small{color:#b9a9cc}.egp li.away{opacity:.5}.egp .b{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:10px;padding:12px;border-radius:12px;background:#ff5fa2;color:#1a0b14;font-weight:900}\
 .egp .b.alt{background:rgba(255,255,255,.1);color:#fff}.egp .b:focus-visible,.egp .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.egp .x{all:unset;cursor:pointer;padding:4px 8px;border-radius:8px}.egp .note{color:#b9a9cc;font-size:13px;margin:8px 0 0}\
@@ -356,30 +357,40 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
   function gname(g){if(g==='hub')return 'the home screen';var N=NAMES;if(N[g])return N[g];return g.charAt(0).toUpperCase()+g.slice(1)}
   function where(m){if(m.away)return 'away';if(m.re)return 'reconnecting…';if(!m.at||m.at==='hub')return 'on the home screen';return m.at===game?'here':'in '+gname(m.at)}
   function el(id,tag,cls){var e=document.getElementById(id);if(!e){e=document.createElement(tag);e.id=id;if(cls)e.className=cls;document.body.appendChild(e)}return e}
+  /* friends and messages in the panel: the element is kept, so nothing flickers when the party's part is redrawn */
+  var pals=null,more='';function news(){var chip=document.getElementById('egpChip'),u=chip&&chip.querySelector('u'),n=window.EGFriends?EGFriends.count().ask:0;if(u&&u.textContent!==(n?String(n):''))u.textContent=n||'';if(pals&&pals.isConnected&&window.EGFriends)EGFriends.side(pals)}
+  function shutUI(){openUI=false;more='';paint()}
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&openUI&&!document.querySelector('#egf,#egs')){e.stopPropagation();shutUI()}},true);
   function paint(){if(!document.body){addEventListener('DOMContentLoaded',paint);return}
     var chip=el('egpChip','button','egp-chip');
     if(!api.active){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(connected()?'':' off');
-    chip.innerHTML='<i></i>👥 '+(S?n:'…')+(S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
-    var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
-    people();if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov){openUI=false;paint()}})}
+    chip.innerHTML='<i></i><u></u>👥 '+(S?n:'…')+(S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
+    var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){news();if(ov){ov.id='';ov.classList.remove('in');ov.style.pointerEvents='none';setTimeout(function(){ov.remove()},280);window.EGPartyUI&&EGPartyUI.exit.reset()}return}
+    people();var fresh=!ov;if(fresh)more='';var top=ov&&ov.firstChild?ov.firstChild.scrollTop:0;if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov)shutUI()})}
     var here=S?S.members:[],others=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),ask=S&&S.mode==='leader'&&!lead;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
-    ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
-      (S?'<div id="egpCrew"></div><div id="egpPals" style="margin-top:14px"></div>':'<p class="note">Connecting to the party…</p>')+feed+
+    if(!ov.firstChild){ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-label="Party and friends" tabindex="-1"></div>';ui(function(){EGPartyUI.swipe(ov,ov.firstChild,shutUI)})}
+    var mine={name:name,av:myAv()},big=function(k,t){return '<button class="b alt" data-a="'+k+'" aria-expanded="'+(more===k)+'">'+t+'</button>'};
+    ov.firstChild.innerHTML='<div class="you"><i>'+face(mine)+'</i><span style="min-width:0;padding-right:34px"><b>'+esc(name)+'</b><small>Playing '+esc(gname(game))+'</small></span><button class="x" data-a="x" aria-label="Close">✕</button></div><h2 id="egph">Your party <span class="code">'+esc(S?S.code:saved.code)+'</span></h2>'+
+      (S?'<div id="egpCrew"></div>':'<p class="note">Connecting to the party…</p>')+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
-      (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
+      (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start together</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
       (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
-      (S&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
-      (S?'<button class="b alt" data-a="hub">'+(ask?'Go to the home screen':'Back to the home screen together')+'</button>'+(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':''):'')+
-      '<div id="egpExit"></div>'+
-      '<p class="note">Tap somebody to see what you can do. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
-    window.EGStats&&EGStats.bind(ov);if(S&&window.EGFriends)EGFriends.row(ov.querySelector('#egpPals'));var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
+      (S?'<div class="two">'+(iOut()?'':big('pick','Another game'))+(lead||feed?big('set',lead?'Party settings':'Party stats'):'')+'</div>':'')+
+      (S&&more==='pick'&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
+      (S&&more==='set'?(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':'')+feed:'')+
+      '<div id="egpPals"></div><div style="flex:1 0 16px"></div>'+
+      (S?'<button class="b alt" data-a="hub">'+(ask||iOut()?'Go to the home screen':'Back to the home screen together')+'</button>':'')+'<div id="egpExit"></div></div>';
+    if(!pals){pals=document.createElement('div')}ov.querySelector('#egpPals').appendChild(pals);news();ov.firstChild.scrollTop=top;
+    if(fresh){ov.firstChild.focus({preventScroll:true});requestAnimationFrame(function(){requestAnimationFrame(function(){ov.classList.add('in')})})}
+    window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
       onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else{requestGo(g);if(S&&S.mode==='leader'&&!api.isLeader())toast('Sent to the leader.')}paint()},onBlocked:toast})});
     if(S)ui(function(){var c=ov.querySelector('#egpCrew'),mo=ov.querySelector('#egpModes');if(!S||!c)return;EGPartyUI.crew(c,{S:S,me:me,face:face,where:where,gname:gname,pick:requestGo,act:act,self:function(v){send({t:'out',v:v})}});
       if(mo){mo.innerHTML=EGPartyUI.modes(S);mo.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){S.mode=b.dataset.mode;S.votes={};S.poll=null;S.sug=null;push()}})}});
     ov.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
-      if(a==='x'){openUI=false;paint()}
+      if(a==='x')shutUI();
+      else if(a==='pick'||a==='set'){more=more===a?'':a;paint();var ex=ov.querySelector('[data-a='+a+']');ex&&ex.focus({preventScroll:true})}
       else if(a==='start'){openUI=false;pressStart();paint()}
       else if(a==='here'){if(others){if(S.mode==='vote')send({t:'vote',g:game});else{requestGo(game);if(ask)toast('Sent to the leader.')}}openUI=false;paint()}
       else if(a==='hub'){if(ask||iOut()){location.href='../index.html';return}requestGo('hub');openUI=false;paint()}}});
