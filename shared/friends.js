@@ -41,7 +41,7 @@
   function sync(then){var d=db();if(!d.k||navigator.onLine===false){net='off';paint();return then&&then(null)}if(busy){again=again||[];if(then)again.push(then);return}busy=true;
     var t=now(),ask=[];Object.keys(d.iv).forEach(function(c){if(t-d.iv[c][1]>10*MIN)delete d.iv[c]});Object.keys(d.out).forEach(function(c){var o=d.out[c];if(t-o.t>30*864e5)delete d.out[c];else if(!o.asked||t-o.asked>3*36e5)ask.push({c:c,tk:o.tk||''})});save(d);
     var me=mine(d);if(window.EGP){d.mine=me.card;save(d)}var said=JSON.stringify(me),quiet=said===lastSaid&&Date.now()-lastWrite<50000;
-    fetch(window.EGFRIENDS||location.origin+'/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:d.k,me:me,fr:me.fr,ask:ask.slice(0,5),done:d.done,q:quiet?1:0})})
+    fetch(window.EGFRIENDS||location.origin+'/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:d.k,me:me,fr:me.fr,ask:ask.slice(0,5),done:d.done,q:quiet?1:0}),signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined/* a request that hangs must not stop the next */})
       .then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(r){off=r.now-Date.now();net='';if(!quiet){lastSaid=said;lastWrite=Date.now()}took(r,ask);return r},function(){net='off';return null})
       .then(function(r){busy=false;paint();then&&then(r);if(again){var q=again;again=false;sync(function(x){q.forEach(function(f){f(x)})})}})}
   function took(r,ask){var d=db(),t=now(),news=[];d.code=r.code;
@@ -57,9 +57,9 @@
       f.n=x.n;f.av=x.av;f.id=x.id;f.card=x.card;
       if(x.iv&&x.iv[1]>(d.got.iv[c]||0)&&t-x.iv[1]<10*MIN){d.got.iv[c]=x.iv[1];f.inv=x.iv;var p=party();if(!p||p.code!==x.iv[0])news.push({k:'inv',c:c})}else if(!x.iv)delete f.inv;
       if(x.wv>(d.got.wv[c]||0)){d.got.wv[c]=x.wv;if(t-x.wv<12*36e5)news.push({k:'wave',c:c})}});
-    save(d);news.forEach(tell)}
+    save(d);news.forEach(tell);nextAt=Math.min(nextAt,Date.now()+pace())/* the first friend has just arrived: look more often from now on */}
   /* while the page is on screen: often on the home page, now and then in a game, rarely with nobody to look for. Nothing when it is hidden */
-  var nextAt=0;function pace(){var d=db(),some=Object.keys(d.f).length+Object.keys(d.out).length;return sheet?10000:hubPage?(some?15000:60000):some?20000:120000}
+  var nextAt=0,eager=0;function pace(){var d=db(),some=Date.now()<eager/* a link has just been sent: somebody may be about to answer */||Object.keys(d.f).length+Object.keys(d.out).length;return sheet?10000:hubPage?(some?15000:60000):some?20000:120000}
   setInterval(function(){if(document.hidden||!on())return;if(Date.now()>=nextAt){nextAt=Date.now()+pace();sync()}},1000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)nextAt=Math.min(nextAt,Date.now()+400)});addEventListener('online',function(){nextAt=0});
   addEventListener('storage',function(e){if(e.key===KEY)paint()});
@@ -174,7 +174,7 @@ input{font:600 16px Figtree,system-ui,sans-serif;color:#f1eee8;background:#0d0d1
     if(x.vs){EGStats.open(x.vs);return}
     var a=x.a;if(a==='x'){shut();return}if(a==='back'){V={};sheet.top=true}if(a==='all')V.all=1;if(a==='sure')V.sure=1;if(a==='keep')V.sure=0;
     if(a==='hid'){var d=db();d.hid=!d.hid;if(!d.hid)delete d.hid;save(d);soon()}
-    if(a==='copy'&&navigator.clipboard)navigator.clipboard.writeText(pretty(db().code)).then(function(){say('Code copied.')},function(){});
+    if(a==='copy'||a==='share')eager=Date.now()+10*MIN;if(a==='copy'&&navigator.clipboard)navigator.clipboard.writeText(pretty(db().code)).then(function(){say('Code copied.')},function(){});
     if(a==='share'&&db().code)share('Friends on EveryGame','Be my friend on EveryGame. My code is '+pretty(db().code),link());
     if(a==='add'){V.code=q('#fc').value;V.err=add(V.code);if(!V.err){V.code='';q('#fc').value='';var c0=tidy(x.c||'');say('Looking for them…');sync(function(){var d=db(),bad=Object.keys(d.out).filter(function(c){return d.out[c].nobody&&!d.out[c].tk})[0];if(bad){delete d.out[bad];save(d);V.err='Nobody has the code '+pretty(bad)+'. Check it with them.';paint()}else say('Asked. You\'ll see them here once they say yes.')})}}
     if(a==='on'){var nm=q('#fn').value.trim().slice(0,16);if(!nm)V.err='Type your name first.';else{V.err='';put('eg.name',nm);turnOn();if(hubApi&&hubApi.named)hubApi.named(nm)}}
