@@ -233,7 +233,7 @@ HK.CAST.volleyball=[
  N('Paola Egogo','ITA','Boom Boom',1,1.12,1.1,{sk:5,w:.94,h:1.01,jaw:.2,hair:'buzz',hc:'#120d0a',brow:{a:.6,t:1},eye:{h:3,lash:1},nose:{w:2,l:.95},mouth:'pout',lip:'#a8404a',extra:['stud:#ffe45c']})];
 HK.CAST.boxing=[
  N('Muhammad Allie-Oop','USA','Float Like A Boat',1.12,1.05,1.06,{sk:4,w:.95,h:1.02,jaw:.6,hair:'crop',hc:'#17110d',brow:{a:.1,t:2,up:1},eye:{h:3},nose:{w:2,l:.95},mouth:'grin',mw:7}),
- N('Mike Typhoon','USA','Pigeon Fancier',1.02,1,1.16,{sk:4,w:1.04,h:.98,jaw:.9,hair:'buzz',hc:'#17110d',brow:{a:1.2,t:2},eye:{h:2,hood:1},nose:{w:2,l:.9},mouth:'grin',gap:1,beard:'stubble'}),
+ N('Mike Typhoon','USA','Baddest Man In The Loft',1.06,1.02,1.2,{sk:4,w:1.1,h:.97,jaw:1,hair:'buzz',hc:'#17110d',brow:{a:2,t:3},eye:{h:2,hood:1},nose:{w:3,l:.9},mouth:'grim',gap:1,beard:'stubble',lines:1}),
  N('Tyson Furry','ENG','The Singing King',.98,1.04,1.06,{sk:0,w:1.02,h:1.08,jaw:.5,hair:'bald',hc:'#3a281c',brow:{a:.3,t:2},eye:{h:2,c:'#4a6a86'},nose:{w:1},mouth:'grin',beard:'big',bc:'#3f2c1e'}),
  N('Anthony Joshing','ENG',"I'm Heavy",.98,1.04,1.12,{sk:4,w:.98,h:1.03,jaw:.8,hair:'short',hc:'#17110d',brow:{a:.2,t:2},eye:{h:2},nose:{w:2,l:1},mouth:'grin',beard:'stubble'}),
  N('Oleksandr Unique','UKR','Dancing Feet',1.1,1.04,1.04,{sk:1,w:.96,h:1.02,jaw:.7,hair:'mohawk',hc:'#6a5040',hc2:'#4a3626',brow:{a:.9,t:2},eye:{h:2,c:'#5b7a94'},nose:{w:1,l:1.05},mouth:'smirk',gap:1,beard:'stubble'}),
@@ -249,4 +249,11 @@ HK.ART=HK.ART||{};HK.ART.rio=(()=>{const C=[".","#876441","#a98456","#66492f","#
 for(const sp in HK.CAST)HK.CAST[sp].push(N('Rio','ENG','Runs The Place',1.06,1.05,1.06,{art:'rio',sk:0,w:.95,h:1.04,jaw:.55,hair:'messy',hc:'#8a6844',brow:{a:.35,t:2,c:'#6b4e34'},eye:{h:2,c:'#6f8a86'},nose:{w:2,l:1.05},mouth:'smile',lip:'#d8767c',beard:'stubble+mous+soul',bc:'#866848',blush:1}));
 /* newcomers go after Rio, for the same reason: saved seasons remember people by number */
 HK.CAST.boxing.push(N('Conor McSwagger','IRL','Billion Dollar Strut',1.06,1.04,1.1,{sk:0,w:.97,h:1.02,jaw:.75,hair:'swept',fade:1,hc:'#8a5230',brow:{a:.7,t:2,c:'#7a4526'},eye:{h:2,c:'#5b7fa0'},nose:{w:1,l:1},mouth:'grin',beard:'full',bc:'#a5602f'}));
+/* five more the owner asked for, with the ring names he gave them */
+HK.CAST.boxing.push(
+ N('Jake Brawl','USA','The Problem Child',1.02,1.02,1.1,{sk:1,w:1,h:1.03,jaw:.75,hair:'quiff',hc:'#5f4330',brow:{a:.5,t:2,c:'#4e3626'},eye:{h:2,c:'#5f7f8e'},nose:{w:1,l:1.05},mouth:'smirk',beard:'full',bc:'#6d4a33'}),
+ N('KS Eye','ENG','The Nightmare',1.05,1.05,1.08,{sk:4,w:.98,h:1.02,jaw:.55,hair:'afro',hc:'#15100d',brow:{a:.3,t:2},eye:{h:3},nose:{w:2,l:.95},mouth:'grin',mw:7,beard:'goatee+stubble',extra:['band:#d3212d:#ffffff']}),
+ N('Logan Tall','USA','The Maverick',1,1.04,1.1,{sk:1,w:.98,h:1.08,jaw:.9,hair:'swept',fade:1,hc:'#d8b368',brow:{a:.2,t:2,c:'#a8854a'},eye:{h:2,c:'#5a8cb0'},nose:{w:1,l:1.1},mouth:'grin',mw:7,beard:'stubble',bc:'#b08a50'}),
+ N('Daniel Du Blow','ENG','Short Fuse',.96,1,1.17,{sk:4,w:1.05,h:1.05,jaw:.8,hair:'buzz',hc:'#15100d',brow:{a:.7,t:2},eye:{h:2,hood:1},nose:{w:3,l:1},mouth:'flat',beard:'chin+mous',bc:'#1a130f'}),
+ N('Ryan Garseeya','USA','King Rye',1.1,1.05,1.08,{sk:1,w:.94,h:1,jaw:.6,hair:'curtains',hc:'#2a1a12',brow:{a:.3,t:3},eye:{h:3,c:'#6a4a2a'},nose:{w:1,l:1},mouth:'smile',extra:['stud:#cfe8ff']}));
 })();

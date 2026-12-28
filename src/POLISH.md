@@ -264,3 +264,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Head Boxing: black eyes take more punches to appear; every other mark is as it was.
 - 2026-12-28 Head Boxing: getting up is harder and depends on Recovery, for the computer too; black eyes a little more often than the last change.
 - 2026-12-28 Head Boxing: getting up differs much more between Easy, Normal and Hard; George Fourmen throws real combinations instead of single jabs.
+- 2026-12-28 Head Boxing: Mike Typhoon is a beast; Jake Brawl, KS Eye, Logan Tall, Daniel Du Blow and Ryan Garseeya join, each with a style of their own.
