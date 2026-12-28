@@ -1,5 +1,5 @@
 /* What each big-head star is good at (shared by Noggin League and Head Basketball, Tennis, Hockey, Volleyball, Boxing).
-   Six ratings out of 99 for every player, taken from what the real person is known for. Every one of them does something in the match
+   Six ratings out of 99 for every player (seven for boxers), taken from what the real person is known for. Every one of them does something in the match
    (each page's mkPlayer turns them into speed, reach, accuracy and so on through HK.k). Playing earns skill points, which raise
    a player for good: what he has gained is kept per player in heads.grow.<sport>. Load after heads.js and headstage.js. */
 (function(){
@@ -10,7 +10,7 @@ HK.SIX={
  tennis:[['pace','SPD','Speed','Quicker along the baseline','👟'],['jump','JMP','Jump','Higher for the smash','🦘'],['serve','SRV','Serve','Faster serves that land in','🚀'],['power','POW','Power','Shots come through quicker','💥'],['ctl','CTL','Control','Shots land where you aim','🎯'],['reach','RCH','Reach','Gets a racket on wider balls','🧤']],
  hockey:[['pace','SKA','Skating','Faster, and quicker to turn','⛸️'],['jump','BLK','Blocking','Stops more pucks, on the ice and in the air','🧤'],['shot','SHO','Shot power','The puck gets there sooner','💥'],['acc','ACC','Accuracy','Fewer wild shots, even at full speed','🎯'],['stick','STK','Stickwork','A longer reach with the stick','🏒'],['str','STR','Strength','Knocks rivals off balance and wins loose balls','💪']],
  volleyball:[['pace','SPD','Speed','Covers more sand','👟'],['jump','JMP','Jump','Higher at the net','🦘'],['spike','SPK','Spike','Spikes come down harder','💥'],['serve','SRV','Serve','Lower, quicker serves','🚀'],['ctl','CTL','Control','Balls land where you aim','🎯'],['reach','RCH','Reach','Gets a hand to more','🧤']],
- boxing:[['pow','POW','Power','Punches hurt more','💥'],['fast','SPD','Hand speed','Punches get there sooner','⚡'],['chin','CHN','Chin','Can take more punishment','🗿'],['puff','STA','Stamina','Gets puffed out less, and recovers quicker','🫁'],['foot','FTW','Footwork','Quicker round the ring','👟'],['reach','RCH','Reach','Punches land from further away. Taller boxers start with more','🧤']]};
+ boxing:[['pow','POW','Power','Punches hurt more','💥'],['fast','SPD','Hand speed','Punches get there sooner','⚡'],['chin','CHN','Chin','Can take more punishment','🗿'],['puff','STA','Stamina','Gets puffed out less, and recovers quicker','🫁'],['foot','FTW','Footwork','Quicker round the ring','👟'],['reach','RCH','Reach','Punches land from further away. Taller boxers start with more','🧤'],['rec','REC','Recovery','Gets more health back between rounds','🩹']]};
 /* in the same order as the casts in heads.js */
 const R={
  football:['82 76 80 90 85 90','70 78 88 93 84 84','76 68 62 91 93 68','97 80 72 89 92 77','94 78 70 90 91 79','74 80 86 88 97 82','90 66 60 84 95 58','94 76 74 94 94 83','88 72 64 88 98 76','88 62 58 92 99 64','89 64 62 88 98 80','90 97 95 94 88 84','76 60 52 74 97 60','80 76 84 86 80 72','56 60 60 84 97 62','82 84 80 91 80 91','80 94 93 68 76 96','84 92 93 88 87 92','92 90 92 95 76 95','75 66 62 93 92 76','78 62 54 80 96 62','93 72 64 89 88 74','72 90 88 94 91 95','90 70 64 91 86 68','86 84 80 86 88 82'],
@@ -23,6 +23,8 @@ const R={
    The arm span sets the starting reach; the height is how big they are drawn in the ring */
 const TALL=[[191,198],[178,180],[206,216],[198,208],[191,198],[173,183],[166,170],[192,199],[165,168],[173,179],[173,180],[175,188]];
 R.boxing=R.boxing.map((r,i)=>r.replace(/\d+$/,Math.min(99,Math.round(80+(TALL[i][1]-188)*.7))));
+/* boxers have a seventh (owner's request): how much of themselves they get back on the stool, in cast order */
+[88,74,98,76,90,84,89,72,94,82,85,70].forEach((v,i)=>R.boxing[i]+=' '+v);
 /* basketball players' heights, in cast order */
 const HOOPS=[206,211,188,216,198,201,211,224,183,206,196,201,173];
 HK.tall=(n,cm,sp)=>sp==='basketball'?[n==='You'||n==='Me'?cm||180:HOOPS[Math.max(0,HK.CAST.basketball.findIndex(c=>c.name===n))]]:n==='You'||n==='Me'?[cm||180,(cm||180)+3]:TALL[Math.max(0,HK.CAST.boxing.findIndex(c=>c.name===n))];
@@ -40,7 +42,7 @@ HK.build=cm=>{const d=Math.max(-10,Math.min(10,Math.round(((cm||180)-180)*.3)));
 HK.forget=sp=>{delete load(sp).Me;save(sp)};
 /* the ratings to play with. grown: with what you have earned; extra: how much sharper a rival is in the higher leagues */
 HK.rate=(sp,n,grown,extra)=>{const b=B[sp][n]||Object.values(B[sp])[0],u=grown&&load(sp)[n]?load(sp)[n].up:{},o={};if(n==='You'&&grown){/* never worse than a decent pro, and as good as your career has made you */const m=HK.rate(sp,'Me',1);for(const k in b)o[k]=Math.max(b[k],m[k]);return o}for(const k in b)o[k]=Math.min(99,b[k]+(u[k]||0)+(extra||0));return o};
-HK.overall=r=>{const v=Object.values(r).sort((a,b)=>b-a);return Math.round((v[0]*1.5+v[1]*1.3+v[2]*1.2+v[3]+v[4]+v[5]*.8)/6.8)};
+HK.overall=r=>{const v=Object.values(r).sort((a,b)=>b-a);return Math.round((v[0]*1.5+v[1]*1.3+v[2]*1.2+v[3]+v[4]+v[5]*.8+(v[6]||0)*.6)/(v.length>6?7.4:6.8))};
 /* turn a rating into a multiplier around 1 (78 is an average star) */
 HK.k=(r,c)=>1+((r??78)-78)*c;
 HK.points=(sp,n)=>load(sp)[n]?load(sp)[n].pts:0;

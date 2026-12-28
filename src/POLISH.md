@@ -252,3 +252,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Party: play on your own without leaving, and the party screen can always be closed. Noggin League: a boot that matters, frozen players can jump and kick, logos on the crates.
 - 2026-12-28 Party chat, every cover on the home page the same size, and crates in Noggin League with just the logo.
 - 2026-12-28 Things you can only win (29, in the shop's Trophies department); Head Boxing: harder to get up, faces that show a beating, and a computer that never stops fighting.
+- 2026-12-28 Head Boxing: one-twos and body shots, twelve fighting styles with combinations, flurries and feints, and a Recovery rating.
