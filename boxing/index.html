@@ -568,8 +568,8 @@ const RG=(()=>{
 /* Head Boxing: big heads, bigger gloves. Three things beat each other: a jab is quick and stops a wind-up; ducking slips a jab and opens a counter; an uppercut catches a ducker.
    p.hp health, p.st puff, p.pt punch clock (0 none), p.pk its kind (1 jab, 2 uppercut), p.chg wind-up, p.dk how long ducked, p.cw time left to counter, p.stun, p.dn on the canvas. */
 /* how beaten up somebody looks: each kind of punch leaves its marks where it lands (mark), added up in p.m0 to m5 as shares of their health: nose, eye, other eye, jaw, cheeks, brow.
-   Six digits for HK.hurt, or '' when there is nothing to see. Shows a little sooner than it used to (owner's request) */
-const MST=[.07,.19,.36],marks=p=>{let o='',n=0;for(let i=0;i<6;i++){const v=p['m'+i]||0,q=v<MST[0]?0:v<MST[1]?1:v<MST[2]?2:3;o+=q;n+=q}return n?o+(p.pat?'p':''):''},
+   Eyes (EST) take more than the rest: the owner found black eyes came too easily. Six digits for HK.hurt, or '' when there is nothing to see. Shows a little sooner than it used to (owner's request) */
+const MST=[.07,.19,.36],EST=[.1,.3,.5],marks=p=>{let o='',n=0;for(let i=0;i<6;i++){const T=i===1||i===2?EST:MST,v=p['m'+i]||0,q=v<T[0]?0:v<T[1]?1:v<T[2]?2:3;o+=q;n+=q}return n?o+(p.pat?'p':''):''},
 mark=(e,k,d,ctr)=>{const v=d/e.mhp,a=(i,q)=>{e['m'+i]=Math.min(.6,(e['m'+i]||0)+v*q)};/* an uppercut comes from below: chin, jaw and mouth, and it snaps the head back */if(k===2){a(3,.62);a(0,.16);a(4,.1)}else if(k===3)a(3,.18),a(4,.3);else if(k===4){a(1,.6);a(4,.25);a(5,.18)}else if(ctr){a(5,.42);a(2,.4)}else{/* jabs: mostly the nose, then whichever eye */const r=Math.random();if(r<.42)a(0,1);else if(r<.68)a(1,1);else if(r<.86)a(4,1);else a(2,1)}};
 const HR=56,JAB={w:.1,a:.09,r:.15,reach:192},UPP={w:.13,a:.12,r:.34,reach:176},CHG=.42,
 /* a cross is the second half of a one-two: a punch straight after a clean jab, harder and from the back hand. A body shot is a punch thrown while ducking: shorter, can't be ducked, and it takes puff more than health */

@@ -261,3 +261,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Rail Rush rebuilt in 3D: five places, ten runners, seven boards, the inspector on his trolley, missions, lost property, a shop, hints and a new cover.
 - 2026-12-28 Pop Patrol rebuilt: twelve animals with two routes each, our own balloons and airships, six maps, powers, medals, saving, hints that plan ahead and a new cover.
 - 2026-12-28: Every game can be played in a party. Together: Pop Patrol (one map, a purse each), Grainfall (one sandbox). Against each other: Boardroom FC and Boardroom Hoops (pick teams, coach live), Wonderkid (eight chances), Prospect (shoot-out), Wayfarer (twelve days), the Daily (same past edition). Also fixed: the substitution sheet opened behind the match in Boardroom FC; a spilled shot could freeze Wonderkid.
+- 2026-12-28 Head Boxing: black eyes take more punches to appear; every other mark is as it was.
