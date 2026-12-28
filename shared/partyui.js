@@ -35,7 +35,7 @@
     ['wonderkid','Wonderkid','all','⚽','#1f9d55',''],['prospect','Prospect','all','🏀','#ff8a2a','c'],['boardroom','Boardroom FC','all','📋','#2c3e50',''],['boardhoops','Boardroom Hoops','all','🏀','#2a1a0e','c'],['noggin','Noggin League','live','⚽','#27ae60','c'],
     ['bannerwar','Banner War','live','🚩','#7fb0e0','c'],['sandsteel','Sand & Steel','duel','⚔️','#c98a4a','c'],['wayfarer','Wayfarer','all','🐪','#c9a86c','c'],['erasiege','Era Siege','live','🏰','#6aa4d8','c'],['inklegion','Ink Legion','live','✒️','#e9dcbc','c'],
     ['grainfall','Grainfall','all','⏳','#10121a','c'],['gotcha','Gotcha!','contest','🤔','#c04dff','c'],['darts','Double Top','duel','🎯','#07090f','c'],['spinshot','Spin Shot','live','🏓','#0c1838','c'],
-    ['soccer','Flick Football','duel','⚽','#2e8b57',''],['startingxi','Starting XI','duel','🧤','#1b5e20',''],['spinxi','Spin XI','contest','🎡','#00796b',''],['perfectseason','Perfect Season','contest','🏆','#c62828',''],
+    ['soccer','Flick Football','duel','⚽','#2e8b57',''],['startingxi','Starting XI','duel','🧤','#1b5e20','c'],['spinxi','Spin XI','contest','🎡','#00796b','c'],['perfectseason','Perfect Season','contest','🏆','#c62828','c'],
     ['higherlower','Higher or Lower FC','contest','↕️','#1565c0',''],['crossbar','Crossbar','duel','🥅','#2e7d32',''],['geogrid','GeoGrid','duel','🌍','#0277bd',''],['hotspot','Hotspot','contest','📍','#ef6c00',''],
     ['ninenations','Nine Nations','contest','🏳️','#efe2c2','c'],['twisty','Twisty','contest','🌀','#6a1b9a',''],['2048','2048','contest','🔷','#edc22e',''],['memory','Memory','duel','🧠','#ad1457',''],
     ['findmatch','Find Match','live','👀','#00838f',''],['numbermatch','Number Match','contest','🔟','#5e35b1',''],['solitaire','Solitaire','contest','♠️','#1b5e20',''],

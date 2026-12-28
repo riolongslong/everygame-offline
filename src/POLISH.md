@@ -256,3 +256,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Home rooms run best game first with full rows again; Coin Falls moves smoothly; Head Boxing marks each punch where it lands.
 - 2026-12-28 Dough Rings and Button Box redrawn from scratch: solid, lit doughnuts and buttons, a patisserie and a tailor's tray, new covers, no mascots.
 - 2026-12-28 Nine Nations: 16 more kinds of box, facts and world rankings as you place, a map that fills in, one change of mind, past maps, your travels, and how you did against 600 computer players.
+- 2026-12-28 Perfect Season: levels, hints, chemistry, a sixth man, choices and play-offs. Spin XI: a captain and a gauntlet you manage. Starting XI: foil cards, both elevens on show, tactics, a match at the end and a cup. New covers for all three.
