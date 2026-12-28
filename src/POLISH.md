@@ -255,3 +255,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Head Boxing: one-twos and body shots, twelve fighting styles with combinations, flurries and feints, and a Recovery rating.
 - 2026-12-28 Home rooms run best game first with full rows again; Coin Falls moves smoothly; Head Boxing marks each punch where it lands.
 - 2026-12-28 Dough Rings and Button Box redrawn from scratch: solid, lit doughnuts and buttons, a patisserie and a tailor's tray, new covers, no mascots.
+- 2026-12-28 Nine Nations: 16 more kinds of box, facts and world rankings as you place, a map that fills in, one change of mind, past maps, your travels, and how you did against 600 computer players.
