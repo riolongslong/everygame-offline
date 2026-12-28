@@ -1,9 +1,10 @@
 /* Helper: makes a party of any size through the hub, and takes everyone into a game. See README.md.
    const {party}=require('./party'); const P=await party({names:['Leo','Lila'],widths:[1280,390]}); await P.go('blobfeast'); ... await P.end() */
+/* friends live in different countries: the phones' clocks, and even their dates, differ */const ZONE=['Europe/London','Pacific/Kiritimati','America/Los_Angeles','Europe/Paris'];
 const {chromium}=require('playwright');const wire=require('./relay');const U=process.env.URL||'http://localhost:8790/';
 exports.party=async function({names=['Leo','Lila'],widths=[1280,390],shots,args}={}){
   const b=await chromium.launch({args:args||[]}),errs=[],ctx=[],pages=[];
-  for(let i=0;i<names.length;i++){const w=widths[i]||390;ctx.push(await b.newContext({viewport:{width:w,height:w<500?844:800},...(w<500?{isMobile:true,hasTouch:true}:{})}))}
+  for(let i=0;i<names.length;i++){const w=widths[i]||390;ctx.push(await b.newContext({timezoneId:ZONE[i%ZONE.length],viewport:{width:w,height:w<500?844:800},...(w<500?{isMobile:true,hasTouch:true}:{})}))}
   const relay=await wire(ctx);
   for(let i=0;i<names.length;i++){const p=await ctx[i].newPage();pages.push(p);p.on('pageerror',e=>/Transition/.test(e.message)||errs.push(names[i]+': '+e.message+' @ '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error'&&!/Transition|ERR_|Failed to load|navigator\.vibrate/.test(m.text()))errs.push(names[i]+' console: '+m.text().slice(0,200))});p.on('dialog',d=>d.accept())}
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));

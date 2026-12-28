@@ -382,8 +382,9 @@ function mulberry32(a){
 }
 
 /* ═══════════════════ BOARD GENERATION ═══════════════════ */
-const EPOCH=new Date('2024-01-01T00:00:00').getTime();
-function getBoardNum(dateStr){return Math.floor((new Date(dateStr+'T00:00:00').getTime()-EPOCH)/86400000)}
+/* days are counted in UTC, so a date means the same board in every country and either side of the clocks changing: two people in a party an hour apart used to get different grids */
+const EPOCH=Date.UTC(2024,0,1);
+function getBoardNum(dateStr){return Math.floor((Date.parse(dateStr+'T00:00:00Z')-EPOCH)/86400000)}
 function getToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 
 function generateBoard(dateStr){
