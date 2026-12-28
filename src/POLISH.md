@@ -250,3 +250,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Head Boxing: numbers and a real corner after every round, and the whole fight at the end.
 - 2026-12-28 Notifications for messages, invitations and waves when the app is closed.
 - 2026-12-28 Party: play on your own without leaving, and the party screen can always be closed. Noggin League: a boot that matters, frozen players can jump and kick, logos on the crates.
+- 2026-12-28 Party chat, every cover on the home page the same size, and crates in Noggin League with just the logo.

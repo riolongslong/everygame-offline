@@ -681,7 +681,7 @@ function givePower(side,k){const P=POWERS[k],me=M.p[side],them=M.p[1-side];RG.sf
   else if(P.self)me.fx[k]=P.dur;
   else if(k==='freeze')them.fx.freeze=P.dur;
   else if(k==='goal'){const b=M.ball,g=1-side,on=b.y<M.gt[g]&&(g===0?b.x<GW+b.r:b.x>W-GW-b.r);M.gt[g]=BASE_GT-70;if(on)b.y=Math.min(b.y,M.gt[g]-b.r-6);M.fx['goal'+(1-side)]=P.dur}
-  M.msg=P.name.toUpperCase();M.msgT=1.2;burst(me.x,me.y-110,'#fff',12)}
+  /* the logo says it, no words (owner's request) */M.gotK=k;M.gotT=1.1;burst(me.x,me.y-110,'#fff',12)}
 function goal(scorer){M.score[scorer]++;M.state='goal';M.t=2.1;M.msg='GOAL!';M.msgT=1.9;M.flash=1;M.shake=.4;
   RG.sfx('cheer');setTimeout(()=>RG.sfx('whistle'),250);RG.buzz([30,40,60]);M.conceder=1-scorer;
   burst(M.ball.x,M.ball.y,scorer===0?'#38bdf8':'#fb7185',40)}
@@ -747,7 +747,7 @@ function logo(k,x,y,s){const c=ctx;c.save();c.translate(x,y);c.scale(s/16,s/16);
   c.restore()}
 function drawDrop(d,t){const P=POWERS[d.k],air=d.y<GROUND-28,sw=air?Math.sin(t*3)*.12:0;ctx.save();ctx.translate(d.x,d.y-40);ctx.rotate(sw);ctx.translate(0,40);ctx.lineJoin='round';
   if(air){ctx.strokeStyle='#17131a';ctx.lineWidth=1.8;ctx.beginPath();for(const x of[-26,-9,9,26]){ctx.moveTo(x,-46);ctx.lineTo(x*.3,-16)}ctx.stroke();for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#f4f4f4':'#e0453a';ctx.beginPath();ctx.moveTo(-28+i*14,-44);ctx.quadraticCurveTo(-21+i*14,-40,-14+i*14,-44);ctx.quadraticCurveTo((-14+i*14)*.7,-70,0,-72);ctx.quadraticCurveTo((-28+i*14)*.7,-70,-28+i*14,-44);ctx.fill()}ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-44,28,Math.PI,0);ctx.stroke()}
-  ctx.globalAlpha=d.life<2?(Math.sin(t*20)>0?1:.35):1;const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff');g.addColorStop(1,'#c3c9c6');ctx.fillStyle=g;roundRect(-25,-26,50,50,10);ctx.strokeStyle='#17131a';ctx.lineWidth=6;ctx.stroke();ctx.fill();ctx.fillStyle=PCOL[d.k];roundRect(-20,-21,40,40,7);ctx.fill();logo(d.k,0,-1,15);ctx.rotate(-sw);ctx.textBaseline='alphabetic';HK.text(ctx,P.name,0,air?46:-36,20,'#fff','center','#17131a',6);ctx.textAlign='left';ctx.restore()}
+  ctx.globalAlpha=d.life<2?(Math.sin(t*20)>0?1:.35):1;const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff');g.addColorStop(1,'#c3c9c6');ctx.fillStyle=g;roundRect(-25,-26,50,50,10);ctx.strokeStyle='#17131a';ctx.lineWidth=6;ctx.stroke();ctx.fill();ctx.fillStyle=PCOL[d.k];roundRect(-20,-21,40,40,7);ctx.fill();logo(d.k,0,-1,15);ctx.restore()}
 function drawGoal(gi,front){const top=M.gt[gi],x0=gi===0?0:W-GW,x1=x0+GW,D=gi?-1:1,X=x=>gi?W-x:x;ctx.lineJoin='round';
   if(!front){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x0,top,GW,GROUND-top);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.5;ctx.beginPath();const sag=M.state==='goal'&&M.conceder===gi?Math.sin(performance.now()/45)*3:0;
     for(let x=5;x<GW;x+=10){ctx.moveTo(X(x),top);ctx.quadraticCurveTo(X(x-3+sag),(top+GROUND)/2,X(x),GROUND)}for(let y=top+8;y<GROUND;y+=10){ctx.moveTo(X(0),y);ctx.lineTo(X(GW),y)}ctx.stroke();ctx.strokeStyle='#17131a';ctx.lineWidth=2;ctx.strokeRect(X(3)-(gi?0:0),top,gi?-10:10,GROUND-top);return}
@@ -774,6 +774,7 @@ function hud(t){const [a,b]=M.p,nm=p=>M.mode==='net'?p.team.nation:(M.mode==='tw
   HK.corners(ctx);HK.names(ctx,nm(a),nm(b),String(M.score[0]),String(M.score[1]));
   const tm=Math.max(0,Math.ceil(M.time));if(M.mode!=='demo')HK.clock(ctx,M.state==='golden'||M.wentGolden&&M.state!=='over'?'Golden Goal':`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`,tm<=10&&M.state!=='golden');
   if(M.mode!=='demo'&&M.mode!=='net'&&(M.hints>0||M.hintT>0))HK.text(ctx,M.hintT>0?'Get to the arrow and face the goal':`${EGH.n(M.hints)} hint${M.hints===1?'':'s'}${HK.COARSE?'':' (H)'}`,W/2,62,17,'#7a5a10','center','rgba(250,252,246,.9)',4);
+  if(M.gotT>0&&PCOL[M.gotK]){const u=1.1-M.gotT,z=u<.15?.6+u*3.2:1.08-Math.min(.08,(u-.15)*.5);ctx.save();/* small, high up and see-through: it must never hide the ball */ctx.globalAlpha=Math.min(.8,M.gotT*3);ctx.translate(W/2,108);ctx.scale(z*.62,z*.62);ctx.fillStyle='#17131a';roundRect(-46,-46,92,92,20);ctx.fill();ctx.fillStyle='#fff';roundRect(-40,-40,80,80,15);ctx.fill();ctx.fillStyle=PCOL[M.gotK];roundRect(-34,-34,68,68,11);ctx.fill();logo(M.gotK,0,0,26);ctx.restore()}
   if(M.msgT>0){ctx.globalAlpha=Math.min(1,M.msgT*2);const m=M.msg==='GOAL!'?'Goal!':M.msg[0]+M.msg.slice(1).toLowerCase();HK.shout(ctx,m,M.msg==='GOAL!'?215:200,M.msg==='GOAL!');if(M.msg==='GOAL!')HK.text(ctx,`${M.score[0]} - ${M.score[1]}`,W/2,280,58,'#e8f4dc','center','#2f5a38',8)}
   if(M.state==='paused'){ctx.globalAlpha=1;ctx.fillStyle='rgba(230,240,244,.5)';ctx.fillRect(0,0,W,H);HK.shout(ctx,'Paused',H/2)}
   ctx.restore()}
@@ -782,7 +783,7 @@ function hud(t){const [a,b]=M.p,nm=p=>M.mode==='net'?p.team.nation:(M.mode==='tw
 let lastT=0,raf=0;
 function loop(now){raf=requestAnimationFrame(loop);let dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;if(!M)return;
   if(M.state!=='paused'){
-    if(M.hintT>0)M.hintT-=dt;if(M.msgT>0)M.msgT-=dt;if(M.flash>0)M.flash-=dt*2;if(M.shake>0)M.shake-=dt;
+    if(M.hintT>0)M.hintT-=dt;if(M.msgT>0)M.msgT-=dt;if(M.gotT>0)M.gotT-=dt;if(M.flash>0)M.flash-=dt*2;if(M.shake>0)M.shake-=dt;
     for(const q of M.parts){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt*1.2}M.parts=M.parts.filter(q=>q.life>0);
     for(const g of [0,1])if(!(M.fx['goal'+g]>0))M.gt[g]+=(BASE_GT-M.gt[g])*Math.min(1,dt*4);
     if(M.state==='ready'){M.t-=dt;M.p.forEach(p=>{p.vx=0});if(M.t<=0)M.state=M.time<=0?'golden':'play'}

@@ -1744,7 +1744,7 @@ window.EGSide=(()=>{const btn=document.getElementById("sideBtn"),get=k=>{try{ret
 .pt .pkd{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px;border-radius:14px;background:#0d0d10}.pt .pkd b{font-size:17px}
 .pt .go{font-weight:900;font-size:20px;text-align:center;color:#ff9ecf}
 .ptpill{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:70;all:unset;cursor:pointer}
-.ptpill{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;max-width:calc(100vw - 20px);box-sizing:border-box;border-radius:999px;background:#ff5fa2;color:#1a0b14;font:800 14px var(--body);box-shadow:0 12px 30px rgba(0,0,0,.45);padding:4px;cursor:default;white-space:nowrap}.ptpill button{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;display:flex;align-items:center;padding:0 13px;border-radius:999px;min-width:0;-webkit-tap-highlight-color:transparent}.ptpill button:focus-visible{outline:3px solid #fff;outline-offset:-3px}.ptpill .pp{flex:0 1 auto}.ptpill .sw{display:flex;background:rgba(26,11,20,.16);border-radius:999px;min-width:0}.ptpill .sw button[aria-pressed=true]{background:#1a0b14;color:#fff}
+.ptpill{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;max-width:calc(100vw - 20px);box-sizing:border-box;border-radius:999px;background:#ff5fa2;color:#1a0b14;font:800 14px var(--body);box-shadow:0 12px 30px rgba(0,0,0,.45);padding:4px;cursor:default;white-space:nowrap}.ptpill button{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;display:flex;align-items:center;padding:0 13px;border-radius:999px;min-width:0;-webkit-tap-highlight-color:transparent}.ptpill button:focus-visible{outline:3px solid #fff;outline-offset:-3px}.ptpill .pp{flex:0 1 auto}.ptpill .hr{white-space:pre}@media (max-width:420px){.ptpill .hr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}.ptpill .pc{position:relative;font-size:18px;padding:0 11px}.ptpill .pc b{position:absolute;right:1px;top:-5px;min-width:19px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#1a0b14;color:#fff;font:900 12px/19px var(--body);text-align:center}.unr{display:inline-block;min-width:21px;box-sizing:border-box;padding:0 6px;border-radius:99px;background:#ff5fa2;color:#1a0b14;font-size:13px;line-height:21px;margin-left:7px}.ptpill .sw{display:flex;background:rgba(26,11,20,.16);border-radius:999px;min-width:0}.ptpill .sw button[aria-pressed=true]{background:#1a0b14;color:#fff}
 </style>
 <script src="shared/partylink.js"></script>
 <script src="shared/partyui.js"></script>
@@ -1836,8 +1836,8 @@ const PARTY=(()=>{
   /* ---------- UI ---------- */
   let toastT;function toastP(t){const o=document.querySelector(".pt .note.tt");if(o){o.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>{o.textContent=""},2600)}}
   function paint(){if(S&&S.poll&&S.mode==="vote"&&!iOut()&&!S.votes[me]&&S.poll.id!==skipPoll&&!openUI)openUI=true;EGSide.paint();
-    let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("div");pill.id="ptpill";pill.className="ptpill";pill.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.p==="solo")alone(true);else if(b.dataset.p==="tog")iOut()?alone(false):0;else{openUI=true;paint()}};document.body.appendChild(pill)}
-      const w=iOut()&&theirs(),h=`<button type="button" class="pp" data-p="open" aria-label="Open the party">👥 ${here().length} here${S.launch&&S.launch.at>Date.now()?" · starting":!iOut()&&S.sug&&isLeader()?` · ${esc(S.sug.n)} wants ${esc(gname(S.sug.g))}`:""}</button>${here().length>1&&(mine()||{}).out!=="lead"?`<span class="sw"><button type="button" data-p="tog" aria-pressed="${!iOut()}">${w?`Join · ${esc(gname(w))}`:"Together"}</button><button type="button" data-p="solo" aria-pressed="${iOut()}">On my own</button></span>`:""}`;if(pill.innerHTML!==h)pill.innerHTML=h}else if(pill)pill.remove();
+    let pill=document.getElementById("ptpill");if(S&&!openUI){if(!pill){pill=document.createElement("div");pill.id="ptpill";pill.className="ptpill";pill.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.p==="chat")EGFriends.party();else if(b.dataset.p==="solo")alone(true);else if(b.dataset.p==="tog")iOut()?alone(false):0;else{openUI=true;paint()}};document.body.appendChild(pill)}
+      const w=iOut()&&theirs(),h=`<button type="button" class="pp" data-p="open" aria-label="Open the party">👥 ${here().length}<span class="hr"> here</span>${S.launch&&S.launch.at>Date.now()?" · starting":!iOut()&&S.sug&&isLeader()?` · ${esc(S.sug.n)} wants ${esc(gname(S.sug.g))}`:""}</button>${here().length>1&&(mine()||{}).out!=="lead"?`<span class="sw"><button type="button" data-p="tog" aria-pressed="${!iOut()}">${w?`Join · ${esc(gname(w))}`:"Together"}</button><button type="button" data-p="solo" aria-pressed="${iOut()}">On my own</button></span>`:""}${EGFriends.partyChat()&&here().length>1?`<button type="button" class="pc" data-p="chat" aria-label="Party chat${EGFriends.partyNew()?", "+EGFriends.partyNew()+" new":""}">💬${EGFriends.partyNew()?`<b>${EGFriends.partyNew()}</b>`:""}</button>`:""}`;if(pill.innerHTML!==h)pill.innerHTML=h}else if(pill)pill.remove();
     let ov=document.getElementById("ptov");if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
     const keepFocus=document.activeElement&&document.activeElement.id;
@@ -1861,14 +1861,14 @@ const PARTY=(()=>{
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
       <div><h3>In the party (${here().length})</h3><div id="ptcrew" style="margin-top:6px"></div></div><div id="ptpals"></div>
-      ${here().length>1&&(mine()||{}).out!=="lead"?`<div class="seg" role="group" aria-label="Play together or alone"><button data-a="tog" aria-pressed="${!iOut()}">Play together</button><button data-a="solo" aria-pressed="${iOut()}">Play on my own</button></div>`:""}${own}${EGStats.card(S.members.map(m=>m.id))}
+      ${EGFriends.partyChat()?`<button class="b alt" data-a="chat">💬 Party chat${EGFriends.partyNew()?`<span class="unr">${EGFriends.partyNew()}</span>`:""}</button>`:""}${here().length>1&&(mine()||{}).out!=="lead"?`<div class="seg" role="group" aria-label="Play together or alone"><button data-a="tog" aria-pressed="${!iOut()}">Play together</button><button data-a="solo" aria-pressed="${iOut()}">Play on my own</button></div>`:""}${own}${EGStats.card(S.members.map(m=>m.id))}
       <div><h3>How we choose</h3>${lead?`<div style="margin-top:6px">${EGPartyUI.modes(S)}</div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":S.mode==="free"?"Anyone can pick, and everyone goes.":"The party leader picks the game. You can suggest one."}</p>`}</div>
       ${sec}
       <p class="note tt" aria-live="polite">${esc(status)}</p>
       <div id="ptexit"></div>`}
   function wire(ov){const q=s=>ov.querySelector(s);
     ov.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-      if(a==="close")closeUI();if(a==="solo"&&!iOut())alone(true);if(a==="tog"&&iOut())alone(false);if(a==="own"&&tapped)alone(true,tapped.g);
+      if(a==="close")closeUI();if(a==="chat")EGFriends.party();if(a==="solo"&&!iOut())alone(true);if(a==="tog"&&iOut())alone(false);if(a==="own"&&tapped)alone(true,tapped.g);
       if(a==="pullgo"&&pull){clearInterval(pullT);goTo(pull.l)}
       if(a==="pullno"&&pull){try{sessionStorage.setItem("eg.party.decl",pull.l.seq)}catch(e){}pull=null;clearInterval(pullT);paint()}
       if(a==="create"||a==="join"){const n=(q("#ptname")?.value||"").trim().slice(0,16);if(!n){status="Type your name first.";paint();q("#ptname")?.focus();return}name=n;ls.set("eg.name",n);
@@ -1900,7 +1900,7 @@ const PARTY=(()=>{
     paint()}
   init();
   /* friends (shared/friends.js): a party for an invitation, joining a friend's, and asking somebody in this one */
-  EGFriends.wire({send:d=>link&&link.relay("friend",d)});
+  EGFriends.wire({send:d=>link&&link.relay("friend",d),paint:()=>paint()});
   EGFriends.hub({create(){if(!S){name=ls.get("eg.name")||name||"Player";createParty()}},join(code){if(S&&S.code===code){openUI=true;paint();return}if(S){isLeader()?hand():send({t:"bye"});setTimeout(()=>go(),150)}else go();function go(){close();S=null;name=ls.get("eg.name")||name;openUI=true;joinParty(code)}},named(n){PARTY_named(n)},say(t){EGSide.say(t)||toastP(t)}});
   window.PARTY_open=()=>{openUI=true;paint()};
   window.PARTY_named=n=>{name=n;if(S){const m=mine();if(isLeader()){if(m)m.name=n;push()}else send({t:"hi",name:n,av:myAv(),at:"hub"})}};
@@ -2247,11 +2247,12 @@ body:not(.browse) .shelf a.tile.orig{display:none}
 .brow::-webkit-scrollbar{display:none}
 .brow a.tile{scroll-snap-align:start}
 @media (min-width:760px){.brow{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));overflow:visible;margin:0;padding:0;gap:18px 16px}}
-@media (min-width:1100px){.brow{grid-template-columns:repeat(var(--n,5),minmax(0,1fr))}}
+@media (min-width:1100px){.brow{grid-template-columns:repeat(var(--n,5),calc((100% - 64px)/5))}}
 .brow .scene{box-sizing:border-box;width:380px;height:230px;flex:none;transform:scale(var(--k));transform-origin:0 0;margin-bottom:calc(230px*(var(--k) - 1))}
 .brow .info{display:block;padding:10px 12px 13px;position:relative;z-index:4}
 .brow .info>p,.brow .info>.tags,.brow .info>.go{display:none!important}
-.brow .cap b{display:block;font:800 16px/1.15 var(--disp);letter-spacing:-.015em;color:#fff}
+.brow .cap .ds{min-height:2.8em;-webkit-line-clamp:2!important}.brow .cap b{display:block;font:800 16px/1.15 var(--disp);letter-spacing:-.015em;color:#fff}
+@media (max-width:619px){.brow .cap b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .brow .cap .lbl{display:none}
 .brow .sdk .cap b,.brow .dnb .cap b{color:#1f2a44}
 .brow a.tile::after{display:none}
@@ -2573,8 +2574,8 @@ main .top h1.brand{min-width:0;flex:0 1 auto}
     ['quiz','Fingers on buzzers','Quiz & Trivia','General knowledge, geography, football and basketball. How much do you really know?','#3fe0d0','Trivia',['quiz','rarebit','hotspot','geogrid','ninenations','crossbar','higherlower','startingxi','spinxi','threepeat','perfectseason','starsigns']],
     ['casino',"Rio's Casino",'The Casino','One stack of play chips across every table. No real money, ever.','#ff5c6c','Casino',['casino#bj','casino#pk','casino#ru','casino#cp','casino#hr','casino#sb','casino#st']]];
   const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen'],ROOM={};BANDS.forEach(B=>B[6].forEach(k=>ROOM[k]=B));
-  /* how many across on a wide screen, so no row is left with one lonely game */
-  const COLS=n=>n<=6?n:n===7||n===8||n===11||n===12?4:5;
+  /* every room's covers are the same size (owner's request): five to a row on a wide screen, or four where five would leave one on its own */
+  const COLS=n=>n%5===1?4:5;
   shelf.hidden=true;const rows=[];
   /* a chapter break between the picks above and the rooms below, with a jump to each room */
   const chap=el('section','chapter',`<span class="chk">Explore</span><h2>Find your game</h2><p>${NUM[BANDS.length]||BANDS.length} rooms, every game in its place.</p><nav class="cj" aria-label="Jump to a section"></nav>`);
