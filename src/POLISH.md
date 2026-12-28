@@ -269,3 +269,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 New covers: Era Siege at dusk with fire in the air; Sand & Steel with a full arena and a blow landing (`esCover`, `drawCover`).
 - 2026-12-28 Head Boxing: the other ten original fighters redrawn from photos too.
 - 2026-12-28 EveryGame as an app: sharper icon from the same four tiles, bottom bar, Explore, Favourites, Saved games, offline saving game by game, share cards, link previews, finger-sized menus. Rooms unchanged.
+- 2026-12-28 Icon: EVERYGAME™ back under the four tiles, at the owner's request.

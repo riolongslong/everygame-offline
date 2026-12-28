@@ -7,7 +7,7 @@
 | First visit saved 25 MB on the phone, and every update fetched all of it again | About 3 MB on the first visit. Each game saves itself when first opened. An update fetches only files that changed, for games already saved |
 | A game not yet saved showed the wrong page or an error offline | A page that says so and lists what is ready to play |
 | No way to see or choose what is on the phone | Menu > Saved games: sizes, save, remove, save every game |
-| Icon had words too small to read | The same four tiles, redrawn sharp and larger, in every size, with iPhone opening pictures |
+| Icon was soft at the edges and its tiles small | The same logo, words and all, redrawn sharp with larger tiles, in every size, with iPhone opening pictures |
 | Installed app was locked upright, which broke the games that suit a wide screen | Turns freely; eight tall boards ask to be turned back |
 | Install banner appeared on the first visit | Only after four games, and never again after "Not now". Always in the menu as "Get the app" |
 | No favourites, no bottom bar | Home, Explore, Daily, Favourites, You. Rooms and their order are unchanged |
