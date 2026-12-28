@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ROO
 const DRAW={
   sandsteel:'drawCover(g,1280,780)',
   bannerwar:`paintHero(c);g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);shadeTop(.45);bwLogo(g,640,235,690)`,
-  erasiege:`paintEsHero(c,{width:1280,height:780},1);g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);shadeTop(.4);esLogo(g,640,178,540)`,
+  erasiege:`esCover(c)`,
   wayfarer:`const T=titleSetup(1280,780,1,4.7,17.4);RS.wx=900;for(let i=0;i<90;i++){RS.want=13*RS.s;roadFrame(g,T,.03)}g.setTransform(1,0,0,1,0,0);shadeTop(.2);wfLogo(g,640,205,640)`};
 (async()=>{const b=await chromium.launch(),L=process.argv.slice(2);await Promise.all((L.length?L:Object.keys(DRAW)).map(async k=>{
   const p=await b.newPage({viewport:{width:1280,height:900}});p.on('pageerror',e=>console.log(k,e.message));
