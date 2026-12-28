@@ -559,7 +559,7 @@ small.muted{font-size:13px}
 <div class="wrap" id="app"></div>
 <script src="../shared/hints.js"></script>
 <script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="../shared/store.js"></script>
-<script>
+<script src="racing.js"></script><script src="racing_view.js"></script><script>
 /* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
 const RG=(()=>{
   const KEY='rg.prefs';
@@ -1027,7 +1027,7 @@ function lobby(){
     <button class="tile t-bj" data-game="bj"><div class="art"><div class="cards-mini">${cardHTML({r:12,s:0}).replace('class="card','style="--r:-10deg;--y:4px" class="card')}${cardHTML({r:11,s:1}).replace('class="card','style="--r:8deg" class="card')}</div></div><h2>Blackjack</h2><p>Beat the dealer to 21. Hit, stand, double or split.</p><span class="tag">PAYS 3:2 · HINTS FROM BASIC STRATEGY</span></button>
     <button class="tile t-ru" data-game="ru"><div class="art">${miniWheel()}</div><h2>Roulette</h2><p>Single-zero or double-zero wheel. Numbers, colours, dozens and columns.</p><span class="tag">STRAIGHT UP PAYS 35:1</span></button>
     <button class="tile t-pk" data-game="pk"><div class="art"><div class="cards-mini">${[{r:12,s:3},{r:12,s:2},{r:8,s:1}].map((c,i)=>cardHTML(c).replace('class="card',`style="--r:${(i-1)*9}deg;--y:${i===1?-4:4}px" class="card`)).join("")}</div></div><h2>Texas Hold'em</h2><p>No-limit poker against three computer players.</p><span class="tag">EASY · NORMAL · HARD</span></button>
-    <button class="tile t-hr" data-game="hr"><div class="art">${miniTrack()}</div><h2>Horse Racing</h2><p>Eight runners, real fractional odds. Back to win or each way.</p><span class="tag">WIN · EACH WAY · FORM GUIDE</span></button>
+    <button class="tile t-hr" data-game="hr"><div class="art"><img src="racing.webp" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div><h2>Horse Racing</h2><p>Six races a day, on the flat and over jumps. Read the form and back your pick.</p><span class="tag">WIN · EACH WAY · FORM GUIDE</span></button>
     <button class="tile t-st" data-game="st"><div class="art">${miniCandles()}</div><h2>The Daily Stock</h2><p>Trade NQ, S&amp;P, Apple, Tesla and Bitcoin. Watch the session, then go long or short.</p><span class="tag">NQ · ES · AAPL · TSLA · BTC</span></button>
     <button class="tile t-sb" data-game="sb"><div class="art"><div class="sbart"><span>⚽</span><b>2 – 1</b><span>🏀</span></div></div><h2>Sportsbook</h2><p>Bet on a football league and a basketball league. Singles or accumulators, then watch it live.</p><span class="tag">MATCH RESULT · HANDICAP · OVER/UNDER</span></button>
     <a class="tile t-ld" href="../luckydozen/index.html"><div class="art"><img src="../luckydozen/cover.webp" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div><h2>Lucky Dozen</h2><p>Twelve fruit machines in one cabinet: nudges, holds, free spins and features.</p><span class="tag">PUB FRUITS · SLOTS · ARCADE</span></a>
@@ -1053,7 +1053,6 @@ function miniWheel(){const n=WHEEL.length;let s="";for(let i=0;i<n;i++){const a0
   return `<svg viewBox="0 0 120 120" style="position:absolute;left:50%;top:50%;width:150px;transform:translate(-50%,-38%)" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#6b4423"/>${s}<circle cx="60" cy="60" r="30" fill="#3b2412"/><circle cx="60" cy="60" r="8" fill="#d8b26a"/><circle cx="60" cy="14" r="4" fill="#fff"/></svg>`}
 function miniCandles(){const r=[52,58,55,63,60,70,66,74,71,82,78,88];let h="";r.forEach((v,i)=>{const o=i?r[i-1]:48,up=v>=o,x=12+i*19,y1=110-Math.max(o,v),y2=110-Math.min(o,v);h+=`<line x1="${x}" x2="${x}" y1="${y1-6}" y2="${y2+6}" stroke="${up?"#3ecf8e":"#ff5d6c"}" stroke-width="1.5"/><rect x="${x-5}" y="${y1}" width="10" height="${Math.max(2,y2-y1)}" fill="${up?"#3ecf8e":"#ff5d6c"}"/>`});
   return `<svg viewBox="0 0 240 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><rect width="240" height="110" fill="#0a0f1d"/>${[25,50,75].map(y=>`<line x1="0" x2="240" y1="${y}" y2="${y}" stroke="rgba(243,234,216,.08)"/>`).join("")}${h}<text x="232" y="20" text-anchor="end" fill="#f3d89a" font-family="DM Mono,monospace" font-size="13">+4.2%</text></svg>`}
-function miniTrack(){return `<svg viewBox="0 0 240 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><rect width="240" height="110" fill="#3f8a45"/>${[0,1,2,3].map(i=>`<rect y="${i*27+4}" width="240" height="1.5" fill="rgba(255,255,255,.35)"/>`).join("")}<rect x="200" width="3" height="110" fill="#fff"/>${[[150,"#d8b26a"],[118,"#c8323f"],[96,"#2f6fd8"],[70,"#f3ead8"]].map(([x,c],i)=>`<g transform="translate(${x},${i*27+10})"><ellipse cx="0" cy="8" rx="16" ry="6" fill="#3a2414"/><rect x="10" y="-2" width="10" height="6" rx="2" fill="#3a2414" transform="rotate(-25 10 0)"/><rect x="-6" y="-2" width="8" height="7" rx="2" fill="${c}"/></g>`).join("")}</svg>`}
 
 window.addEventListener("beforeunload",()=>{if(GAME&&GAME.leave)GAME.leave(true)});
 /* ===== Player profile: name, level, avatars and the shop (everything is bought with chips) ===== */
@@ -1793,142 +1792,8 @@ GAMES.pk=(()=>{
   const rules=()=>`<ul><li>Texas Hold'em, no limit. You and three computer players each get two cards; five shared cards come in three rounds (flop, turn, river).</li><li>Make the best five-card hand from your two cards and the five on the table. Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.</li><li>The dealer button moves one seat each hand. The two players after it post the small and big blinds.</li><li>On your turn: fold, check or call, or bet and raise any amount up to all in. A raise must be at least as big as the last one.</li><li>When someone is all in for less, side pots are made so they can only win what they matched.</li><li>Your buy-in comes from your chip stack. Stand up to take your chips back to the floor. If you close the page mid-game, your stack (not chips already in the pot) goes back to your balance next time.</li><li>When no more betting is possible because players are all in, every hand still in is turned face up and the rest of the board is dealt slowly, with each hand's chance of winning shown on its name plate.</li><li><b>Easy</b> shows a strength meter under your cards: how often your hand wins from here against the players still in.</li><li><b>Hint</b> runs 1,200 simulated run-outs to estimate how often your hand wins, and compares it with the price of calling.</li></ul>`;
   return{title:"Texas Hold'em",mount,leave,rules,_st:()=>({P,inHand,pot:pot(),board})};
 })();
-/* ===== Horse racing: eight runners, fractional odds, win and each-way bets ===== */
-GAMES.hr=(()=>{
-  const COURSES=[["Bath","Good to Firm"],["Chepstow","Soft"],["Cheltenham","Good"],["Ascot","Good to Soft"],["York","Good"],["Newmarket","Good to Firm"],["Aintree","Soft"],["Goodwood","Good"],["Epsom","Good"],["Haydock","Heavy"],["Sandown","Good to Soft"],["Doncaster","Good"]];
-  const DIST=["5f","6f","7f","1m","1m 2f","1m 4f","2m"];
-  const A=["Brass","Clifton","Harbour","Velvet","Copper","Midnight","Silver","Morning","Lucky","Royal","Saffron","Marble","Gallant","Storm","Quiet","Golden","Wild","Paper","Electric","Northern","Rosy","Crimson","Tidal","Jolly"];
-  const B=["Monkey","Lantern","Comet","Biscuit","Rebel","Echo","Whistle","Cider","Kestrel","Banjo","Rascal","Thunder","Teacup","Pilot","Spark","Duchess","Gambit","Rocket","Ferret","Harp","Puffin","Mischief","Legend","Drummer"];
-  const SILKS=[["#c8323f","#f3ead8"],["#2f6fd8","#f5c542"],["#1f9a5b","#ffffff"],["#f5c542","#16181f"],["#8e2bbf","#f3ead8"],["#f3ead8","#c8323f"],["#16181f","#e86a2b"],["#e86a2b","#2f6fd8"],["#55c1e8","#16181f"],["#d04e9a","#ffffff"]];
-  const LADDER=[[1,5],[2,9],[1,4],[2,7],[1,3],[2,5],[4,9],[1,2],[8,15],[4,7],[8,13],[4,6],[8,11],[4,5],[5,6],[10,11],[1,1],[11,10],[6,5],[5,4],[11,8],[6,4],[13,8],[7,4],[15,8],[2,1],[9,4],[5,2],[11,4],[3,1],[10,3],[7,2],[4,1],[9,2],[5,1],[11,2],[6,1],[13,2],[7,1],[15,2],[8,1],[9,1],[10,1],[11,1],[12,1],[14,1],[16,1],[18,1],[20,1],[25,1],[33,1],[40,1],[50,1],[66,1],[100,1]];
-  const MARGIN=1.17,PLACES=3,PLACE_FRAC=5;
-  let el,race=null,raceNo=0,chip=25,pick=null,type="win",stakeAmt=0,bets=[],phase="card",hintOn=false,msg="",msgK="",anim=null,skip=false,comm="";
-  const fr=o=>o[0]+"/"+o[1],pc=x=>x<.01?"under 1%":Math.round(x*100)+"%";
-  function newRace(){
-    raceNo++;const [course,going]=COURSES[ri(COURSES.length)],dist=DIST[ri(DIST.length)];
-    const used=new Set(),silk=shuffle(SILKS.slice()),runners=[];
-    for(let i=0;i<8;i++){let nm;do nm=A[ri(A.length)]+" "+B[ri(B.length)];while(used.has(nm));used.add(nm);
-      runners.push({no:i+1,name:nm,s:70+rnd()*30,silk:silk[i],age:3+ri(6),c:(rnd()-.5)*.7})}
-    const tau=9,ws=runners.map(r=>Math.exp(r.s/tau)),sum=ws.reduce((a,b)=>a+b,0);
-    runners.forEach((r,i)=>{r.p=ws[i]/sum;r.w=ws[i];const fair=1/(r.p*MARGIN)-1;let o=LADDER[0];for(const l of LADDER)if(l[0]/l[1]<=fair)o=l;r.odds=o;
-      r.form=Array.from({length:5},()=>{const x=r.s+(rnd()-.5)*30;return x>92?1:x>86?2:x>80?3:x>72?4+ri(2):x>64?6+ri(3):0}).map(v=>v===0?(rnd()<.2?"P":"0"):v).join("")});
-    // place chances by simulation, for the form guide hint
-    const top3=new Array(8).fill(0);for(let k=0;k<3000;k++){const o=finishOrder(runners);for(let j=0;j<PLACES;j++)top3[o[j]]++}
-    runners.forEach((r,i)=>r.pp=top3[i]/3000);
-    race={course,going,dist,runners,order:null};bets=[];pick=null;phase="card";hintOn=false;msg="";comm="";
-  }
-  function finishOrder(rs){const left=rs.map((r,i)=>i),out=[];while(left.length){let t=left.reduce((a,i)=>a+rs[i].w,0)*rnd();let k=0;for(;k<left.length-1;k++){t-=rs[left[k]].w;if(t<=0)break}out.push(left.splice(k,1)[0])}return out}
-  function mount(root){el=root;if(!race)newRace();render()}
-  function leave(){if(phase==="race"){toast("Wait for the race to finish");return false}cancelAnimationFrame(anim);return true}
-  const betTotal=()=>bets.reduce((a,b)=>a+b.stake*(b.type==="ew"?2:1),0);
-  function render(){
-    const r=race,rs=r.runners;
-    const fav=rs.slice().sort((a,b)=>b.p-a.p)[0],ewR=x=>x.pp*(1+x.odds[0]/x.odds[1]/PLACE_FRAC),ewv=rs.slice().sort((a,b)=>ewR(b)-ewR(a))[0];
-    let ctrl="";
-    if(phase==="card"){
-      const cost=stakeAmt*(type==="ew"?2:1);
-      ctrl=`<div class="controls" style="align-items:center"><div class="seg" role="group" aria-label="Bet type"><button data-ty="win" aria-pressed="${type==="win"}">Win</button><button data-ty="ew" aria-pressed="${type==="ew"}">Each way</button></div></div>
-      ${chipRow(chip,Infinity)}
-      <div class="betline"><span class="muted">${pick!=null?esc(rs[pick].name):"Pick a horse"}</span><span class="betamt">${fmt(stakeAmt)}${type==="ew"?` <small class="muted">×2</small>`:""}</span></div>
-      <div class="controls"><button class="btn ghost sm" id="clr" ${stakeAmt?"":"disabled"}>Clear</button><button class="btn ghost sm" id="add">+ ${chip}</button><button class="btn" id="place" ${pick!=null&&stakeAmt&&cost<=W.bal?"":"disabled"}>Place ${type==="ew"?"each-way ":""}bet${stakeAmt?` (${fmt(cost)})`:""}</button></div>
-      ${bets.length?`<div class="results">${bets.map((b,i)=>`<div><span class="pill">${fmt(b.stake)}${b.type==="ew"?" e/w":" win"}</span>${esc(rs[b.h].name)} at ${fr(rs[b.h].odds)} <button class="link" data-rm="${i}" aria-label="Cancel this bet">Cancel</button></div>`).join("")}</div>`:""}
-      <div class="controls"><button class="btn" id="go" ${bets.length?"":"disabled"}>${bets.length?"Start the race":"Place a bet to start"}</button><button class="btn ghost sm" id="newrace">New race card</button></div>
-      ${hintOn?`<div class="hint">The form guide rates <b>${esc(fav.name)}</b> most likely to win (about ${Math.round(fav.p*100)}%). For each way, <b>${esc(ewv.name)}</b> at ${fr(ewv.odds)} places about ${Math.round(ewv.pp*100)}% of the time. Prices include a ${Math.round((MARGIN-1)*100)}% bookmaker's margin, so no bet has an edge; longer odds just mean bigger, rarer wins.</div>`:`<div class="controls"><button class="link" id="hint">Hint: show the form guide's chances</button></div>`}`;
-    }else if(phase==="done"){
-      ctrl=`<div class="results">${r.order.slice(0,4).map((i,k)=>`<div><span class="pill ${k===0?"win":""}">${["1st","2nd","3rd","4th"][k]}</span><span class="silk" style="width:18px;height:18px;border-radius:4px;background:${rs[i].silk[0]};box-shadow:inset 0 0 0 3px ${rs[i].silk[1]}"></span>${esc(rs[i].name)} <span class="muted">${fr(rs[i].odds)}</span></div>`).join("")}</div>
-      <div class="controls"><button class="btn" id="nextrace">Next race</button></div>`;
-    }
-    el.innerHTML=`<section class="table" style="background:radial-gradient(120% 90% at 50% 10%,#2f6b35 0%,#173a1c 85%)" aria-label="Racecourse">
-      <div class="bar"><h2 style="font-size:22px">Race ${raceNo} · ${esc(r.course)}</h2><span class="sp"></span><span class="pill">${r.dist}</span><span class="pill">${r.going}</span></div>
-      <canvas id="track" width="${innerWidth<640?560:900}" height="380" role="img" aria-label="${phase==="done"?"Race result: "+esc(rs[r.order[0]].name)+" won":"The racecourse"}"></canvas>
-      <div class="comm" aria-live="polite">${esc(comm)}</div>
-      <div class="msg ${msgK}" aria-live="polite">${msg}</div>
-      ${phase!=="race"?`<div class="racecard" role="list" aria-label="Runners">${rs.map((h,i)=>{const mine=bets.filter(b=>b.h===i).reduce((a,b)=>a+b.stake*(b.type==="ew"?2:1),0);const pos=r.order?r.order.indexOf(i):-1;
-        return `<div class="runner ${pick===i?"pick":""}" role="listitem" tabindex="${phase==="card"?0:-1}" data-h="${i}" aria-label="${h.no}, ${esc(h.name)}, ${fr(h.odds)}"><span class="silk" style="background:${h.silk[0]};box-shadow:inset 0 0 0 4px ${h.silk[1]}">${h.no}</span><span class="nm">${esc(h.name)}<small>Age ${h.age} · form ${h.form}${hintOn&&phase==="card"?` · <b style="color:var(--brass-hi)">${pc(h.p)} win, ${pc(h.pp)} place</b>`:""}</small></span><span class="mybet">${mine?fmt(mine):""}${pos>=0&&pos<3?` <span class="pill ${pos===0?"win":""}">${pos+1}${["st","nd","rd"][pos]}</span>`:""}</span><span class="odds">${fr(h.odds)}</span></div>`}).join("")}</div>`:`<div class="controls"><button class="btn ghost sm" id="skip">Skip to the finish</button></div>`}
-      ${ctrl}
-      <p class="felt-text">Each way = two bets: win, plus place at 1/${PLACE_FRAC} the odds for the first ${PLACES}</p></section>`;
-    drawTrack(phase==="done"?1:0);
-    const on=(id,f)=>{const b=$("#"+id,el);if(b)b.onclick=f};
-    if(phase==="card"){
-      $$("[data-h]",el).forEach(d=>{const f=()=>{pick=+d.dataset.h;RG.sfx("click");render()};d.onclick=f;d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
-      $$("[data-chip]",el).forEach(b=>b.onclick=()=>{chip=+b.dataset.chip;add()});
-      $$("[data-ty]",el).forEach(b=>b.onclick=()=>{type=b.dataset.ty;RG.sfx("click");render()});
-      $$("[data-rm]",el).forEach(b=>b.onclick=()=>{const x=bets.splice(+b.dataset.rm,1)[0];payout(x.stake*(x.type==="ew"?2:1),0);render()});
-      on("add",add);on("clr",()=>{stakeAmt=0;render()});on("place",place);on("go",run);on("newrace",()=>{for(const b of bets)payout(b.stake*(b.type==="ew"?2:1),0);newRace();render()});
-      on("hint",()=>{hintOn=true;RG.sfx("hint");render()});
-    }
-    on("skip",()=>{skip=true});on("nextrace",()=>{newRace();render()});
-  }
-  function add(){const mult=type==="ew"?2:1;if((stakeAmt+chip)*mult>W.bal){toast("Not enough chips");render();return}stakeAmt+=chip;RG.sfx("place");render()}
-  function place(){if(pick==null||!stakeAmt)return;const cost=stakeAmt*(type==="ew"?2:1);if(!stake(cost)){toast("Not enough chips");return}
-    bets.push({h:pick,type,stake:stakeAmt});RG.sfx("coin");msg=`Bet placed: ${fmt(stakeAmt)}${type==="ew"?" each way":" to win"} on ${race.runners[pick].name}.`;msgK="";stakeAmt=0;render()}
-
-  /* ---------- the race ---------- */
-  const LEN=2600,LANES=8;
-  let pos=[],camX=0;
-  const ridden=()=>bets.length?bets[0].h:pick;
-  function horse(cx,x,y,h,ph,moving,mine){
-    const g=Math.sin(ph),g2=Math.sin(ph+Math.PI);cx.save();cx.translate(x,y);cx.scale(.8,.8);
-    cx.strokeStyle="#2a170c";cx.lineWidth=4;cx.lineCap="round";
-    const leg=(bx,a)=>{cx.beginPath();cx.moveTo(bx,6);cx.lineTo(bx+a*10,20);cx.lineTo(bx+a*12+2,30);cx.stroke()};
-    leg(-14,moving?g:0);leg(-8,moving?g2:0);leg(12,moving?g2:0);leg(18,moving?g:0);
-    cx.fillStyle="#5a3418";cx.beginPath();cx.ellipse(2,0,24,10,0,0,Math.PI*2);cx.fill();
-    cx.beginPath();cx.moveTo(18,-4);cx.lineTo(32,-20+g*1.5);cx.lineTo(40,-16+g*1.5);cx.lineTo(26,2);cx.fill();
-    cx.beginPath();cx.ellipse(40,-15+g*1.5,8,4.5,.4,0,Math.PI*2);cx.fill();
-    cx.strokeStyle="#22120a";cx.lineWidth=3;cx.beginPath();cx.moveTo(-22,-2);cx.quadraticCurveTo(-32,2+g*3,-30,12);cx.stroke();
-    cx.fillStyle=h.silk[0];cx.beginPath();cx.ellipse(6,-16,7,9,-.4,0,Math.PI*2);cx.fill();
-    cx.fillStyle=h.silk[1];cx.fillRect(1,-19,10,3);
-    if(mine){const im=avatarImage(myAvatar());cx.save();cx.beginPath();cx.arc(11,-32,14,0,Math.PI*2);cx.clip();if(im.complete)cx.drawImage(im,-3,-46,28,28);else{cx.fillStyle=h.silk[1];cx.fill()}cx.restore();cx.strokeStyle="#ffd166";cx.lineWidth=2.5;cx.beginPath();cx.arc(11,-32,14,0,Math.PI*2);cx.stroke();cx.fillStyle="#ffd166";cx.font="700 11px 'Instrument Sans',sans-serif";cx.textAlign="center";cx.font="700 13px 'Instrument Sans',sans-serif";cx.fillText((W.name||"You").slice(0,10),11,-51)}
-    else{cx.fillStyle=h.silk[1];cx.beginPath();cx.arc(11,-27,5,0,Math.PI*2);cx.fill()}
-    cx.fillStyle="#fbf7ee";cx.fillRect(-6,-6,14,10);cx.fillStyle="#16181f";cx.font="700 10px 'Instrument Sans',sans-serif";cx.textAlign="center";cx.fillText(h.no,1,3);
-    cx.restore()}
-  function drawTrack(final,t=0){
-    const cv=$("#track",el);if(!cv)return;const cx=cv.getContext("2d"),Wd=cv.width,Hh=cv.height,top=40,lane=(Hh-top-16)/LANES;
-    const rs=race.runners;if(!pos.length||final===0&&phase==="card")pos=rs.map(()=>0);
-    if(final===1&&race.order){pos=rs.map((h,i)=>LEN-race.order.indexOf(i)*28)}
-    const lead=Math.max(...pos);camX=Math.max(0,Math.min(LEN+160-Wd,lead-Wd*.62));
-    cx.fillStyle="#7fb6d6";cx.fillRect(0,0,Wd,top);
-    cx.fillStyle="#9fc6dc";for(let i=0;i<8;i++){const x=((i*170-camX*.2)%(Wd+200)+Wd+200)%(Wd+200)-100;cx.fillRect(x,12+(i%3)*6,80,8)}
-    cx.fillStyle="#4c7a3a";cx.fillRect(0,top-8,Wd,8);
-    for(let k=0;k<LANES;k++){cx.fillStyle=k%2?"#3d8a44":"#428f49";cx.fillRect(0,top+k*lane,Wd,lane)}
-    cx.fillStyle="#fff";cx.fillRect(0,top-2,Wd,3);cx.fillRect(0,Hh-14,Wd,3);
-    for(let m=0;m<=LEN;m+=325){const x=m-camX+40;if(x<-20||x>Wd+20)continue;cx.fillStyle="rgba(255,255,255,.75)";cx.fillRect(x,top-12,3,12);cx.font="600 11px 'DM Mono',monospace";cx.fillText(m===LEN?"":`${8-m/325}f`,x+5,top-3)}
-    const fx=LEN-camX+40;cx.fillStyle="#fff";cx.fillRect(fx,top-26,5,Hh-top+12);cx.fillStyle="#c8323f";cx.fillRect(fx-8,top-30,21,10);
-    cx.font="700 11px 'Instrument Sans',sans-serif";cx.fillStyle="#fff";cx.fillText("WIN",fx-6,top-21);
-    const me=ridden();rs.forEach((h,i)=>horse(cx,pos[i]-camX+40,top+i*lane+lane*.42,h,t/60+i*1.3,t>0&&!final,i===me));
-  }
-  async function run(){
-    if(!bets.length)return;phase="race";skip=false;msg="";hintOn=false;render();
-    const rs=race.runners;race.order=finishOrder(rs);const rank=rs.map((h,i)=>race.order.indexOf(i));
-    const T=rs.map((h,i)=>1+rank[i]*.018+rnd()*.008);const dur=REDUCE?400:11500;
-    RG.sfx("whistle");comm="And they're off!";render();
-    const t0=performance.now();let lastC=0,lastLead=-1,said=new Set();
-    await new Promise(done=>{const frame=now=>{let u=(now-t0)/dur;if(skip)u=1.2;
-      pos=rs.map((h,i)=>{const v=Math.min(1,u/T[i]);return LEN*(v+h.c*(v-v*v))});
-      drawTrack(0,now);
-      const order=rs.map((h,i)=>i).sort((a,b)=>pos[b]-pos[a]),L=order[0];
-      if(now-lastC>1400&&u<.95){lastC=now;
-        if(u>.8&&!said.has("ff")){said.add("ff");comm=`Into the final furlong, ${rs[L].name} from ${rs[order[1]].name}!`}
-        else if(L!==lastLead){comm=lastLead<0?`${rs[L].name} breaks well and leads.`:`${rs[L].name} takes it up from ${rs[lastLead].name}!`;lastLead=L}
-        else comm=`${rs[L].name} still leads, ${rs[order[1]].name} second, ${rs[order[2]].name} on their heels.`;
-        const c=$(".comm",el);if(c)c.textContent=comm}
-      if(u<Math.max(...T)+.02)anim=requestAnimationFrame(frame);else done()};anim=requestAnimationFrame(frame)});
-    settle();
-  }
-  function settle(){
-    const rs=race.runners,o=race.order;let ret=0,staked=0;
-    for(const b of bets){const p=o.indexOf(b.h),[n,d]=rs[b.h].odds;staked+=b.stake*(b.type==="ew"?2:1);
-      if(p===0)ret+=b.stake*(1+n/d);
-      if(b.type==="ew"&&p<PLACES)ret+=b.stake*(1+n/d/PLACE_FRAC)}
-    ret=Math.floor(ret);const net=ret-staked;
-    if(ret)payout(ret,net,"hr");else settleLoss(staked,"hr");
-    comm=`${rs[o[0]].name} wins at ${fr(rs[o[0]].odds)}! ${rs[o[1]].name} second, ${rs[o[2]].name} third.`;
-    msg=ret?`You collect ${fmt(ret)} (${net>=0?"+":""}${fmt(net)}).`:`No luck this time. You staked ${fmt(staked)}.`;msgK=net>0?"win":ret?"":"lose";
-    RG.sfx(net>0?"fanfare":"lose");if(net>0)RG.sfx("cheer");phase="done";render();
-  }
-  const rules=()=>`<ul><li>Eight runners. Pick a horse, choose your stake and bet type, then place the bet. You can back more than one horse before the off.</li><li>Odds are fractional: at 5/2 a 10-chip win bet returns 25 profit plus your 10 back.</li><li><b>Win</b> pays if your horse finishes first.</li><li><b>Each way</b> is two equal bets, so it costs double: one to win and one to place. The place part pays a fifth of the odds if your horse finishes in the first three.</li><li>Form shows recent finishing positions, most recent last (0 = unplaced, P = pulled up).</li><li>Prices come from each horse's real chance with a bookmaker's margin added, like a real betting shop.</li><li><b>Hint</b> shows the form guide's own estimate of each horse's chance to win and to place.</li></ul>`;
-  return{title:"Horse Racing",mount,leave,rules};
-})();
+/* ===== Horse racing: casino/racing.js (the rules) and casino/racing_view.js (the screen) ===== */
+window.__W=null;const wallet=()=>W;GAMES.hr=racingGame();
 /* ===== The Daily Stock: trade NQ, ES, Apple, Tesla or Bitcoin with chips, one trade per market per day =====
    Prices are a simulation modelled on each market (level, volatility, tick size, trading hours), anchored to real closing levels
    from October 2026. Each market is one continuous seeded series: every session played becomes that day's candle in the daily

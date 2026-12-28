@@ -1182,20 +1182,7 @@ COV['casino-pk']={draw(g,W,H,t,S){
   for(let k=0;k<6;k++){g.fillStyle=['#e03131','#f8f9fa','#212529'][k%3];g.beginPath();g.ellipse(W-40+(k%2)*6,H-20-k*4,13,5,0,0,K.TAU);g.fill()}
   K.side(g,W,H,.55,'18,10,31')}};
 
-COV['casino-hr']={draw(g,W,H,t,S){
-  K.fill(g,W,H,K.lin(g,0,0,0,H,['#ffb36b','#ffd8a8','#9bd18a']));const sc=t*160;
-  g.fillStyle='rgba(80,110,60,.5)';g.beginPath();g.moveTo(0,H*.42);for(let x=0;x<=W;x+=20)g.lineTo(x,H*.42-Math.sin((x+sc*.15)*.02)*10-8);g.lineTo(W,H*.5);g.lineTo(0,H*.5);g.fill();
-  g.fillStyle='#6aa84f';g.fillRect(0,H*.48,W,H*.52);g.fillStyle='#c98f5b';g.fillRect(0,H*.6,W,H*.4);for(let i=0;i<20;i++){g.fillStyle='rgba(120,70,30,.25)';g.fillRect(((i*53-sc)%W+W)%W,H*.66+(i%4)*12,10,2)}
-  g.fillStyle='#fff';g.fillRect(0,H*.55,W,4);for(let i=-1;i<W/40+2;i++)g.fillRect(i*40-(sc%40),H*.55,4,16);
-  const horse=(x,y,body,silk,ph)=>{g.save();g.translate(x,y);const b=Math.sin(ph*2)*2;g.translate(0,b);
-    g.strokeStyle=K.shade(body,.75);g.lineWidth=4;g.lineCap='round';for(const [lx,o] of [[-16,0],[-12,Math.PI],[14,Math.PI/2],[18,Math.PI*1.5]]){const a=Math.sin(ph+o)*.7;g.beginPath();g.moveTo(lx,6);g.lineTo(lx+Math.sin(a)*12,6+Math.cos(a)*14);g.lineTo(lx+Math.sin(a)*12+Math.sin(a*1.6)*6,6+Math.cos(a)*14+10);g.stroke()}
-    g.fillStyle=body;g.beginPath();g.ellipse(0,0,24,11,0,0,K.TAU);g.fill();g.beginPath();g.moveTo(16,-6);g.quadraticCurveTo(28,-22,34,-24);g.lineTo(42,-18);g.lineTo(40,-13);g.lineTo(30,-14);g.quadraticCurveTo(26,-4,20,4);g.fill();
-    g.strokeStyle=K.shade(body,.5);g.lineWidth=3;g.beginPath();g.moveTo(-22,-4);g.quadraticCurveTo(-34,-2+Math.sin(ph*2)*4,-36,8);g.stroke();
-    g.fillStyle=silk;K.rr(g,-6,-24,14,14,5);g.fill();K.circle(g,4,-30,5,silk);g.fillStyle='#fff';g.fillRect(-2,-20,6,4);g.restore()};
-  [[.55,'#6b3e1a','#e03131',0],[.75,'#2b2b2b','#ffd43b',1.7],[.4,'#a0522d','#1c7ed6',3.1]].forEach(([fx,body,silk,o],i)=>{const x=W*fx+Math.sin(t*.9+o)*14,y=H*.66+i*20;K.shadow(g,x,y+26,26,.25);horse(x,y,body,silk,t*14+o)});
-  for(let i=0;i<8;i++){const a=(t*2+i*.13)%1;g.fillStyle=`rgba(160,110,60,${.4*(1-a)})`;K.circle(g,W*.5-a*80,H*.92-a*14,3+a*6,`rgba(160,110,60,${.35*(1-a)})`)}
-  K.side(g,W,H,.4,'60,30,10')}};
-
+COV['casino-hr']=Object.assign(imgCov('racing','#3f8a3a'),{});HIMG.c_racing=(()=>{const i=new Image();i.onload=()=>{K._dirty++};i.src='casino/racing.webp';return i})();
 COV['casino-st']={draw(g,W,H,t,S){
   K.fill(g,W,H,K.lin(g,0,0,0,H,['#0b1220','#0f1b30']));g.strokeStyle='rgba(120,160,220,.08)';g.lineWidth=1;for(let y=20;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   if(!S.c){const r=K.rng(5);let v=110;S.c=[];for(let i=0;i<400;i++){const o=v,c2=v+(r()-.47)*16+Math.sin(i*.15)*6;S.c.push([o,c2,Math.max(o,c2)+r()*6,Math.min(o,c2)-r()*6]);v=Math.max(40,Math.min(190,c2))}}
