@@ -248,3 +248,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Home page: a side panel behind your face, and one row at the top instead of three. Privacy page covers Friends.
 - 2026-12-28 Messages between friends, and the party button in games opens a side panel.
 - 2026-12-28 Head Boxing: numbers and a real corner after every round, and the whole fight at the end.
+- 2026-12-28 Notifications for messages, invitations and waves when the app is closed.

@@ -3,8 +3,9 @@
 // A phone calls every so often with what its friends may see (`me`) and gets back what its friends last said. You see somebody only when they have you as a friend too.
 // Nothing is kept for good: the records live in Vercel's own cache, which every copy of this shares, and which may forget. The phones keep the real friends list and simply say everything again.
 //   in:  {k: secret, me: {...}, fr: [friends' codes], ask: [{c, tk}] requests to pass on, done: [codes] requests dealt with, q: 1 if nothing about me has changed (writing costs more than reading)}
-//   out: {code, now, fr: {code: record | 0 (hasn't got you as a friend) | null (nothing known)}, rq: [{c, n, av, tk, t}], ask: {code: name | null}}
-const crypto = require('crypto');
+//   out: {code, now, fr: {code: record | 0 (hasn't got you as a friend) | null (nothing known)}, rq: [{c, n, av, tk, t}], ask: {code: name | null}, nt: {code: 1 told, 2 can't be, 0 not yet}}
+//   nt: [[code, 'msg' | 'inv' | 'wave' | 'yes']] in the request: tell them, if their app is closed
+const crypto = require('crypto'), P = require('./_push');
 const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[A-HJ-NP-Z2-9]{10}$/, DAY = 86400, MAXF = 60;
 
 /* ---------- the store ---------- */
@@ -35,6 +36,7 @@ const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Math.ma
 const codes = (l, n) => (Array.isArray(l) ? l : []).filter(c => CODE.test(c)).slice(0, n);
 function clean(m, code, now) {
   m = m && typeof m === 'object' ? m : {}; const c = m.card && typeof m.card === 'object' ? m.card : {}, o = { n: str(m.n, 16) || 'Player', av: str(m.av, 110), ts: now, fr: codes(m.fr, MAXF), id: key(m.id) };
+  if (m.aw) o.aw = 1; const pu = P.clean(m.pu); if (pu) o.pu = pu; // aw: the app has just been put away · pu: where to send this phone's notifications (never shown to anybody)
   if (m.hid) o.hid = 1; else { o.at = key(m.at); if (/^[A-Z0-9]{5}$/.test(m.pc)) { o.pc = m.pc; o.pn = Math.min(20, num(m.pn)); if (m.pk) o.pk = 1; } }
   o.iv = {}; for (const [k, v] of Object.entries(m.iv || {}).slice(0, 20)) if (CODE.test(k) && Array.isArray(v) && /^[A-Z0-9]{5}$/.test(v[0])) o.iv[k] = [v[0], num(v[1]), key(v[2])];
   o.wv = {}; for (const [k, v] of Object.entries(m.wv || {}).slice(0, 20)) if (CODE.test(k)) o.wv[k] = num(v);
@@ -47,7 +49,18 @@ function clean(m, code, now) {
     ach: (Array.isArray(c.ach) ? c.ach : []).slice(0, 10).map(x => Array.isArray(x) ? [key(x[0]), str(x[1], 48), str(x[2], 100), num(x[3])] : null).filter(Boolean) };
   return o;
 }
-function view(r, me) { if (!r) return null; if (!Array.isArray(r.fr) || !r.fr.includes(me)) return 0; const o = { n: r.n, av: r.av, id: r.id, card: r.card, iv: (r.iv || {})[me] || null, wv: (r.wv || {})[me] || 0, ms: (r.ms || {})[me] || [], ak: (r.ak || {})[me] || 0 }; if (r.mo) o.mo = 1; if (r.hid) o.hid = 1; else Object.assign(o, { ts: r.ts, at: r.at, pc: r.pc, pn: r.pn, pk: r.pk }); return o; }
+function view(r, me) { if (!r) return null; if (!Array.isArray(r.fr) || !r.fr.includes(me)) return 0; const o = { n: r.n, av: r.av, id: r.id, card: r.card, iv: (r.iv || {})[me] || null, wv: (r.wv || {})[me] || 0, ms: (r.ms || {})[me] || [], ak: (r.ak || {})[me] || 0 }; if (r.mo) o.mo = 1; if (r.hid) o.hid = 1; else Object.assign(o, { ts: r.ts, at: r.at, pc: r.pc, pn: r.pn, pk: r.pk, aw: r.aw }); return o; }
+
+/* a notification for a friend whose app is closed: a message, an invitation, a wave or a yes. Only between two people who have each other. 1 sent, 2 can't be, 0 they have it open (the asker asks again) */
+const told = new Map(); // a light limit, while this copy is warm
+async function notify(me, mine, c, kind, r, now) {
+  if (!r || !r.fr.includes(me) || !mine.fr.includes(c) || !r.pu || kind === 'msg' && r.mo) return 2;
+  if (kind === 'msg' && ((mine.ms[c] || []).slice(-1)[0] || [0])[0] <= ((r.ak || {})[me] || 0)) return 1; // their phone has it already
+  if (!r.aw && now - r.ts < 75000) return 0;
+  const k = me + c, l = (told.get(k) || []).filter(t => now - t < 600000); if (l.length >= 15) return 2; l.push(now); if (told.size > 3000) told.clear(); told.set(k, l);
+  const m = { k: kind, c: me, n: mine.n, t: now }; if (kind === 'msg') { const q = mine.ms[c]; if (!q) return 2; m.b = q[q.length - 1][1]; } else if (kind === 'inv') { const v = mine.iv[c]; if (!v) return 2; m.p = v[0]; m.g = v[2]; }
+  return await P.push(r.pu, m, kind === 'inv' ? 600 : kind === 'msg' ? 86400 : 3600) ? 1 : 2;
+}
 
 const seen = new Map(); // a light limit for each address, while this copy is warm
 function busy(ip, now) { const s = seen.get(ip); if (!s || now - s.t > 60000) { if (seen.size > 5000) seen.clear(); seen.set(ip, { t: now, n: 1 }); return false; } return ++s.n > 240; }
@@ -64,6 +77,7 @@ module.exports = async (req, res) => {
     const mine = clean(b.me, me, now), fr = codes(b.fr, MAXF).filter(c => c !== me), done = codes(b.done, 60), out = { code: me, now, fr: {}, ask: {} };
     const [, rq0, ...recs] = await Promise.all([b.q ? 0 : S.set('u:' + me, mine, 30), S.get('q:' + me), ...fr.map(c => S.get('u:' + c))]);
     fr.forEach((c, i) => { out.fr[c] = view(recs[i], me); });
+    out.nt = {}; await Promise.all((Array.isArray(b.nt) ? b.nt : []).slice(0, 5).map(async x => { const i = Array.isArray(x) ? fr.indexOf(x[0]) : -1; if (i >= 0 && /^(msg|inv|wave|yes)$/.test(x[1])) out.nt[x[0]] = await notify(me, mine, x[0], x[1], recs[i], now); }));
     let rq = Array.isArray(rq0) ? rq0 : []; const left = rq.filter(x => !done.includes(x.c) && !mine.fr.includes(x.c)); if (left.length !== rq.length) { rq = left; await S.set('q:' + me, rq, 30); } out.rq = rq;
     /* two people asking the same person in the same instant could lose one of the two; the asker's phone asks again later, so it still gets there */
     await Promise.all((Array.isArray(b.ask) ? b.ask : []).filter(a => a && CODE.test(a.c) && a.c !== me).slice(0, 5).map(async a => {

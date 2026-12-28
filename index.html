@@ -1888,7 +1888,7 @@ const PARTY=(()=>{
   function init(){
     /* an invite link (?party=CODE) joins straight away */
     let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}
-      /* a friend's link (?friend=CODE&t=token&n=name) */const fc=u.searchParams.get("friend");if(fc){const t=u.searchParams.get("t"),n=u.searchParams.get("n");["friend","t","n"].forEach(k=>u.searchParams.delete(k));history.replaceState(null,"",u.pathname+u.search+u.hash);setTimeout(()=>EGFriends.landed(fc,t,n),60)}}catch(e){}
+      /* a friend's link (?friend=CODE&t=token&n=name) */const ch=u.searchParams.get("chat");if(ch!==null){u.searchParams.delete("chat");history.replaceState(null,"",u.pathname+u.search+u.hash);setTimeout(()=>EGFriends.on()&&EGFriends.sync(()=>EGFriends.state().f[ch]?EGFriends.chat(ch):EGFriends.open()),60)}const fc=u.searchParams.get("friend");if(fc){const t=u.searchParams.get("t"),n=u.searchParams.get("n");["friend","t","n"].forEach(k=>u.searchParams.delete(k));history.replaceState(null,"",u.pathname+u.search+u.hash);setTimeout(()=>EGFriends.landed(fc,t,n),60)}}catch(e){}
     if(linkCode&&!(saved&&saved.code===linkCode&&saved.role==="leader")){openUI=true;joinParty(linkCode)}
     else if(saved&&saved.code){const s0=saved.S||null;if(s0){const mm=s0.members.find(m=>m.id===me);if(mm){mm.name=name||mm.name;mm.at="hub";mm.av=myAv();mm.away=false;delete mm.re}}if(s0)connect(saved.code,s0);else joinParty(saved.code)}
     paint()}
