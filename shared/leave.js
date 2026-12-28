@@ -9,6 +9,13 @@
    Any "All games" link inside a game asks too. The game waits behind the question, unless you are in a party.
    Loaded by every game page just before </body>. Rarebit and the shop go without: Rarebit only shows its way out on its title screen. */
 (function(){
+  /* a few boards are too tall for a phone on its side: say so until it is turned back, and let anybody carry on who wants to */
+  var UP={'2048':1,connect4:1,minesweeper:1,quackers:1,wordl:1,soccer:1,neonhockey:1,spinshot:1};
+  if(UP[document.documentElement.getAttribute('data-game')]&&window.matchMedia){var tq=matchMedia('(orientation:landscape) and (max-height:480px) and (pointer:coarse)'),tn=null,no=false,turn=function(){if(tq.matches&&!no&&!tn&&document.body){tn=document.createElement('div');tn.className='egturn';tn.setAttribute('role','status');tn.innerHTML='<svg viewBox="0 0 48 48" width="74" height="74" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="6" width="19" height="34" rx="4"/><path d="M23 35h5"/><path d="M9 14a19 19 0 0 0 0 20M5 30l4 4 4.500-3.500"/></svg><b>This one plays upright</b><span>Turn your phone back round.</span><button type="button">Carry on sideways</button>';tn.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#0d0b18;color:#fff;font:600 17px/1.3 Inter,system-ui,sans-serif;text-align:center';var tb=tn.querySelector('b'),tc2=tn.querySelector('button');tb.style.cssText='font-size:24px;font-weight:900;margin-top:4px';tc2.style.cssText='all:unset;cursor:pointer;margin-top:10px;padding:12px 18px;font:700 15px Inter,system-ui,sans-serif;color:#b9b4cf;text-decoration:underline;text-underline-offset:4px';tc2.onclick=function(){no=true;turn()};document.body.appendChild(tn)}else if(tn&&(!tq.matches||no)){tn.remove();tn=null}};
+    tq.addEventListener?tq.addEventListener('change',turn):tq.addListener(turn);document.body?turn():addEventListener('DOMContentLoaded',turn)}
+  /* easier to hit with a finger, in every game: the choices in menus are at least 42 high, and the small round buttons answer a bit outside their edge */
+  try{var tc=document.createElement('style');tc.textContent='@media(pointer:coarse){body :is(.seg,.chips,.flt,.sw)>button,body .opt>.tg,body .controls>.chip,body .row.sml>button,body .dock>.how{min-height:42px;min-width:36px}body .howb{min-height:44px}.eg-back,.rg-btn,.setb{position:relative}.eg-back.float{position:fixed}:is(.eg-back,.rg-btn,.setb)::after{content:"";position:absolute;inset:-5px}}';document.head.appendChild(tc)}catch(e){}
+
   if(window.EGLeave)return;var game=document.documentElement.dataset.game||location.pathname.split('/').slice(-2)[0];
   if(game==='rarebit'||game==='shop')return;
   var played=false,box=null,held=false,out=false,Q=[],qid=-1,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window);
@@ -41,7 +48,7 @@
     for(i=B.length-1;i>=0;i--){t=label(B[i])||'';var a=(B[i].getAttribute('aria-label')||'').trim();if(!/^(×|✕|✖|✗|x|close|got it|cancel|not now)$/i.test(t)&&!/^close$/i.test(a)&&(S||!/^(keep playing|resume)$/i.test(t)))continue;
       for(q=B[i].parentElement;q&&q!==document.body;q=q.parentElement){r=q.getBoundingClientRect();if(/fixed|absolute/.test(getComputedStyle(q).position)&&r.width*r.height>innerWidth*innerHeight*.6)return B[i]}}
     for(i=0;i<B.length;i++)if(/^(‹|←|❮|<)?\s*back$/i.test(label(B[i])))return B[i];return null}
-  function name(){return (document.title||'').split(/ [—–|·-] /)[0].trim().slice(0,28)||'game'}
+  function name(){return (document.title||'').split(/ [—–|·-] |: /)[0].trim().slice(0,28)||'game'}
   /* one step back; url is where all games live */
   function back(url){var b=party()?null:own();if(b){b.click();return}ask(url,!party()&&!atStart())}
   /* a message being written over a game: it waits then too */

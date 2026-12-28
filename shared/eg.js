@@ -16,6 +16,14 @@
   try{if(!window.EGParty&&localStorage.getItem('eg.party')&&localStorage.getItem('eg.party')!=='null'){var me4=document.currentScript&&document.currentScript.src;var pj=document.createElement('script');pj.src=me4?me4.replace(/eg\.js(\?.*)?$/,'party.js'):'../shared/party.js';(document.head||document.documentElement).appendChild(pj)}}catch(e){}
   /* Friends, once somebody has turned them on (shared/friends.js) */
   try{if(!window.EGFriends&&(JSON.parse(localStorage.getItem('eg.friends'))||{}).k){var me5=document.currentScript&&document.currentScript.src;var fj=document.createElement('script');fj.src=me5?me5.replace(/eg\.js(\?.*)?$/,'friends.js'):'../shared/friends.js';(document.head||document.documentElement).appendChild(fj)}}catch(e){}
+  /* sharing a result, and counting visits if that is switched on (it is off unless the page says so) */
+  function extra(f,cb){var s=document.createElement('script');s.src=BASE+f;s.onload=cb||null;document.head.appendChild(s)}
+  function share(el,r){var go=function(){EGShare.offer(el,r)};if(window.EGShare)go();else extra('share.js',go)}
+  /* a finished score game: shared/partygames.js already knows how to read each one's score */
+  function score(el){if(window.EGParty&&EGParty.active)return;var read=function(){try{var c=(window.EGContests||{})[game],g=c&&c.get();if(g&&g.over&&g.s>0&&g.l&&vis(el))share(el,{label:String(g.l)})}catch(e){}};if(window.EGContests)read();else if(SCORED[game])extra('partygames.js',read)}
+  var SCORED={'2048':1,railrush:1,jetdash:1,quackers:1,slicerush:1,perfectseason:1,spinxi:1,higherlower:1,numbermatch:1,ninenations:1,littlebang:1,starsigns:1,buttonbox:1,gotcha:1};
+  if(/[?&]vs=/.test(location.search))addEventListener('load',function(){extra('share.js',function(){EGShare.hello()})});
+  if(document.querySelector('meta[name=eg-count]'))extra('count.js');
   var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
   function won(){window.EGP&&EGP.note(game,'win');pay()}
 
@@ -55,7 +63,7 @@
   function vis(el){return el.isConnected&&!el.hidden&&el.getClientRects().length>0}
   function scan(){
     document.querySelectorAll('.overlay,.ov').forEach(function(el){
-      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(!vis(el))return;var t=el.textContent;if(WIN.test(t)&&!LOSS.test(t)){cheer();won();window.EGParty&&EGParty.result('won')}else if(LOSS.test(t)){window.EGParty&&EGParty.result('lost')}},260)}
+      var v=vis(el);if(v&&!shown.get(el)){el.setAttribute('data-eg-in','');setTimeout(function(){el.removeAttribute('data-eg-in')},520);setTimeout(function(){if(!vis(el))return;var t=el.textContent;if(WIN.test(t)&&!LOSS.test(t)){cheer();won();share(el,{won:true});window.EGParty&&EGParty.result('won')}else if(LOSS.test(t)){window.EGParty&&EGParty.result('lost')}score(el)},260)}
       shown.set(el,v);
     });
   }

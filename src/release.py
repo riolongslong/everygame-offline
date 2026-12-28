@@ -13,6 +13,8 @@ for g in games:
     r = subprocess.run([sys.executable, os.path.join(SRC, g, 'build.py')], capture_output=True, text=True)
     print(g, (r.stdout.strip().splitlines() or ['?'])[-1] if r.returncode == 0 else 'FAILED\n' + r.stdout + r.stderr)
     if r.returncode: sys.exit(1)
+# which files each game needs offline (shared/files.js)
+sys.path.insert(0, os.path.join(SRC, 'app')); import heads, files as offline; heads.build(); offline.build()  # titles and link previews first
 # VERSION = hash of every shipped file, so phones refresh their offline copy
 exts = ('.html', '.css', '.js', '.json', '.webmanifest', '.webp', '.woff2', '.png', '.svg')
 files = []
