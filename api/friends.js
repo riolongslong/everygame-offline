@@ -2,7 +2,7 @@
 // There are no accounts. Each phone makes up a long secret, and its friend code is worked out from that secret here, so nobody can write under somebody else's code.
 // A phone calls every so often with what its friends may see (`me`) and gets back what its friends last said. You see somebody only when they have you as a friend too.
 // Nothing is kept for good: the records live in Vercel's own cache, which every copy of this shares, and which may forget. The phones keep the real friends list and simply say everything again.
-//   in:  {k: secret, me: {...}, fr: [friends' codes], ask: [{c, tk}] requests to pass on, done: [codes] requests dealt with}
+//   in:  {k: secret, me: {...}, fr: [friends' codes], ask: [{c, tk}] requests to pass on, done: [codes] requests dealt with, q: 1 if nothing about me has changed (writing costs more than reading)}
 //   out: {code, now, fr: {code: record | 0 (hasn't got you as a friend) | null (nothing known)}, rq: [{c, n, av, tk, t}], ask: {code: name | null}}
 const crypto = require('crypto');
 const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[A-HJ-NP-Z2-9]{10}$/, DAY = 86400, MAXF = 60;
@@ -31,7 +31,7 @@ function codeOf(k) {
 }
 
 /* ---------- only what we expect, and not too much of it ---------- */
-const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Math.max(0, Math.min(1e12, Math.floor(+v || 0))), key = v => str(v, 24).replace(/[^a-z0-9]/gi, '');
+const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Math.max(0, Math.min(1e15, Math.floor(+v || 0))), key = v => str(v, 24).replace(/[^a-z0-9]/gi, '');
 const codes = (l, n) => (Array.isArray(l) ? l : []).filter(c => CODE.test(c)).slice(0, n);
 function clean(m, code, now) {
   m = m && typeof m === 'object' ? m : {}; const c = m.card && typeof m.card === 'object' ? m.card : {}, o = { n: str(m.n, 16) || 'Player', av: str(m.av, 110), ts: now, fr: codes(m.fr, MAXF), id: key(m.id) };
@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
   const me = codeOf(b.k), S = store();
   try {
     const mine = clean(b.me, me, now), fr = codes(b.fr, MAXF).filter(c => c !== me), done = codes(b.done, 60), out = { code: me, now, fr: {}, ask: {} };
-    const [, rq0, ...recs] = await Promise.all([S.set('u:' + me, mine, 30), S.get('q:' + me), ...fr.map(c => S.get('u:' + c))]);
+    const [, rq0, ...recs] = await Promise.all([b.q ? 0 : S.set('u:' + me, mine, 30), S.get('q:' + me), ...fr.map(c => S.get('u:' + c))]);
     fr.forEach((c, i) => { out.fr[c] = view(recs[i], me); });
     let rq = Array.isArray(rq0) ? rq0 : []; const left = rq.filter(x => !done.includes(x.c) && !mine.fr.includes(x.c)); if (left.length !== rq.length) { rq = left; await S.set('q:' + me, rq, 30); } out.rq = rq;
     /* two people asking the same person in the same instant could lose one of the two; the asker's phone asks again later, so it still gets there */

@@ -14,6 +14,8 @@
   addEventListener('pagehide',function(){window.EGP&&EGP.sync()});
   /* Party: when this device is in a party, keep it connected inside the game (shared/party.js) */
   try{if(!window.EGParty&&localStorage.getItem('eg.party')&&localStorage.getItem('eg.party')!=='null'){var me4=document.currentScript&&document.currentScript.src;var pj=document.createElement('script');pj.src=me4?me4.replace(/eg\.js(\?.*)?$/,'party.js'):'../shared/party.js';(document.head||document.documentElement).appendChild(pj)}}catch(e){}
+  /* Friends, once somebody has turned them on (shared/friends.js) */
+  try{if(!window.EGFriends&&(JSON.parse(localStorage.getItem('eg.friends'))||{}).k){var me5=document.currentScript&&document.currentScript.src;var fj=document.createElement('script');fj.src=me5?me5.replace(/eg\.js(\?.*)?$/,'friends.js'):'../shared/friends.js';(document.head||document.documentElement).appendChild(fj)}}catch(e){}
   var lastPay=0;function pay(){if(game==='casino'||Date.now()-lastPay<8000)return;lastPay=Date.now();setTimeout(function(){window.EGS&&EGS.earn(25,'win bonus')},700)}
   function won(){window.EGP&&EGP.note(game,'win');pay()}
 

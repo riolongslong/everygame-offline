@@ -186,6 +186,7 @@
         if(L||mine)A+=m.out?(L||m.out==='me'?b('in',mine?'Join back in':'Bring '+nm+' back in',mine?'You go with the party again.':'They go with the party again.','ok'):'<p>The leader has you sitting out for now.</p>'):b('out',mine?'Sit out':'Sit '+nm+' out',mine?'Games start without you until you join back in.':'Games start without them until you bring them back.');
         if(L&&!mine){if(!m.away&&!m.re)A+=b('crown','Make '+nm+' the leader','They pick and start the games. You stay in the party.');
           A+=sure===m.id?b('remove','Yes, remove '+nm,'They can\'t come back in unless you let them.','bad'):b('ask','Remove from the party','You\'ll be asked to check first.')}
+        if(!mine&&window.EGFriends){var fm=EGFriends.member(m.id);A+=fm==='ask'?b('friend','Add '+nm+' as a friend','See when they\'re on and invite them in one tap.','ok'):fm==='asked'?'<p>You\'ve asked '+nm+' to be friends.</p>':''}
         if(!L&&!mine)A+='<p>Only the leader can change who plays.</p>'}
       return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===S.leader?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
       (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+' sitting out.</p>':'')+
@@ -193,7 +194,7 @@
       (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button></div>'+
         ((S.ban||[]).length?'<p class="crn">Removed: '+S.ban.map(function(b){return '<button type="button" data-c="pardon" data-id="'+b.id+'">'+esc(b.n)+' · let back in</button>'}).join(' ')+'</p>':''):'');
     host.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.p){openP=openP===b.dataset.p?null:b.dataset.p;sure=null;crew(host,o);return}
-      var k=b.dataset.c,id=b.dataset.id;if(k==='ask'){sure=id;crew(host,o);return}if(k==='remove'||k==='crown'){openP=null;sure=null}
+      var k=b.dataset.c,id=b.dataset.id;if(k==='friend'){EGFriends.ask(S.members.filter(function(m){return m.id===id})[0]);crew(host,o);return}if(k==='ask'){sure=id;crew(host,o);return}if(k==='remove'||k==='crown'){openP=null;sure=null}
       if(k==='yes'){var g=S.sug&&S.sug.g;o.act('nosug');if(g)o.pick(g);return}if((k==='in'||k==='out')&&id===me)o.self(k==='out');else o.act(k,id)}}
   /* the way out. A leader who leaves hands the party on; ending it for everybody is a small link that asks first (owner: it was too easy).
      o: {S, me, leave(), hand(), end()} */

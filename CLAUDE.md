@@ -153,6 +153,15 @@ Rarebit's daily schedule (which seven prompts fall on which day) lives in `rareb
 - **Leaving the app** (phone locked, another app open): that player keeps their seat for ten minutes (`HOLD` in party.js) and the game waits; seats follow the order people joined the party, never who leads now. Leaving for another game or the party frees the seat at once. A seated player's page that really reloads tells the other (`dhey:`), and both start a new match with the same seats (`away.js` tests it).
 - Party tests (`src/party_test/`, see its README) run the real server locally as four copies with connections dealt at random (`line.js`), between Playwright browser contexts.
 
+## Friends
+
+- **Friends** (`shared/friends.js`, `EGFriends`; server `api/friends.js`; owner's request): who is on and what they are playing, a party invitation in one tap, waves, and how you compare (stats, achievements, party record). The Friends button and strip are on the home page (`button`, `strip`), "Invite friends who are on" is in both party sheets (`row`), and tapping somebody in a party offers to add them (`member`, `ask`, over the party's own connection, channel `friend`).
+- **No accounts, no passwords.** The phone makes up a secret (`eg.friends`, `.k`) and the server works the ten-letter friend code out from it, so nobody can write under another code. Never print, log or send that secret anywhere but `api/friends.js`. You see somebody only if both have each other. There is no chat and no search, on purpose: children play this.
+- **The server keeps nothing for good**: records sit in Vercel's Runtime Cache (shared by all copies, a second or two behind, may forget). So nothing is a message that could be lost: each phone says its whole state again (`iv` invitations, `wv` waves, `out` requests) and the other compares it with what it has been shown (`got`). Keep it that way. Writing costs more than reading, so a phone that has nothing new sends `q:1`; nothing is sent at all until Friends is turned on, or while the app is out of sight.
+- Banners go away by themselves, and a friend request never interrupts a game. There are no notifications when the app is closed.
+- `card()` is what friends see about your progress; secret achievements stay secret. A new number needs a line in `card`, in `clean` on the server, and in `profile`.
+- Test (serve on 8790): `node src/party_test/friends.js [link,code,party,off] [folder]`, three phones with the real server file.
+
 ## Adding a game to the hub
 
 1. A tile in `index.html` (copy a neighbour: `<a class="tile nx" data-cat="solo" href="KEY/index.html">` with `.scene` and `.info`).

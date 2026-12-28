@@ -28,6 +28,8 @@
   (function(){function go(){EGStats.start(api);paint()}if(window.EGStats){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partystats.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
   (function(){if(window.EGPartyUI)return;var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partyui.js');
     u.onload=function(){var q=UIQ;UIQ=[];q.forEach(function(f){try{f()}catch(e){console.error(e)}});paint()};(document.head||document.documentElement).appendChild(u)})();
+  /* friends (shared/friends.js): asking somebody in the party, and inviting friends who are on */
+  (function(){function go(){if(!window.EGFriends)return;EGFriends.wire({send:function(d){relay('friend',d)},say:toast});api.on('friend',function(d,from){if(from!==me)EGFriends.heard(d,from)});paint()}if(window.EGFriends){setTimeout(go,0);return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'friends.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
   /* the connection (shared/partylink.js), once the rest of this file has run */
   (function(){function go(){setTimeout(function(){connect();paint()},0)}if(window.EGLink){go();return}var u=document.createElement('script');u.src=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'partylink.js');u.onload=go;(document.head||document.documentElement).appendChild(u)})();
 
@@ -364,7 +366,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     var here=S?S.members:[],others=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),ask=S&&S.mode==='leader'&&!lead;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-labelledby="egph"><h2 id="egph">Party '+esc(S?S.code:saved.code)+' <button class="x" data-a="x" aria-label="Close">✕</button></h2>'+
-      (S?'<div id="egpCrew"></div>':'<p class="note">Connecting to the party…</p>')+feed+
+      (S?'<div id="egpCrew"></div><div id="egpPals" style="margin-top:14px"></div>':'<p class="note">Connecting to the party…</p>')+feed+
       (status?'<p class="note">'+esc(status)+'</p>':'')+
       (S&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start with party</button>'+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
       (S&&game!=='hub'&&others?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
@@ -372,7 +374,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       (S?'<button class="b alt" data-a="hub">'+(ask?'Go to the home screen':'Back to the home screen together')+'</button>'+(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':''):'')+
       '<div id="egpExit"></div>'+
       '<p class="note">Tap somebody to see what you can do. Two-player games seat the first two people in the game; anyone else watches.</p></div>';
-    window.EGStats&&EGStats.bind(ov);var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
+    window.EGStats&&EGStats.bind(ov);if(S&&window.EGFriends)EGFriends.row(ov.querySelector('#egpPals'));var pk=ov.querySelector('#egpPick');if(pk)ui(function(){EGPartyUI.picker(pk,{id:'gsheet',base:'../',n:playing().length,label:S.mode==='vote'?'Pick a game to vote for':'Choose a game',
       onPick:function(g){openUI=false;if(S.mode==='vote')send({t:'vote',g:g});else{requestGo(g);if(S&&S.mode==='leader'&&!api.isLeader())toast('Sent to the leader.')}paint()},onBlocked:toast})});
     if(S)ui(function(){var c=ov.querySelector('#egpCrew'),mo=ov.querySelector('#egpModes');if(!S||!c)return;EGPartyUI.crew(c,{S:S,me:me,face:face,where:where,gname:gname,pick:requestGo,act:act,self:function(v){send({t:'out',v:v})}});
       if(mo){mo.innerHTML=EGPartyUI.modes(S);mo.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){S.mode=b.dataset.mode;S.votes={};S.poll=null;S.sug=null;push()}})}});

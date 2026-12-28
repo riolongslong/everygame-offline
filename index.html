@@ -1664,7 +1664,11 @@ RG.init({game:'hub',accent:'#f1eee8'});
 <!--PARTY--><style>
 /* ---------- Party ---------- */
 .partybtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--text);background:rgba(255,255,255,.04)}
-.partybtn:hover{border-color:var(--text)}.partybtn:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.social{display:flex;gap:8px}.partybtn:hover{border-color:var(--text)}.partybtn:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.partybtn.pals{margin-left:0!important}.partybtn.pals b{background:#3ddc97}.partybtn.pals b.new{background:#ff5fa2}
+.pals .prow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0 6px}.pal{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:88px;display:grid;justify-items:center;text-align:center;padding:6px 2px;border-radius:16px}.pal:hover{background:rgba(127,127,127,.12)}.pal:focus-visible{outline:3px solid var(--text)}
+.pal i{position:relative;width:64px;height:64px;border-radius:21px;background:rgba(127,127,127,.18);display:grid;place-items:center;font:900 26px var(--body);color:var(--muted);margin-bottom:7px}.pal i img{width:92%;height:92%;object-fit:contain;image-rendering:pixelated;opacity:.6}.pal.on i img{opacity:1}.pal.on i::after{content:"";position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:#3ddc97;border:3px solid var(--bg);box-sizing:content-box}.pal.add i{background:none;border:2px dashed var(--line);box-sizing:border-box}
+.pal b,.pal small{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pal b{font:800 14px/1.25 var(--body)}.pal small{font:600 12px/1.3 var(--body);color:var(--muted)}.pal.on small{color:var(--text)}
 .partybtn b{background:#ff5fa2;color:#1a0b14;border-radius:999px;padding:1px 8px;font-size:12px}
 .pt-ov{position:fixed;inset:0;z-index:80;background:rgba(5,6,12,.72);display:grid;place-items:end center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
 @media (min-width:700px){.pt-ov{place-items:center}}
@@ -1707,6 +1711,7 @@ RG.init({game:'hub',accent:'#f1eee8'});
 <script src="shared/partylink.js"></script>
 <script src="shared/partyui.js"></script>
 <script src="shared/partystats.js"></script>
+<script src="shared/friends.js"></script>
 <script>
 /* ===== Party: invite friends, vote on a game (or the leader picks), then everyone is sent into the same room =====
    Everyone is connected through shared/partylink.js; whoever leads keeps the party's state (S) and sends it to the others. */
@@ -1727,7 +1732,7 @@ const PARTY=(()=>{
   /* ---------- the connection ---------- */
   const SAY={joining:"Joining the party…",nobody:"Nobody has that party open right now. Check the code, or wait here: you'll be let in as soon as one of them opens EveryGame.",offline:"No connection. Trying again…"};
   function connect(code,S0){close();S=S0;link=EGLink({code,me,S:S0,hi:()=>({name:name||"Player",av:myAv(),at:"hub"}),lead:hear,
-      state:()=>{S=link.S;keep();status="";paint();maybeLaunch()},relay:()=>{},change:()=>paint(),
+      state:()=>{S=link.S;keep();status="";paint();maybeLaunch()},relay:m=>{if(m.ch==="friend"&&m.from!==me)EGFriends.heard(m.d,m.from)},change:()=>paint(),
       status:w=>{status=w==="ok"?"":w==="nobody"&&S?"":SAY[w]||"";paint()},
       ended:why=>{status=why==="ended"?"The party has ended.":why==="full"?"That party is full.":why==="locked"?"The leader has locked that party.":"You were removed from the party.";link=null;S=null;saved=null;ls.set("eg.party",null);paint()}})}
   const keep=()=>{saved={code:S.code,role:isLeader()?"leader":"member"};ls.set("eg.party",{...saved,S})};
@@ -1792,7 +1797,7 @@ const PARTY=(()=>{
     let ov=document.getElementById("ptov");if(!openUI){if(ov){ov.remove();window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     if(!ov){ov=document.createElement("div");ov.id="ptov";ov.className="pt-ov";ov.addEventListener("click",e=>{if(e.target===ov)closeUI()});document.body.appendChild(ov)}
     const keepFocus=document.activeElement&&document.activeElement.id;
-    ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);EGStats.bind(ov);if(S)mountPick(ov);
+    ov.innerHTML=`<div class="pt" role="dialog" aria-modal="true" aria-labelledby="pth">${S?inParty():lobbyUI()}</div>`;wire(ov);EGStats.bind(ov);EGFriends.row(ov.querySelector("#ptpals"));if(S)mountPick(ov);
     if(keepFocus){const f=document.getElementById(keepFocus);if(f&&f.tagName==="INPUT"){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}}}
   let skipPoll=0;function closeUI(){openUI=false;if(S&&S.poll)skipPoll=S.poll.id;paint()}
   function lobbyUI(){return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>
@@ -1800,7 +1805,7 @@ const PARTY=(()=>{
     <label><h3>Your name</h3><input id="ptname" maxlength="16" value="${esc(name)}" placeholder="e.g. Rio" autocomplete="nickname"></label>
     <button class="b" data-a="create">Start a party</button>
     <div><h3>Got a party code?</h3><div class="row" style="margin-top:6px"><input id="ptcode" maxlength="5" placeholder="e.g. K7Q2M" style="text-transform:uppercase" autocomplete="off"><button class="b alt" data-a="join">Join</button></div></div>
-    ${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Anyone in the party keeps it open, so it doesn't matter if the leader's phone is locked.</p>`}
+    <div id="ptpals"></div>${EGStats.card([])}${status?`<p class="note">${esc(status)}</p>`:""}<p class="note">Parties need an internet connection. Anyone in the party keeps it open, so it doesn't matter if the leader's phone is locked.</p>`}
   function inParty(){const lead=isLeader(),launching=!iOut()&&S.launch&&S.launch.at>Date.now()-500&&S.launch.seq>=lastLaunch&&Date.now()-S.launch.at<5000;
     if(launching&&S.launch.seq===lastLaunch)return `<h2 id="pth">Party ${esc(S.code)}</h2><p class="go">${S.launch.by?esc(S.launch.by)+" picked ":"Starting "}${esc(gname(S.launch.g))}…</p><p class="note" style="text-align:center">Everyone in the party is being taken there now.</p>`;
     const pk=S.pick&&EGPartyUI.has(S.pick)?S.pick:null,sec=S.mode==="vote"?(S.poll?`<div id="ptpoll"></div>`:`<div><h3>Start a vote</h3><p style="margin:4px 0 8px">Pick a game and everyone gets a vote on their screen, wherever they are in the app. When everyone has voted (or after 30 seconds) the winner starts for all.</p><div id="ptpick"></div></div>`)
@@ -1810,7 +1815,7 @@ const PARTY=(()=>{
     const pl=pull?`<div class="pull"><b>The party is playing ${esc(gname(pull.l.g))}</b><p>Taking you there in ${Math.max(0,Math.ceil((pull.at-Date.now())/1000))}…</p><div class="row"><button class="b" data-a="pullgo">Go now</button><button class="b alt" data-a="pullno">Not now</button></div></div>`:"";
     return `<h2 id="pth">Party <button class="x" data-a="close" aria-label="Close">✕</button></h2>${pl}
       <div class="codebox"><div><h3>Party code</h3><div class="code">${esc(S.code)}</div></div><button class="b alt" data-a="invite">Share invite link</button></div>
-      <div><h3>In the party (${here().length})</h3><div id="ptcrew" style="margin-top:6px"></div>
+      <div><h3>In the party (${here().length})</h3><div id="ptcrew" style="margin-top:6px"></div></div><div id="ptpals"></div>
       ${EGStats.card(S.members.map(m=>m.id))}
       <div><h3>How we choose</h3>${lead?`<div style="margin-top:6px">${EGPartyUI.modes(S)}</div>`:`<p style="margin-top:4px">${S.mode==="vote"?"Everyone votes on each game.":S.mode==="free"?"Anyone can pick, and everyone goes.":"The party leader picks the game. You can suggest one."}</p>`}</div>
       ${sec}
@@ -1841,13 +1846,17 @@ const PARTY=(()=>{
     const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.closest("#ptov"))return;
     const m=(a.getAttribute("href")||"").match(/^(?:\.\/)?([a-z0-9]+)\/index\.html/);if(!m||m[1]==="shop")return;
     e.preventDefault();e.stopPropagation();if(S.mode==="vote")send({t:"vote",g:m[1]});else requestGo(m[1]);openUI=true;paint();if(S.mode==="leader"&&!isLeader())toastP("Sent to the leader.")},true);
-  function init(){const top=document.getElementById("tools")||document.querySelector(".top");if(top&&!document.getElementById("partyBtn")){const b=document.createElement("button");b.id="partyBtn";b.className="partybtn";b.type="button";b.onclick=()=>{openUI=true;paint()};top.appendChild(b)}
+  function init(){const top=document.getElementById("tools")||document.querySelector(".top");if(top&&!document.getElementById("partyBtn")){const b=document.createElement("button");b.id="partyBtn";b.className="partybtn";b.type="button";b.onclick=()=>{openUI=true;paint()};const so=document.createElement("div");so.className="social";top.appendChild(so);so.appendChild(b);const f=document.createElement("button");f.id="palsBtn";f.className="partybtn pals";f.type="button";so.appendChild(f);EGFriends.button(f)}
     /* an invite link (?party=CODE) joins straight away */
-    let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}
+    let linkCode=null;try{const u=new URL(location.href);linkCode=(u.searchParams.get("party")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);if(linkCode){u.searchParams.delete("party");history.replaceState(null,"",u.pathname+u.search+u.hash)}
+      /* a friend's link (?friend=CODE&t=token&n=name) */const fc=u.searchParams.get("friend");if(fc){const t=u.searchParams.get("t"),n=u.searchParams.get("n");["friend","t","n"].forEach(k=>u.searchParams.delete(k));history.replaceState(null,"",u.pathname+u.search+u.hash);setTimeout(()=>EGFriends.landed(fc,t,n),60)}}catch(e){}
     if(linkCode&&!(saved&&saved.code===linkCode&&saved.role==="leader")){openUI=true;joinParty(linkCode)}
     else if(saved&&saved.code){const s0=saved.S||null;if(s0){const mm=s0.members.find(m=>m.id===me);if(mm){mm.name=name||mm.name;mm.at="hub";mm.av=myAv();mm.away=false;delete mm.re}}if(s0)connect(saved.code,s0);else joinParty(saved.code)}
     paint()}
   init();
+  /* friends (shared/friends.js): a party for an invitation, joining a friend's, and asking somebody in this one */
+  EGFriends.wire({send:d=>link&&link.relay("friend",d)});
+  EGFriends.hub({create(){if(!S){name=ls.get("eg.name")||name||"Player";createParty()}},join(code){if(S&&S.code===code){openUI=true;paint();return}if(S){isLeader()?hand():send({t:"bye"});setTimeout(()=>go(),150)}else go();function go(){close();S=null;name=ls.get("eg.name")||name;openUI=true;joinParty(code)}},named(n){name=n},say(t){toastP(t)}});
   return{get state(){return S},get connected(){return !!link&&link.connected()}};
 })();
 </script>
@@ -2321,6 +2330,10 @@ html{scroll-behavior:smooth}
   .top{grid-template-columns:minmax(0,1fr) auto auto}
   .top .tgrp{min-width:0}
   .top .chipbtn{flex:none}
+  /* playing together: Party and Friends side by side on a row of their own, big enough for a thumb */
+  .top .tools .social{grid-column:1/4;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .top .setbtn{grid-column:3}
+  .top .tools .social .partybtn{grid-area:auto;justify-content:center;padding:11px 12px;font-size:14.5px;gap:8px}
 }
 @media (max-width:430px){
   .top .trophybtn small,.top .trophybtn:not(:has(b)) small{display:none}
@@ -2442,6 +2455,8 @@ html{scroll-behavior:smooth}
   /* ---------- Continue (filled once resume.js has loaded) ---------- */
   const cont=el('section','cont');cont.hidden=true;cont.innerHTML='<div class="sechead"><h2>Continue</h2></div><div class="row"></div>';
   today.after(cont);
+  /* ---------- Friends: who is on (shared/friends.js); only once you have some ---------- */
+  const pals=el('section','pals');pals.hidden=true;today.after(pals);EGFriends.strip(pals);
   addEventListener('DOMContentLoaded',()=>{const R=window.EG_RESUME;if(!R)return;const row=cont.querySelector('.row');
     const rec=(()=>{try{return JSON.parse(localStorage.getItem('eg.recent')||'[]').map(r=>r.g==='wordl'?'fiver':r.g)}catch(e){return[]}})();
     const ks=Object.keys(R).filter(k=>by[k]&&(()=>{try{return R[k].has()}catch(e){return false}})()).sort((a,b)=>{const ia=rec.indexOf(a),ib=rec.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)}).slice(0,6);
@@ -2584,7 +2599,7 @@ html{scroll-behavior:smooth}
 /* ---------- back from a game to where you were (owner's request), not to the top ----------
    Kept for this visit only, so opening the app afresh starts at the top. It remembers the section you were in and where it stood on the screen, not the distance from the top:
    "Continue" and the daily games change while you are away. Also how far along each row was, and what was typed in the search. */
-(()=>{const K='eg.hub.at',SEC='.today,.cont,.feat,.chapter,.band,.az',name=e=>e.id||e.className.split(' ')[0],ROW='.ttrack,.cont .row,.fgrid,.brow',secs=()=>[...document.querySelectorAll(SEC)].filter(e=>e.getClientRects().length),
+(()=>{const K='eg.hub.at',SEC='.today,.pals,.cont,.feat,.chapter,.band,.az',name=e=>e.id||e.className.split(' ')[0],ROW='.ttrack,.prow,.cont .row,.fgrid,.brow',secs=()=>[...document.querySelectorAll(SEC)].filter(e=>e.getClientRects().length),
     rows=()=>[...document.querySelectorAll(ROW)].map(r=>[name(r.closest(SEC)||r),r]),q=()=>document.getElementById('q');
   let hit=null,hitT=0,moved=false;
   function save(){try{const H=innerHeight,L=secs(),c=Date.now()-hitT<4000&&hit&&hit.isConnected?hit.closest(SEC):null,y=H*.4,e=c||L.find(x=>{const r=x.getBoundingClientRect();return r.top<=y&&r.bottom>y}),x={};
