@@ -434,6 +434,9 @@ const EGS={CAT,USES,isNew:(c,id)=>!!NEW[c]&&NEW[c].has(id),creator:CREATOR,
   me(){const id=EGS.look(),a=byCode(id);return a.id===id?a:Object.assign({},a,{id})},
   tone(id,n){const w=load();w.tone=w.tone||{};w.tone[id]=n;save(w)},toneOf:id=>(load().tone||{})[id],
   face(c){const w=load();if(c!==undefined){w.face=c;save(w)}return w.face||""},
+  /* put on a whole look from its code, and own what is in it: for somebody getting back a character they had (shared/backup.js). Things that are earned still have to be */
+  wear(code){const p=String(code||"").slice(0,110).split("."),w=load(),av=AVATARS.find(a=>a.id===p[0]);if(!av)return false;const own=(c,i)=>{if((i.price>0||i.secret)&&!i.earn&&!w.owned[c].includes(i.id))w.owned[c].push(i.id)};own("av",av);w.avatar=av.id;w.tone=w.tone||{};
+    ["ht","gl","jw","nk"].forEach((c,n)=>{const s=p[n+1]||"",it=s&&(item(c,s)||item(c,s.slice(0,-1)));w[CAT[c].key]=it?it.id:"none";if(it){own(c,it);if(it.id!==s&&/^[0-9a-z]$/.test(s.slice(-1)))w.tone[it.id]=parseInt(s.slice(-1),36)}});if(p[0]==="me"&&/^[0-9a-z]{0,60}$/i.test(p[5]||""))w.face=p[5]||"";save(w);return true},
   isCustom(cat){return EGS.equippedId(cat)!==CAT[cat].items[0].id},
   /* one thing a day is 30% off, the same for everybody that day */
   deal(){const d=today(),L=[];for(const c in CAT)for(const it of CAT[c].items)if(it.price>=500&&it.price<=15000)L.push([c,it]);const[cat,it]=L[fnv("deal"+d)%L.length];return{cat,id:it.id,was:it.price,price:Math.round(it.price*.07)*10}},
