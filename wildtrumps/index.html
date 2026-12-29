@@ -1459,12 +1459,13 @@ function newState(deckId,names){
    a draw puts both cards in the pot for whoever wins next, and you win by taking the whole pack. Only ladder matches stop after a set number of rounds (maxR). */
 /* what the computer names. No page code, so src/party_test/trumps.js can play thousands */
 function cpuPlan(st,p,diff,deck){const r=deck.rank[st.hands[p][0]-1];return Math.random()<(diff==="hard"?1:diff==="easy"?0:.65)?r.indexOf(Math.max(...r)):Math.random()*r.length|0}
+/* after a draw the same stat has to be played again with the next two cards, until somebody wins it (owner's rule): st.tie holds which */
 function nextState(st,s){
-  const d=DECKS[st.deck],n=JSON.parse(JSON.stringify(st));
+  if(st.tie!=null)s=st.tie;const d=DECKS[st.deck],n=JSON.parse(JSON.stringify(st));
   const a=n.hands[0].shift(),b=n.hands[1].shift();
   const va=d.cards[a-1].v[s],vb=d.cards[b-1].v[s],low=d.stats[s].low;
   const w=va===vb?-1:(low?(va<vb?0:1):(va>vb?0:1));
-  if(w<0)n.pot.push(a,b);else{n.hands[w].push(...(w===0?[a,b]:[b,a]),...n.pot);n.pot=[];n.chooser=w}
+  n.tie=w<0?s:null;if(w<0)n.pot.push(a,b);else{n.hands[w].push(...(w===0?[a,b]:[b,a]),...n.pot);n.pot=[];n.chooser=w}
   n.seq++;n.rounds++;n.last={seq:n.seq,s,a,b,w,by:st.chooser};n.updated=Date.now();
   if(!n.hands[0].length||!n.hands[1].length||(n.maxR&&n.rounds>=n.maxR&&(n.hands[0].length!==n.hands[1].length||n.rounds>=n.maxR+10)))n.phase="over";/* level after the last round: play on until somebody is ahead */
   return n;
@@ -1777,6 +1778,8 @@ async function showRound(st,g){
   }
   g.phase="choose";
   const c=st.chooser;
+  if(st.tie!=null){const k=G.deck.stats[st.tie].k;if(seer(c))g.els[c].querySelector(`.row[data-s="${st.tie}"]`).classList.add("hinted");banner(`${k} again!`,`That was a draw. ${st.pot.length+2} cards on this one`,L.choose);
+    /* nobody chooses: whoever has the call plays it by itself, once people have seen why */if(isCpu(c)||canPick(c)){await nap(1700);if(G!==g)return;pick(st.tie)}return}
   if(isCpu(c)){
     banner(`${st.names[1]} is choosing…`,"",L.choose);
     await nap(700);if(G!==g)return;pick(cpuPick(st));
@@ -1827,7 +1830,7 @@ async function clashAnim(prev,st,g){
   const va=d.cards[a-1].v[s],vb=d.cards[b-1].v[s],top=Math.max(va,vb)||1,o1=vs(0)===0?0:1,bar=(i)=>{const v=i?vb:va;return`<div class="du" data-i="${i}"><span>${esc(d.cards[(i?b:a)-1].name)}</span><i><u data-w="${Math.max(4,v/top*100)}"></u></i><b>${fmt(v)}<small>${sd.u}</small></b></div>`};
   const B=G.ban;B.innerHTML=`<div class="bx duel"><div class="big">${esc(sd.k)}${sd.low?" <small>lowest wins</small>":""}</div>${bar(o1)}${bar(1-o1)}<div class="sm"></div></div>`;B.style.left=L.mid.x+"px";B.style.top=L.mid.y+"px";B.style.transform="translate(-50%,-50%)";B.classList.add("on");void B.offsetWidth;B.querySelectorAll("u").forEach(u=>u.style.width=u.dataset.w+"%");
   await nap(720);if(G!==g)return;const big=B.querySelector(".big"),sm=B.querySelector(".sm");
-  if(w<0){big.textContent="Draw!";sm.textContent="Both cards go to the pot"}
+  if(w<0){big.textContent="Draw!";sm.textContent=st.phase==="over"?"Both cards go to the pot":`Both cards go to the side. ${sd.k} again!`}
   else{(w?eb:ea).classList.add("won");(w?ea:eb).classList.add("lost");B.querySelectorAll(".du").forEach(x=>x.classList.add(+x.dataset.i===w?"w":"l"));const mv=g.mv=g.mv||{},id=w?b:a;mv[w+":"+id]=(mv[w+":"+id]||0)+1;const n=2+prev.pot.length;
     big.textContent=youWin(w)?"Your round!":`${st.names[w]}'s round`;sm.textContent=n>2?`${n} cards change hands`:"";RG.sfx(G.mode!=="friend"&&!youWin(w)?"error":"good");say(g,w===1?"win":"lose")}
   await nap(1350);if(G!==g)return;
