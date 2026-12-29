@@ -3,8 +3,8 @@
    air (a shot is up), loose, net, inb (inbounds), ft, dead, over. The same court runs the short challenges: fewer players, one hoop, a goal (S.ev). */
 let MX={lvl:'normal',tips:{}};
 const LEVEL={easy:{label:'Easy',win:.13,wind:.85,def:.92,hints:99,bonus:.07,lag:.34,note:'A wide green window, slower defenders who show a steal for longer, open team-mates marked, and unlimited hints.'},
-  normal:{label:'Normal',win:.082,wind:.62,def:1,hints:3,bonus:.01,lag:.26,note:'A fair green window, defenders who react quickly, and three hints a game.'},
-  hard:{label:'Hard',win:.058,wind:.46,def:1.07,hints:1,bonus:-.03,lag:.2,note:'A thin green window, tight defence, drives with no warning, and one hint a game.'}};
+  normal:{label:'Normal',win:.066,wind:.62,def:1,hints:3,bonus:-.03,lag:.2,note:'A fair green window, defenders who react quickly, and three hints a game.'},
+  hard:{label:'Hard',win:.05,wind:.46,def:1.07,hints:1,bonus:-.075,lag:.16,note:'A thin green window, tight defence, drives with no warning, and one hint a game.'}};
 const L=()=>LEVEL[MX.lvl]||LEVEL.normal;
 const LINE=['pts','fgm','fga','tpm','tpa','ftm','fta','reb','orb','ast','stl','blk','to','pf','pm','sec'];
 const line0=()=>Object.fromEntries(LINE.map(k=>[k,0]));
@@ -77,7 +77,7 @@ function autoMe(){const k=S.ph,h=S.holder,busy=stickVec().m>.2;if(k==='net'&&S.r
 function update(dt){const b=S.ball,me=S.me;S.t+=dt;if(S.ph==='intro'){if(b.own)placeHeld(b.own,dt*.8);return}
   if(S.ph==='tip'){tipTick(dt);for(const p of S.pl)stepBody(p,dt);if(!S.tip&&b.ps)stepPass();if(!S.uiT||S.t>S.uiT){S.uiT=S.t+.1;hud()}return}
   /* the clock waits while the ball is taken out of the net, so ninety seconds is ninety seconds of basketball */const run=['live','air','loose'].includes(S.ph);
-  if(S.mode==='live'&&S.ph==='live'&&!(S.ev&&S.ev.noShot)){S.clock-=dt;if(S.clock<=0&&!offT().some(p=>p.shoot>0)){sfx('buzzer');call('Shot clock!',iAttack()?'bad':'');return dead(S.os==='us'?'them':'us','clock')}}
+  if(S.mode==='live'&&S.ph==='live'&&!(S.ev&&(S.ev.noShot||S.ev.nd===0))){S.clock-=dt;if(S.clock<=0&&!offT().some(p=>p.shoot>0)){sfx('buzzer');call('Shot clock!',iAttack()?'bad':'');return dead(S.os==='us'?'them':'us','clock')}}
   if(run&&!S.buzz&&(!S.ev||S.ev.t)){S.gclk-=dt;if(S.gclk<=5&&Math.ceil(S.gclk)!==S.tk&&S.gclk>0){S.tk=Math.ceil(S.gclk);sfx('tick')}if(S.gclk<=0){S.gclk=0;S.buzz=1;sfx('buzzer');if(S.ph!=='air'&&!offT().some(p=>p.shoot>.3))return endPeriod();S.last=S.t}}
   if(S.buzz&&S.ph==='live'&&S.t-(S.last||0)>1.2&&!offT().some(p=>p.shoot>0))return endPeriod();
   /* everybody tires: sprinting most of all */for(const p of S.pl){if(p.en==null)continue;const k=p.spd>13?.62:p.spd>8?.24:.06;p.en=clamp(p.en-dt*k*(S.o.tire||1)*(1.55-p.a.sta*.0088),4,100);if(p.rid!=null&&run)S.box[p.team][p.rid].sec+=dt}if(MX.bench&&run)for(const t of['us','them'])S.o[t].squad.forEach((c,r)=>{if(!isOn(t,r))MX.bench[t][r]=Math.min(100,(MX.bench[t][r]??100)+dt*1.1)});
@@ -87,7 +87,7 @@ function update(dt){const b=S.ball,me=S.me;S.t+=dt;if(S.ph==='intro'){if(b.own)p
   // everyone decides, then everyone moves
   for(const p of S.pl){if(p.reachT&&S.t>p.reachT)p.reach=null;if(p.drb)p.drT=S.t;if(p===S.me&&!AUTO){meTick(dt);continue}if(S.ph==='ft'||S.ph==='inb'&&p.inb)continue;const dl=S.ph==='dead'||S.ph==='net'||S.ph==='over'||S.ph==='wait';if(dl){if(!(S.ph==='net'&&!S.half&&netRun(p)))halt(p,14);continue}
     if(S.ev&&S.ev.still){halt(p);continue}if(p.def)aiDef(p,dt);else if(p===S.holder)aiBall(p,dt);else if(S.ph==='air'||S.ph==='loose')boxOut(p);else offBall(p,dt)}
-  if(!S.half&&(S.ph==='inb'||S.ph==='net'))inbTick(dt);else if(S.half&&S.ph==='net'&&S.t-S.netT>1.1)halfNext(S.shot.p.team==='us'?'them':'us');if(!S)return;
+  if(!S.half&&S.th.length&&(S.ph==='inb'||S.ph==='net'))inbTick(dt);else if(S.half&&S.ph==='net'&&S.t-S.netT>1.1)halfNext(S.shot.p.team==='us'?'them':'us');if(!S)return;
   for(const p of S.pl)stepBody(p,dt);collide();
   if(!S)return;if(b.own)placeHeld(b.own,dt);else if(b.ps)stepPass();else if(b.fl)stepFlight();else stepFree(dt);if(!S)return;
   if(S.ph==='air'||S.ph==='loose')S.land=landing();if(S.ph==='loose')looseTick(dt);if(!S)return;if(S.ev)evTick(dt);if(!S)return;
@@ -139,7 +139,7 @@ function reachFoul(d,m){if(S.noFoul){d.stumble=S.t+.5;return}bxe(d,'pf');sfx('wh
 function outOfPlay(){const last=S.touch||S.os,to=last==='us'?'them':'us';sfx('whistle');call(to==='us'?'Our ball':'Out of bounds','small'+(to==='us'?'':' bad'));if(S.ball.own&&S.ball.own.team===S.os)bxe(S.ball.own,'to');dead(to,'out')}
 /* a dead ball: a quick cut, and the other side starts from a fresh spot */
 function dead(to,why){if(S.ph==='dead'||S.ph==='over')return;if(why==='clock'&&S.holder)bxe(S.holder,'to');if(S.ev&&to!==S.os)evSee('stop',null,to);if(!S||S.ph==='over')return;S.meter=null;for(const p of S.pl){p.shoot=0;p.act=null}S.ph='dead';S.deadT=S.t+1.1;S.after=()=>{const same=to===S.os;if(S.half&&S.ev&&S.ev.only)S.os=S.ev.only;else if(!same)S.os=to;reset(same)}}
-function reset(same){const w=$('#wipe');if(w){w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}CV.init=false;S.play=S.scr=S.help=S.land=null;S.lastPass=null;S.saidPlay=null;S.nCut=0;S.clock=same?Math.max(14,S.clock):24;autoSubs();for(const p of S.pl){p.z=p.vz=p.vx=p.vy=0;p.act=null;p.hold=false;p.fall=null;p.stumble=0;p.cele=null;p.relT=null;p.shoot=0;p.cut=null;p.job=null;p.oob=false}S.ball.vX=null;S.ball.fl=S.ball.ps=null;S.ball.inNet=false;openShift();for(const p of S.pl)p.yaw=wantYaw(p);S.ph='live';if(S.half&&iAttack())setMe(S.holder);btns();keepMatch()}
+function reset(same){if(S.ev&&S.ev.only)S.os=S.ev.only;const w=$('#wipe');if(w){w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}CV.init=false;S.play=S.scr=S.help=S.land=null;S.lastPass=null;S.saidPlay=null;S.nCut=0;S.clock=same?Math.max(14,S.clock):24;autoSubs();for(const p of S.pl){p.z=p.vz=p.vx=p.vy=0;p.act=null;p.hold=false;p.fall=null;p.stumble=0;p.cele=null;p.relT=null;p.shoot=0;p.cut=null;p.job=null;p.oob=false}S.ball.vX=null;S.ball.fl=S.ball.ps=null;S.ball.inNet=false;openShift();for(const p of S.pl)p.yaw=wantYaw(p);S.ph='live';if(S.half&&iAttack())setMe(S.holder);btns();keepMatch()}
 /* ---------- after a basket: take it out and go ---------- */
 function netRun(p){if(S.inbr===p||S.recv===p)return true;if(p.team===S.os&&S.t-S.netT>.5){/* scorers get back */go(p,p.x*.8,p.y+18,11);return true}if(p.team!==S.os&&S.t-S.netT>.45){go(p,p.x,Math.min(80,p.y+22),isBig(p)?9:12);return true}return false}
 function inbTick(){const b=S.ball;if(S.ph==='net'){if(S.t-S.netT<.42)return;if(!S.inbr){const c=S.pl.filter(p=>p.team!==S.os),big=c.filter(isBig).sort((a,z)=>near(a,b)-near(z,b))[0]||c[0];S.inbr=big;const g=c.filter(p=>p!==big&&!isBig(p));S.recv=(g.length?g:c.filter(p=>p!==big)).sort((x,y)=>at(y,'hnd')-at(x,'hnd'))[0]}

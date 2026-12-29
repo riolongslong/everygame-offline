@@ -10,11 +10,11 @@ const TAC0={},tacOf=p=>S.tac&&S.tac[p.team]||TAC0,like=(p,k)=>(ARCH[p.ar]&&ARCH[
 function shotEV(p,o){const d=toHoop(p),k=d<6.5?'lay':'jump',op=o??openness(p);const th=isThree(p)&&k==='jump';return makeP(p,k,.42,op)*(th?3:2)*(d>27?.35:1)*(th?clamp(.78+.28*like(p,'t')*(tacOf(p).three||1),.66,1.3):1)}
 /* the chance of a make for a computer player. op: how far off the nearest real defender is */
 /* q is how well it was let go: 1 is perfect, 0 is a fair release, below that he has rushed it or hung on */
-const CTX=[[1.9,'Heavily contested',.52],[2.9,'Contested',.72],[4,'Lightly contested',.9],[6.3,'Open',1.02],[99,'Wide open',1.12]],ctxOf=op=>CTX.find(c=>op<c[0]);
+const CTX=[[1.9,'Heavily contested',.52],[2.9,'Contested',.72],[4,'Lightly contested',.9],[6.3,'Open',1.02],[99,'Wide open',1.12]],ctxOf=op=>CTX.find(c=>op<c[0])||CTX[4];
 function shotBase(p,kind){const d=toHoop(p),off=S.t-(p.drT??-9)<.75&&(kind==='jump')?-.05+(at(p,'odr')-75)*.0022:0;
   if(kind==='dunk')return .84+(at(p,'dnk')-60)*.0034;if(kind==='lay')return .47+(at(p,'lay')-50)*.0046;if(kind==='float')return .31+(at(p,'lay')-50)*.0036;if(kind==='hook')return .32+(at(p,'pst')-50)*.0048;
   if(isThree(p))return .2+(at(p,'thr')-50)*.0049-Math.max(0,d-25)*.028+off;return(d<12?.36:.32)+(at(p,'mid')-50)*.0052+off}
-function makeP(p,kind,q,op){op=op??openness(p);let c=shotBase(p,kind);const k=ctxOf(op)[2],con=k<1?clamp(k+(at(p,'con')-65)*.0036*(1-k)*2.2,.25,1):k;c*=con;const me=p.team==='us',Lv=MX.lvl;c+=me?L().bonus*.4:Lv==='hard'?.03:Lv==='easy'?-.035:0;
+function makeP(p,kind,q,op){op=op??openness(p);let c=shotBase(p,kind);const k=ctxOf(op)[2],con=k<1?clamp(k+(at(p,'con')-65)*.0036*(1-k)*2.2,.25,1):k;c*=con;const me=p.team==='us',Lv=MX.lvl;c+=me?L().bonus*.4:Lv==='hard'?.07:Lv==='normal'?.045:Lv==='easy'?-.035:0;
   if(q>=0)c+=q*.16*(.7+at(p,'siq')*.004);else c*=clamp(1+q*.85,.18,1);return clamp(c,.03,.96)}
 const LA=()=>66;
 /* ---------- picking a play ---------- */

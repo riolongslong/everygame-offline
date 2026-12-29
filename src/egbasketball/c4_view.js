@@ -3,7 +3,7 @@
 const CAMS={tv:'Broadcast',side:'High sideline',behind:'Behind',high:'Wide tactical'};
 const OPT={get cam(){return localStorage.getItem('egbb.cam')||'tv'},set cam(v){localStorage.setItem('egbb.cam',v)},get names(){return localStorage.getItem('egbb.nm2')==='1'},set names(v){localStorage.setItem('egbb.nm2',v?'1':'0')},get tn(){return +localStorage.getItem('egbb.tn')||0},set tn(v){localStorage.setItem('egbb.tn',v)},get side(){return localStorage.getItem('egbb.side')!=='0'},set side(v){localStorage.setItem('egbb.side',v?'1':'0')},get rep(){return localStorage.getItem('egbb.rep')!=='0'},set rep(v){localStorage.setItem('egbb.rep',v?'1':'0')}};
 const CV={kick:-9,p:T3&&V(60,27,20),l:T3&&V(0,3,20),f:30,init:false};
-function camGoal(){const a=W/H,b=S.ball,me=S.me,tall=a<.8,m=OPT.cam;let p,l,f;
+function camGoal(){const a=W/H,b=S.ball,me=S.me,tall=a<.8,m=S.ev&&S.ev.k==='spots'?'behind':OPT.cam;let p,l,f;
   const bx=b.own?b.own.x:b.x,by=b.own?b.own.y:b.y;
   if(m==='behind'){const q=!iAttack()?(S.holder||me):me,dx=(q.x-HOOP.x)*.5,dy=Math.max(0,q.y-HOOP.y)+9,l0=hyp(dx,dy),ux=dx/l0,uy=dy/l0,D=tall?17:14;p=[q.x+ux*D,tall?11.5:8.6,q.y+uy*D];l=[q.x*.55-ux*2,tall?1.2:3.6,Math.max(3,q.y-uy*11)];f=tall?56:44}
   else if(m==='high'){const span=tall?37:56,D=50;p=[0,39,48];l=[0,tall?-6:0,tall?17:14];f=2*Math.atan(span/a/2/D)*57.3}

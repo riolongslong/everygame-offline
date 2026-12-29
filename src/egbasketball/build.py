@@ -10,7 +10,7 @@ for f in files:
         if n in names:sys.exit('two functions called '+n+': '+names[n]+' and '+f)
         names[n]=f
 game='<script>\n/* ===== GAME ===== */\n(()=>{\n'+''.join(rd(J(HERE,f)) for f in files)+'})();\n</script>\n'
-page=rd(J(HERE,'head.html'))+'<style>\n'+rd(J(HERE,'style.css'))+rd(J(HERE,'court.css'))+'</style>\n'+rd(J(HERE,'body.html'))+kit+'<script src="../shared/vendor/three.min.js"></script>\n<script src="../prospect/body.js"></script>\n'+game+'<script src="../shared/eg.js"></script>\n'+rd(J(SRC,'_shared','tail.html'))[1:]
+page=rd(J(HERE,'head.html'))+'<style>\n'+rd(J(HERE,'style.css'))+rd(J(HERE,'court.css'))+'</style>\n'+rd(J(HERE,'body.html'))+kit+'<script src="../shared/store.js"></script><script src="../shared/vendor/three.min.js"></script>\n<script src="../prospect/body.js"></script>\n'+game+'<script src="../shared/eg.js"></script>\n'+rd(J(SRC,'_shared','tail.html'))[1:]
 os.makedirs(J(REPO,'egbasketball'),exist_ok=True)
 open(J(REPO,'egbasketball','index.html'),'w').write(page)
 for i,m in enumerate(re.findall(r'<script>(.*?)</script>',page,re.S)):
