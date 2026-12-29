@@ -14,7 +14,7 @@ const G={'2048':['JSON.stringify(tiles.map(t=>[t.v,t.r,t.c]))','score=900;over=t
  railrush:['JSON.stringify(R.objs.slice(0,8).map(o=>[o.k||o.t||o.type,o.lane,Math.round(o.z*0+(o.z0||0))]))','R.score=900;R.dead=true;over()','R.score=200;R.dead=true;over()'],
  rarebit:['game.bag.slice(0,5).join()','game.i=5;game.picks=[{r:5}]','game.i=5'],skywaddle:['P.day+"/"+P.cash','P.best.d=800;P.day=6','P.best.d=200;P.day=6'],
  solitaire:['JSON.stringify(G.tab||G.t0||G.cols||Object.values(G).filter(Array.isArray).slice(0,2))','G.found[0]=Array(13).fill({});G.found[1]=G.found[2]=G.found[3]=G.found[0];G.t=100','G.found[0]=Array(13).fill({});G.found[1]=G.found[2]=G.found[3]=G.found[0];G.t=300'],
- wonderkid:['WKP.sig()','WKP.test(6)','WKP.test(2)'],prospect:['PRP.sig()','PRP.test(28)','PRP.test(11)'],daily:['DLYP.sig()','DLYP.test(200)','DLYP.test(90)'],wayfarer:['JSON.stringify(S.mkt)+S.coin','S.coin+=900;S.day=12;render()','S.day=12;render()'],
+ muddyboots:['MBP.sig()','MBP.test(6)','MBP.test(2)'],wonderkid:['WKP.sig()','WKP.test(6)','WKP.test(2)'],prospect:['PRP.sig()','PRP.test(28)','PRP.test(11)'],daily:['DLYP.sig()','DLYP.test(200)','DLYP.test(90)'],wayfarer:['JSON.stringify(S.mkt)+S.coin','S.coin+=900;S.day=12;render()','S.day=12;render()'],
  twisty:['G.a','G.v=[...G.a];win()','G.hints=3;G.v=[...G.a];win()'],shortfuse:['SFUSE.lvl','SFUSE.test(20)','SFUSE.test(45)'],casino:['1','W.bal+=500','W.bal-=100'],
  starsigns:['JSON.stringify(STARS.S.steps)','STARS.S.score=700;STARS.S.over=true','STARS.S.score=300;STARS.S.over=true'],
  iq:['JSON.stringify(IQT.L.map(q=>[q.q,q.a,q.num,q.opts,q.grid]))','IQT.s=900;IQT.i=15;partyNext()','IQT.s=300;IQT.i=15;partyNext()']};

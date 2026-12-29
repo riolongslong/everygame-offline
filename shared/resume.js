@@ -9,6 +9,7 @@ const champ=k=>({has:()=>{const c=J(k+'.champ');return !!(c&&c.won>0&&c.won<7)},
 const R={
  '2048':{has:()=>{const s=J('2048.game');return !!(s&&s.tiles&&s.score>0)},clear:()=>rm('2048.game'),detail:()=>`Score ${J('2048.game').score.toLocaleString('en-GB')}`},
  backgammon:{has:()=>!!J('bg.game'),clear:()=>rm('bg.game')},
+ muddyboots:{has:()=>{const s=J('eg.muddyboots.save');return !!(s&&!s.done)},clear:()=>rm('eg.muddyboots.save'),detail:()=>{const s=J('eg.muddyboots.save');return `${s.name}, season ${s.season}, week ${s.wk+1}`},lose:'your whole career'},
  wonderkid:{has:()=>{const s=J('eg.wonderkid.save');return !!(s&&(s.week>0||s.season>1))},clear:()=>rm('eg.wonderkid.save'),detail:()=>{const s=J('eg.wonderkid.save');return `Season ${s.season}, week ${s.week+1}`},lose:'your whole career'},
  numbermatch:{has:()=>{const s=J('nm.game');return !!(s&&!s.over&&!s.done)},clear:()=>rm('nm.game'),detail:()=>{const s=J('nm.game');return s&&s.stage?`Stage ${s.stage}`:''}},
  sudoku:cur('eg-sudoku-v1',v=>{const c=v.cur,m=Math.floor((c.t||0)/60);return `${c.lv?c.lv[0].toUpperCase()+c.lv.slice(1)+' · ':''}${m}:${String((c.t||0)%60).padStart(2,'0')}`}),

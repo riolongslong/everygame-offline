@@ -1298,6 +1298,7 @@ COV.higherlower={draw(g,W,H,t,S){
   K.side(g,W,H,.65,'10,15,31')}};
 
 /* ---------------- Wonderkid: drag back, let go, bend it in ---------------- */
+COV.muddyboots=imgCov('muddyboots','#3f9a3c');
 COV.wonderkid={poster:1.74,draw(g,W,H,t,S){
   const PI=Math.PI,D=PI/180,cyc=4.6,T=t%cyc,sn=Math.sin,cs=Math.cos;
   const rnd=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
