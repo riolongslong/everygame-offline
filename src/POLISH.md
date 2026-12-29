@@ -293,3 +293,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 Floppy Ballers: no more swaying, you run, jump and swing one player, a team-mate minds the back, bigger players and a camera that follows. True Aim: a steady sight, wind to read, moving targets, six places.
 - 2026-12-29 Wild Trumps: standard rules again, new cards built round the photo, sharper photos for every free pack, and eight new packs (space, ocean, dogs, aircraft, creepy crawlies, rollercoasters, mountains, countries).
 - 2026-12-29 Prospect: real human players (faces, muscles, hair, tattoos, proper kit and shoes), low TV camera, plays sideways, NBA Live style buttons and score bar, control of the whole team, a bar meter, a referee, a better crowd, a new cover.
+- 2026-12-29 Head Tennis: shots follow the racket, lobs and smashes by leaning, a solid net nothing sticks in. Head Volleyball: one contact is one touch, and the count is on screen.

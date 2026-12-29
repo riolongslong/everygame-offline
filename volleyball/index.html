@@ -568,7 +568,7 @@ const SPORT={hudBg:'rgba(60,24,50,.82)',nameCol:'#ffd36e',timeCol:'#fff',key:'hv
   place(M){M.p.forEach(p=>{p.x=p.side===M.server?(p.side?W-110:110):(p.side?W-230:230);p.y=GROUND;p.vx=p.vy=0});M.touches=[0,0];M.lastSide=-1;M.trail=[]},
   reset(M,next){M.server=next;this.place(M);M.state='serve'},
   hold(M,b){const p=M.p[M.server],h=headC(p);b.x=h.x+p.face*10;b.y=h.y-70+Math.sin(performance.now()/200)*5;b.vx=b.vy=0},
-  serve(M,p){const b=M.ball;p.swung=true;const tx=NETX+p.face*(130+Math.random()*200);this.shoot(b,tx,(1.25+Math.random()*.2)*HK.k(p.srv,-.008),(p.ctrl==='cpu'?(1-p.skill)*.08:.03)*HK.k(p.srv,-.015));M.state='play';M.touches=[0,0];M.touches[p.side]=1;M.last=p.side;M.lastSide=p.side;sfx('hit')},
+  serve(M,p){const b=M.ball;p.swung=true;const tx=NETX+p.face*(130+Math.random()*200);this.shoot(b,tx,(1.25+Math.random()*.2)*HK.k(p.srv,-.008),(p.ctrl==='cpu'?(1-p.skill)*.08:.03)*HK.k(p.srv,-.015));M.state='play';M.con=null;M.touches=[0,0];M.touches[p.side]=1;M.last=p.side;M.lastSide=p.side;sfx('hit')},
   shoot(b,tx,T,err){tx+=(Math.random()-.5)*2*err*500;for(let k=0;k<12;k++){const vx=(tx-b.x)/T,vy=(GROUND-b.r-b.y-.5*GRAV*this.grav*T*T)/T,tn=(NETX-b.x)/vx;
       if(tn>0&&tn<T){const yn=b.y+vy*tn+.5*GRAV*this.grav*tn*tn;if(yn<NETTOP-b.r-12){b.vx=vx/(1-this.air*.5);b.vy=vy;return}}T+=.12}
     lob(b,tx,GROUND-b.r,T)},
@@ -579,7 +579,9 @@ const SPORT={hudBg:'rgba(60,24,50,.82)',nameCol:'#ffd36e',timeCol:'#fff',key:'hv
     const depth=p.ctrl==='cpu'?.2+Math.random()*.75:(dir>0?.15:dir<0?.95:.6);const tx=NETX+f*(70+depth*300),err=p.ctrl==='cpu'?(1-p.skill)*.18:.03;
     if(spike){this.shoot(b,tx,.42*p.powK,err*p.errK);b.vx*=1.1;sfx('boom');M.shake=.2;M.msg='SPIKE!';M.msgT=.6}else{this.shoot(b,tx,1.05+Math.random()*.25,err*p.errK);sfx('hit')}buzz(8)},
   onTouch(M,p,how){if(how==='head'){const b=M.ball,sp=Math.hypot(b.vx,b.vy);if(sp>this.maxSpeed){b.vx*=this.maxSpeed/sp;b.vy*=this.maxSpeed/sp}const g=GRAV*this.grav,c=GROUND-b.r-b.y,t=(-b.vy+Math.sqrt(Math.max(0,b.vy*b.vy+2*g*c)))/g;if(t>0){const land=b.x+b.vx*t*.93,lo=60,hi=W-60;if(land>hi||land<lo){const want=land>hi?hi-40*Math.random():lo+40*Math.random();b.vx=(want-b.x)/(t*.93)}}}
-    const s=p.side;if(M.lastSide!==s){M.touches=[0,0]}M.lastSide=s;M.touches[s]++;
+    /* one contact is one touch: the ball meets head and hands together, or rolls over a head, many times in a moment. Holding on to it does count again */
+    const s=p.side,k=M.con,now=M.clk||0;if(k&&k.s===s&&M.lastSide===s&&now-k.t<.24&&now-k.t0<.75){k.t=now;return}M.con={s,t:now,t0:now};
+    if(M.lastSide!==s){M.touches=[0,0]}M.lastSide=s;M.touches[s]++;
     if(M.touches[s]>3&&M.state==='play'){M.callMsg='FOUR TOUCHES';point(1-s,'fault')}},
   collide(M,b){if(b.y>NETTOP-b.r*.4&&Math.abs(b.x-NETX)<b.r+3){b.x=NETX+(b.x<NETX?-1:1)*(b.r+3);b.vx*=-.35;sfx('clack')}
     const dx=b.x-NETX,dy=b.y-NETTOP,d=Math.hypot(dx,dy);if(d<b.r+4&&d>0){const nx=dx/d,ny=dy/d;b.x=NETX+nx*(b.r+4);b.y=NETTOP+ny*(b.r+4);const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.5*dot*nx;b.vy-=1.5*dot*ny}}
@@ -592,7 +594,7 @@ const SPORT={hudBg:'rgba(60,24,50,.82)',nameCol:'#ffd36e',timeCol:'#fff',key:'hv
     return{msg,big:a>=M.target-1,pause:1.3,sfx:'cheer',next:side}},
   settle(M,dt){const b=M.ball;b.vy+=GRAV*.3*dt;b.x+=b.vx*dt*.4;b.y+=b.vy*dt;if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy*=-.4;b.vx*=.5}},
   midText(M){const [a,b]=M.score;return a>=M.target-1&&a>b?'MATCH POINT':b>=M.target-1&&b>a?'MATCH POINT':''},
-  subText(M){return M.state==='serve'?(M.p[M.server].ctrl==='human'?(M.mode==='two'?'P'+(M.server+1)+' to serve: SPIKE':'Your serve: press SPIKE'):M.p[M.server].ch.name.split(' ').pop()+' to serve'):`First to ${M.target} · win by 2`},
+  subText(M){return M.state==='serve'?(M.p[M.server].ctrl==='human'?(M.mode==='two'?'P'+(M.server+1)+' to serve: SPIKE':'Your serve: press SPIKE'):M.p[M.server].ch.name.split(' ').pop()+' to serve'):M.state==='play'&&M.touches[M.lastSide]>0?`${M.lastSide?M.p[1].ch.name.split(' ').pop():M.mode==='two'?'P1':'You'} · touch ${Math.min(3,M.touches[M.lastSide])} of 3`:`First to ${M.target} · win by 2`},
   hintSpot(M,p){const pts=predict(180,1/60),q=pts.find(q=>(q.x<NETX)===(p.side===0)&&q.vy>0&&q.y>GROUND-HR*2-60);return q?{x:q.x-p.face*16}:null},
   GO:[.12,.9],
   think(M,p,dt){const a=p.ai,b=M.ball,f=p.face,s=p.skill,inp=p.inp,mine=x=>(x<NETX)===(p.side===0);a.t-=dt;
@@ -680,9 +682,10 @@ function stepBall(dt){const b=M.ball;if(M.state==='serve'){S.hold(M,b);return}
   if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}}
   else if(b.x<-60||b.x>W+60){S.onOut&&S.onOut(M,b);return}
   S.collide&&S.collide(M,b,dt);
-  for(const p of M.p){const h=headC(p);if(collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
+  M.clk=(M.clk||0)+dt;if(M.state==='play'&&HK.unpin(M,b,dt,{W,g:GRAV*S.grav,hr:HR,heads:M.p.map(headC)}))sfx('tap');
+  for(const p of M.p){const h=headC(p);/* straight after a swing his own head can't get in the way of the shot */if(M.clk-(p.hitT??-9)>.16&&collideCircle(b,h.x,h.y,HR,p.vx,p.vy,S.headE||.75,p.vy<-100?(S.headBoost||90):30)){touch(p,'head');const v=Math.hypot(b.vx,b.vy);if(v>380){sfx('hit');HK.bump(p,2.2);if(v>560&&!(M.stop>-.25)){M.stop=.03;HK.pow((b.x+h.x)/2,(b.y+h.y)/2,15)}}}
     if(S.body){const bd=S.body(p);if(bd&&collideCircle(b,bd.x,bd.y,bd.r,p.vx,p.vy,.3,0))touch(p,'body')}
-    if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
+    if(p.swingT>0&&!p.swung){const g=S.gear(p,swingPhase(p));if(Math.hypot(b.x-g.x,b.y-g.y)<b.r+g.r+(S.reach||14)+(p.rc||0)){p.swung=true;p.hitT=M.clk;touch(p,'swing');S.strike(M,p,b);HK.pow(b.x,b.y,18);M.stop=.045}}}
   const sp=Math.hypot(b.vx,b.vy),mx=S.maxSpeed||1100;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
   M.stallT=(M.stallT||0)+dt;if(!M.stallP)M.stallP={x:b.x,y:b.y};
   if(Math.hypot(b.x-M.stallP.x,b.y-M.stallP.y)>60){M.stallP={x:b.x,y:b.y};M.stallT=0}else if(M.stallT>4&&S.unstick){M.stallT=0;M.stallP=null;S.unstick(M,b)}
