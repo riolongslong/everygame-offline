@@ -12,13 +12,13 @@ GAMES = {  # id: title, theme colour, music (bpm, root, scale, flavour)
     'ricochet': ('Ricochet', '#d8a55c', 120, 50, 'minor', 'drive'), 'wobblewrestle': ('Wobble Wrestle', '#7a2a7d', 126, 53, 'major', 'drive'),
     'floppyballers': ('Floppy Ballers', '#37b6f0', 130, 60, 'major', 'drive'), 'hedgehop': ('Hedge Hop', '#8cc255', 104, 62, 'major', 'pulse'),
     'ninelives': ('Nine Lives', '#8f6fd6', 92, 57, 'dorian', 'pulse'), 'cuptoss': ('Cup Toss', '#26a878', 116, 60, 'major', 'pulse'), 'tinygp': ('Tiny Grand Prix', '#f0564a', 138, 55, 'major', 'drive'),
-    'zoopile': ('Zoo Pile', '#5cc3f7', 100, 60, 'major', 'pulse')}
+    'zoopile': ('Zoo Pile', '#ff9a4a', 100, 60, 'major', 'pulse')}
 # canvas games also get canv.js before their own script; live-action ones get live.js after it. A game without its own .css takes these colours:
 PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': ('#8fdcff', '#2f86c9', '#12324a', '#0f3b5c'), 'trueaim': ('#6d5fe0', '#2b2170', '#ffffff', '#3b2f8f'),
         'cannoncove': ('#7a3b6d', '#241a4a', '#ffffff', '#4a2a5c'), 'slidestones': ('#2f6da3', '#12304f', '#ffffff', '#1d4a75'), 'turbokick': ('#24406b', '#0d1626', '#ffffff', '#1b2f52'),
         'ricochet': ('#a5552f', '#4a2210', '#ffffff', '#6b3318'), 'wobblewrestle': ('#5a1f86', '#1f0b3d', '#ffffff', '#4a1a75'),
         'floppyballers': ('#3fc0f5', '#1b6fc0', '#ffffff', '#174f8f'), 'hedgehop': ('#bfe58a', '#5b9a45', '#23360f', '#2f6b2a'),
-        'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#ffd98a', '#f0995a', '#4a2a14', '#a85a28')}
+        'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#6a2f78', '#2a1240', '#ffffff', '#4a2060')}
 WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
 FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js'}  # goes in before the game itself
 LIVE = {'tinygp', 'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}

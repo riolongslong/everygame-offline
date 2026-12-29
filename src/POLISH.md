@@ -284,3 +284,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-28 Daily games in a party: always a fresh one, or today's if the leader asks. In games for two a deal can no longer arrive too early and be lost.
 - 2026-12-28 Shop: sports gear for every head sport (boots, sticks, rackets, gloves, hands), ears, eyes and noses for anybody, six superheroes of our own.
 - 2026-12-29 Pop Patrol: one squad of pigs with weapons, plus machines; a new Turret Pig; Canal Town on Hard can be won now.
+- 2026-12-29 Cup Toss: flick the ball, straight in or off the table, in a new soda bar. Zoo Pile: painted sundown look. Slide Stones: going last no longer wins it.
