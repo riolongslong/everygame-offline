@@ -3,7 +3,7 @@
    solo: a whole game against the computer at each level. two: a whole game on one phone.
    OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
-let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
+const GL=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
 const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
@@ -11,7 +11,7 @@ function step(){
   if(!G||U.busy||GAME.over(G))return 0;const s=me(),n=net();
   /* live action: a robot works the on-screen stick; it plays faster than life after a while */
   if(GAME.rt){if(window.BOT)return 1;window._k=(window._k||0)+1;if(!window._b){window._b={x:0,y:0,b:0};window._c={x:0,y:0,b:0};window._f=setInterval(()=>{if(!G)return;for(const i of U.mode==='two'?[0,1]:[0]){const o=i?window._c:window._b,w=U.mode==='two'?i:me();GAME.robot(G,'normal',.033*SPD,o,w);const q=flipV()?-1:1;TCH[i].x=o.x*q;TCH[i].y=o.y*q;TCH[i].b=o.b}},33)}if(window._k>60)SPD=Math.max(SPD,4);/* the rest of the match, from 3-3 */if(window._k===61&&(!n||U.seat===0))G.sc=[3,3];return 1}
-  if(GAME.fire||GAME.loose&&GAME.best){if(!canAct(s))return 0;window._k=(window._k||0)+1;if(window._k>2)SPD=Math.max(SPD,20);go(GAME.best(G,s,'hard'));return 1}
+  if(GAME.fire||GAME.loose&&GAME.best||GAME.id==='cuptoss'){if(!canAct(s))return 0;window._k=(window._k||0)+1;/* 3D is slow to draw here: not every picture */if(window._k>6&&typeof R3!=='undefined'&&R3&&!R3._o){R3._o=R3.render;let n=0;R3.render=(a,b)=>{if(n++%40===0)R3._o.call(R3,a,b)}}if(window._k>2)SPD=Math.max(SPD,20);go(GAME.best(G,s,'hard'));return 1}
   if(GAME.id==='doodleduo'){
     if(G.done){if(!n||U.seat===0){const b=$('#nx');if(b)b.click()}return 1}
     const S=n?U.seat:GAME.turn(G);
@@ -28,7 +28,7 @@ function step(){
   return 1}
 function sig(){if(!G||U.busy)return null;if(GAME.rt)return G.sc.join()+(G.w==null?'':'w'+G.w);const c=JSON.parse(JSON.stringify(G));for(const k of['n','bad','say','last','ag'])delete c[k];return JSON.stringify(c)}
 async function onParty(g){
-  const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:dir}),[a,b]=P.pages;
+  const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:dir,args:GL}),[a,b]=P.pages;
   const same=()=>P.wait(async()=>{const[x,y]=await Promise.all(P.pages.map(p=>p.evaluate(sig)));return x&&x===y},6000);
   try{await P.go(g);await P.sleep(1200);if(process.env.OPT)await a.evaluate(o=>{U.opt=o},process.env.OPT);await P.shot(g+'-menu');await P.start(1);ok(g+': same start',await same());if(g==='seastrike')await P.shot(g+'-place');
     let i=0,off=0,re=0;const t0=Date.now();
@@ -45,7 +45,7 @@ async function onParty(g){
   }catch(e){ok(g+': ran',false,e.message.slice(0,300))}
   await P.end()}
 async function onPhone(g){
-  const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await c.newPage(),E=[];p.on('pageerror',e=>E.push(e.message));
+  const b=await chromium.launch({args:GL}),c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await c.newPage(),E=[];p.on('pageerror',e=>E.push(e.message));
   for(const l of how==='solo'?['easy','normal','hard']:['normal']){
     await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);await p.click(`#sM [data-v=${how==='solo'?'cpu':'two'}]`);await p.click(`#sL [data-v=${l}]`);if(process.env.OPT)await p.click(`#sO [data-v=${process.env.OPT}]`);await p.click('#pl');
     await p.evaluate(()=>{if(typeof SPD!=='undefined')SPD=60;window._k=0;if(GAME.rt){SPD=8;window.BOT=U.mode==="cpu"}GAME.think=30;GAME.holdMs=60;if(GAME.anim&&typeof SPD==='undefined')GAME.anim=async()=>{}});

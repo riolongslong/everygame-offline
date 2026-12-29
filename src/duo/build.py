@@ -20,7 +20,8 @@ PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': 
         'floppyballers': ('#3fc0f5', '#1b6fc0', '#ffffff', '#174f8f'), 'hedgehop': ('#bfe58a', '#5b9a45', '#23360f', '#2f6b2a'),
         'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#6a2f78', '#2a1240', '#ffffff', '#4a2060')}
 WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
-FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js'}  # goes in before the game itself
+FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js', 'cuptoss': 'cuptoss_rules.js'}  # goes in before the game itself
+THREE = {'cuptoss'}  # drawn in 3D
 LIVE = {'tinygp', 'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}
 HEADS = {'floppyballers'}  # these also load the pixel heads (shared/heads.js)
 
@@ -44,7 +45,7 @@ for g, (t, col, bpm, root, sc, fl) in GAMES.items():
 {rd(H, 'duo.css')}{style(g)}</style></head><body><div id="bgd"></div>
 <div id="app"><header><span class="wm" id="wm"></span><span class="grow"></span><span id="snd"></span><button class="hb" id="hintB">Hint</button><button class="hb" id="helpB" aria-label="How to play">?</button><button class="hb" id="menuB">Menu</button></header>
 <div class="pls" id="pls"></div><div id="msg" role="status" aria-live="polite"></div><main id="bd"></main></div><div id="ov" hidden></div><div id="toast" role="status"></div>
-{kit}{'<script src="../shared/heads.js"></script>' if g in HEADS else ''}
+{kit}{'<script src="../shared/heads.js"></script>' if g in HEADS else ''}{'<script src="../shared/vendor/three.min.js"></script>' if g in THREE else ''}
 <script>
 {rd(H, 'duo.js')}{script(g)}boot();
 </script>
