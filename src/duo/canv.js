@@ -12,7 +12,7 @@ const wpos=e=>{const r=CV.getBoundingClientRect();return[(e.clientX-r.left)/r.wi
 function bindAim(){let s=null;const pull=GAME.pull||130;
   CV.addEventListener('pointerdown',e=>{if(GAME.down&&GAME.down(...wpos(e),e))return;if(GAME.noPull||!canAct(me()))return;e.preventDefault();try{CV.setPointerCapture(e.pointerId)}catch(_){}s=wpos(e);AIM.on=true;AIM.key=false;AIM.p=0});
   CV.addEventListener('pointermove',e=>{if(GAME.over_&&GAME.over_(...wpos(e),e))return;if(!s)return;const p=wpos(e),dx=s[0]-p[0],dy=s[1]-p[1],l=hyp(dx,dy);if(l>4)AIM.a=Math.atan2(dy,dx);AIM.p=clamp((l-8)/pull,0,1)});
-  const up=e=>{if(GAME.up)GAME.up(...wpos(e),e);if(!s)return;s=null;AIM.on=false;if(AIM.p>.04&&canAct(me()))GAME.fire(q3(AIM.a),q3(AIM.p));AIM.p=0};CV.addEventListener('pointerup',up);CV.addEventListener('pointercancel',()=>{s=null;AIM.on=false;AIM.p=0});
+  const up=e=>{if(GAME.up)GAME.up(...wpos(e),e);if(!s)return;s=null;AIM.on=false;if(AIM.p>.04&&canAct(me()))GAME.fire(q3(AIM.a),q3(AIM.p));AIM.p=0};CV.addEventListener('pointerup',up);CV.addEventListener('pointercancel',e=>{if(GAME.up&&GAME.noPull)GAME.up(...wpos(e),e);s=null;AIM.on=false;AIM.p=0});
   addEventListener('keydown',e=>{if(!G||GAME.noPull||!canAct(me())||e.target.tagName==='INPUT')return;const k=e.key;if(!/^Arrow| /.test(k))return;e.preventDefault();if(!AIM.key){AIM.key=true;AIM.p=.5;if(GAME.aim0)AIM.a=GAME.aim0(G)}
     if(k==='ArrowLeft')AIM.a-=.03;if(k==='ArrowRight')AIM.a+=.03;if(k==='ArrowUp')AIM.p=Math.min(1,AIM.p+.03);if(k==='ArrowDown')AIM.p=Math.max(.06,AIM.p-.03);if(k===' '){AIM.key=false;const p=AIM.p;AIM.p=0;GAME.fire(q3(AIM.a),q3(p))}})}
 const aiming=()=>AIM.on||AIM.key;

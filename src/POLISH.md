@@ -296,3 +296,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 Head Tennis: shots follow the racket, lobs and smashes by leaning, a solid net nothing sticks in. Head Volleyball: one contact is one touch, and the count is on screen.
 - 2026-12-29 Head Tennis again: drives, lobs, kicking topspin and smashes at very different heights, balls bounce, heads no longer return them, jumping wins points, three kinds of serve.
 - 2026-12-29 Muddy Boots, a new football career game in Career Mode: twelve kinds of playable chance (also the training), agents, dates, cars, houses, transfers across seven countries, a World Cup, and a party contest.
+- 2026-12-29 Tiny Grand Prix made over: a real race seen from behind the car, with steering, brake, slipstream, four cars, four landscapes and split screen. In every live game for two, a touch the phone interrupts no longer stays pressed.
