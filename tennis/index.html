@@ -561,8 +561,8 @@ const RG=(()=>{
 const NETX=480,NETTOP=470-92,BASE=[44,916];
 const CALL=['0','15','30','40'];
 const SPORT={hudBg:'rgba(14,42,24,.9)',nameCol:'#d7f36a',timeCol:'#f2ecd8',key:'hten',title:'Head Tennis',logo:['HEAD','TENNIS'],act:'SWING',timed:false,ballR:9,grav:.52,bounce:.74,air:.06,floorFric:.02,walls:false,ceiling:false,headE:.6,headBoost:40,reach:12,net:true,startX:170,
-  lens:[[2,'2 games'],[3,'3 games'],[4,'4 games']],lenLabel:'First to',hintMsg:'Get behind the ball and swing as it reaches you',trailCol:'#f7ff7a',bounceSfx:'tap',maxSpeed:1250,overMsg:'GAME, SET & MATCH',
-  rules:`<p>Real tennis scoring: 15, 30, 40, game. Deuce at 40–40. Win the set by reaching the number of games you picked.</p><ul><li><b>Space</b> swings your racket. Hold ← or → as you hit: towards the net hits it flat and hard, away from the net lifts it over their head. A low ball goes up, a high one goes flat: it follows your racket.</li><li>Jump, lean at the net and swing at a high ball to <b>smash</b> it down.</li><li>The ball must land inside the lines on the other side. Two bounces on your side and you lose the point.</li><li>Two faults in a row is a double fault.</li></ul>`,
+  lens:[[2,'2 games'],[3,'3 games'],[4,'4 games']],lenLabel:'First to',hintMsg:'Get to the circle and swing. Jump if it says so',trailCol:'#f7ff7a',bounceSfx:'tap',maxSpeed:1250,overMsg:'GAME, SET & MATCH',
+  rules:`<p>Real tennis scoring: 15, 30, 40, game. Deuce at 40–40. Win the set by reaching the number of games you picked.</p><ul><li><b>Space</b> swings your racket, and the ball goes the way the racket meets it: from underneath it goes up, overhead it goes flat.</li><li><b>Lean at the net</b> as you hit for a low, fast drive that kicks up. <b>Lean back</b> for a lob over their head. Your serve works the same way.</li><li><b>Jump for high balls.</b> Lobs and kicking shots bounce over your head if you wait. Jump, lean at the net and swing to <b>smash</b> it.</li><li>The ball must land inside the lines on the other side. Two bounces on your side and you lose the point.</li><li>Two faults in a row is a double fault.</li></ul>`,
   bounds(p){return p.side===0?[52,NETX-HR-30]:[NETX+HR+30,W-52]},
   newScore(){return[0,0]},
   start(M){M.pts=[0,0];M.server=Math.random()<.5?0:1;M.target=M.len||3;this.place(M);M.state='ready';M.t=1.3;M.msg='PLAY!';M.msgT=1.1;sfx('whistle')},
@@ -570,38 +570,39 @@ const SPORT={hudBg:'rgba(14,42,24,.9)',nameCol:'#d7f36a',timeCol:'#f2ecd8',key:'
   place(M){M.p.forEach(p=>{p.x=p.side===M.server?(p.side?W-110:110):(p.side?W-170:170);p.y=GROUND;p.vx=p.vy=0});M.rally={hitter:M.server,bounces:0,serve:true};M.serveT=0;M.second=M.second||false;M.trail=[]},
   reset(M){this.place(M);M.state='serve'},
   hold(M,b){const p=M.p[M.server],h=headC(p);b.x=h.x+p.face*26;b.y=h.y-46+Math.sin(performance.now()/180)*4;b.vx=b.vy=0;M.serveT+=1/360},
-  serve(M,p){const b=M.ball;p.swung=true;const tx=NETX+p.face*(90+Math.random()*130*(p.ctrl==='cpu'?p.skill:.8));b.y-=10;this.shoot(b,tx,(p.ctrl==='cpu'?(1-p.skill)*.1:.04)*HK.k(p.srv,-.022),true,HK.k(p.srv,-.0075));
-    M.state='play';M.rally={hitter:p.side,bounces:0,serve:true};sfx('hit');buzz(10)},
-  shoot(b,tx,err,flat,pw=1){tx+=(Math.random()-.5)*2*err*400;let best=null;
-    for(let T=(flat?.42:.62)*pw;T<1.9;T+=.04){const vx=(tx-b.x)/T,vy=(GROUND-b.r-b.y-.5*GRAV*this.grav*T*T)/T,tn=(NETX-b.x)/vx;if(tn<=0||tn>T){continue}
-      const yn=b.y+vy*tn+.5*GRAV*this.grav*tn*tn;if(yn<NETTOP-16){best={vx,vy};break}}
-    if(!best){const T=1.4;best={vx:(tx-b.x)/T,vy:(GROUND-b.r-b.y-.5*GRAV*this.grav*T*T)/T}}
-    b.vx=best.vx/(1-(this.air)*.45);b.vy=best.vy},
+  /* lean in: flat and fast. Lean back: high, and it kicks. Straight: in between */
+  serve(M,p){const b=M.ball,f=p.face,cpu=p.ctrl==='cpu',pw=1-HK.k(p.srv,-.0075);p.swung=true;const d=cpu?[0,1,1,-1][Math.floor(Math.random()*4)]:(p.inp.r-p.inp.l)*f,err=(cpu?(1-p.skill)*.09:.04)*HK.k(p.srv,-.022);b.y-=10;
+    this.arc(b,NETX+f*((d>0?150:d<0?185:135)+Math.random()*50+(Math.random()-.5)*2*err*400),d>0?8+Math.random()*10:d<0?95+Math.random()*50:36+Math.random()*30,900*(1+pw*1.2));b.kick=d<0?1.3:1;b.pop=0;
+    M.state='play';M.rally={hitter:p.side,bounces:0,serve:true,heavy:pw};sfx('hit');buzz(10)},
   gear(p,s){const h=headC(p),a=p.over&&p.swingT>0?-2.2+2.5*s:.45-2.1*s,px=h.x+p.face*28,py=h.y+12;return{x:px+p.face*Math.cos(a)*48,y:py+Math.sin(a)*48,r:24,a,px,py}},
-  /* the ball leaves the way the racket meets it: from underneath it goes up, level it goes flat, over the head it is hit flat or down.
-     Leaning at the net closes the racket (flatter, and down if you are in the air above it), leaning back opens it (a lob).
-     The angle is the racket's; only the speed is chosen so a clean hit lands in. test: src/party_test/rackets.js */
-  strike(M,p,b){const f=p.face,h=headC(p),cpu=p.ctrl==='cpu',px=h.x+f*28,py=h.y+12,c=Math.atan2(b.y-py,Math.max(8,(b.x-px)*f)),up=!p.onGround&&c<-.35;
-    let dir=(p.inp.r-p.inp.l)*f;if(cpu){const o=M.p[1-p.side],q=Math.random();dir=up?1:Math.abs(o.x-NETX)<190?(q<.6?-1:0):q<.18?-1:q<.55?1:0}
-    const K=[[-1.6,4],[-1.1,8],[-.6,16],[0,27],[.35,38],[.8,50]];let a=K[0][1];for(let i=1;i<K.length;i++)if(c>K[i-1][0])a=K[i-1][1]+(K[i][1]-K[i-1][1])*Math.min(1,(c-K[i-1][0])/(K[i][0]-K[i-1][0]));
-    if(up)a-=5;a+=dir>0?(up?-20:-11):dir<0?20:0;if(a>0)a*=.55+.45*p.powK;
-    const g=GRAV*this.grav,smash=up&&dir>0,span=Math.abs(BASE[1-p.side]-NETX)-40,clean=Math.min(1,Math.hypot(b.x-px,b.y-py)/60),run=Math.max(-.12,Math.min(.12,p.vx*f/2600)),
-      deep=(1-p.powK)*1.1,depth=cpu?Math.max(.2,Math.min(.97,.25+Math.random()*.7+deep)):Math.max(.2,Math.min(.95,deep+(dir<0?.72:dir>0?.74:.6)+run-(1-clean)*.16)),err=(cpu?(1-p.skill)*.13:.035)*p.errK;
-    const X=Math.abs(NETX+f*(70+depth*(span-110))+(Math.random()-.5)*800*err-b.x),D=GROUND-b.r-b.y,n=Math.abs(NETX-b.x);let v=0,t=0;
-    for(let k=0;k<45;k++,a+=2){t=Math.tan(a*Math.PI/180);const q=X*t+D;if(q<14)continue;const cs=Math.cos(a*Math.PI/180);v=Math.sqrt(g*X*X/(2*cs*cs*q));if((b.x-NETX)*f>0)break;const nt=n/(v*cs);if(b.y-v*Math.sin(a*Math.PI/180)*nt+.5*g*nt*nt<NETTOP-b.r-(dir>0?8:dir<0?70:30)*Math.max(.3,1+(p.powK-1)*3)&&v<1170*(2-p.powK))break}
-    const r=a*Math.PI/180;b.vx=f*v*Math.cos(r)/(1-this.air*.45);b.vy=-v*Math.sin(r);if(smash){sfx('boom');M.shake=.15}else sfx('hit');buzz(8);
+  /* send it over the net at one height and down at one place: there is exactly one path that does both. over is the gap between ball and cord */
+  arc(b,X,over,cap){const f=Math.sign(X-b.x)||1,g=GRAV*this.grav,L=Math.abs(X-b.x),D=GROUND-b.r-b.y,n=Math.abs(NETX-b.x);if((b.x-NETX)*f>0||n<14){const T=.8;b.vx=f*L/T;b.vy=(D-.5*g*T*T)/T;return}
+    for(let k=0;k<60;k++,over+=6){const h=b.y-(NETTOP-b.r-over),a=(D+h*L*L/(n*n))/(L*L/n-L),q=(a*n-h)/(n*n);if(q<=0)continue;const vx=Math.sqrt(g/(2*q));if(vx>cap)continue;b.vx=f*vx/(1-this.air*Math.min(1,L/vx)*.5);b.vy=-a*vx;return}
+    lob(b,X,GROUND-b.r,1.1)},
+  /* the racket decides the shot. Where it meets the ball sets how much it lifts (underneath: up, overhead: flat), a swing early under the ball lifts more, a late one less.
+     Leaning in closes the racket: a low, fast drive with topspin that kicks up off the ground. Leaning back opens it: a lob. In the air, leaning in, it is a smash.
+     High balls have to be worth jumping for: test src/party_test/rackets.js and tennisplay.js */
+  strike(M,p,b){const f=p.face,h=headC(p),cpu=p.ctrl==='cpu',px=h.x+f*28,py=h.y+12,c=Math.atan2(b.y-py,Math.max(8,(b.x-px)*f)),up=!p.onGround&&b.y<h.y-14,o=M.p[1-p.side];
+    let dir=(p.inp.r-p.inp.l)*f;if(cpu){const q=Math.random(),nt=Math.abs(o.x-NETX)<200;dir=up?(q<.9?1:0):nt?(q<.55?-1:1):q<.2?-1:q<.55?1:0}
+    const K=[[-1.6,.1],[-1.1,.16],[-.6,.28],[0,.42],[.35,.54],[.8,.68]];let l=K[0][1];for(let i=1;i<K.length;i++)if(c>K[i-1][0])l=K[i-1][1]+(K[i][1]-K[i-1][1])*Math.min(1,(c-K[i-1][0])/(K[i][0]-K[i-1][0]));
+    l+=(.45-swingPhase(p))*.22+(Math.random()-.5)*.1;const smash=up&&dir>0,lobd=dir<0,drive=dir>0&&!smash,pw=1-p.powK;
+    l=smash?0:lobd?.78+l*.32:drive?l*.55:l;const over=smash?6:Math.max(5,300*Math.pow(Math.max(0,l),1.5));
+    const span=Math.abs(BASE[1-p.side]-NETX)-40,run=Math.max(-.12,Math.min(.12,p.vx*f/2600)),
+      dp=cpu?.3+Math.random()*.62:(lobd?.74:drive?.78:smash?.62:.6)+run,depth=Math.max(.2,Math.min(.95,dp+pw*(lobd?.2:.9))),err=(cpu?(1-p.skill)*.13:.035)*p.errK;
+    this.arc(b,NETX+f*(70+depth*(span-110))+(Math.random()-.5)*800*err,over,(smash?1150:drive?800:660)*(1+pw*1.2));
+    b.kick=smash?1.1:1;/* topspin: it jumps up off the ground at least this fast */b.pop=smash?600+pw*200:drive?500+pw*320:lobd?0:330+Math.random()*110;if(smash){sfx('boom');M.shake=.15;M.msg='SMASH!';M.msgT=.5}else sfx('hit');buzz(8);
     /* a heavy ball is harder to time: power, and a smash from high up */
-    M.rally={hitter:p.side,bounces:0,serve:false,heavy:(1-p.powK)*1.2+(smash?.16*Math.pow(p.jumpV/(S.jumpV||660),4):0)}},
-  onTouch(M,p,how){if(how!=='swing'){M.rally={hitter:p.side,bounces:0,serve:false}}},
+    M.rally={hitter:p.side,bounces:0,serve:false,heavy:pw*1.2+(smash?.32*Math.pow(p.jumpV/(S.jumpV||660),4):0)}},
+  onTouch(M,p,how){if(how!=='swing'){/* a head only keeps it up: the harder it hits you, the worse it comes off. The racket has to send it back */const b=M.ball,v=Math.hypot(b.vx,b.vy);b.vx=b.vx*.22+p.vx*.25;b.vy=-Math.max(120,Math.min(430,430-(v-300)*.55));const hd=(M.rally.hitter===p.side&&M.rally.hd||0)+1;/* nobody balances it on their head: it slides off */if(hd>1)b.vx=(Math.sign(b.x-p.x)||p.face)*(90+60*hd);b.kick=1;b.pop=0;M.rally={hitter:p.side,bounces:0,serve:false,hd,heavy:(M.rally.heavy||0)+Math.max(0,v-500)/1400}}},
   /* the net: a flat face each side and a round cord on top, so nothing can sit on it or inside it */
   net(b){const w=b.r+3;let hit=0;if(b.y>NETTOP&&Math.abs(b.x-NETX)<w){const s=b.x-b.vx*.004<NETX?-1:1;b.x=NETX+s*w;b.vx=s*Math.max(34,Math.abs(b.vx)*.22);b.vy*=.55;hit=1}
     else{const dx=b.x-NETX||.01,dy=b.y-NETTOP,d=Math.hypot(dx,dy);if(d<w){const nx=dx/d,ny=dy/d,q=b.vx*nx+b.vy*ny;b.x=NETX+nx*w;b.y=NETTOP+ny*w;if(q<0){b.vx-=1.45*q*nx;b.vy-=1.45*q*ny;hit=1}if(Math.abs(b.vx)<70)b.vx=70*Math.sign(b.vx||dx)}}return hit},
-  collide(M,b){if(this.net(b))sfx('clack');
+  collide(M,b){if(this.net(b)){sfx('clack');if(M.rally)M.rally.net=1}
     // a ball that has stopped bouncing has bounced twice
     if(b.vy===0&&b.y>=GROUND-b.r-.5&&M.state==='play')this.onBounce(M,b),this.onBounce(M,b)},
   collideGhost(b){this.net(b)},
   onBounce(M,b){const R=M.rally,side=b.x<NETX?0:1;if(M.state!=='play')return;
-    if(side===R.hitter){return this.fault(M,R.serve?'FAULT':'NET!',1-R.hitter)}
+    if(side===R.hitter){return this.fault(M,R.serve?'FAULT':R.net?'NET!':'MISHIT!',1-R.hitter)}
     if(R.bounces===0&&(b.x<BASE[0]||b.x>BASE[1]||(R.serve&&Math.abs(b.x-NETX)>250)))return this.fault(M,R.serve?'FAULT':'OUT!',1-R.hitter);
     R.bounces++;R.serve=false;if(R.bounces>=2)point(R.hitter,'winner')},
   onOut(M,b){const R=M.rally;if(M.state!=='play')return;if(R.bounces>=1)point(R.hitter,'winner');else this.fault(M,R.serve?'FAULT':'OUT!',1-R.hitter)},
@@ -616,19 +617,27 @@ const SPORT={hudBg:'rgba(14,42,24,.9)',nameCol:'#d7f36a',timeCol:'#f2ecd8',key:'
   midText(M){const [a,b]=M.pts;if(a>=3&&b>=3)return a===b?'DEUCE':`ADV ${a>b?M.p[0].ch.name.split(' ').pop().toUpperCase():M.p[1].ch.name.split(' ').pop().toUpperCase()}`;return`${CALL[a]} – ${CALL[b]}`},
   subText(M){return M.state==='serve'?`${M.p[M.server].ctrl==='human'?(M.mode==='two'?'P'+(M.server+1)+' to serve: SWING':'Your serve: press SWING'):M.p[M.server].ch.name.split(' ').pop()+' to serve'}${M.second?' · 2nd serve':''}`:`GAMES · first to ${M.target}`},
   finalText(sc){return[sc[0],sc[1]]},
-  hintSpot(M,p){const pts=predict(150,1/60),mine=pts.filter(q=>(q.x<NETX)===(p.side===0)&&q.y>GROUND-150&&q.y<GROUND-50);const q=mine.find((q,i)=>i>8)||mine[0];return q?{x:q.x-p.face*44}:null},
-  GO:[.38,.235],
+  /* where this ball can be hit from: standing (low), or only by jumping (high), before it bounces twice or leaves the court */
+  reachable(p){const nb=M.rally.bounces,pts=predict(170,1/60).filter(q=>(q.x<NETX)===(p.side===0)&&q.x>44&&q.x<W-44&&Math.abs(q.x-NETX)>70&&q.b+nb<2),first=M.rally.serve&&!nb?1:0,ok=pts.filter(q=>q.b+nb>=first);
+    const lo=q=>q.y>GROUND-96&&q.y<GROUND-26;
+    /* let it bounce if there is room behind it; otherwise take it out of the air */
+    return{low:ok.find(q=>lo(q)&&q.b+nb&&(q.vy>-120||q.y<GROUND-50)&&q.x>58&&q.x<W-58)||ok.find(q=>lo(q)&&(q.b+nb||q.vy>0)),high:ok.find(q=>q.y>GROUND-222&&q.y<GROUND-150&&q.vy>-330)}},
+  hintSpot(M,p){const {low,high}=this.reachable(p),up=high&&!(M.rally.serve&&!M.rally.bounces)&&Math.abs(high.x-p.face*46-p.x)/p.speed<high.t+.05,q=up?high:low||high;if(!q)return null;return{x:q.x-p.face*(up?46:60),jump:up&&high.t<.75}},
+  GO:[.375,.4],
   think(M,p,dt){const a=p.ai,b=M.ball,f=p.face,s=p.skill,inp=p.inp,mySide=x=>(x<NETX)===(p.side===0);a.t-=dt;
     if(M.state==='serve'){inp.l=inp.r=inp.j=0;inp.k=0;if(M.server===p.side){a.st=(a.st||0)+dt;if(a.st>.9+Math.random()*.4){inp.k=1;a.st=0}}return}
     if(M.state!=='play'){inp.l=inp.r=inp.j=inp.k=0;return}
     if(a.t<=0){a.t=.14-.1*s+Math.random()*.05;const pts=predict(140,1/60);let tx=p.side?W-200:200;
-      const coming=b.vx*f<0||mySide(b.x);
-      if(coming){const hit=pts.find(q=>mySide(q.x)&&q.y>GROUND-94&&q.y<GROUND-28&&(M.rally.bounces||q.vy<0||!M.rally.serve&&Math.abs(q.x-NETX)<BASE[1]-NETX))||pts.find(q=>mySide(q.x));if(hit){const off=64+30*(1-s)*(Math.random()-.5);tx=hit.x-f*off;a.when=hit.t}}
-      tx+=(Math.random()-.5)*60*(1-s);a.tx=tx;
-      a.cm=coming;
-      a.j=coming&&Math.abs(b.x-p.x)<90&&b.y<headC(p).y-60&&b.y>headC(p).y-220&&b.vy>-100&&Math.random()<.5*s?1:0}
+      const coming=b.vx*f<0||mySide(b.x);a.up=0;
+      if(coming&&M.rally.hitter!==p.side||mySide(b.x)){const {low,high}=this.reachable(p),far=q=>Math.abs(q.x-f*56-p.x)/p.speed-q.t;
+        /* go up for it when there is no other way, or when he fancies the smash and can get there */
+        const jump=high&&(!low||far(low)>.05||a.fz<.3+.4*s)&&far(high)<.12&&!(M.rally.serve&&!M.rally.bounces),q=jump?high:low||high;
+        if(q){tx=q.x-f*((jump?46:64)+30*(1-s)*(Math.random()-.5));a.when=q.t;a.up=jump?1:0}}
+      else a.fz=Math.random();
+      tx+=(Math.random()-.5)*60*(1-s);a.tx=tx;a.cm=coming}
+    a.when=(a.when??9)-dt;a.j=a.up&&p.onGround&&a.when<.3&&a.when>.08&&Math.abs(a.tx-p.x)<54&&Math.random()<.2+.5*s?1:0;
     /* swing as the ball comes on to the hand. Whether he times it is decided once per ball: GO is the base chance and rises with skill; being there in time, reach and control help, a fast ball does not */
-    {const g=this.gear(p,.45),near=a.cm&&Math.hypot(b.x+b.vx*.05-g.x,b.y+b.vy*.05-g.y)<46;if(near&&!a.nr){a.nr=1;const late=a.tx!=null&&Math.abs(a.tx-p.x)>24;a.go=Math.random()<this.GO[0]+this.GO[1]*s-(M.rally.heavy||0)+(1-p.errK)*.13+(p.rc||0)*.008-(Math.hypot(b.vx,b.vy)-430)/2600+(late?-.18:.05)+(p.speed/(S.runSpeed||300)-1)*.5}if(!near)a.nr=0;a.k=near&&a.go&&p.swingT<=0?1:0}
+    {const g=this.gear(p,.45),near=a.cm&&Math.hypot(b.x+b.vx*.05-g.x,b.y+b.vy*.05-g.y)<(p.onGround?46:60);if(near&&!a.nr){a.nr=1;const late=a.tx!=null&&Math.abs(a.tx-p.x)>24;a.go=Math.random()<this.GO[0]+this.GO[1]*s-(M.rally.heavy||0)+(1-p.errK)*.13+(p.rc||0)*.008-(Math.hypot(b.vx,b.vy)-430)/2600+(late?-.18:.05)+(p.speed/(S.runSpeed||300)-1)*.5}if(!near)a.nr=0;a.k=near&&a.go&&p.swingT<=0?1:0}
     /* steer for the spot every frame, allowing for the distance it takes to stop, so a quick player does not overrun it */
     if(a.tx!=null){const q=a.tx-p.x-p.vx*Math.abs(p.vx)/25200;a.mv=Math.abs(q)<10+(1-s)*34?0:Math.sign(q)}
     inp.l=a.mv<0?1:0;inp.r=a.mv>0?1:0;inp.j=a.j;inp.k=a.k;a.j=0;a.k=0},
@@ -701,7 +710,7 @@ function stepPlayers(dt){
   if(!S.net){const [a,c]=M.p;HK.clash(a,c,headC(a),headC(c),HR,HR,44,W-44)}}
 function stepBall(dt){const b=M.ball;if(M.state==='serve'){S.hold(M,b);return}
   b.vy+=GRAV*S.grav*dt;b.vx*=1-(S.air||.1)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx*dt/b.r;
-  if(b.y+b.r>GROUND){b.y=GROUND-b.r;const v=b.vy;if(v>120)sfx(S.bounceSfx||'bounce');b.vy=-b.vy*S.bounce;b.vx*=1-(S.floorFric||.06);if(Math.abs(b.vy)<40)b.vy=0;if(S.onBounce&&v>60)S.onBounce(M,b);if(M.state!=='play')return}
+  if(b.y+b.r>GROUND){b.y=GROUND-b.r;const v=b.vy;if(v>120)sfx(S.bounceSfx||'bounce');b.vy=-Math.max(b.vy*S.bounce*(b.kick||1),b.pop||0);b.kick=1;b.pop=0;b.vx*=1-(S.floorFric||.06);if(Math.abs(b.vy)<40)b.vy=0;if(S.onBounce&&v>60)S.onBounce(M,b);if(M.state!=='play')return}
   if(b.y-b.r<0&&S.ceiling!==false){b.y=b.r;b.vy=Math.abs(b.vy)*.6}
   if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6);sfx('clack')}}
   else if(b.x<-60||b.x>W+60){S.onOut&&S.onOut(M,b);return}
@@ -721,9 +730,9 @@ function point(side,why){if(M.state!=='play'&&M.state!=='golden')return;const go
   M.endNow=r.over||golden||(S.timed&&M.time<=0&&M.score[0]!==M.score[1])}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*320;M.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:.9,col})}}
 /* predict where the ball goes, ignoring players */
-function predict(n,dt,stop){const b={...M.ball},out=[];for(let i=0;i<n;i++){b.vy+=GRAV*S.grav*dt;b.vx*=1-(S.air||.1)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy=-b.vy*S.bounce}if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6)}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6)}}
-    S.collideGhost&&S.collideGhost(b);out.push({x:b.x,y:b.y,t:(i+1)*dt,vx:b.vx,vy:b.vy});if(stop&&stop(b,i))break}return out}
+function predict(n,dt,stop){const b={...M.ball},out=[];let n0=0;for(let i=0;i<n;i++){b.vy+=GRAV*S.grav*dt;b.vx*=1-(S.air||.1)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(b.y+b.r>GROUND){b.y=GROUND-b.r;b.vy=-Math.max(b.vy*S.bounce*(b.kick||1),b.pop||0);b.kick=1;b.pop=0;n0++}if(S.walls!==false){if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*(S.wallE||.6)}if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*(S.wallE||.6)}}
+    S.collideGhost&&S.collideGhost(b);out.push({x:b.x,y:b.y,t:(i+1)*dt,vx:b.vx,vy:b.vy,b:n0});if(stop&&stop(b,i))break}return out}
 /* solve a lob: launch from (x,y) to land at (tx,ty) in time T */
 function lob(b,tx,ty,T){b.vx=(tx-b.x)/T;b.vy=(ty-b.y-.5*GRAV*S.grav*T*T)/T;const k=1-(S.air||.1)*T*.5;b.vx/=Math.max(.6,k)}
 /* ---------- drawing ---------- */
@@ -736,7 +745,7 @@ function draw(){if(!M)return;const t=performance.now()/1000;
   HK.bar(ctx,[M.mode==='two'?'WASD  |  Arrows, Space':HK.COARSE?M.p[0].ch.nick:'Arrows · Move   Space · '+S.act[0]+S.act.slice(1).toLowerCase(),M.mode==='champ'?`${TIERS[TR.tier].n} League · Match ${Math.min(7,TR.round+1)} of 7`:M.mode==='net'?'Party Match':M.mode==='demo'?'Warm-up':S.timed?`${M.len} Second Match`:'Exhibition',S.title,HK.COARSE?M.p[1].ch.nick:'H · Hint   P · Pause']);
   const b=M.ball;for(const p of M.p)HK.shadow(ctx,p.x,GROUND-p.y,34);HK.shadow(ctx,b.x,GROUND-b.y,b.r*1.15);
   if(M.hintT>0&&(M.state==='play'||M.state==='golden')){const pts=predict(110,1/60);ctx.fillStyle='rgba(255,255,255,.85)';pts.forEach((q,i)=>{if(i%4===0){ctx.globalAlpha=.9*(1-i/110);ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}});ctx.globalAlpha=1;
-    const tip=S.hintSpot&&S.hintSpot(M,M.p[M.hintFor]);if(tip){ctx.strokeStyle='#ffd84d';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(tip.x,GROUND-8,22,0,7);ctx.stroke();ctx.setLineDash([]);
+    const tip=S.hintSpot&&S.hintSpot(M,M.p[M.hintFor]);if(tip){ctx.strokeStyle='#ffd84d';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(tip.x,GROUND-8,22,0,7);ctx.stroke();ctx.setLineDash([]);if(tip.jump)HK.text(ctx,'JUMP!',tip.x,GROUND-74,22,'#7a5a10','center','rgba(250,252,246,.95)',5);
       ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.moveTo(tip.x-10,GROUND-60);ctx.lineTo(tip.x+10,GROUND-60);ctx.lineTo(tip.x,GROUND-40);ctx.fill()}}
   for(const p of M.p){HK.tick(p,dtD,{ground:GROUND,dust:'150,200,90'});drawPlayer(p,t)}
   if(!(M.fire>=0))HK.trail(ctx,b,b.r,dtD);
