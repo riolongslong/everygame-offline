@@ -1,41 +1,41 @@
 /* =================== STICK, BUTTONS, KEYS AND THE SHOT METER =================== */
-function placeStick(){const s=$('#stick');if(!s)return;s.style.left='88px';s.style.top=(H-(H>W?120:84))+'px';s.classList.remove('on','burst');s.querySelector('i').style.cssText=''}
+/* on a phone held upright the court is turned a quarter, so it always fills the screen the long way (OPT.side; off in the pause menu) */
+let TURN=false;function turnPage(){TURN=OPT.side&&document.body.classList.contains('oncourt')&&innerHeight>innerWidth&&innerWidth<700;document.body.classList.toggle('turned',TURN)}
+/* where a finger is on the stage, whichever way up it is */
+const spot=e=>{const r=$('#stage').getBoundingClientRect();return TURN?[e.clientY-r.top,r.right-e.clientX]:[e.clientX-r.left,e.clientY-r.top]};
+function placeStick(){const s=$('#stick');if(!s)return;s.style.left=(W>H?112:88)+'px';s.style.top=(H-(H>W?120:92))+'px';s.classList.remove('on','burst');s.querySelector('i').style.cssText=''}
 function bindPlay(){const st=$('#stage'),zone=$('#zone'),stk=$('#stick'),R=50;
-  zone.addEventListener('pointerdown',e=>{e.preventDefault();begin();const r=st.getBoundingClientRect();const cx=clamp(e.clientX-r.left,62,r.width*.52-20),cy=clamp(e.clientY-r.top,r.height*.54+40,r.height-62);
+  zone.addEventListener('pointerdown',e=>{e.preventDefault();begin();const[px,py]=spot(e);const cx=clamp(px,62,W*.5-20),cy=clamp(py,H*(H>W?.54:.34)+30,H-62);
     S.stk={id:e.pointerId,cx,cy,x:0,y:0,m:0};stk.style.left=cx+'px';stk.style.top=cy+'px';stk.classList.add('on');zone.setPointerCapture(e.pointerId);mvStick(e)});
-  const mvStick=e=>{if(!S||!S.stk||S.stk.id!==e.pointerId)return;const r=st.getBoundingClientRect();let dx=(e.clientX-r.left-S.stk.cx)/R,dy=(e.clientY-r.top-S.stk.cy)/R;const m=hyp(dx,dy);if(m>1){dx/=m;dy/=m}
+  const mvStick=e=>{if(!S||!S.stk||S.stk.id!==e.pointerId)return;const[px,py]=spot(e);let dx=(px-S.stk.cx)/R,dy=(py-S.stk.cy)/R;const m=hyp(dx,dy);if(m>1){dx/=m;dy/=m}
     S.stk.x=dx;S.stk.y=dy;S.stk.m=Math.min(1,m);const k=stk.querySelector('i');k.style.setProperty('--x',dx*R+'px');k.style.setProperty('--y',dy*R+'px');stk.classList.toggle('burst',m>.92)};
   zone.addEventListener('pointermove',mvStick);
   const upStick=e=>{if(S&&S.stk&&S.stk.id===e.pointerId){S.stk=null;placeStick()}};zone.addEventListener('pointerup',upStick);zone.addEventListener('pointercancel',upStick);
-  $('#cv').addEventListener('pointerdown',e=>{if(!S)return;if(S.ph==='intro')return begin();if(!iAttack()||!S.me.hold)return;const r=$('#cv').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  $('#cv').addEventListener('pointerdown',e=>{if(!S)return;if(S.ph==='intro')return begin();if(!iAttack()||!S.me.hold)return;const[x,y]=spot(e);
     let best=null,bd=46;for(const m of S.mates){const p=proj(m.x,m.y,3.5),d=hyp(p[0]-x,p[1]-y);if(d<Math.max(bd,p[2]*2.4)&&d<bd+12){bd=d;best=m}}if(best)tapPass(best)});
   $('#intro').addEventListener('pointerdown',e=>{e.stopPropagation();begin()});
   const bs=$('#bShoot');bs.addEventListener('pointerdown',e=>{e.preventDefault();begin();bs.classList.add('on');try{bs.setPointerCapture(e.pointerId)}catch(x){}pressShoot()});const rel=()=>{bs.classList.remove('on');releaseShoot()};bs.addEventListener('pointerup',rel);bs.addEventListener('pointercancel',rel);
-  for(const[id,f]of[['#bMove',()=>doMove()],['#bPass',passBtn],['#bPick',pickBtn]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();begin();f()});
+  /* Drive: hold it to go. On defence the same button guards while it is held and reaches for the ball on a quick tap */
+  const bd=$('#bDrive'),dn=e=>{e.preventDefault();begin();bd.classList.add('on');try{bd.setPointerCapture(e.pointerId)}catch(x){}driveOn()},du=()=>{bd.classList.remove('on');driveOff()};bd.addEventListener('pointerdown',dn);bd.addEventListener('pointerup',du);bd.addEventListener('pointercancel',du);
+  for(const[id,f]of[['#bMove',()=>doMove()],['#bPass',()=>iAttack()?passBtn():switchBtn()],['#bPick',pickBtn]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();begin();f()});
   if(!window.__prKeys){window.__prKeys=1;addEventListener('keydown',onKey);addEventListener('keyup',onKey);addEventListener('blur',()=>keys.clear())}
   addEventListener('resize',onResize)}
-function onResize(){if(!S||!$('#cv'))return removeEventListener('resize',onResize);fitCourt();placeStick()}
+function driveOn(){if(!S)return;if(iAttack()){S.drv=1;if(!S.me.hold&&S.ph==='live'&&!S.ball.ps)callBall()}else S.grd=S.t||.001}
+function driveOff(){if(!S)return;const g=S.grd;S.drv=0;S.grd=0;if(g&&!iAttack()&&S.t-g<.22)reachSteal()}
+function onResize(){turnPage();if(!S||!$('#cv'))return removeEventListener('resize',onResize);fitCourt();placeStick()}
 function onKey(e){if(!S||!$('#cv')||$('.ov'))return;const k=e.key.length===1?e.key.toLowerCase():e.key,down=e.type==='keydown';
   const mv=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','Shift'];if(mv.includes(k)){e.preventDefault();down?keys.add(k):keys.delete(k);if(down&&k!=='Shift')begin();return}
   if(k===' '){e.preventDefault();if(down&&!e.repeat){begin();pressShoot()}else if(!down)releaseShoot();return}
-  if(!down||e.repeat)return;if(k==='f'||k==='c'){begin();doMove()}else if(k==='e'||k==='q'||k==='p'){begin();passBtn()}else if(k==='r'){begin();pickBtn()}else if(k==='h')hint();else if('1234'.includes(k)&&iAttack()&&S.me.hold)tapPass(S.mates[+k-1])}
+  if(!down||e.repeat)return;if(k==='f'||k==='c'){begin();doMove()}else if(k==='e'||k==='q'||k==='p'){begin();passBtn()}else if(k==='r'){begin();pickBtn()}else if(k==='g'){begin();switchBtn()}else if(k==='h')hint();else if('1234'.includes(k)&&iAttack()&&S.me.hold)tapPass(S.mates[+k-1])}
 function stickVec(){if(S.stk&&S.stk.m>.12)return camVec(S.stk.x,S.stk.y,S.stk.m);let x=0,y=0;if(keys.has('ArrowLeft')||keys.has('a'))x--;if(keys.has('ArrowRight')||keys.has('d'))x++;if(keys.has('ArrowUp')||keys.has('w'))y--;if(keys.has('ArrowDown')||keys.has('s'))y++;
   if(!x&&!y)return{x:0,y:0,m:0};const l=hyp(x,y),m=keys.has('Shift')?1:.74;return camVec(x/l*m,y/l*m,m)}
-/* the arc runs from below your hip round to above your head; the top notch is the release point */
-function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+3.6),k=mp[2],R=clamp(k*3.4,44,120),cx=mp[0]+k*.4,cy=mp[1];
-  const A0=1.05,A1=-1.2,span=A1-A0,TOP=1.12,ang=u=>A0+span*clamp(u/TOP,0,1),lw=clamp(k*.5,8,17);
-  const f=live?(S.t-m.t0)/m.T:Q.f,fill=clamp(f/m.c,0,TOP),g0=(m.c-m.win/2)/m.c,g1=(m.c+m.win/2)/m.c;
-  const fade=live?1:clamp((1-(S.t-Q.t))*2.2,0,1);g.save();g.globalAlpha=fade;g.lineCap='round';
-  // track
-  g.strokeStyle='rgba(0,0,0,.62)';g.lineWidth=lw+5;g.beginPath();g.arc(cx,cy,R,A0,A1,true);g.stroke();
-  g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=lw;g.beginPath();g.arc(cx,cy,R,A0,A1,true);g.stroke();
-  // Easy shows the green window; every level shows the notch at the top
-  if(G.lvl==='easy'){g.strokeStyle='rgba(63,212,122,.45)';g.lineCap='butt';g.beginPath();g.arc(cx,cy,R,ang(g0),ang(g1),true);g.stroke();g.lineCap='round'}
-  // the fill: white while rising, green on a green release, dulled on a miss-timed one
-  const col=!live&&Q.green?'#3fd47a':!live?(Q.q>=0?'#f4e6a1':'#ff8f8f'):'#ffffff';
-  if(fill>0){if(!live&&Q.green){g.shadowColor='#3fd47a';g.shadowBlur=18}g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.arc(cx,cy,R,A0,ang(fill),true);g.stroke();g.shadowBlur=0}
-  const nt=ang(1),ni=R-lw*.9,no=R+lw*.9;g.strokeStyle='#3fd47a';g.lineWidth=3;g.lineCap='butt';g.beginPath();g.moveTo(cx+Math.cos(nt)*ni,cy+Math.sin(nt)*ni);g.lineTo(cx+Math.cos(nt)*no,cy+Math.sin(nt)*no);g.stroke();
-  if(!live){const big=Q.green,fs=Math.round(clamp(k*(big?1.5:1.1),big?24:17,40));g.font=`italic 900 ${fs}px "Barlow Condensed",sans-serif`;g.textAlign='left';g.textBaseline='middle';
-    const right=cx+R+lw+fs*4.5<W,tx=right?cx+R+lw:cx+R*.3,ty=right?cy-R*.6:cy-R-fs;g.lineWidth=4;g.strokeStyle='#000';g.strokeText(Q.txt.toUpperCase(),tx,ty);g.fillStyle=big?'#3fd47a':Q.q>=0?'#ffd23f':'#ff6b6b';g.fillText(Q.txt.toUpperCase(),tx,ty)}
+/* a bar beside the shooter: red at the bottom, green near the top. Let go as the marker reaches the green */
+function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+3.4),k=mp[2],h=clamp(k*5.6,84,190),w=clamp(k*.62,10,18),sd=mp[0]>W*.62?-1:1,x=mp[0]+sd*clamp(k*2.7,40,96)-w/2,y=clamp(mp[1]-h*.62,54,H-h-20),TOP=1.24,at=u=>y+h-h*clamp(u/m.c/TOP,0,1),f=live?(S.t-m.t0)/m.T:Q.f,win=Math.max(m.win,.05);
+  const fade=live?1:clamp((1-(S.t-Q.t))*2.2,0,1);g.save();g.globalAlpha=fade;const rr=(a,b,c,d,r)=>{g.beginPath();g.roundRect(a,b,c,d,r)};
+  g.fillStyle='rgba(8,9,14,.82)';rr(x-4,y-4,w+8,h+8,w*.5+4);g.fill();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.5;g.stroke();
+  const gr=g.createLinearGradient(0,y+h,0,y),c=1/TOP,b=win/2/m.c/TOP;gr.addColorStop(0,'#c8202b');gr.addColorStop(c*.5,'#f07a1c');gr.addColorStop(Math.max(0,c-b*2.6),'#ffd23f');gr.addColorStop(Math.max(0,c-b*1.02),'#d9e34a');gr.addColorStop(Math.max(0,c-b),'#22c55e');gr.addColorStop(Math.min(1,c+b),'#22c55e');gr.addColorStop(Math.min(1,c+b*1.02),'#ffd23f');gr.addColorStop(1,'#d23a1c');g.save();rr(x,y,w,h,w*.5);g.clip();g.fillStyle=gr;g.fillRect(x,y,w,h);g.fillStyle='rgba(6,8,14,.62)';g.fillRect(x,y,w,Math.max(0,at(f)-y));g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x+w*.18,y,w*.2,h);g.restore();
+  // the green is always outlined, so you know where to stop
+  g.strokeStyle='#7dffa8';g.lineWidth=2;const g1=at(m.c+win/2),g0=at(m.c-win/2);g.strokeRect(x-2.5,g1,w+5,g0-g1);
+  const my=at(f);g.fillStyle='#fff';g.strokeStyle='#0a0b12';g.lineWidth=2;g.beginPath();g.moveTo(x-3,my);g.lineTo(x-13,my-7);g.lineTo(x-13,my+7);g.closePath();g.stroke();g.fill();g.fillRect(x-3,my-1.5,w+6,3);
+  if(!live){const big=Q.green,fs=Math.round(clamp(k*(big?1.25:.95),big?24:17,34)),tx=sd>0?x+w+12:x-18;g.font=`italic 900 ${fs}px "Barlow Condensed",sans-serif`;g.textAlign=sd>0?'left':'right';g.textBaseline='middle';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='rgba(6,8,14,.9)';const t=big?'PERFECT':Q.txt.toUpperCase();g.strokeText(t,tx,y+h*.2);g.fillStyle=big?'#4ade80':Q.q>=0?'#ffd23f':'#ff6b6b';g.fillText(t,tx,y+h*.2)}
   g.restore()}
-

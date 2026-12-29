@@ -1,0 +1,4 @@
+/* A sheet of players close up, to judge how they look: node src/prospect/sheet.js <out.png> [names separated by |] [run|stand|shoot|guard]   (serve the repo on 8790 first) */
+const {chromium}=require('playwright');const [,,OUT,NM,PO]=process.argv;setTimeout(()=>{console.log('TIMEOUT');process.exit(1)},70000);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1500,height:900}});p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n')[1]));
+await p.goto('http://localhost:8790/prospect/index.html?prtest&prlite');await p.waitForTimeout(900);const u=await p.evaluate(([n,po])=>window.__pr.sheet(n?n.split('|'):null,po||'stand'),[NM,PO]);require('fs').writeFileSync(OUT,Buffer.from(u.split(',')[1],'base64'));await b.close()})();

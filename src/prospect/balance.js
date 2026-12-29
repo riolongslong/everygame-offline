@@ -4,7 +4,7 @@
    and how far a pass was from the hands when it was caught. JIT is the scripted player's release error in seconds. */
 const {chromium}=require('playwright');const PORT=process.argv[2]||8790,LV=process.argv[3]||'normal',N=+process.argv[4]||24,JIT=+process.env.JIT||.05,TIER=+process.env.TIER||0;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:320,height:240}});p.on('pageerror',e=>console.log('PE',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
-await p.goto(`http://localhost:${PORT}/prospect/index.html?prtest&prlite`);await p.click('#newc');await p.fill('#nm','Bal Ance');await p.click('#go');await p.waitForTimeout(400);
+await p.goto(`http://localhost:${PORT}/prospect/index.html?prtest&prlite`);await p.evaluate(t=>localStorage.setItem('pr1.team',t),process.env.TEAM||'1');await p.click('#newc');await p.fill('#nm','Bal Ance');await p.click('#go');await p.waitForTimeout(400);
 const r=await p.evaluate(async([lvl,N,JIT,TIER])=>{const w=window.__pr,D=w.dev,G=w.G;G.lvl=lvl;for(const k in G.sk)G.sk[k]=[46,62,76][TIER];w.syncMe();G.tips=new Proxy({},{get:()=>1,set:()=>true});
  const A=w.agenda();w.startGame(A);const M=w.M;clearTimeout(M.tick);M.tick=1e9;const out={ppp:{us:0,them:0},pos:{us:0,them:0},shots:{},plays:{},catches:{},cuts:0,secs:0,ft:0,overlap:0,worst:9,catchGap:[],mePts:0,meFga:0,st:{cross:0,dunk:0,stops:0,dposs:0,moves:0},ev:{},bites:0,stuck:0,phases:{}};
  const rst=window.setTimeout,q=[];window.setTimeout=(f,ms)=>{q.push([f,ms]);return 0};

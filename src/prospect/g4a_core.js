@@ -64,6 +64,15 @@ function flipWorld(){for(const p of S.pl){p.x=-p.x;p.y=LEN-p.y;p.vx=-p.vx;p.vy=-
   const b=S.ball;b.x=-b.x;b.y=LEN-b.y;b.vx=-b.vx;b.vy=-b.vy;if(b.vX)b.vX=[-b.vX[0],b.vX[1],LEN-b.vX[2]];b.bl=null;b.inNet=false;
   if(T3&&CV.init){CV.p.x=-CV.p.x;CV.p.z=LEN-CV.p.z;CV.l.x=-CV.l.x;CV.l.z=LEN-CV.l.z}S.flip=!S.flip;setFlip(S.flip);REC.n=REC.i=0;S.net=-9;S.rimShake=-9;S.hl=null;S.goal=null}
 
+/* ---------- who you are playing as ---------- */
+/* with "the whole team" on you are always the man with the ball, and on defence whoever you switch to; with "just me" it never changes */
+const TEAM=()=>OPT.team&&S&&S.mode==='live';
+const SKL=()=>{const m=S&&S.me;if(!m||m.isMe)return G.sk;return m.skl||(m.skl={hnd:clamp(m.sk,35,99),sht:clamp(m.sht,35,99),ath:clamp(m.ath,35,99),pas:clamp(m.sk-4,35,99),sta:72})};
+function setMe(p){if(!TEAM()||!p||p.team!=='us'||p===S.me)return;S.me=p;S.dir=null;S.queued=0;S.dunkRoll=null;S.swT=S.t;p.read=0;if(typeof btns==='function')btns()}
+/* the best man to take over on defence: near the ball and between it and the hoop. next: the one after the man you have now */
+function bestDef(next){const b=S.ball,h=S.holder,x=h?h.x:b.x,y=h?h.y:b.y,L1=(S.ph==='air'||S.ph==='loose')&&S.land?[S.land.x,S.land.y]:[x,y],sc=p=>hyp(p.x-L1[0],p.y-L1[1])+(h&&p.y>h.y+1?4:0)+(p.stumble>S.t?3:0);const c=S.us.filter(p=>!next||p!==S.me).sort((a,q)=>sc(a)-sc(q));return c[0]}
+function switchBtn(){if(!TEAM()||S.ph!=='live'&&S.ph!=='air'&&S.ph!=='loose')return;setMe(bestDef(true));sfx('tap')}
+
 /* ---------- the ball ---------- */
 /* everything about where the ball sits on a body is given in his own space: x to his left, y up, z in front. Right hand is hand = 1 */
 const HOLD=h=>[-.42*h,3.45,.98];
@@ -78,19 +87,19 @@ function placeHeld(p,dt){const b=S.ball;if(p.drb&&!(p.act&&p.act.ball)&&!(p.shoo
   const q=toWorld(p,carryPos(p));b.x=q.x;b.y=q.y;b.z=Math.max(BALL_R,q.z);b.vx=p.vx;b.vy=p.vy;b.vz=0}
 function giveBall(p,how){const b=S.ball;for(const q of allPl())q.hold=false;b.own=p;b.ps=null;b.fl=null;b.inNet=false;p.hold=true;p.drb=false;p.def=false;S.holder=p;S.holdT=S.t;p.th=rnd(.25,.6);p.pumped=0;p.drive=null;p.dph=1.6;
   if(how==='catch'){p.catT=S.t;p.catP=toLocal(p,b.x,b.y,b.z).map((v,i)=>clamp(v,[-1.5,1.6,-.6][i],[1.5,7.6,1.9][i]));p.catP=[p.catP[0],p.catP[1],p.catP[2]];sfx('tap')}
-  if(how==='reb'){p.rebT=S.t;sfx('tap')}if(p===S.me){S.dir=null;S.dunkRoll=null}}
+  if(how==='reb'){p.rebT=S.t;sfx('tap')}if(S.ph!=='net'&&S.ph!=='inb')setMe(p);if(p===S.me){S.dir=null;S.dunkRoll=null}}
 const startDrib=(p)=>{if(p.drb||!p.hold)return;p.drb=true;p.dph=Math.PI*.5};
 /* ---------- passing: a wind-up, a real flight to the hands, a catch ---------- */
 function pass(from,to,o){if(!from.hold||from.act&&from.act.k==='pass'||from.shoot>0)return false;const d=near(from,to),bl=laneRisk(from,to,foes(from),2.1);let ty=o&&o.ty;if(!ty)ty=d>32?'lob':bl>.25&&d<24?'bounce':d>20&&bl>.1?'over':d<6?'hand':'chest';
   from.drb=false;S.meter=null;from.shoot=0;const T=ty==='hand'?.16:.3,rel=ty==='hand'?.5:.42;const a0=from.yaw;setAct(from,'pass',T,{ty,to,ball:(p,u)=>ty==='over'||ty==='lob'?[0,lerp(5.2,7.1,ez(u/rel)),lerp(.8,.2,ez(u/rel))]:[0,lerp(3.6,4.35,ez(u/rel)),lerp(.95,.62,Math.sin(Math.min(1,u/rel)*Math.PI))+(u>rel*.7?.5:0)],
     tick:(p,u)=>{if(u>=rel&&S.ball.own===p)release(p,to,ty)}});to.rcv=S.t;return true}
-function release(p,to,ty){const b=S.ball,d=near(p,to),sp={hand:22,chest:44,bounce:36,over:46,lob:38}[ty]*(p.isMe?.9+G.sk.pas*.002:1);const q=toWorld(p,ty==='over'||ty==='lob'?[0,7.1,.9]:[0,4.3,1.5]);p.hold=false;p.passT=S.t;p.th=9;b.own=null;b.x=q.x;b.y=q.y;b.z=q.z;S.holder=null;S.rcv=to;
-  b.ps={from:p,to,ty,t0:S.t,T:clamp(d/sp,.12,1.4),p0:{x:q.x,y:q.y,z:q.z},seen:new Set(),risk:p.isMe?1-G.sk.pas/230:.78};S.lastPass={from:p,to,t:S.t};sfx('tap');if(S.onPass)S.onPass(p,to)}
+function release(p,to,ty){const b=S.ball,d=near(p,to),sp={hand:22,chest:44,bounce:36,over:46,lob:38}[ty]*(p===S.me?.9+SKL().pas*.002:1);const q=toWorld(p,ty==='over'||ty==='lob'?[0,7.1,.9]:[0,4.3,1.5]);p.hold=false;p.passT=S.t;p.th=9;b.own=null;b.x=q.x;b.y=q.y;b.z=q.z;S.holder=null;S.rcv=to;
+  b.ps={from:p,to,ty,t0:S.t,T:clamp(d/sp,.12,1.4),p0:{x:q.x,y:q.y,z:q.z},seen:new Set(),risk:p===S.me?1-SKL().pas/230:.78};S.lastPass={from:p,to,t:S.t};if(to.team==='us')setMe(to);sfx('tap');if(S.onPass)S.onPass(p,to)}
 /* the ball comes to where his hands will be; he turns, reaches and takes it */
 function stepPass(){const b=S.ball,P=b.ps,u=clamp((S.t-P.t0)/P.T,0,1),to=P.to,yb=Math.atan2(P.p0.x-to.x,P.p0.y-to.y),c=toWorld({...to,yaw:yb,fig:to.fig},[0,to.z>1?6.8:4.55,1.35]);
   b.x=lerp(P.p0.x,c.x,u);b.y=lerp(P.p0.y,c.y,u);if(P.ty==='bounce'){const k=.6;b.z=u<k?lerp(P.p0.z,BALL_R,Math.pow(u/k,1.5)):lerp(BALL_R,3.2,Math.sin((u-k)/(1-k)*Math.PI*.5));if(u>=k&&!P.bn){P.bn=1;sfx('bounce')}}else b.z=lerp(P.p0.z,c.z,u)+Math.sin(u*Math.PI)*(P.ty==='lob'?6.5:P.ty==='over'?1.6:.35);b.spin-=.2;
   // hands in the passing lane
-  if(P.ty!=='hand')for(const d of foes(P.from)){if(P.seen.has(d)||u<.1||u>.93)continue;const q=hyp(d.x-b.x,d.y-b.y);if(q>1.9||b.z>7.6+d.z)continue;P.seen.add(d);const mineD=d===S.me,pr=(mineD?.28+G.sk.ath/420:.2+(d.df-60)*.004)*(1.15-q/2.2)*(P.ty==='bounce'?.6:1)*P.risk*1.9*(d.team==='them'?L().def:1);
+  if(P.ty!=='hand')for(const d of foes(P.from)){if(P.seen.has(d)||u<.1||u>.93)continue;const q=hyp(d.x-b.x,d.y-b.y);if(q>1.9||b.z>7.6+d.z)continue;P.seen.add(d);const mineD=d===S.me,pr=(mineD?.28+SKL().ath/420:.2+(d.df-60)*.004)*(1.15-q/2.2)*(P.ty==='bounce'?.6:1)*P.risk*1.9*(d.team==='them'?L().def:1);
     if(Math.random()<pr){if(Math.random()<.6)return stolen(d,P.from,'pick');b.ps=null;b.vx=rnd(-10,10);b.vy=rnd(-6,12);b.vz=rnd(3,8);S.touch=d.team;d.reach={x:0};d.reachT=S.t+.3;loose('tip');call('Deflected!','small');return}}
   if(u>=1){const f=P.from;giveBall(to,'catch');to.rcv=0;if(P.ty==='hand')to.catP=null;S.afterCatch&&S.afterCatch(to,f)}}
 

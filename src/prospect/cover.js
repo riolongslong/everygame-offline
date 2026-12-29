@@ -1,0 +1,3 @@
+/* prospect/cover.webp from the game's own art: node src/prospect/cover.js   (serve the repo on 8790 first) */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1280,height:780}});await p.goto('http://localhost:8790/prospect/index.html?prtest');await p.waitForTimeout(1500);
+const u=await p.evaluate(async()=>{await document.fonts.ready;const c=window.__pr.coverArt();return typeof c==='string'?c:c.toDataURL('image/webp',.88)});require('fs').writeFileSync(__dirname+'/../../prospect/cover.webp',Buffer.from(u.split(',')[1],'base64'));process.exit(0)})();

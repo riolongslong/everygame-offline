@@ -128,7 +128,7 @@ function solvePose(f,C){const B=f.bones,rot=(q,y,x,z)=>q.setFromEuler(eu.set(x,y
   const sp=at(pel,q1,0,.4,0,J[1]);rot(q2,C[5]*.45,C[3]*.85,C[4]*.8);B[1].position.copy(sp);B[1].quaternion.copy(q2);
   const ch=at(sp,q2,0,.55,0,J[2]);rot(q3,C[5],C[3]*1.15,C[4]);B[2].position.copy(ch);B[2].quaternion.copy(q3);
   const nk=at(ch,q3,0,1,0,J[3]);rot(q2,C[5]*.5+C[21]*.45,C[3]*.55+C[22]*.4,C[4]*.5);B[3].position.copy(nk);B[3].quaternion.copy(q2);
-  const hd=at(nk,q2,0,.27,.02,J[4]);rot(q2,C[21],C[22]+C[3]*.12,C[4]*.2);B[4].position.copy(hd);B[4].scale.setScalar(1.09);B[4].quaternion.copy(q2);
+  const hd=at(nk,q2,0,.27,.02,J[4]);rot(q2,C[21],C[22]+C[3]*.12,C[4]*.2);B[4].position.copy(hd);B[4].quaternion.copy(q2);
   for(const L of[1,0]){const sg=L?1:-1,i=L?5:8,o=L?7:10,h=L?23:29,n=L?26:32,up=clamp((C[o+1]-5)/2.2,0,1);const sh=at(ch,q3,sg*(.74-up*.1),.75+C[37]+up*.2,up*.04,J[5]);tg.set(C[o],C[o+1],C[o+2]);
     // elbows point back and out; tucked under the ball when shooting
     const el=C[L?35:36];pl.set(sg*lerp(.75,.12,el),lerp(-.55,-.45,el)-up*.1,lerp(-.75,up>.4?.65:-.35,el));if(up>.5&&el<.5)pl.set(sg*.9,-.1,.35);ik(sh,tg,UA,FA,pl,J[6],J[7]);_e.copy(_p);
