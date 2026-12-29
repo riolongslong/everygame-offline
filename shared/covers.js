@@ -213,17 +213,7 @@ function drawFlag(g,x,y,w,h,f){const [c,k]=f;g.save();K.rr(g,x,y,w,h,4);g.clip()
   else if(k==='br'){g.fillStyle=c[0];g.fillRect(x,y,w,h);g.fillStyle=c[1];g.beginPath();g.moveTo(x+w/2,y+3);g.lineTo(x+w-4,y+h/2);g.lineTo(x+w/2,y+h-3);g.lineTo(x+4,y+h/2);g.fill();K.circle(g,x+w/2,y+h/2,h*.22,'#002776')}
   else{g.fillStyle=c[2];g.fillRect(x,y,w,h);g.strokeStyle=c[0];g.lineWidth=h*.22;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h);g.stroke();g.strokeStyle=c[1];g.lineWidth=h*.08;g.stroke();g.fillStyle=c[0];g.fillRect(x+w*.4,y,w*.2,h);g.fillRect(x,y+h*.36,w,h*.28);g.fillStyle=c[1];g.fillRect(x+w*.45,y,w*.1,h);g.fillRect(x,y+h*.42,w,h*.16)}
   g.restore()}
-COV.geogrid={draw(g,W,H,t,S){
-  K.fill(g,W,H,K.lin(g,0,0,W,H,['#0e1a33','#162a4f','#0b1426']));
-  if(!S.dots){const r=K.rng(7);S.dots=Array.from({length:240},()=>[r(),r(),r()])}g.fillStyle='rgba(120,170,255,.16)';for(const [x,y,z] of S.dots){if(Math.sin(x*9)+Math.cos(y*7)>.3)g.fillRect(x*W,y*H,2,2)}
-  const cyc=6.5,p=t%cyc,s=48,gap=8,x0=W-3*s-2*gap-26,y0=H/2-(3*s+2*gap)/2-4;
-  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const i=r*3+c,ord=[4,0,8,2,6,1,5,3,7].indexOf(i),f=K.seg(p,.2+ord*.32,.55+ord*.32),x=x0+c*(s+gap),y=y0+r*(s+gap),sx=Math.abs(Math.cos(f*Math.PI)),shown=f>.5;
-    g.save();g.translate(x+s/2,y+s/2);g.scale(Math.max(.03,sx),1);
-    if(shown){g.shadowColor='rgba(255,210,90,.6)';g.shadowBlur=p>3.6&&p<5&&[0,4,8].includes(i)?22:0;K.rr(g,-s/2,-s/2,s,s,9);g.fillStyle='#fff';g.fill();K.noGlow(g);drawFlag(g,-s/2+5,-s/2+9,s-10,s-18,FLAGS[i])}
-    else{K.rr(g,-s/2,-s/2,s,s,9);g.fillStyle='#1d3260';g.fill();g.strokeStyle='#33508c';g.lineWidth=2;g.stroke();K.text(g,'?',0,8,{font:'400 22px "Lilita One",sans-serif',align:'center',fill:'#5b7bc2'})}
-    g.restore()}
-  if(p>3.6&&p<5.2){const f=K.seg(p,3.6,4.2);g.strokeStyle='#ffd43b';g.lineWidth=5;g.lineCap='round';K.glow(g,'#ffd43b',14);g.beginPath();g.moveTo(x0+s/2,y0+s/2);g.lineTo(x0+s/2+(2*(s+gap))*f,y0+s/2+(2*(s+gap))*f);g.stroke();K.noGlow(g)}
-  K.scrim(g,W,H,'bottom',.5)}};
+COV.geogrid=imgCov('geogrid','#2a1250');
 
 /* ================= CARD TABLE ================= */
 COV.shed={title:'Shed',draw(g,W,H,t,S){

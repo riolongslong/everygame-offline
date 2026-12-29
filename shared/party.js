@@ -388,7 +388,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     chip.innerHTML='<i></i><u></u>👥 '+(S?n:'…')+(S&&solo()?' · on your own':S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
     var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){news();if(ov){ov.id='';ov.classList.remove('in');ov.style.pointerEvents='none';setTimeout(function(){ov.remove()},280);window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     people();var fresh=!ov;if(fresh)more='';var top=ov&&ov.firstChild?ov.firstChild.scrollTop:0;if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov)shutUI()})}
-    var here=S?S.members:[],others_=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),ask=S&&S.mode==='leader'&&!lead;
+    var here=S?S.members:[],others_=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),bs=!!S&&S.leader===me&&(!S.own||S.own===me),ask=S&&S.mode==='leader'&&!lead;
     var feed=S&&window.EGStats?EGStats.card(api.members().map(function(m){return m.id})):'';
     if(!ov.firstChild){ov.innerHTML='<div class="egp" role="dialog" aria-modal="true" aria-label="Party and friends" tabindex="-1"></div>';ui(function(){EGPartyUI.swipe(ov,ov.firstChild,shutUI)})}
     var mine={name:name,av:myAv()},big=function(k,t){return '<button class="b alt" data-a="'+k+'" aria-expanded="'+(more===k)+'">'+t+'</button>'};
@@ -399,9 +399,9 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       (S&&window.EGFriends&&EGFriends.partyChat()?'<button class="b alt" data-a="chat">💬 Party chat'+(EGFriends.partyNew()?' <span class="unr">'+EGFriends.partyNew()+'</span>':'')+'</button>':'')+
       (S&&!solo()&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start together</button>'+(canDaily()?'<button class="b alt" data-a="startday"'+(canStart()?'':' disabled style="opacity:.45"')+'>Today\'s daily</button>':'')+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
       (S&&!solo()&&game!=='hub'&&others_?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
-      (S?'<div class="two">'+(iOut()?'':big('pick','Another game'))+(lead||feed?big('set',lead?'Party settings':'Party stats'):'')+'</div>':'')+
+      (S?'<div class="two">'+(iOut()?'':big('pick','Another game'))+(bs||feed?big('set',bs?'Party settings':'Party stats'):'')+'</div>':'')+
       (S&&more==='pick'&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
-      (S&&more==='set'?(lead?'<h3>How games get picked</h3><div id="egpModes"></div>':'')+feed:'')+
+      (S&&more==='set'?(bs?'<h3>How games get picked</h3><div id="egpModes"></div>':'')+feed:'')+
       '<div id="egpPals"></div><div style="flex:1 0 16px"></div>'+
       (S?'<button class="b alt" data-a="hub">'+(ask||iOut()?'Go to the home screen':'Back to the home screen together')+'</button>':'')+'<div id="egpExit"></div></div>';
     if(!pals){pals=document.createElement('div')}ov.querySelector('#egpPals').appendChild(pals);news();ov.firstChild.scrollTop=top;

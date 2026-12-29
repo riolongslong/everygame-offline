@@ -165,10 +165,12 @@
   /* which player's page should host a room: the leader, or the first one playing if the leader sits out */
   lead.host=function(S){var L=S.members.filter(function(m){return !m.away&&!m.re&&plays(m)}),l=L.filter(function(m){return m.id===S.leader})[0]||L[0];return l?l.id:S.leader};
   lead.locked=function(S,id){return S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':''};
+  /* the party belongs to whoever started it (S.own). Somebody standing in while they are away can start games, but the rest is not theirs to change */
+  lead.boss=function(S,me){return S.leader===me&&(!S.own||S.own===me)};
   /* changes made by the leader. Returns true if something changed */
   lead.act=function(S,k,id){var m=S.members.filter(function(x){return x.id===id})[0];
     if(k==='out'&&m){m.out='lead';delete (S.votes||{})[id];return true}/* somebody who chose to play alone comes back when they choose to */if(k==='in'&&m){if(m.out==='me'&&m.id!==S.leader)return false;delete m.out;return true}
-    if(k==='crown'&&m&&!m.away&&!m.re){S.leader=id;S.ep=(S.ep||1)+1;return true}
+    if(k==='crown'&&m&&!m.away&&!m.re){S.leader=S.own=id;S.ep=(S.ep||1)+1;return true}
     if(k==='remove'&&m&&id!==S.leader){S.members=S.members.filter(function(x){return x.id!==id});delete (S.votes||{})[id];S.ban=(S.ban||[]).filter(function(b){return b.id!==id}).concat([{id:id,n:m.name}]).slice(-20);return true}
     if(k==='pardon'){S.ban=(S.ban||[]).filter(function(b){return b.id!==id});return true}
     if(k==='lock'){S.lock=!S.lock;return true}if(k==='nosug'){S.sug=null;return true}return false};
@@ -176,11 +178,11 @@
   lead.self=function(S,id,out){var m=S.members.filter(function(x){return x.id===id})[0];if(!m||m.out==='lead'&&id!==S.leader)return false;if(out){m.out='me';delete (S.votes||{})[id]}else delete m.out;return true};
   /* leave without ending it for everybody: returns the state to send, with the next in line leading, or null if nobody can */
   lead.heir=function(S,me){var o=S.members.filter(function(m){return m.id!==me});return o.filter(function(m){return !m.away&&!m.re})[0]||o[0]||null};
-  lead.handOver=function(S,me){var n=lead.heir(S,me);if(!n)return null;var c=JSON.parse(JSON.stringify(S));c.members=c.members.filter(function(m){return m.id!==me});c.leader=n.id;c.ep=(c.ep||1)+1;if(c.poll&&c.votes)delete c.votes[me];return c};
+  lead.handOver=function(S,me){var n=lead.heir(S,me);if(!n)return null;var c=JSON.parse(JSON.stringify(S));c.members=c.members.filter(function(m){return m.id!==me});c.leader=n.id;if(!c.own||c.own===me)c.own=n.id;c.ep=(c.ep||1)+1;if(c.poll&&c.votes)delete c.votes[me];return c};
 
   /* the list of people. Tap somebody to see what you can do. o: {S, me, base, face(m), where(m), act(kind,id), self(out), pick(g), gname(g)} */
   var openP=null,sure=null;
-  function crew(host,o){var S=o.S,me=o.me,L=S.leader===me,P=S.members.filter(function(m){return !m.away&&plays(m)}).length,out=S.members.filter(function(m){return !plays(m)});crewCss();
+  function crew(host,o){var S=o.S,me=o.me,L=lead.boss(S,me),own=S.own||S.leader,st=own!==S.leader?S.members.filter(function(m){return m.id===own})[0]:null,P=S.members.filter(function(m){return !m.away&&plays(m)}).length,out=S.members.filter(function(m){return !plays(m)});crewCss();
     host.innerHTML='<ul class="crw">'+S.members.map(function(m){var mine=m.id===me,op=openP===m.id,nm=esc(m.name||'Player'),A='';
       if(op){var b=function(k,t,s,c){return '<button type="button" data-c="'+k+'" data-id="'+m.id+'"'+(c?' class="'+c+'"':'')+'><b>'+t+'</b><small>'+s+'</small></button>'};
         if(m.out==='me'&&!mine)A+='<p>'+nm+' is playing on their own for now, and can join back in whenever they like.</p>';else if(L||mine)A+=m.out?(L||m.out==='me'?b('in',mine?'Play together':'Bring '+nm+' back in',mine?'Join in with the others again.':'They go with the party again.','ok'):'<p>The leader has you sitting out for now.</p>'):b('out',mine?'Play on my own':'Sit '+nm+' out',mine?'Stay in the party, but the games you open are just yours.':'Games start without them until you bring them back.');
@@ -188,9 +190,10 @@
           A+=sure===m.id?b('remove','Yes, remove '+nm,'They can\'t come back in unless you let them.','bad'):b('ask','Remove from the party','You\'ll be asked to check first.')}
         if(!mine&&window.EGFriends){var fm=EGFriends.member(m.id);A+=fm==='ask'?b('friend','Add '+nm+' as a friend','See when they\'re on and invite them in one tap.','ok'):fm==='asked'?'<p>You\'ve asked '+nm+' to be friends.</p>':''}
         if(!L&&!mine)A+='<p>Only the leader can change who plays.</p>'}
-      return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===S.leader?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':m.out==='me'?(mine?'On your own · ':'On their own · '):'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
+      return '<li class="'+(m.away?'away ':'')+(plays(m)?'':'out ')+(op?'op':'')+'"><button type="button" class="crr" data-p="'+m.id+'" aria-expanded="'+op+'"><i style="--c:'+m.col+'">'+o.face(m)+'</i><span><b>'+nm+(m.id===own?' 👑':'')+(mine?' <em>you</em>':'')+'</b><small>'+(plays(m)?'':m.out==='me'?(mine?'On your own · ':'On their own · '):'Sitting out · ')+esc(o.where(m))+'</small></span><u aria-hidden="true">'+(op?'▴':'▾')+'</u></button>'+(op?'<div class="crx">'+A+'</div>':'')+'</li>'}).join('')+'</ul>'+
       (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+(out.every(function(m){return m.out==='me'})?' playing alone.':' sitting out.')+'</p>':'')+
-      (L&&S.sug?'<div class="crs"><span><b>'+esc(S.sug.n)+'</b> wants to play <b>'+esc(o.gname(S.sug.g))+'</b></span><button type="button" data-c="yes">Start it</button><button type="button" data-c="nosug" class="no">Not now</button></div>':'')+
+      (st?'<p class="crn">It\'s '+(own===me?'your':esc(st.name)+'\'s')+' party. '+(own===me?'You\'ll lead again in a moment.':esc((S.members.filter(function(m){return m.id===S.leader})[0]||{}).name||'Somebody')+(S.leader===me?' (you)':'')+' is standing in until they\'re back.')+'</p>':'')+
+      (S.leader===me&&S.sug?'<div class="crs"><span><b>'+esc(S.sug.n)+'</b> wants to play <b>'+esc(o.gname(S.sug.g))+'</b></span><button type="button" data-c="yes">Start it</button><button type="button" data-c="nosug" class="no">Not now</button></div>':'')+
       (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button></div>'+
         ((S.ban||[]).length?'<p class="crn">Removed: '+S.ban.map(function(b){return '<button type="button" data-c="pardon" data-id="'+b.id+'">'+esc(b.n)+' · let back in</button>'}).join(' ')+'</p>':''):'');
     host.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.p){openP=openP===b.dataset.p?null:b.dataset.p;sure=null;crew(host,o);return}
@@ -199,9 +202,9 @@
   /* the way out. A leader who leaves hands the party on; ending it for everybody is a small link that asks first (owner: it was too easy).
      o: {S, me, leave(), hand(), end()} */
   var ending=false;
-  function exit(host,o){var S=o.S,L=S.leader===o.me,n=L?lead.heir(S,o.me):null,c=S.members.length;crewCss();if(!n)ending=false;
+  function exit(host,o){var S=o.S,L=S.leader===o.me,Q=lead.boss(S,o.me),n=L?lead.heir(S,o.me):null,c=S.members.length;crewCss();if(!n)ending=false;
     host.className='crq';host.innerHTML=ending?'<div class="crz" role="alertdialog" aria-label="End the party?"><b>End the party for '+(c===2?'both':'all '+c)+' of you?</b><p>Everybody gets sent out and the code stops working. If you just want to go, leave instead and '+esc(n.name)+' takes over.</p><button type="button" class="keep" data-l="keep">Keep the party going</button><button type="button" class="end" data-l="end">Yes, end it for everyone</button></div>'
-      :'<button type="button" class="lv" data-l="leave">Leave the party'+(n?'<small>'+esc(n.name)+' will lead. The party carries on.</small>':'')+'</button>'+(n?'<button type="button" class="ask" data-l="ask">End it for everyone…</button>':'');
+      :'<button type="button" class="lv" data-l="leave">Leave the party'+(n?'<small>'+(Q?esc(n.name)+' will lead. ':'')+'The party carries on.</small>':'')+'</button>'+(n&&Q?'<button type="button" class="ask" data-l="ask">End it for everyone…</button>':'');
     host.onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.l;if(k==='ask'||k==='keep'){ending=k==='ask';exit(host,o);var f=host.querySelector('.keep');if(f){f.focus({preventScroll:true});host.scrollIntoView({block:'nearest'})}return}
       ending=false;if(k==='leave')n?o.hand():o.leave();else if(k==='end')o.end()}}
   exit.reset=function(){ending=false};

@@ -1,0 +1,15 @@
+/* How rare an answer is in GeoGrid (owner's request: Rarebit-style rarity, a unicorn, and the rarest give another go). No page code.
+   HOW is how seldom people think of a country, 0 to 4: our own judgement, not a survey. A country nobody mentions in a square with hardly any answers is a unicorn. The same on every phone, so a party agrees. */
+const GEORARE=(()=>{
+const HOW=["France|Germany|Italy|Spain|United Kingdom|United States|China|Japan|India|Brazil|Australia|Canada|Russia|Mexico|Egypt|South Africa|Greece|Argentina|Portugal|Netherlands|Ireland|Turkey|Belgium|Sweden|Switzerland|Poland|New Zealand|Nigeria|Norway|Denmark|Thailand|Jamaica",
+"Austria|Finland|Iceland|Ukraine|Croatia|Czechia|Hungary|Romania|Morocco|Kenya|Ghana|Ethiopia|Algeria|Tunisia|Iran|Iraq|Israel|Saudi Arabia|United Arab Emirates|Qatar|Pakistan|Bangladesh|Vietnam|South Korea|North Korea|Indonesia|Malaysia|Singapore|Philippines|Nepal|Sri Lanka|Afghanistan|Chile|Colombia|Peru|Cuba|Uruguay|Venezuela|Ecuador|Bolivia|Paraguay|Madagascar|Cameroon|Senegal|Zimbabwe|Malta|Cyprus|Barbados|Bahamas|Costa Rica|Panama",
+"Albania|Bulgaria|Serbia|Slovakia|Slovenia|Bosnia and Herzegovina|Estonia|Latvia|Lithuania|Luxembourg|Monaco|Vatican City|Belarus|Syria|Lebanon|Jordan|Kuwait|Yemen|Oman|Bahrain|Maldives|Mongolia|Cambodia|Laos|Myanmar|Taiwan|Kazakhstan|Georgia|Armenia|Fiji|Uganda|Tanzania|Zambia|Namibia|Botswana|Mali|Sudan|Somalia|Libya|Angola|Mozambique|Rwanda|DR Congo|Ivory Coast|Haiti|Dominican Republic|Honduras|Guatemala|Nicaragua|El Salvador|Trinidad and Tobago|Papua New Guinea",
+"Moldova|Montenegro|North Macedonia|Kosovo|Andorra|San Marino|Liechtenstein|Azerbaijan|Uzbekistan|Bhutan|Brunei|Palestine|Turkmenistan|Belize|Guyana|Suriname|Niger|Chad|Togo|Benin|Gabon|Congo|Guinea|Burundi|Malawi|Mauritius|Seychelles|Sierra Leone|Liberia|Gambia|Eritrea|Burkina Faso|Lesotho|Samoa|Grenada|Saint Lucia|Antigua and Barbuda|South Sudan|Cape Verde|Mauritania|Solomon Islands|Tajikistan|Kyrgyzstan|Djibouti|Central African Republic"],how={};
+HOW.forEach((s,i)=>s.split('|').forEach(n=>how[n]=i));const of=n=>how[n]??4;
+/* t: name, colour, the creature that turns up (from shared/people.js), and whether it gives another go */
+const T=[{k:'common',n:'Common',c:'#8ea6c4',a:'frog',w:'Ribbit. Everybody says that one.'},{k:'uncommon',n:'Uncommon',c:'#46d39a',a:'fox',w:'Crafty.'},{k:'rare',n:'Rare',c:'#5aa8ff',a:'owl',w:'Somebody reads.'},{k:'epic',n:'Epic',c:'#c77dff',a:'shark',w:'Didn\'t see that coming.'},{k:'legendary',n:'Legendary',c:'#ff8a4c',a:'dragon',again:1,w:'Go again!'},{k:'mythical',n:'Mythical',c:'#ffd84a',a:'unicorn',again:1,w:'A unicorn! Go again!'}];
+/* the tier of a name among the answers that fit its square */
+const tier=(name,fits)=>{let s=of(name);const n=fits.length,more=fits.filter(x=>of(x)>of(name)).length/Math.max(1,n),less=fits.filter(x=>of(x)<of(name)).length/Math.max(1,n);
+  if(more>.45)s--;/* among islands nobody has heard of, being one is nothing special */if(n<=3)s++;else if(n>12&&s>=3&&less>.8)s++;else if(s>=4&&less<.4)s--;return Math.max(0,Math.min(5,s))};
+return{T,tier,of}})();
+if(typeof module!=='undefined')module.exports=GEORARE;

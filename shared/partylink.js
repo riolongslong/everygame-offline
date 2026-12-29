@@ -1,6 +1,7 @@
 /* ===== The party's connection, used by the home page and by shared/party.js =====
    Every phone holds one WebSocket to our own server (api/party.js), which passes messages on. No phone has to be reachable by the others, and nobody waits for the leader:
-   whoever is there keeps the party open, and if the leader is gone for a few seconds the next in line leads.
+   whoever is there keeps the party open, and if the leader is gone for a few seconds the next in line stands in. The party still belongs to whoever started it (S.own),
+   and they lead again the moment they are back (owner's rule).
    Vercel runs several copies of the server and a connection lands on any of them, so we LOOK first (three at once) and JOIN on the copy where the party is; anybody who finds
    themselves without the leader keeps looking until they are together.
    EGLink({code, me, S, hi, lead, state, relay, ended, status, change, grace})
@@ -59,14 +60,14 @@ window.EGLink=function(o){
   function to(id,d){return raw({to:id,d})}
   /* to whoever leads (me, perhaps); kept for a moment if we are between connections */
   function send(d){d.id=o.me;if(L.isLeader())o.lead(d);else if(!raw(L.S&&L.ids.includes(L.S.leader)?{to:L.S.leader,d}:{d})&&queue.length<20)queue.push(d)}
-  function push(){if(L.isLeader())cast({t:'state',S:L.S});o.state()}
+  function push(){/* whoever it belonged to has left for good: it is the leader's now */if(L.isLeader()&&(!L.S.own||!L.S.members.some(m=>m.id===L.S.own)))L.S.own=o.me;if(L.isLeader())cast({t:'state',S:L.S});o.state()}
   /* the party is over: a phone that is changing page would miss it if it were said only once, so it is said for a few seconds, out of sight */
   let last=null;
   function finish(){if(dead||last||!L.S)return;last={t:'state',S:Object.assign({},L.S,{members:[]})};clearInterval(beat);o.change=o.state=o.ended=o.status=o.relay=o.lead=()=>{};cast(last);const t=setInterval(()=>cast(last),400);setTimeout(()=>{clearInterval(t);close()},6000)}
   function end(why){close();o.ended(why)}
   function close(){dead=true;clearInterval(beat);const s=sock;sock=null;L.ids=[];if(s){s.onclose=s.onmessage=null;setTimeout(()=>{try{s.close()}catch(e){}},60)}}
   /* the leader has been gone long enough: the first of us still here takes the party on */
-  function takeOver(){const S=L.S||L.S0;if(!S)return;const n=o.hi();L.S=S;S.leader=o.me;S.ep=ep(S)+1;let m=S.members.find(x=>x.id===o.me);if(!m){m={id:o.me,col:'#ffd23f'};S.members.push(m)}Object.assign(m,n,{away:false});delete m.re;
+  function takeOver(){const S=L.S||L.S0;if(!S)return;const n=o.hi();L.S=S;if(!S.own)S.own=S.leader;S.leader=o.me;S.ep=ep(S)+1;let m=S.members.find(x=>x.id===o.me);if(!m){m={id:o.me,col:'#ffd23f'};S.members.push(m)}Object.assign(m,n,{away:false});delete m.re;
     S.members.forEach(x=>{if(!L.ids.includes(x.id)&&!x.away&&!x.re)x.re=Date.now()});wasIn=true;o.status('ok');cast({t:'hi?'});push()}
   let healing=false;async function heal(k=0){if(healing||!L.open())return;healing=true;const lead=L.isLeader(),R=await round(3,lead?i=>i.inst!==L.inst&&i.st&&has(i,i.st.leader)&&i.st.leader!==o.me&&better(i.st,L.S):i=>i.inst!==L.inst&&withLeader(i));looks++;
     const v=R.find(i=>i.inst!==L.inst&&i.st&&(lead?has(i,i.st.leader)&&i.st.leader!==o.me&&better(i.st,L.S):withLeader(i)));R.forEach(i=>i!==v&&drop(i));healing=false;
@@ -75,6 +76,8 @@ window.EGLink=function(o){
     else if(!lead&&k<5&&!dead&&!L.ids.includes((L.S||L.S0||{}).leader))setTimeout(()=>heal(k+1),120)}
   /* a connection lasts five minutes at most: make the next one, on the same copy, before this one ends */
   let renewing=false;async function renew(){if(renewing)return;renewing=true;for(let k=0;k<14&&L.open()&&!dead;k++){const R=await round(2,i=>i.inst===L.inst),v=R.find(i=>i.inst===L.inst);R.forEach(i=>i!==v&&drop(i));if(v){if(!dead)join(v);else drop(v);break}await nap(500)}renewing=false}
+  /* only standing in: give it back once its owner has been here for a second or so (not in the middle of everybody changing page) */
+  let backAt=0;function giveBack(now){const S=L.S,w=S.own;if(!w||w===o.me)return;const m=S.members.find(x=>x.id===w);if(!m||m.away||m.re||!L.ids.includes(w)){backAt=0;return}if(!backAt){backAt=now;return}if(now-backAt<1200||S.launch&&Math.abs(now-S.launch.at)<4000)return;backAt=0;S.leader=w;S.ep=ep(S)+1;cast({t:'state',S});o.state()}
   let pinged=0,n=0;const beat=setInterval(()=>{const now=Date.now();n++;if(!sock){if(!busy&&!paused)connect();return}
     if(now-heard>13000){const s=sock;sock=null;L.ids=[];s.onclose=s.onmessage=null;try{s.close()}catch(e){}o.change&&o.change();connect();return}
     if(now-pinged>5000){pinged=now;try{sock.send('p')}catch(e){}}
@@ -82,7 +85,7 @@ window.EGLink=function(o){
     /* where everybody is gets told once, on connecting. If that was lost, put it right: each of us checks what the list says about us, and the leader asks again about anybody who seems to be somewhere else */
     /*fix*/if(L.S&&now-hiAt>2500&&now-born>1500){const m=L.S.members.find(x=>x.id===o.me),h=o.hi();if(L.isLeader()){if(m&&m.at!==h.at){m.at=h.at;push()}}else if(L.ids.includes(L.S.leader)&&(!m||m.at!==h.at||m.away||m.re))hello()}
     if(L.isLeader()&&n%4===0){const at=o.hi().at;if(at!=='hub'&&L.S.members.some(m=>m.id!==o.me&&L.ids.includes(m.id)&&(m.at!==at||m.away||m.re)))cast({t:'hi?'})}
-    const S=L.S||L.S0,ld=S&&S.leader;if(L.isLeader()){if(n%5===0&&S.members.some(m=>m.re))heal();return}
+    const S=L.S||L.S0,ld=S&&S.leader;if(L.isLeader()){giveBack(now);if(!L.isLeader())return;if(n%5===0&&S.members.some(m=>m.re))heal();return}
     if(S&&L.ids.includes(ld)){leaderAt=now;if(!L.S&&now-hiAt>2500)hello();return}
     if(!S){if(now-hiAt>3000)hello();return}
     /* somebody new at the door, or only newcomers here: no sense in waiting the full time */

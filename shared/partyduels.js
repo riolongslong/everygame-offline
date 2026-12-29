@@ -132,8 +132,8 @@
           initGame=function(){if(N.on)return N.again();return g0.apply(this,arguments)}});
         var b=c.day?generateBoard(c.day):randomBoard();b.random=true;initGameWithBoard(b)},
       ready:function(m){return m.d?!this.w:isCpuTurn()&&!this.w},
-      act:function(m){var me=this;if(m.d)return TURN.got(m);if(m.p){M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
-        var ok=claim(m.c|0,String(m.n));flash(m.c|0,ok);toast(N.them+': '+m.n+(ok?' ✓':' ✗ not a match'));me.w=1;setTimeout(function(){me.w=0;endTurn()},ok?250:650)}},
+      act:function(m){var me=this;if(m.d)return TURN.got(m);if(m.p){M.last=null;M.misses++;M.turns++;M.log.push({p:'O',pass:true});SFX('flip');toast(N.them+' passes');return endTurn()}
+        var ok=claim(m.c|0,String(m.n));flash(m.c|0,ok);if(ok)reveal(String(m.n),m.c|0,N.them);else toast(N.them+': '+m.n+' ✗ not a match');me.w=1;setTimeout(function(){me.w=0;endTurn()},ok?revealMs(String(m.n),m.c|0):650)}},
     memory:{note:'You take turns at the same cards. Most pairs wins.',cfg:function(){return {s:cfg.size,t:cfg.theme}},
       start:function(c,r,n){N=n;if(SIZES[c.s])cfg.size=c.s;if(THEMES[c.t])cfg.theme=c.t;cfg.mode='cpu';cpu=off;ov=null;overlay();
         once(function(){var f0=flip,s0=start;flip=function(i){if(N.on&&!lock&&!S.end&&!S.up.includes(i)&&!S.done.has(i)&&S.turn===0)N.act({i:i});f0(i)};
