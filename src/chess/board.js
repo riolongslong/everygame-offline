@@ -1,0 +1,5 @@
+/* plays one move (e2e4, e7e8q) on a FEN, for the tests: the least that is needed, and it believes whatever it is told */
+module.exports=(fen,m)=>{const[pl,sd,cs,ep,hm,fm]=fen.split(' '),B=pl.split('/').map(r=>[...r.replace(/\d/g,d=>'.'.repeat(+d))]),X=s=>['abcdefgh'.indexOf(s[0]),8-+s[1]],[a,b]=X(m.slice(0,2)),[c,d]=X(m.slice(2,4)),p=B[b][a],w=sd==='w',P=p.toLowerCase()==='p';let cap=B[d][c]!=='.';
+  if(P&&a!==c&&!cap){B[b][c]='.';cap=true}if(p.toLowerCase()==='k'&&Math.abs(a-c)===2){const r=c>a?7:0;B[b][c>a?5:3]=B[b][r];B[b][r]='.'}B[b][a]='.';B[d][c]=m[4]?(w?m[4].toUpperCase():m[4]):p;
+  let k=cs;const off=s=>{k=k.replace(s,'')};if(p==='K'){off('K');off('Q')}if(p==='k'){off('k');off('q')}for(const[s,f]of[['a1','Q'],['h1','K'],['a8','q'],['h8','k']])if(m.slice(0,2)===s||m.slice(2,4)===s)off(f);
+  const e=P&&Math.abs(b-d)===2?'abcdefgh'[a]+(8-(b+d)/2):'-';return B.map(r=>r.join('').replace(/\.+/g,x=>x.length)).join('/')+' '+(w?'b':'w')+' '+(k||'-')+' '+e+' '+(P||cap?0:+hm+1)+' '+(+fm+(w?0:1))};
