@@ -1774,7 +1774,7 @@ const PARTY=(()=>{
   /* a message for the leader */
   function hear(d){if(!S||!d)return;const id=String(d.id||"").slice(0,20);if(!id)return;
     if(d.t==="hi"){let m=S.members.find(x=>x.id===id);const was=JSON.stringify(m||0);
-      if(!m){const no=EGPartyUI.lead.locked(S,id);if(no){link.to(id,{t:"no",w:no});return}if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,110);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);if(JSON.stringify(m)===was)link.to(id,{t:"state",S});else push()}
+      if(!m){const no=EGPartyUI.lead.locked(S,id);if(no){link.to(id,{t:"no",w:no});return}if(S.members.length>=10){link.to(id,{t:"full"});return}m={id,col:COLS.find(c=>!S.members.some(x=>x.col===c))||COLS[S.members.length%COLS.length]};S.members.push(m)}m.name=String(d.name||"Player").slice(0,16);m.av=String(d.av||"").slice(0,150);m.away=false;delete m.re;if(d.at)m.at=String(d.at).slice(0,24);if(JSON.stringify(m)===was)link.to(id,{t:"state",S});else push()}
     else if(d.t==="where"){const m=S.members.find(x=>x.id===id);if(m){m.at=String(d.g||"").slice(0,24);push()}}
     else if(d.t==="go"){const m=S.members.find(x=>x.id===id),g=String(d.g||"").slice(0,24);if(!m)return;if(S.mode==="leader"&&id!==S.leader&&!(S.members.find(x=>x.id===S.leader)||{}).out){S.sug={n:m.name,g,at:Date.now(),id};push()}else launchAny(g,m)}
     else if(d.t==="out"){if(EGPartyUI.lead.self(S,id,!!d.v))push()}

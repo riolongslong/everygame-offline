@@ -42,7 +42,7 @@
   /* ---------- leader ---------- */
   /* everybody's character (shared/people.js): which one you are comes from the shop, the drawing code is fetched once a party is on */
   /* what I look like, as one code (EGS.look in store.js does the same for pages that load it) */
-  function myAv(){try{if(window.EGS&&EGS.look)return EGS.look();var w=JSON.parse(localStorage.getItem('rio-casino-v1')),t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}catch(e){return 'rookie'}}
+  function myAv(){try{if(window.EGS&&EGS.look)return EGS.look();var w=JSON.parse(localStorage.getItem('rio-casino-v1')),t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose','hair','beard','pet','aura'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}catch(e){return 'rookie'}}
   var base=(document.currentScript&&document.currentScript.src||'../shared/party.js').replace(/party\.js(\?.*)?$/,'');
   function people(){if(window.EGPEOPLE||people.on)return;people.on=1;var add=function(f,then){var u=document.createElement('script');u.src=base+f;u.onload=then;document.head.appendChild(u)},go=function(){add('people.js',function(){paint()})};window.HK?go():add('heads.js',go)}
   function face(m){return m.av&&window.EGPEOPLE&&EGPEOPLE.has(m.av)?'<img src="'+EGPEOPLE.url(m.av)+'" alt="">':esc((m.name||'?')[0])}
@@ -57,7 +57,7 @@
   /* a message for the leader */
   function hear(d){if(!S||!d||typeof d!=='object')return;var id=String(d.id||'').slice(0,20);if(!id)return;var m;
     if(d.t==='hi'){m=find(id);var was=JSON.stringify(m||0);if(!m){var no=S.ban&&S.ban.some(function(b){return b.id===id})?'removed':S.lock?'locked':'';if(no){link.to(id,{t:'no',w:no});return}if(S.members.length>=10){link.to(id,{t:'full'});return}m={id:id,col:COLS.filter(function(c){return !S.members.some(function(x){return x.col===c})})[0]||COLS[S.members.length%COLS.length]};S.members.push(m)}
-      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,110);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);/* nothing new: only that phone needs an answer */if(JSON.stringify(m)===was)link.to(id,{t:'state',S:S});else push()}
+      m.name=String(d.name||'Player').slice(0,16);if(d.av)m.av=String(d.av).slice(0,150);m.away=false;delete m.re;delete m.aw;if(d.at)m.at=String(d.at).slice(0,24);/* nothing new: only that phone needs an answer */if(JSON.stringify(m)===was)link.to(id,{t:'state',S:S});else push()}
     else if(d.t==='where'){m=find(id);if(m){m.at=String(d.g||'').slice(0,24);push()}}
     else if(d.t==='go'){m=find(id);if(!m)return;var g=String(d.g||'').slice(0,24);if(S.mode==='leader'&&id!==S.leader&&!(find(S.leader)||{}).out){S.sug={n:m.name,g:g,at:Date.now(),id:id};push()}else launch(g,m)}
     else if(d.t==='out'){ui(function(){if(EGPartyUI.lead.self(S,id,!!d.v))push()})}

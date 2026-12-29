@@ -288,3 +288,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 Chess: eleven talking rivals with ratings, your own rating, clocks, a daily puzzle, Puzzle Rush, two variants, and every game gone over move by move. Castling rights bug in the old engine fixed.
 - 2026-12-29 Flipside: go over the game afterwards, with your best moves, your slips and where you should have gone.
 - 2026-12-29 Party: whoever started it always leads again when they are back. GeoGrid: arcade look, six creatures, go again for a dragon or a unicorn, a passport, and answers in reach above the keyboard.
+- 2026-12-29 Shop: 20 hairstyles, 13 moustaches and beards, 12 pets, 9 auras, 8 outfits, and a wardrobe that keeps whole looks.

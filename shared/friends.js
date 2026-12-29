@@ -25,7 +25,7 @@
   function script(f,ok,then){if(ok())return then&&then();var s=document.createElement('script');s.src=SRC+f;s.onload=function(){then&&then()};(document.head||document.documentElement).appendChild(s)}
   function gname(g){return g==='hub'||!g?'the home screen':g==='shop'?'the shop':window.EGPartyUI?EGPartyUI.name(g):g.charAt(0).toUpperCase()+g.slice(1)}
   function party(){var p=get('eg.party');return p&&p.code&&p.S?p:null}
-  function look(){try{if(window.EGS&&EGS.look)return EGS.look()}catch(e){}var w=get('rio-casino-v1')||{},t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}
+  function look(){try{if(window.EGS&&EGS.look)return EGS.look()}catch(e){}var w=get('rio-casino-v1')||{},t=w.tone||{},a=w.avatar||'rookie',p=['hat','specs','extra','neck','ears','eyes','nose','hair','beard','pet','aura'].map(function(k){var id=w[k];return !id||id==='none'?'':id+(t[id]!=null?t[id].toString(36):'')});p.splice(4,0,a==='me'?w.face||'':'');return a==='me'||p.some(Boolean)?[a].concat(p).join('.').replace(/\.+$/,''):a}
 
   /* ---------- what my friends may see ---------- */
   function card(){var D=get('eg.ach.defs')||{},U=get('eg.ach')||{},c={a:0,ag:{},ach:[],b:{},top:{}},all=[];
@@ -92,8 +92,8 @@
   function wire(o){partyApi=o}
   function askMember(m){if(!on())turnOn();var d=db(),go=function(){var d=db();if(!d.code)return;partyApi&&partyApi.send({k:'ask',to:m.id,c:d.code,n:name(),av:look()});say('Asked '+m.name+'.');d.pid=d.pid||{};d.pid[m.id]=Date.now();save(d);paint()};if(d.code)go();else sync(go)}
   function heard(x,from){if(x&&/^pc/.test(x.k)){pcHeard(x,from);return}if(x&&x.k==='look'&&x.to===get('eg.pid')&&byId(from)){sync();return}if(!x||x.to!==get('eg.pid')||!/^[A-Z0-9]{10}$/.test(x.c))return;var d=db();
-    if(x.k==='ask'){if(d.no.indexOf(x.c)>=0&&!(d.pid||{})[from]||d.f[x.c])return;var q=d.inn.filter(function(y){return y.c===x.c})[0];if(!q)d.inn.push(q={c:x.c});q.n=String(x.n||'Player').slice(0,16);q.av=String(x.av||'').slice(0,110);q.id=from;q.t=now();save(d);if((d.pid||{})[from]){yes(x.c)}else tell({k:'ask',c:x.c,now:1})}
-    if(x.k==='yes'&&(d.pid||{})[from]&&!d.f[x.c]){d.f[x.c]={n:String(x.n||'Player').slice(0,16),av:String(x.av||'').slice(0,110),id:from,t:now()};delete d.pid[from];save(d);soon();tell({k:'yes',c:x.c})}}
+    if(x.k==='ask'){if(d.no.indexOf(x.c)>=0&&!(d.pid||{})[from]||d.f[x.c])return;var q=d.inn.filter(function(y){return y.c===x.c})[0];if(!q)d.inn.push(q={c:x.c});q.n=String(x.n||'Player').slice(0,16);q.av=String(x.av||'').slice(0,150);q.id=from;q.t=now();save(d);if((d.pid||{})[from]){yes(x.c)}else tell({k:'ask',c:x.c,now:1})}
+    if(x.k==='yes'&&(d.pid||{})[from]&&!d.f[x.c]){d.f[x.c]={n:String(x.n||'Player').slice(0,16),av:String(x.av||'').slice(0,150),id:from,t:now()};delete d.pid[from];save(d);soon();tell({k:'yes',c:x.c})}}
   function yes(c){if(!on()){turnOn();sync(function(){accept(c)})}else accept(c)}
   function byId(id){var d=db();return Object.keys(d.f).filter(function(c){return d.f[c].id&&d.f[c].id===id})[0]||null}
   /* what a party list says about somebody: friend, asked, or can be asked */

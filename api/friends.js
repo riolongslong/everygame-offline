@@ -35,7 +35,7 @@ function codeOf(k) {
 const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Math.max(0, Math.min(1e15, Math.floor(+v || 0))), key = v => str(v, 24).replace(/[^a-z0-9]/gi, '');
 const codes = (l, n) => (Array.isArray(l) ? l : []).filter(c => CODE.test(c)).slice(0, n);
 function clean(m, code, now) {
-  m = m && typeof m === 'object' ? m : {}; const c = m.card && typeof m.card === 'object' ? m.card : {}, o = { n: str(m.n, 16) || 'Player', av: str(m.av, 110), ts: now, fr: codes(m.fr, MAXF), id: key(m.id) };
+  m = m && typeof m === 'object' ? m : {}; const c = m.card && typeof m.card === 'object' ? m.card : {}, o = { n: str(m.n, 16) || 'Player', av: str(m.av, 150), ts: now, fr: codes(m.fr, MAXF), id: key(m.id) };
   if (m.aw) o.aw = 1; const pu = P.clean(m.pu); if (pu) o.pu = pu; // aw: the app has just been put away · pu: where to send this phone's notifications (never shown to anybody)
   if (m.hid) o.hid = 1; else { o.at = key(m.at); if (/^[A-Z0-9]{5}$/.test(m.pc)) { o.pc = m.pc; o.pn = Math.min(20, num(m.pn)); if (m.pk) o.pk = 1; } }
   o.iv = {}; for (const [k, v] of Object.entries(m.iv || {}).slice(0, 20)) if (CODE.test(k) && Array.isArray(v) && /^[A-Z0-9]{5}$/.test(v[0])) o.iv[k] = [v[0], num(v[1]), key(v[2])];

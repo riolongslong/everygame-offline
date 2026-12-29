@@ -39,7 +39,7 @@ HK.choose=o=>{if(now)now.close();if(!document.getElementById('hkpCss')){const s=
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b===kp){if(!mine.ok)take(mine.v)}else if(b.dataset.i)take(o.list[+b.dataset.i].v)});
   /* the page behind steers with these keys */
   ['keydown','keyup'].forEach(t=>d.addEventListener(t,e=>e.stopPropagation()));
-  const C={got(m){if(!m||!item(m.v))return;his.v=m.v;his.who=String(m.who||'').slice(0,110);his.ok=m.ok?1:0;check()},
+  const C={got(m){if(!m||!item(m.v))return;his.v=m.v;his.who=String(m.who||'').slice(0,150);his.ok=m.ok?1:0;check()},
     close(){if(done)return;done=true;clearInterval(tm);d.remove();document.body.classList.remove('hkpick');if(now===C)now=null},get open(){return !done}};
   const tm=setInterval(check,200);now=C;document.body.appendChild(d);document.body.classList.add('hkpick');paint();tell();kp.focus({preventScroll:true});
   const on=q('.ls [aria-pressed=true]');if(on)q('.ls').scrollTop=Math.max(0,on.offsetTop-q('.ls').offsetTop-90);return C};
