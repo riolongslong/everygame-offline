@@ -1,7 +1,8 @@
 """Fetches the card photos: python3 src/wildtrumps/photos.py [pack ...] [--again]
 For every card: the file named in picks.txt, else the lead photo of its Wikipedia article. Only free licences. Each is cut to the card's shape
 (640 by 540, people towards the top), saved as wildtrumps/photos/<pack>-<n>.webp, and its photographer and licence kept in credits.json.
-What is already in credits.json with the same file is not fetched again. Wikimedia wants this done slowly: leave it running."""
+What is already in credits.json with the same file is not fetched again. Wikimedia wants this done slowly: leave it running.
+--small starts with the size Wikipedia's own pages use, which is nearly always ready."""
 import hashlib, io, json, math, os, random, sys, tempfile, time, urllib.error
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 import wiki
@@ -67,6 +68,10 @@ def stand(im, n):
             if min(g.getpixel((x, y))) > 236:
                 ImageDraw.floodfill(g, (x, y), (255, 0, 255), thresh=34)
         al = Image.eval(ImageChops.difference(g, Image.new('RGB', g.size, (255, 0, 255))).convert('L'), lambda v: 255 if v > 3 else 0).filter(ImageFilter.GaussianBlur(1.1))
+        # and any patch of white closed in between the legs
+        r_, g_, b_ = im.convert('RGB').split()
+        pale = ImageChops.darker(ImageChops.darker(r_, g_), b_).point(lambda v: 255 if v > 214 else 0).filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(11))
+        al = ImageChops.subtract(al, pale.filter(ImageFilter.GaussianBlur(1)))
         im.putalpha(al)
     im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
     k = min((W - 36) / im.width, (H * (.66 if hab not in ('sky', 'ocean') else .7)) / im.height)
@@ -95,7 +100,7 @@ def main():
     I = wiki.info(sorted(set(new.values())))
     print(len(new), 'to fetch', flush=True)
     # round and round the list: a picture that isn't ready (429) goes to the back, in another of Wikimedia's usual sizes next time
-    line, turn, slow = [c for c in todo if c['key'] in new], {}, 0
+    line, turn, slow = [c for c in todo if c['key'] in new], ({c['key']: 3 for c in todo} if '--small' in sys.argv else {}), 0
     while line:
         c = line.pop(0)
         k = c['key']
@@ -104,7 +109,7 @@ def main():
             print('NOT FOUND', k, new[k], flush=True)
             continue
         n = turn[k] = turn.get(k, 0) + 1
-        big = [i['url'], i['url'].replace('/960px-', '/1280px-'), i['full'] if i['w'] * i['h'] < 3e7 else i['url']]
+        big = [i['url'].replace('/960px-', '/500px-') if n > 3 else i['url'].replace('/960px-', '/1280px-'), i['url'], i['full'] if i['w'] * i['h'] < 3e7 else i['url']]
         if n > 40:
             print('GAVE UP', k, flush=True)
             continue
