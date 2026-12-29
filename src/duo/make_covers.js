@@ -12,7 +12,7 @@ const SET={
 const PH={
   puttparty:()=>{G.k=8;V.k=8;V.b=[[150,420],[232,150]];V.gone=[0,0];G.b=V.b},
   longdrive:()=>{G.k=2;G.b=[G.H[2].c-150,G.H[2].c-90]},
-  trueaim:()=>{G.a=[[[4,-6,10,0],[-30,18,8,0]],[[26,30,7,0],[-12,-34,7,0]]]},
+  trueaim:()=>{G.pl[0]='castle';G.w[0]=2;G.a=[[[3,-5,9,0]],[[24,20,5,0]]];G.t=0;window.FRZ=1;TC=.42;V.r=0;V.card=0},
   hedgehop:()=>{G.p=[31,17];G.w=[[1,3,0],[3,3,1],[4,1,0],[1,1,1],[2,4,0],[0,2,0],[5,3,1]];V={}},
   ninelives:()=>{for(const[i,v]of[[0,1],[4,1],[8,1],[1,2],[36,2],[40,2],[44,2],[37,1],[38,1],[29,1],[33,2],[31,1],[74,2],[72,1],[76,1],[10,2],[13,1],[16,2],[20,1],[24,2],[47,2],[50,1],[58,1],[60,2],[62,2],[66,1]])G.c[i]=v;G.b[0]=1;G.b[4]=2;G.b[8]=1;for(const i of[72,76,80])G.c[i]=1;G.n0=5;V={}},
   cuptoss:()=>{U.busy=true;V.s=0;V.k=10;V.c=[0,1,2,3,5,6,7,8,9];V.ball=[.1,.36,120,0];V.tr=Array.from({length:14},(_,i)=>[.1*i/14,-.08+.44*i/14,20+100*Math.sin(i/14*1.500),0])},
@@ -22,7 +22,7 @@ const PH={
   turbokick:()=>{G.st='p';G.sc=[2,2];Object.assign(G.c[0],{x:150,y:300,a:-1,on:1});Object.assign(G.c[1],{x:236,y:170,a:2.2,on:1});Object.assign(G.o,{x:190,y:236})},
   ricochet:()=>{G.st='p';G.L=0;Object.assign(G.c[0],{x:120,y:330,a:-.8});Object.assign(G.c[1],{x:262,y:150,a:2.4});G.sh=[{x:160,y:288,vx:0,vy:0,s:0},{x:205,y:240,vx:0,vy:0,s:0},{x:210,y:196,vx:0,vy:0,s:1}]},
   wobblewrestle:()=>{G.st='p';G.rt=5;const I=[{x:1,y:0,b:0},{x:-1,y:0,b:0}];for(let n=0;n<104;n++)GAME.step0(G,1/60,I);G.st='p'},
-  floppyballers:()=>{G.sp='football';G.tw=null;G.st='p';G.rt=9;const P=(p,x,y,a,k)=>Object.assign(p,{x,y,a,k,g:0});P(G.p[0],150,262,.75,1);P(G.p[1],232,300,.25,.55);P(G.p[2],398,318,-.12,0);P(G.p[3],330,238,-1.15,1);Object.assign(G.o,{x:276,y:226,a:.5});V.a=null}};
+  floppyballers:()=>{G.sp='football';G.tw=null;G.st='p';G.rt=9;const P=(p,x,y,a,k)=>Object.assign(p,{x,y,a,k,g:0});P(G.p[0],120,305,.1,0);P(G.p[1],214,238,.35,1);P(G.p[2],432,310,-.1,0);P(G.p[3],336,262,-.4,.8);Object.assign(G.o,{x:276,y:190,a:.5});V.a=null}};
 const only=process.argv[3]&&process.argv[3].split(',');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:780}});
   for(const g in PH){if(only&&!only.includes(g))continue;await p.goto('http://localhost:8790/'+g+'/index.html');await p.waitForTimeout(500);
