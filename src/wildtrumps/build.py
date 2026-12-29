@@ -33,7 +33,7 @@ def packs():
 
 def old():
     js = r'''const s=require('fs').readFileSync(process.argv[1],'utf8'),cut=(a,b)=>{const i=s.indexOf(a);return s.slice(i,s.indexOf(b,i))};
-const D=new Function(cut('const DECKS={','/* ---- emoji-art decks')+cut('const MORE={','Object.assign(DECKS')+cut('const WIKI_TITLE={','const WIKI_OK')+'return[DECKS,MORE,WIKI_TITLE]')();
+const D=new Function(cut('const DECKS={','/* ---- emoji-art decks')+cut('const MORE={','Object.assign(DECKS')+cut('const WIKI_TITLE={','for(const k in window.WT_PACKS')+'return[DECKS,MORE,WIKI_TITLE]')();
 console.log(JSON.stringify(Object.entries({...D[0],...D[1]}).map(([id,d])=>({id,title:d.title,cards:d.cards.map(c=>[c[0],(D[2][id]||{})[c[0]]||c[0]])}))))'''
     return json.loads(subprocess.run(['node', '-e', js, os.path.join(GAME, 'index.html')], capture_output=True, text=True, check=True).stdout)
 
@@ -55,7 +55,7 @@ def picks():
 
 def main():
     P = packs()
-    open(os.path.join(GAME, 'packs.js'), 'w').write('/* made by src/wildtrumps/build.py from packs.txt: do not edit */\nwindow.WT_PACKS=' + json.dumps({d['id']: {k: v for k, v in d.items() if k not in ('id', 'wiki')} for d in P}, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    open(os.path.join(GAME, 'packs.js'), 'w').write('/* made by src/wildtrumps/build.py from packs.txt: do not edit */\nwindow.WT_PACKS=' + json.dumps({d['id']: {k: v for k, v in d.items() if k not in ('id', 'wiki')} | {'titles': {c[0]: w for c, w in zip(d['cards'], d['wiki']) if c[0] != w}} for d in P}, ensure_ascii=False, separators=(',', ':')) + ';\n')
     C, CR, ph, L, miss = cards(), json.load(open(os.path.join(HERE, 'credits.json'))), {}, {}, []
     for c in C:
         n, f = c['key'].split(':')[1], 'photos/' + c['key'].replace(':', '-') + '.webp'
