@@ -20,7 +20,7 @@ const ok=(c,t)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+t)};
   await P.end();}
   /* 4 in a Row (old-style wired game): Lila leaves the app 70s, then her page really reloads */
   P=await party({names:['Leo','Lila'],widths:[1280,390],shots});const [C,D]=P.pages;
-  ok(await P.go('connect4'),'both in 4 in a Row');await P.sleep(2500);
+  ok(await P.go('connect4'),'both in 4 in a Row');await P.start();await P.sleep(2500);
   const seat=p=>p.evaluate(()=>{const d=EGParty.duel?null:null;return document.body.innerText.replace(/\s+/g,' ').match(/(Your turn|turn|Waiting)[^.]{0,30}/i)?.[0]||'?'});
   await Promise.all(P.pages.map(p=>p.evaluate(()=>{window.__mark=1})));
   await P.relay.sleep(D,true);await P.sleep(70000);await P.relay.sleep(D,false);await P.sleep(8000);

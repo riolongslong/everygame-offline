@@ -186,9 +186,16 @@
   function duelPlayers(){return S&&!solo()?S.members.filter(function(m){return m.at===game&&!m.out&&seated(m)}):[]}
   function offApp(id){var m=find(id);return !!m&&(!!m.away||!!m.re)}
   function duelKey(){if(!S)return '';return duelPlayers().map(function(m){return m.id}).join(',')}
+  var WAITS={seastrike:1,flipside:1,pebblepits:1,highfive:1,doodleduo:1,insync:1,puttparty:1,longdrive:1,trueaim:1,cannoncove:1,slidestones:1,turbokick:1,ricochet:1,wobblewrestle:1,floppyballers:1,hedgehop:1,ninelives:1,cuptoss:1,tinygp:1,zoopile:1},started=false,duelGate=false;
+  function tellRoster(){rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}})}
   function duel(o){var ch='duel:'+game,must=!!(o&&o.sure),fast=o&&o.fast;kind=kind||'duel';setTimeout(paint,0);
+    /* most of these begin a match as soon as ready() is true, so it isn't until the leader has pressed Start. Somebody whose page loaded afresh
+       in the middle asks whether a match is on. ('versus' games and src/duo start only by being told to.) */
+    var gate=!WAITS[game]&&!NOCARD[game];if(gate&&!duelGate){duelGate=true;var gc='dgo:'+game,few=0,asks=0;
+      api.on(gc,function(m,from){if(!m||from===me)return;if(m.q){if(started)relay(gc,{a:1})}else if(m.a&&!started){started=true;tellRoster()}});
+      setInterval(function(){var n=duelPlayers().length;if(n<2){if(++few>4)started=false;return}few=0;if(!started&&connected()&&asks<8){asks++;relay(gc,{q:1})}},1200)}
     var d={onStart:function(fn){startFns.push(fn)},
-      ready:function(){return !!S&&duelPlayers().length>=2},
+      ready:function(){return !!S&&duelPlayers().length>=2&&(!gate||started||kind==='versus')},
       seat:function(){var p=duelPlayers();for(var i=0;i<p.length&&i<2;i++)if(p[i].id===me)return i;return -1},
       names:function(){return duelPlayers().slice(0,2).map(function(m){return m.name})},
       send:function(x){must||fast&&x&&fast.indexOf(x.k)<0?sure(ch,x):relay(ch,x)},
@@ -208,7 +215,7 @@
      others send their controls (see blobfeast/index.html, NET). start() is the 3-2-1 for everyone. */
   function arena(note){var ch='arena:'+game;kind='arena';arenaNote=note||'';paint();
     return {me:me,here:function(){return here().filter(function(m){return !m.away})},send:function(x){relay(ch,x)},on:function(fn){api.on(ch,fn)},onRoster:function(fn){rosterFns.push(fn)},onStart:function(fn){startFns.push(fn)},
-      start:pressStart,can:canStart,result:result,name:function(){var m=find(me);return m?m.name:name},joined:function(){cardOff=true;paint()}}}
+      start:pressStart,can:canStart,boss:bossId,result:result,name:function(){var m=find(me);return m?m.name:name},joined:function(){cardOff=true;paint()}}}
 
   /* ---------- races: everyone in the game plays the same puzzle at once ----------
      race({cfg:()=>settings, start:settings=>{...}}) returns {active(), progress(fraction,label), done({ok,t,label})}.
@@ -225,7 +232,7 @@
   function onDay(day,fn){var D=Date,p=day.split('-').map(Number),t=new D(p[0],p[1]-1,p[2],12).getTime(),F=function(){var a=[].slice.call(arguments);return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(t)};F.now=function(){return t};F.UTC=D.UTC;F.parse=D.parse;F.prototype=D.prototype;window.Date=F;try{return fn()}finally{window.Date=D}}
   function seeded(seed,fn){var orig=Math.random;Math.random=mulberry(seed|0);try{return fn()}finally{Math.random=orig}}
   var RACE=null;
-  function race(o){var ch='race:'+game,told=false,cur=null,board={},autoT=null,R;
+  function race(o){var ch='race:'+game,told=false,cur=null,board={},R;
     function racers(){return duelPlayers().filter(function(m){return !m.away})}
     function isHost(){var p=racers();return p.length&&p[0].id===me}
     function over(){var rs=racers();return !!cur&&rs.length>0&&rs.every(function(p){return board[p.id]&&board[p.id].done})}
@@ -239,11 +246,11 @@
       else if(m.k==='hello'){if(isHost()&&cur&&!(o.contest&&over()))relay(ch,{k:'go',id:cur.id,seed:cur.seed,cfg:cur.cfg})}
       else if(cur&&m.id===cur.id&&(m.k==='pr'||m.k==='done')){var b=board[from]||(board[from]={});if(m.k==='pr'){b.p=+m.p||0;b.label=String(m.label||'').slice(0,20);b.s=+m.s||0}else{b.done=m.res||{};b.p=1;b.at=Date.now();
         var f=find(from);if(f)toast(f.name+(b.done.ok===false?' is out':' finished'+(b.done.label?(b.done.score!=null||o.contest?' with ':' in ')+b.done.label:''))+(b.done.ok===false?'':' 🏁'))}hud()}}
-    rosterFns.push(function(){clearTimeout(autoT);if(racers().length>=2){if(!cur){if(isHost()){if(!o.contest)autoT=setTimeout(function(){host()},2500)}else relay(ch,{k:'hello'})}}hud()});
+    rosterFns.push(function(){if(racers().length>=2&&!cur&&!isHost())relay(ch,{k:'hello'});hud()});
     R={active:function(){return !!cur&&racers().length>=2},
       progress:function(p,label,sc){if(!cur)return;var b=board[me]||(board[me]={});if(b.done)return;b.p=Math.max(0,Math.min(1,p));label=label||'';sc=sc||0;var same=b.label===label&&b.s===sc&&b.p0===b.p&&Date.now()-(b.t||0)<3000;b.label=label;b.s=sc;b.p0=b.p;if(same)return;b.t=Date.now();relay(ch,{k:'pr',id:cur.id,p:b.p,label:b.label,s:sc});hud()},
       done:function(res){if(!cur)return;var b=board[me]||(board[me]={});if(b.done)return;b.done=res||{ok:true};b.p=1;b.at=Date.now();sure(ch,{k:'done',id:cur.id,res:b.done});hud()},
-      again:function(){if(isHost())host();else relay(ch,{k:'hello'})}};
+      again:function(){pressStart()}};
     function hud(){if(!document.body)return;var e=document.getElementById('egpRace'),rs=racers();
       if(!cur||rs.length<2){e&&e.remove();return}
       if(!e){e=document.createElement('div');e.id='egpRace';e.className='egp-race';document.body.appendChild(e)}
@@ -257,10 +264,10 @@
       if(all&&!cur.kept){cur.kept=true;var top=rows[0];if(racers()[0].id===me&&window.EGStats)EGStats.table({p:rows.map(function(r){var d=r.b.done;return [r.m.id,d.ok===false?'out':d.label||(d.score!=null?d.score:null)]}),w:top.b.done.ok===false?[]:[top.m.id]},'r'+cur.id+'-'+me)}
       e.innerHTML='<b>'+(win?'🏆 '+esc(win.id===me?'You win!':win.name+' wins!'):all?'Race over':o.contest?'Your party'+(left!=null?' · '+Math.floor(left/60)+':'+('0'+left%60).slice(-2):''):'Race')+'</b>'+rows.map(function(r,i){var d=r.b.done,pct=o.contest?Math.round(Math.max(0,val(r.b))/Math.max(1,val(rows[0].b))*100):Math.round((r.b.p||0)*100);
         return '<div class="egrw"><i style="--c:'+r.m.col+'">'+esc((r.m.name||'?')[0])+'</i><span class="n">'+esc(r.m.id===me?'You':r.m.name)+'</span><span class="egbar"><s style="width:'+pct+'%"></s></span><span class="v">'+(d?(d.ok===false?'out':(all&&i===0?'🏆 ':'')+(d.label||'done')):esc(r.b.label||pct+'%'))+'</span></div>'}).join('')+
-        (all&&o.contest?'<button type="button">Play again together</button><button type="button" class="x">Close</button>':all&&isHost()?'<button type="button">New race</button>':all?'<small>The first player in starts the next race.</small>':'');
-      var bt=e.querySelector('button');if(bt)bt.onclick=function(){if(o.contest)pressStart();else host()};var bx=e.querySelector('button.x');if(bx)bx.onclick=function(){cur=null;hud()}}
-    kind=o.contest?'contest':'race';startFns.push(function(st){clearTimeout(autoT);if(isHost())host(st&&st.day)});paint();
-    RACE=R;setTimeout(function(){if(S&&racers().length>=2&&!cur){if(isHost()){if(!o.contest)autoT=setTimeout(function(){host()},2500)}else relay(ch,{k:'hello'})}},1200);
+        (all&&o.contest?'<button type="button">Play again together</button><button type="button" class="x">Close</button>':all?'<button type="button">New race</button>':'');
+      var bt=e.querySelector('button');if(bt)bt.onclick=function(){pressStart()};var bx=e.querySelector('button.x');if(bx)bx.onclick=function(){cur=null;hud()}}
+    kind=o.contest?'contest':'race';startFns.push(function(st){if(isHost())host(st&&st.day)});paint();
+    RACE=R;setTimeout(function(){if(S&&racers().length>=2&&!cur&&!isHost())relay(ch,{k:'hello'})},1200);
     if(o.contest)setInterval(function(){if(!cur||racers().length<1)return;var b=board[me]||{};if(!b.done){var v=null;try{v=o.get()}catch(e){}
       var up=o.limit&&Date.now()-cur.at>o.limit*60000,s=v?v.s:0,l=v?v.l:'';if(Date.now()-cur.at>1500&&((v&&v.over)||up))R.done({ok:true,score:s,label:l});else R.progress(v&&v.p||0,l,s)}if(o.limit)hud()},500);
     return R}
@@ -304,7 +311,7 @@
     paint()}
 
   /* ---------- Start with party: one button in every game ----------
-     Anyone in the game presses it; every device counts down 3-2-1 together, then the game starts.
+     The leader presses it (anybody else's press asks them); every device counts down 3-2-1 together, then the game starts.
      Party-wired games restart their online match or race (EGParty.onStart / duel().onStart).
      Every other game presses its own start button on each device at the same moment, with the
      same random seed, so puzzles, decks and boards come out the same where the game allows. */
@@ -315,9 +322,14 @@
   var cardOff=false,lastStart=0,cdS=null;
   function here(){return S?duelPlayers():[]}
   function connected(){return !!link&&link.connected()}
+  /* games start when the leader presses Start, and never by themselves (owner's requests). That is whoever the party belongs to, if they are in this game;
+     else whoever leads; else the first in line, so nobody is stuck when their phone is asleep */
+  function bossId(){var h=here().filter(function(m){return !m.away}).map(function(m){return m.id});return !S?null:h.indexOf(S.own)>=0?S.own:h.indexOf(S.leader)>=0?S.leader:h[0]||null}
   function canStart(){return !iOut()&&!(SOLO[game]&&!startFns.length)&&connected()&&here().filter(function(m){return !m.away}).length>=2&&!NOCARD[game]}
-  api.on('party:start',function(m,from){beginStart(m,from)});
-  api.start=pressStart;function pressStart(day){if(!canStart())return;var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};if(day===true&&canDaily())m.day=dayStr();relay('party:start',m);beginStart(m,me)}
+  api.on('party:start',function(m,from){if(S&&from!==bossId()&&from!==S.own&&from!==S.leader)return;beginStart(m,from)});
+  /* somebody else pressed it: the leader is asked, with a button that goes away by itself */
+  var askT=null,askAt=0;api.on('party:ask',function(m,from){var w=find(from);if(!w||bossId()!==me||!canStart()||cdS&&document.getElementById('egpBan')||iOut())return;var b=banner(w.name+' wants to start '+gname(game)+'.');if(!b)return;var k=document.createElement('button');k.type='button';k.textContent='Start';k.onclick=function(){clearTimeout(askT);banner(null);pressStart()};b.appendChild(k);clearTimeout(askT);askT=setTimeout(function(){if(b.contains(k))banner(null)},9000)});
+  api.start=pressStart;function pressStart(day){if(!canStart())return;if(bossId()!==me){var w=find(bossId());if(Date.now()-askAt>2500){askAt=Date.now();relay('party:ask',{});toast('Asked '+(w?w.name:'the leader')+' to start.')}return}var m={id:(Date.now()%1e9)+1,seed:(Math.random()*4294967296)|0,by:name};if(day===true&&canDaily())m.day=dayStr();relay('party:start',m);beginStart(m,me)}
   function beginStart(m,from){if(!m||m.id===lastStart||iOut())return;lastStart=m.id;cardOff=true;openUI=false;paint();
     var t0=Date.now(),what=okDay(m.day)?'Today\'s daily':gname(game),who=from===me?'':(String(m.by||'Someone').slice(0,16)+' pressed start. ');clearInterval(cdS);
     (function tick(){var left=3-Math.floor((Date.now()-t0)/1000);if(left>0){banner(who+what+' starts in '+left+'…');return}
@@ -328,7 +340,7 @@
   function runStart(m,late){var seed=m.seed|0;
     /* in a game for two the first in line deals. The countdowns never end at quite the same moment, and a deal that arrives before the other phone has cleared its table was thrown away, so the dealer waits a little */
     if(!late&&kind==='duel'&&here()[0]&&here()[0].id===me){setTimeout(function(){runStart(m,true)},500);return}
-    if(startFns.length){startFns.forEach(function(fn){try{seeded(seed,function(){fn({seed:seed,by:m.by,day:okDay(m.day)})})}catch(e){console.error(e)}});
+    if(startFns.length){var first=!started;started=true;startFns.forEach(function(fn){try{seeded(seed,function(){fn({seed:seed,by:m.by,day:okDay(m.day)})})}catch(e){console.error(e)}});if(first)tellRoster();
       if(kind==='contest'||kind==='versus')return;toast(kind==='race'?'Race on!':kind==='arena'?'Go! You are all in the same game.':'Go! Good luck.');return}
     var steps=START[game]||[];var i=0;(function next(){if(i>=steps.length){toast(steps.length?'Go! Everyone started together.':'Go! Everyone\'s playing now.');return}
       var e=findStep(steps[i]);if(e){try{seeded(seed+i,function(){e.click()})}catch(x){console.error(x)}}i++;setTimeout(next,350)})()}
@@ -337,10 +349,11 @@
   var pokes=0;addEventListener('pointerdown',function(e){if(cardOff||!document.getElementById('egpCard')||e.target.closest&&e.target.closest('.egp-card,.egp-chip,.egp-ov'))return;if(++pokes>=3){cardOff=true;paint()}},true);
   function paintCard(){var c=document.getElementById('egpCard'),chip=document.getElementById('egpChip'),h=here(),ms=S?api.members():[];
     if(!inP||NOCARD[game]||cardOff||openUI||!canStart()||document.getElementById('egpBan')){c&&c.remove();return}
+    var mine_=bossId()===me,bn=mine_?'':(find(bossId())||{}).name||'the leader';
     var ids=h.map(function(m){return m.id}),away=ms.filter(function(m){return plays(m)&&ids.indexOf(m.id)<0}),note=!connected()?(status||'Connecting to the party…'):h.length<2?(away.length?'Waiting for '+away.map(function(m){return m.name}).join(', ')+' to get here…':'Nobody else is in the party yet.'):
       kind==='duel'?(h.length>2?'The first two in play; everyone else watches.':'Starts a fresh match between you.'):kind==='race'?'Everyone gets the same puzzle. First to finish wins.':kind==='versus'?'You play each other. '+contestNote+(h.length>2?' With more than two, pairs take turns.':''):kind==='contest'?'Everyone gets the same start. '+contestNote:kind==='arena'?(arenaNote||'Everyone plays in the same game, under their party name.'):
       'Everyone starts at the same moment'+(START[game]&&START[game].length?' with the same setup where the game allows.':'.');
-    c=el('egpCard','div','egp-card');var dl=canDaily();if(c.dataset.n!==note+dl){c.dataset.n=note+dl;c.innerHTML='<button type="button" class="go">▶ Start together</button>'+(dl?'<button type="button" class="go dy">Today\'s daily</button>':'')+'<small>'+esc(note)+'</small>';c.querySelector('.go').onclick=function(){pressStart()};if(dl)c.querySelector('.dy').onclick=function(){pressStart(true)};c.querySelector('.go').title=note}
+    c=el('egpCard','div','egp-card');var dl=canDaily();if(c.dataset.n!==note+dl+bn){c.dataset.n=note+dl+bn;if(!mine_){c.innerHTML='<span class="wt" role="status">'+esc(bn)+' starts the game</span>'}else{c.innerHTML='<button type="button" class="go">▶ Start together</button>'+(dl?'<button type="button" class="go dy">Today\'s daily</button>':'')+'<small>'+esc(note)+'</small>';c.querySelector('.go').onclick=function(){pressStart()};if(dl)c.querySelector('.dy').onclick=function(){pressStart(true)};c.querySelector('.go').title=note}}
     if(chip){var r=chip.getBoundingClientRect();c.style.left=Math.round(r.right+6)+'px';c.style.bottom=Math.round(innerHeight-r.bottom)+'px'}}
 
   /* ---------- UI: a small party chip, a sheet, a countdown banner and toasts ---------- */
@@ -365,7 +378,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
 .egp-race button{all:unset;cursor:pointer;display:block;text-align:center;margin-top:6px;padding:6px;border-radius:8px;background:#ff5fa2;color:#1a0b14;font-weight:900}.egp-race.con{pointer-events:none}.egp-race.con button{pointer-events:auto}.egp-race.con .v{min-width:58px}.egp-race.fin{background:#17111f;right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 14%);width:min(340px,88vw);padding:16px;font-size:15px;z-index:2147483000}.egp-race.fin b{font-size:22px;letter-spacing:0;text-transform:none;text-align:center;margin-bottom:8px;color:#fff}.egp-race.fin .n{width:90px}.egp-race .x{background:rgba(255,255,255,.14)!important;color:#fff!important}@media (max-width:520px){.egp-race.con:not(.fin){left:calc(env(safe-area-inset-left,0px) + 76px);right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:auto;display:flex;align-items:center;gap:10px;padding:5px 9px;overflow:hidden;border-radius:999px;background:rgba(20,12,28,.8)}.egp-race.con:not(.fin) b{margin:0;white-space:nowrap;font-size:10px}.egp-race.con:not(.fin) .egbar{display:none}.egp-race.con:not(.fin) .egrw{margin:0;min-width:0;gap:4px}.egp-race.con:not(.fin) .v{min-width:0;white-space:nowrap}.egp-race.con:not(.fin) .n{width:auto;max-width:56px}}.egp-race small{display:block;margin-top:4px;color:#b9a9cc;font-weight:600}\
 .egp-card{position:fixed;z-index:2147482998;font:800 13px/1 system-ui,-apple-system,sans-serif}\
 .egp-card .go{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:9px 13px;border-radius:999px;background:#ff5fa2;color:#1a0b14;font:900 13px/1 system-ui,-apple-system,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap}.egp-card .go:focus-visible{outline:3px solid #fff;outline-offset:2px}\
-.egp-card .go.dy{margin-left:6px;background:#241a33;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}.egp-card small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}\
+.egp-card .wt{display:block;padding:9px 13px;border-radius:999px;background:rgba(20,12,28,.88);color:#fff;font:800 13px/1 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,.22);white-space:nowrap;pointer-events:none}.egp-card .go.dy{margin-left:6px;background:#241a33;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}.egp-card small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}\
 .egp-pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:2147483003;width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:linear-gradient(135deg,#ff5fa2,#ff9e6b);color:#1a0b14;border-radius:16px;padding:12px 14px;font:14px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.45);display:grid;gap:4px}\
 .egp-pull b{font-size:16px;font-weight:900}.egp-pull span{font-weight:700}.egp-pull div{display:flex;gap:8px;margin-top:6px}.egp-pull button{all:unset;cursor:pointer;flex:1;text-align:center;padding:9px;border-radius:10px;background:#1a0b14;color:#fff;font-weight:800}.egp-pull button.alt{background:transparent;color:#1a0b14;box-shadow:inset 0 0 0 1.5px rgba(26,11,20,.5)}.egp-pull button:focus-visible{outline:3px solid #fff}\
 .egp-poll{position:fixed;inset:0;z-index:2147483002;background:rgba(6,3,10,.62);display:flex;align-items:flex-end;justify-content:center;font:14px/1.35 system-ui,-apple-system,sans-serif}\
@@ -397,7 +410,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
       (status?'<p class="note">'+esc(status)+'</p>':'')+
       (S&&n>1&&(find(me)||{}).out!=='lead'?'<div class="sw" role="group" aria-label="Play together or alone"><button type="button" data-a="tog" aria-pressed="'+!solo()+'">'+(solo()&&others()&&others().at!==game?'Join · '+esc(gname(others().at)):'Play together')+'</button><button type="button" data-a="solo" aria-pressed="'+solo()+'">On my own</button></div>'+(solo()?'<p class="note">Games you open are just yours. You\'re still in the party.</p>':''):'')+
       (S&&window.EGFriends&&EGFriends.partyChat()?'<button class="b alt" data-a="chat">💬 Party chat'+(EGFriends.partyNew()?' <span class="unr">'+EGFriends.partyNew()+'</span>':'')+'</button>':'')+
-      (S&&!solo()&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start together</button>'+(canDaily()?'<button class="b alt" data-a="startday"'+(canStart()?'':' disabled style="opacity:.45"')+'>Today\'s daily</button>':'')+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
+      (S&&!solo()&&!NOCARD[game]&&canStart()&&bossId()!==me?'<p class="note" style="font-size:15px;text-align:center;margin:12px 0 0"><b>'+esc((find(bossId())||{}).name||'The leader')+' starts the game</b></p><button class="b alt" data-a="start">Ask to start</button>':S&&!solo()&&!NOCARD[game]?'<button class="b" data-a="start"'+(canStart()?'':' disabled style="opacity:.45"')+'>▶ Start together</button>'+(canDaily()?'<button class="b alt" data-a="startday"'+(canStart()?'':' disabled style="opacity:.45"')+'>Today\'s daily</button>':'')+(canStart()?'':'<p class="note">'+esc(connected()?'Start needs at least two of you in '+gname(game)+'.':'Connecting to the party…')+'</p>'):'')+
       (S&&!solo()&&game!=='hub'&&others_?'<button class="b alt" data-a="here">'+(S.mode==='vote'?'Vote for '+esc(gname(game)):ask?'Suggest '+esc(gname(game))+' to the leader':'Bring everyone to '+esc(gname(game)))+'</button>':'')+
       (S?'<div class="two">'+(iOut()?'':big('pick','Another game'))+(bs||feed?big('set',bs?'Party settings':'Party stats'):'')+'</div>':'')+
       (S&&more==='pick'&&!iOut()?'<h3>'+(S.mode==='vote'?'Vote for another game':ask?'Suggest another game':'Take everyone to another game')+'</h3><div id="egpPick"></div>':'')+
@@ -425,6 +438,6 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
   /* the leader's controls. Making somebody else leader has to be told to everyone before this page stops leading */
   function act(k,id){if(!api.isLeader())return;if(EGPartyUI.lead.act(S,k,id)){if(k==='crown'){link.cast({t:'state',S:S});keep();changed()}else push()}paint()}
   function banner(t,canCancel){var b=document.getElementById('egpBan');if(!t){if(b){b.remove();paintCard()}return}if(!document.body)return;b=el('egpBan','div','egp-ban');b.setAttribute('role','status');
-    b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})}}
+    b.innerHTML='<span>'+esc(t)+'</span>'+(canCancel?'<button>Cancel</button>':'');var x=b.querySelector('button');if(x)x.onclick=function(){send({t:'cancel'})};return b}
   var toastT;function toast(t){if(!document.body)return;var o=el('egpToast','div','egp-toast');o.setAttribute('role','status');o.textContent=t;o.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){o.remove()},3600)}
 })();

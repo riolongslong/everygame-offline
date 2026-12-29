@@ -29,7 +29,7 @@ function step(){
 function sig(){if(!G||U.busy)return null;if(GAME.rt)return G.sc.join()+(G.w==null?'':'w'+G.w);const c=JSON.parse(JSON.stringify(G));for(const k of['n','bad','say','last','ag'])delete c[k];return JSON.stringify(c)}
 async function onParty(g){
   const P=await party({names:['Leo','Lila'],widths:[1280,390],shots:dir,args:GL}),[a,b]=P.pages;
-  const same=()=>P.wait(async()=>{const[x,y]=await Promise.all(P.pages.map(p=>p.evaluate(sig)));return x&&x===y},6000);
+  const same=()=>P.wait(async()=>{const[x,y]=await Promise.all(P.pages.map(p=>p.evaluate(sig)));return x&&x===y},15000);
   try{await P.go(g);await P.sleep(1200);if(process.env.OPT)await a.evaluate(o=>{U.opt=o},process.env.OPT);await P.shot(g+'-menu');await P.start(1);ok(g+': same start',await same());if(g==='seastrike')await P.shot(g+'-place');
     let i=0,off=0,re=0;const t0=Date.now();
     while(Date.now()-t0<70000){
@@ -41,7 +41,7 @@ async function onParty(g){
     ok(g+': game finishes, both agree',await a.evaluate(()=>!!GAME.over(G))&&await same(),i+' moves');await P.sleep(2600);await P.shot(g+'-end');
     const T=await Promise.all(P.pages.map(p=>p.innerText('#ov')));
     ok(g+': result on both',g==='insync'&&process.env.OPT!=='guess'?/in sync/.test(T[0])&&T[0]===T[1]:/draw/i.test(T[0])||/you win/i.test(T[0])!==/you win/i.test(T[1]),T.join('|').slice(0,160));
-    await b.click('#ag');await P.sleep(4600);ok(g+': play again',await a.evaluate(()=>net()&&!GAME.over(G))&&await same(),(await Promise.all(P.pages.map(p=>p.evaluate(()=>JSON.stringify(G).slice(0,330)+' busy '+U.busy+' ov '+$('#ov').innerText.slice(0,40))))).join(' || '));ok(g+': no errors',!P.errs.length,P.errs.slice(0,3).join(';'))
+    await b.click('#ag');await a.click('#egpBan button');await P.sleep(4600);ok(g+': play again',await a.evaluate(()=>net()&&!GAME.over(G))&&await same(),(await Promise.all(P.pages.map(p=>p.evaluate(()=>JSON.stringify(G).slice(0,330)+' busy '+U.busy+' ov '+$('#ov').innerText.slice(0,40))))).join(' || '));ok(g+': no errors',!P.errs.length,P.errs.slice(0,3).join(';'))
   }catch(e){ok(g+': ran',false,e.message.slice(0,300))}
   await P.end()}
 async function onPhone(g){

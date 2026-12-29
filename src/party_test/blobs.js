@@ -22,7 +22,7 @@ await put('Leo',{x:2000,y:2000,m:400,safe:9});await put('Lila',{x:2010,y:2000,m:
 ok('Lila is told who ate them',/Leo ate you/.test(await b.innerText('#dead')),await b.innerText('#dead'));ok('Leo is credited',await a.evaluate(()=>STAT.friend)===1);ok('Lila comes straight back',await wait(()=>b.evaluate(()=>mine().length>0),6000));
 // win
 await put('Sam',{m:1000,safe:9});await sleep(3200);await P.shot('4-won');ok('Sam wins on every screen',(await Promise.all(P.pages.map(p=>p.innerText('#ov')))).every((t,i)=>i===2?/You win/.test(t):/Sam wins/.test(t)));
-await b.click('#again');await sleep(5000);S=await Promise.all(P.pages.map(st));ok('next round starts for everyone, together',S.every(s=>s.g===S[0].g&&s.names==='Leo,Lila,Sam')&&await a.evaluate(()=>W.won===0&&massOf(W.me)<300),JSON.stringify(S.map(s=>s.g)));
+await b.click('#again');await a.click('#egpBan button');await sleep(5000);S=await Promise.all(P.pages.map(st));ok('next round starts for everyone, together',S.every(s=>s.g===S[0].g&&s.names==='Leo,Lila,Sam')&&await a.evaluate(()=>W.won===0&&massOf(W.me)<300),JSON.stringify(S.map(s=>s.g)));
 }else{// the host puts the phone away
 await a.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});await sleep(1500);S=await Promise.all(P.pages.map(st));ok('host backgrounds: another device takes over the same arena',!S[0].host&&S.filter(s=>s.host).length===1&&S[1].names==='Leo,Lila,Sam');
 await a.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});await sleep(800);await same('in step after the handover');
