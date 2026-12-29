@@ -289,3 +289,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 Flipside: go over the game afterwards, with your best moves, your slips and where you should have gone.
 - 2026-12-29 Party: whoever started it always leads again when they are back. GeoGrid: arcade look, six creatures, go again for a dragon or a unicorn, a passport, and answers in reach above the keyboard.
 - 2026-12-29 Shop: 20 hairstyles, 13 moustaches and beards, 12 pets, 9 auras, 8 outfits, and a wardrobe that keeps whole looks.
+- 2026-12-29 Wild Trumps: Swap, Double and Peek, short matches, the call passes after three wins, rivals with faces and lines, a proper table, big racing numbers, packs first on a phone.
