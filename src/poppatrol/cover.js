@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(as
   bal('q',.99,3.4);bal('s',.915,3.5);bal('h',.84,3.5);bal('p',.77,3.4);bal('b',.7,3.4);bal('z',.575,3.5);bal('n',.32,3.5);bal('f',.235,3.4);bal('t',.155,3.4);bal('p',.08,3.4);
   g.save();g.translate(1062,196);g.scale(2.5,2.5);g.scale(-1,1);g.drawImage(balPic('C'),-75,-68,150,130);g.restore();g.fillStyle='#8fd158';
   const fx=(f,x,y,s)=>{g.save();g.translate(x,y);g.scale(s,s);LS=false;drawFx(g,Object.assign({x:0,y:0},f));LS=true;g.restore()};fx({k:'boom',t:.12,l:.42,z:50},632,520,2.6);fx({k:'pop',t:.1,l:.32,c:'#8a5cf0',r:1,z:1},498,470,3.2);fx({k:'pop',t:.12,l:.32,c:'#22b8b0',r:2,z:1},770,610,2.8);
-  const tw=(k,a,b,x,y,s,aim)=>drawTower(g,{k,a,b,id:3,aim,kick:0},x,y,s,1);tw('crab',3,1,820,300,3.7,2.5);tw('stork',3,1,1150,690,3.5,-2.6);tw('bear',3,1,950,690,3.4,-2.7);tw('hedge',3,1,130,705,3.4,-.3);tw('duck',1,2,340,712,4,-.75);tw('dragon',2,1,600,722,3.7,-.8);
+  const tw=(k,a,b,x,y,s,aim)=>drawTower(g,{k,a,b,id:3,aim,kick:0},x,y,s,1);tw('crab',3,1,830,300,3.5,2.5);tw('gun',1,2,1140,690,3.4,-2.6);tw('stork',3,0,935,700,3.3,-2.75);tw('hedge',3,1,120,705,3.2,-.3);tw('duck',0,2,330,712,3.9,-.75);tw('dragon',1,1,610,700,4.1,-.55);
   for(let i=0;i<3;i++){g.save();g.translate(430+i*24,610-i*34);g.scale(2.6,2.6);drawShot(g,{q:'dart'},0,0,-.9+i*.16-.15,0);g.restore()}
   const im=new Image();im.src=logo();await im.decode();g.shadowColor='rgba(20,10,40,.45)';g.shadowBlur=22;g.shadowOffsetY=10;g.drawImage(im,2,-6,660,343);return c.toDataURL('image/webp',.9)});
  fs.writeFileSync(path.join(__dirname,'../../poppatrol/cover.webp'),Buffer.from(u.split(',')[1],'base64'));await b.close()})();
