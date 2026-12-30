@@ -175,9 +175,9 @@ const _v=T3?new T3.Vector3():null;
 /* a court point to screen pixels, plus pixels per foot there: the 2D overlay (meter, arrows, labels) uses this */
 function proj(x,y,z){_v.set(x,z,y).applyMatrix4(cam.matrixWorldInverse);const dep=Math.max(.5,-_v.z),k=H/2/Math.tan(cam.fov*Math.PI/360)/dep;return[W/2+_v.x*k,H/2-_v.y*k,k]}
 function render3D(){const fresh=()=>POOL.forEach(f=>{f.skel.frame=-1;f.skB.frame=-1;f.skK.frame=-1});POOL.forEach(f=>f.owner&&f.cloth());fresh();const side=AR.flip?-1:1;AR.near.visible=cam.position.x*side<27;AR.far.visible=cam.position.x*side>-38;AR.rig.visible=cam.position.y<25;
-  if(AR.reflOn){const f=AR.far.visible,n=AR.near.visible,r=AR.rig.visible,bg=scene.background;AR.far.visible=AR.near.visible=AR.rig.visible=AR.floor.visible=false;AR.blobs.forEach(b=>b.visible=false);scene.background=null;R3.shadowMap.autoUpdate=false;AR.mir.scale.y=-1;
+  if(AR.reflOn){const f=AR.far.visible,n=AR.near.visible,r=AR.rig.visible,bg=scene.background;AR.far.visible=AR.near.visible=AR.rig.visible=AR.floor.visible=false;AR.blobs.forEach(b=>b.visible=false);/* nobody can see hair in a polished floor */POOL.forEach(f=>f.hair&&(f.hair.visible=false));scene.background=null;R3.shadowMap.autoUpdate=false;AR.mir.scale.y=-1;
     R3.setRenderTarget(AR.rt);R3.setClearColor(0,0);R3.clear();R3.render(scene,cam);R3.setRenderTarget(null);fresh();
-    AR.mir.scale.y=1;R3.shadowMap.autoUpdate=true;AR.far.visible=f;AR.near.visible=n;AR.rig.visible=r;AR.floor.visible=true;AR.blobs.forEach(b=>b.visible=true);scene.background=bg}
+    AR.mir.scale.y=1;R3.shadowMap.autoUpdate=true;AR.far.visible=f;AR.near.visible=n;AR.rig.visible=r;AR.floor.visible=true;AR.blobs.forEach(b=>b.visible=true);POOL.forEach(f=>f.hair&&(f.hair.visible=true));scene.background=bg}
   R3.render(scene,cam)}
 /* the play screen: the 3D canvas underneath, a 2D one on top for the meter, arrows and labels */
 function fitCourt(){turnPage();cv=$('#cv');if(!cv||!init3D())return;const st=$('#stage');if(R3.domElement.parentElement!==st)st.insertBefore(R3.domElement,st.firstChild);
