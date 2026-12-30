@@ -1,5 +1,5 @@
 """Builds the small two-player games: one shared engine (duo.js, duo.css) and a script and a style for each game."""
-import os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(H); REPO = os.path.dirname(SRC)
 rd = lambda *p: open(os.path.join(*p)).read()
 GAMES = {  # id: title, theme colour, music (bpm, root, scale, flavour)
@@ -11,6 +11,7 @@ GAMES = {  # id: title, theme colour, music (bpm, root, scale, flavour)
     'slidestones': ('Slide Stones', '#8fd3f5', 94, 60, 'major', 'drift'), 'turbokick': ('Turbo Kick', '#2f9e55', 134, 52, 'minor', 'drive'),
     'ricochet': ('Ricochet', '#d8a55c', 120, 50, 'minor', 'drive'), 'wobblewrestle': ('Wobble Wrestle', '#7a2a7d', 126, 53, 'major', 'drive'),
     'floppyballers': ('Floppy Ballers', '#37b6f0', 130, 60, 'major', 'drive'), 'hedgehop': ('Hedge Hop', '#8cc255', 104, 62, 'major', 'pulse'),
+    'braindrop': ('Brain Drop', '#6a3df0', 112, 53, 'dorian', 'pulse'),
     'ninelives': ('Nine Lives', '#8f6fd6', 92, 57, 'dorian', 'pulse'), 'cuptoss': ('Cup Toss', '#26a878', 116, 60, 'major', 'pulse'), 'tinygp': ('Tiny Grand Prix', '#f0564a', 138, 55, 'major', 'drive'),
     'zoopile': ('Zoo Pile', '#ff9a4a', 100, 60, 'major', 'pulse')}
 # canvas games also get canv.js before their own script; live-action ones get live.js after it. A game without its own .css takes these colours:
@@ -21,7 +22,7 @@ PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': 
         'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#6a2f78', '#2a1240', '#ffffff', '#4a2060')}
 WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
 FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js', 'cuptoss': 'cuptoss_rules.js'}  # goes in before the game itself
-THREE = {'cuptoss'}  # drawn in 3D
+THREE = {'cuptoss', 'braindrop'}  # drawn in 3D
 LIVE = {'tinygp', 'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}
 HEADS = {'floppyballers'}  # these also load the pixel heads (shared/heads.js)
 
@@ -34,6 +35,7 @@ def style(g):
 
 
 def script(g):
+    if g == 'braindrop': return 'const BQ=' + json.dumps(json.load(open(os.path.join(REPO, 'quiz', 'questions.json'), encoding='utf8'))['q'], ensure_ascii=False, separators=(',', ':')) + ';\n' + rd(H, g + '.js')
     if g not in PHYS: return ''.join(rd(H, w) for w in WORDS.get(g, [])) + rd(H, g + '.js')
     return rd(H, 'canv.js') + (rd(H, FIRST[g]) if g in FIRST else '') + rd(H, g + '.js') + (rd(H, 'live.js') if g in LIVE else '')
 kit0, tail = rd(SRC, '_shared', 'kit.html'), rd(SRC, '_shared', 'tail.html')
