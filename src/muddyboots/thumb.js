@@ -1,15 +1,15 @@
 /* A person's thumb, used by thumbs.js (no screen) and bot.js (real taps). Called every frame with M: {S, P, W, H, hit, up, tap(px,py), slide(px,py), press(px,py), lift(), draw(points)}.
    st: what this person remembers during this go. e: how far out they are, in seconds (their timing) */
 module.exports=function thumb(M,st,j){const S=M.S,P=M.P,m=S.me,b=S.ball,nr=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15,W=M.W,H=M.H,hyp=Math.hypot,cl=(v,a,c)=>Math.max(a,Math.min(c,v));if(!st.e){st.e=[nr()*j,nr()*j,nr(),nr()];st.go=Math.random()<.5?1:-1}
- const far=()=>S.kpr.x>.05?-1:1,sq=(x,z)=>{const p=P(x,0,z);M.tap(p.x+nr()*13,p.y+nr()*11)},to=x=>{const p=P(m.x,m.y,0);M.slide(cl(p.x+(x-m.x)*p.k,3,W-3),H*.82)},k=S.k,R=(.86+.3*S.sk)*S.win;
+ const far=()=>S.kpr.x>.05?-1:1,sq=(x,z)=>{const p=P(x,0,z);M.tap(p.x+nr()*13,p.y+nr()*11)},to=x=>{const p=P(m.x,m.y,0);M.slide(cl(p.x+(x-m.x)*p.k,3,W-3),H*.82)},k=S.k,R=(1.08+.22*S.sk)*S.win;
  if(k==='shoot'||k==='volley'||k==='turn'&&S.turned){if(S.ph!=='go'||S.sw)return;const L=.17,bx=b.x+S.bv.x*L,by=b.y+S.bv.y*L,line=m.y-.8;
   // get to where the ball will cross his line (or drop low enough), then let it come
   if(k!=='turn'){const t=S.t;let x=S.x0;if(k==='volley'&&!st.vt){let q=9;for(let u=.8;u<2.6;u+=.03){const X=b.x+S.bv.x*u,z=M.airZ(t+u);if(z>.05&&z<.45&&Math.abs(X-S.x0)<1.9&&Math.abs(X-S.x0)+z<q){q=Math.abs(X-S.x0)+z;st.vt=t+u;st.vx=X}}if(!st.vt){st.vt=1e9;st.vx=S.x0}}if(k==='volley')x=st.vx;to(x-(k==='volley'?st.go*R*.55:0)+st.e[2]*j*3)}
   const d=(bx-m.x-(m.vx||0)*L*.7)/R,v=S.bv.x-(m.vx||0)*.4,near=Math.abs(by-line)<.8;const want=k==='turn'?S.go*.5:k==='volley'?st.go*.55:(st.want||(st.want=Math.random()<.5?.58:-.58));
   if(near&&(d-want)*Math.sign(v)>=0||st.fire){if(!st.fire)st.fire=S.t+Math.max(0,st.e[0]);if(S.t>=st.fire)M.hit()}
   else if(near&&st.e[0]<0&&(d-want+v*-st.e[0]/R)*Math.sign(v)>=0)M.hit();return}
- if(k==='head'){if(S.ph!=='go'||S.tj!=null)return;{const R2=(.62+.28*S.sk)*S.win;to(S.hx-st.go*.5*R2+st.e[2]*j*3)}if(S.t>=S.t0-.26+st.e[0])M.hit();return}
- if(k==='over'){if(S.ph!=='go'||S.tj!=null)return;{const R2=(.66+.29*S.sk)*S.win;to(S.x0-st.go*.5*R2+st.e[2]*j*3)}if(S.t>=S.t0-.37+st.e[0])M.hit();return}
+ if(k==='head'){if(S.ph!=='go'||S.tj!=null)return;{const R2=(.84+.24*S.sk)*S.win;to(S.hx-st.go*.5*R2+st.e[2]*j*3)}if(S.t>=S.t0-.26+st.e[0])M.hit();return}
+ if(k==='over'){if(S.ph!=='go'||S.tj!=null)return;{const R2=(.9+.25*S.sk)*S.win;to(S.x0-st.go*.5*R2+st.e[2]*j*3)}if(S.t>=S.t0-.32+st.e[0])M.hit();return}
  if(k==='turn'){if(S.ph==='go'&&!st.d&&S.t>S.t0*.7+(S.fk?.62:.36)+Math.abs(st.e[0])*2){st.d=1;const s=Math.random()<(S.fk?.85:.96)?-S.ls:S.ls;M.tap(cl(P(m.x,m.y,0).x+s*80,4,W-4),H*.5)}return}
  if(k==='pen'){const w=Math.min(W*.46,300);if(S.ph==='aim'){M.slide(W/2+st.go*(2.75+st.e[2]*.35)/4.4*w/2,H*.8);if(S.t>.75){M.lift();M.hit()}}else if(S.ph==='bar'&&S.mk>=.46+st.e[3]*.1+st.e[1]*1.1&&!st.up){st.up=1;M.up()}return}
  if(k==='fk'){if(S.ph==='aim'&&!st.dr&&S.t>.4){st.dr=1;const s=-Math.sign(S.kpr.x)||1,A=P(b.x,b.y,.1),g=P(s*2.8+st.e[2]*.3,0,0),q=[],bow=s*.12*(.8+st.e[3]*.3);/* a line that bows out */for(let i=0;i<=8;i++){const u=i/8*.8,n=hyp(g.x-A.x,g.y-A.y);q.push([A.x+(g.x-A.x)*u+Math.sin(i/8*Math.PI)*bow*n,A.y+(g.y-A.y)*u])}M.draw(q)}else if(st.dr===1&&S.t>.7){st.dr=2;M.hit()}else if(S.ph==='bar'&&!st.up){if(!st.z){const z=M.zone();st.z=z?z[0]+(z[1]-z[0])*(.5+st.e[2]*.25):.5}if(S.mk>=st.z+st.e[1]*1.0){st.up=1;M.up()}}return}
