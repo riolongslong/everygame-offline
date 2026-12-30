@@ -1,0 +1,11 @@
+/* =================== PIER PRESSURE: THE PIER ===================
+   28 places round the boards. k: s a stall (set, price), f a boat, h a hire stand, p a postcard, and the four corners. Eight sets of two. */
+const PSET=[['Seafood','#c98a5a'],['Sweets','#ff8fc0'],['Fairground','#f39a2c'],['Curiosities','#8a5fd0'],['Rides','#e0453c'],['Music','#f2cf3a'],['Thrills','#2fa06a'],['Showtime','#2f62c0']];
+const S_=(n,s,p)=>({k:'s',n,s,p}),F_=n=>({k:'f',n,p:150}),H_=n=>({k:'h',n,p:120}),P_=()=>({k:'p',n:'Postcard'});
+const PLACE=[{k:'start',n:'The Turnstile'},S_('Whelk Stall',0,60),P_(),S_('Chip Shop',0,70),F_('Paddle Steamer'),S_('Rock Shop',1,100),S_('Candyfloss Cart',1,110),
+ {k:'wheel',n:'The Big Wheel'},S_('Hook-a-Duck',2,140),S_('Coconut Shy',2,150),H_('Donkey Rides'),S_('Fortune Teller',3,180),F_('Speedboat Trips'),S_('Hall of Mirrors',3,190),
+ {k:'well',n:'The Wishing Well'},S_('Helter-Skelter',4,220),P_(),S_('Dodgems',4,230),F_('Fishing Smack'),S_('Bandstand',5,260),S_('Tea Dance',5,280),
+ {k:'gust',n:'A Big Gust'},S_('Ghost Train',6,300),H_('Deckchair Hire'),S_('Log Flume',6,320),P_(),S_('Pier Theatre',7,360),S_('Grand Ballroom',7,400)];
+const LVN=['','Awning up','Lights on','Star attraction'];
+/* postcards: words, then what happens. +n -n money (what you pay goes in the well), to a place, by steps, each: from or to every player, up: for every step of building you own */
+const POST=[['Sunny bank holiday. Takings are up!',{m:150}],['You find a tenner in an old coat. Then nine more.',{m:100}],['First prize in the knobbly knees contest.',{m:80}],['Your sandcastle wins the cup.',{m:120}],['A seagull has your chips. And your wallet.',{m:-100}],['Storm damage. Pay for every awning, light and attraction you own.',{up:35}],['Sun cream, sun hats, sun loungers. It adds up.',{m:-80}],['You paint the railings. All of them.',{m:-60}],['It’s your birthday! Everybody gives you something.',{each:40}],['Ice creams are on you.',{each:-30}],['Free ride back to the Turnstile.',{to:0}],['The Ballroom is having an open evening. Go and see.',{to:27}],['Fancy a boat trip? Go to the next boat.',{boat:1}],['You left your towel behind. Go back three places.',{by:-3}],['A gust of wind carries you up on to the Big Wheel.',{wheel:1}],['Quick, the tide’s coming in! On three places.',{by:3}]];
