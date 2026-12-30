@@ -489,6 +489,7 @@ COV.luckydozen=imgCov('luckydozen','#7a0f5a');COV.littlebang=imgCov('littlebang'
 COV.hedgehop=imgCov('hedgehop','#8cc255');
 COV.ninelives=imgCov('ninelives','#6d4fc0');
 COV.cuptoss=imgCov('cuptoss','#26a878');
+COV.bonkerskarts=imgCov('bonkerskarts','#2a7fe0');
 COV.braindrop=imgCov('braindrop','#4326c9');
 COV.tinygp=imgCov('tinygp','#d94a45');
 COV.doughrings=imgCov('doughrings','#1c1422');
