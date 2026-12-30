@@ -66,7 +66,12 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   const bl=toLocal(p,b.x,b.y,b.z);
   /* both hands on the ball */
   const two=(x,y,z,w=.36)=>{for(const L of[1,0]){const sg=L?1:-1;setV(P,L?PZ.lx:PZ.rx,x+sg*w,y-.05,z-.1);setV(P,L?PZ.hdL:PZ.hdR,-sg*.25,.45,.85);setV(P,L?PZ.pnL:PZ.pnR,-sg,.05,.1)}};
-  if(drib){const left=mvA||p.hsw?bl[0]>.05:(p.hand||1)<0,i=left?PZ.lx:PZ.rx,j=left?PZ.rx:PZ.lx,sg=left?1:-1,low=bl[1]<1.7;setV(P,i,bl[0]+sg*.03,Math.max(bl[1]+.5,2.6-cr*.55),bl[2]-.2);setV(P,left?PZ.hdL:PZ.hdR,-sg*.08,low?-.42:-.12,1);setV(P,left?PZ.pnL:PZ.pnR,0,-1,-.12);
+  const hands=f.A.hw||(f.A.hw=[{w:0},{w:0}]);hands[0].on=hands[1].on=0;
+  if(drib){const hu=p.hsw?clamp((now-p.hsw.t)/HSW[p.hsw.k],0,1):9,left=p.hsw?(hu<.4?p.hsw.h<0:p.hand<0):mvA?bl[0]>.05:(p.hand||1)<0,i=left?PZ.lx:PZ.rx,j=left?PZ.rx:PZ.lx,sg=left?1:-1,low=bl[1]<1.7;
+    if(mvA){setV(P,i,bl[0]+sg*.03,Math.max(bl[1]+.5,2.6-cr*.55),bl[2]-.2);setV(P,left?PZ.hdL:PZ.hdR,-sg*.08,low?-.42:-.12,1);setV(P,left?PZ.pnL:PZ.pnR,0,-1,-.12)}
+    else{/* the hand stays on the ball while he has it, follows through, and goes to meet it (dribHand) */const o={},h=left?-1:1,q=p.hsw?(hu<.4?[bl[0],Math.max(bl[1]+.46,2.1),bl[2]-.26]:dribHand(p,lerp(.72,.999,(hu-.4)/.6),h,o)):dribHand(p,p.dc||0,h,o),n=o.n||[0,1,0],d=[-n[0]*(n[2]-n[1]*.2),-n[1]*(n[2]-n[1]*.2)-.2,1-n[2]*(n[2]-n[1]*.2)],X=hands[left?0:1];
+      /* what was left over from a catch or a move is in the hand too */if(!p.hsw&&(p.dc||0)<HD&&now-p.dOfT<.3){const e=dribPos(p);q[0]+=bl[0]-e[0];q[1]+=bl[1]-e[1];q[2]+=bl[2]-e[2]}setV(P,i,...q);setV(P,left?PZ.hdL:PZ.hdR,...d);setV(P,left?PZ.pnL:PZ.pnR,-n[0],-n[1],-n[2]);X.on=!p.hsw||hu<.25||hu>.4?1:0}
+    if(p.hsw&&p.hsw.k==='legs'){const k=Math.sin(hu*Math.PI),fw=p.hsw.h>0?PZ.fl:PZ.fr,bk=fw===PZ.fl?PZ.fr:PZ.fl;P[fw+2]=lerp(P[fw+2],1.25,k);P[bk+2]=lerp(P[bk+2],-1.0,k);P[fw]=lerp(P[fw],fw===PZ.fl?.6:-.6,k);P[bk]=lerp(P[bk],bk===PZ.fl?.65:-.65,k)}
     setV(P,j,-sg*.98,3.7-run*.1,.68+run*.2);setV(P,left?PZ.hdR:PZ.hdL,sg*.35,.35,.8);setV(P,left?PZ.pnR:PZ.pnL,-sg*.5,-.2,.8);P[PZ.twi]+=sg*-.16;P[PZ.rol]+=sg*-.05;
     if(mvA){const u=ac.u,o=ac.out||0;/* sell it with the shoulders and hips, then go: out is to his left when positive */const jab=Math.sin(seg(u,0,.4)*Math.PI),go2=Math.sin(seg(u,.3,1)*Math.PI);if(ak!=='step'&&ak!=='hesi'){P[PZ.px]+=o*(-jab*.34+go2*.3);P[PZ.rol]+=o*(jab*.3-go2*.26);P[PZ.twi]+=o*(-jab*.25+go2*.3);P[PZ.pit]+=.16*go2;P[PZ.shr]=.05*jab}
       if(ak==='btl'){const k=Math.sin(u*Math.PI),fw=(p.hand||1)>0?PZ.fl:PZ.fr,bk=fw===PZ.fl?PZ.fr:PZ.fl;P[fw+2]=lerp(P[fw+2],1.35,k);P[bk+2]=lerp(P[bk+2],-1.05,k);P[fw]=lerp(P[fw],fw===PZ.fl?.55:-.55,k);P[bk]=lerp(P[bk],bk===PZ.fl?.6:-.6,k);P[fw+1]=lerp(P[fw+1],ANK,k);P[bk+1]=lerp(P[bk+1],ANK+.08,k)}
@@ -121,7 +126,8 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   // ----- eyes on the ball, or on the rim when shooting
   const look=p.lk?toLocal(p,...p.lk):p.shoot>0||ft<.8?toLocal(p,HOOP.x,HOOP.y,HOOP.z):has&&p.spd<12?toLocal(p,HOOP.x,HOOP.y+4,6):bl,ly=look[1]-5.9;P[PZ.hy]=clamp(Math.atan2(look[0],look[2]),-1.15,1.15);P[PZ.hp]=clamp(-Math.atan2(ly,Math.max(1,hyp(look[0],look[2]))),-.7,.45);if(p.cele&&p.cele.k==='down')P[PZ.hp]=.5;
   // ----- smooth and solve
-  let C=A0.cur;if(!C)C=A0.cur=Float32Array.from(P);else{const fast=p.shoot>0||ac||pt<.38||b.ps&&b.ps.to===p||p.catT!=null&&now-p.catT<.3?1.7:1;for(let i=0;i<PZ.N;i++)C[i]+=(P[i]-C[i])*(1-Math.exp(-RATE[i]*fast*dt))}
+  let C=A0.cur;if(!C)C=A0.cur=Float32Array.from(P);else{const fast=p.shoot>0||ac||pt<.38||b.ps&&b.ps.to===p||p.catT!=null&&now-p.catT<.3?1.7:1;for(let i=0;i<PZ.N;i++)C[i]+=(P[i]-C[i])*(1-Math.exp(-RATE[i]*fast*dt))
+    /* a hand on the ball is exactly on it, not a moment behind */for(const s of[0,1]){const X=hands[s];X.w=clamp(X.w+(X.on?dt*8:-dt*9),0,1);if(X.w>0&&X.on)for(const o of s?[PZ.rx,PZ.hdR,PZ.pnR]:[PZ.lx,PZ.hdL,PZ.pnL])for(let k=0;k<3;k++)C[o+k]=lerp(C[o+k],P[o+k],ez(X.w))}}
   f.root.position.set(p.x,zz,p.y);f.root.rotation.y=p.yaw;f.root.scale.setScalar(sc);solvePose(f,C);if(MV&&(!window.__photo||window.__photo===2)&&!MVOFF.on)mvFor(p,f,C,dt,now,{ak,ac,has,air,guard,screen,boxing,drib,mvA,bl:bl[0],vx,vz})}
 const MVOFF={on:false};
 

@@ -42,13 +42,13 @@ function stickVec(){if(S.stk&&S.stk.m>.12)return camVec(S.stk.x,S.stk.y,S.stk.m)
    Let go while it is completely full and the whole bar lights up green, and that shot always goes in. No green zone to aim at and no other colours.
    What you see is what counts: it looks full for exactly as long as the green window lasts, then slips back down. */
 const meterFill=(f,m)=>{const a=1-m.win/2,b=1+m.win/2;return f<a?clamp(f/a,0,1)*.97:f<=b?1:Math.max(.5,.93-(f-b)*1.5)};
-function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+4.4),k=mp[2],h=clamp(k*5.4,84,176),w=clamp(k*.5,10,17),sd=mp[0]>W*.62?-1:1,x0=mp[0]+sd*clamp(k*1.75,30,74),yb=clamp(mp[1]+h*.5,h+58,H-16),age=live?0:S.t-Q.t,won=!live&&Q.green,u=live?meterFill((S.t-m.t0)/m.T,m):won?1:meterFill(Q.f,m);
+function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+4.4),k=mp[2],h=clamp(k*3.3,52,96),w=clamp(k*.32,6.5,10),sd=mp[0]>W*.62?-1:1,x0=mp[0]+sd*clamp(k*1.55,22,52),yb=clamp(mp[1]+h*.5,h+52,H-16),age=live?0:S.t-Q.t,won=!live&&Q.green,u=live?meterFill((S.t-m.t0)/m.T,m):won?1:meterFill(Q.f,m);
   // a slice of a big ring: it leans out at the bottom and curls back over the shooter at the top
   const R=h*1.35,A0=.32,A1=-.44,cx=x0-sd*R*Math.cos(A0)+sd*h*.1,cy=yb-R*Math.sin(A0),half=v=>w*(.34+.3*v),pt=(v,o)=>{const a=A0+(A1-A0)*v,r=R+o;return[cx+sd*r*Math.cos(a),cy+r*Math.sin(a)]};
   const shape=(to,gr)=>{const N=Math.max(2,Math.ceil(22*to));g.beginPath();for(let i=0;i<=N;i++){const v=to*i/N,q=pt(v,half(v)+gr);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])}for(let i=N;i>=0;i--){const v=to*i/N,q=pt(v,-half(v)-gr);g.lineTo(q[0],q[1])}g.closePath()};
   g.save();g.globalAlpha=live?1:clamp((won?.85:.6)-age,0,.3)/.3;
   shape(1,2.5);g.fillStyle='rgba(8,10,16,.55)';g.fill();
-  if(won){const pu=1+Math.max(0,.18-age)*14;g.shadowColor='#2bff5a';g.shadowBlur=26*pu;shape(1,pu-1);g.fillStyle='#35f05c';g.fill();g.fill();g.shadowBlur=0;shape(1,-w*.24);g.fillStyle='rgba(214,255,220,.7)';g.fill()}
+  if(won){const pu=1+Math.max(0,.18-age)*14;g.shadowColor='#2bff5a';g.shadowBlur=15*pu;shape(1,pu-1);g.fillStyle='#35f05c';g.fill();g.fill();g.shadowBlur=0;shape(1,-w*.24);g.fillStyle='rgba(214,255,220,.7)';g.fill()}
   else{shape(1,0);g.fillStyle='#f3f5f9';g.fill();if(u>.01){shape(u,-1.2);g.fillStyle='#0b0d13';g.fill()}
-    if(!live&&Q.txt){const q=pt(1,0),fs=clamp(k*.8,14,20);g.font=`italic 900 ${fs}px "Barlow Condensed",sans-serif`;g.textAlign=sd>0?'left':'right';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(6,8,14,.85)';g.strokeText(Q.txt,q[0]+sd*w,q[1]);g.fillStyle='#f3f5f9';g.fillText(Q.txt,q[0]+sd*w,q[1])}}
+    if(!live&&Q.txt){const q=pt(1,0),fs=clamp(k*.7,13,17);g.font=`italic 900 ${fs}px "Barlow Condensed",sans-serif`;g.textAlign=sd>0?'left':'right';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(6,8,14,.85)';g.strokeText(Q.txt,q[0]+sd*w,q[1]);g.fillStyle='#f3f5f9';g.fillText(Q.txt,q[0]+sd*w,q[1])}}
   g.restore()}

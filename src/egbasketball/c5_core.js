@@ -80,27 +80,46 @@ function switchBtn(){if(!TEAM()||S.ph!=='live'&&S.ph!=='air'&&S.ph!=='loose'||S.
 const HOLD=h=>[-.42*h,3.45,.98];
 function carryPos(p){const A0=p.act,h=p.hand||1;if(p.shoot>0&&p.shotK)return p.shotK==='dunk'?dunkBall(p.dunkTy|0,p.shoot):shotBall(p.shotK,p.shoot,p.sHand||1);
   if(A0&&A0.ball)return A0.ball(p,A0.u,h);
-  if(p.drb)return dribPos(p);
+  if(p.drb)return p.hsw?swapPos(p):dribPos(p);
   const e=p.catT!=null?S.t-p.catT:9;let q=HOLD(h);if(p.rebT&&S.t-p.rebT<.55){const k=ez((S.t-p.rebT-.25)/.3);q=[lerp(0,q[0],k),lerp(6.4,q[1],k),lerp(.55,q[2],k)]}
   else if(e<.26&&p.catP){const k=ez(e/.26);q=q.map((v,i)=>lerp(p.catP[i],v,k))}else{q[0]+=Math.sin(S.t*2.6)*.12;q[1]+=Math.sin(S.t*3.3)*.05}return q}
 /* the bounce: pushed down hard, up into the hand; faster and further ahead at speed */
-/* changing hands on the run (owner: they only ever used one): one low bounce across the front, started from the top of a dribble. It is only
-   looking after the ball, not a move: nobody is beaten by it. He keeps the ball on the side away from his man, on the outside by the touchline,
-   and otherwise swaps now and then, the better his handling the more often */
-const HSW=.4,lefty=p=>p.num%7===3;
-function handTick(p){const w=p.hsw;if(w){if(S.t-w.t>=HSW||!p.drb||p.act||p.shoot>0)p.hsw=null;else return}
-  if(!p.drb||p.act||p.shoot>0||p.back>S.t||Math.abs(Math.sin(p.dph||0))<.93)return;if(p.swN==null||p.swN<S.t-6)p.swN=S.t+rnd(.8,2.2);if(S.t<(p.swT||0))return;
+/* the dribble (owner: it looked like the 1970s). The ball is not patted up and down: it comes up into the hand, the hand rides it back and round on
+   the side of the ball, then throws it down and out in front. On the run that is one long bounce every two or three strides, about chest high;
+   standing it is low, wide and hard, with a wait in the pocket. dc is where in one bounce he is: up to HD it is in his hand, then down, then up */
+const HD=.44,DN=.62;
+function dribShape(p){const run=clamp((p.spd-3)/11,0,1),d=p.dNear??9,tight=(1-run*.6)*clamp((6.5-d)/3.5,0,1),j=p.dj||(p.dj=[1,1,0]),L=(a,b)=>lerp(a,b,run),hi=(1-tight*.16)*j[1];
+  return{T:L(.6-tight*.12,.68)*j[0],c0:[L(1.12+tight*.12,.95),L(2.62,3.4)*hi,L(.85,1.6)],c1:[L(1.42+tight*.18,1.2),L(3.0,3.85)*hi,L(.2-tight*.25,1.0)+j[2]],c2:[L(1.1,.95),L(2.45,3.0)*hi,L(1.0,1.8)],fl:[L(1.0,.85),BALL_R,L(1.15,3.0)]}}
+/* the ball beside him, and where the hand touches it (n: from the ball to the hand) */
+function dribPos(p,c,h,want){const G=dribShape(p);c=c??p.dc??0;h=h||p.hand||1;let q,n;const mix=(a,b,u)=>a.map((v,i)=>lerp(v,b[i],u));
+  if(c<HD){const u=c/HD;/* one smooth sweep: caught, drawn back, pushed out */const a=(1-u)*(1-u),b=2*u*(1-u),d=u*u,m=G.c1.map((v,i)=>2*v-(G.c0[i]+G.c2[i])/2);q=G.c0.map((v,i)=>a*v+b*m[i]+d*G.c2[i]);const s=Math.sin(u*Math.PI);n=[.2+.75*s*(1-u*.35),.95-.62*s*(1-u*.4),-.05-.4*s]}
+  else if(c<DN){const u=(c-HD)/(DN-HD);q=mix(G.c2,G.fl,u);q[1]=lerp(G.c2[1],G.fl[1],u*(.72+.28*u));n=[.2,.95,-.1]}
+  else{const u=(c-DN)/(1-DN);q=mix(G.fl,G.c0,u);q[1]=lerp(G.fl[1],G.c0[1],1-(1-u)*(1-u));n=[.2,.95,-.05]}
+  const l=Math.hypot(n[0],n[1],n[2]);q[0]*=-h;q[1]/=1;if(want)want.n=[-n[0]/l*h,n[1]/l,n[2]/l];return q}
+/* where the dribbling hand is when the ball has left it: it follows through, then goes to meet the ball coming up */
+function dribHand(p,c,h,out){const w={},q=dribPos(p,c<HD?c:c<.8?HD-.001:0,h,w),r=(o,n)=>[o[0]+n[0]*.44,o[1]+n[1]*.44+.02,o[2]+n[2]*.44-.26];if(c<HD){out.n=w.n;return r(q,w.n)}
+  const a={},b={},A=dribPos(p,HD-.001,h,a),B=dribPos(p,0,h,b),u=ez((c-HD)/(1-HD)),s=Math.sin(Math.PI*(c-HD)/(1-HD)),ra=r(A,a.n),rb=r(B,b.n);out.n=a.n.map((v,i)=>lerp(v,b.n[i],u));return ra.map((v,i)=>lerp(v,rb[i],u)+[0,-.34*s,.16*s][i])}
+/* changing hands: one low bounce across the front, between the legs when he is standing, or round the back on the move. It is only looking after the
+   ball, not a move: nobody is beaten by it. He keeps it on the side away from his man, on the outside by the touchline, and otherwise swaps
+   to his own rhythm, the better his handling the more often */
+const HSW={front:.36,legs:.42,back:.46},lefty=p=>p.num%7===3;
+function handTick(p){const w=p.hsw;if(w){if(S.t-w.t>=HSW[w.k]||!p.drb||p.act||p.shoot>0){p.hsw=null;p.dc=0}else return}
+  if(!p.drb||p.act||p.shoot>0||p.back>S.t||!(p.dc>.2&&p.dc<HD))return;if(p.swN==null||p.swN<S.t-6)p.swN=S.t+rnd(.6,1.8);if(S.t<(p.swT||0))return;
   const h=p.hand||1,d=manOf(p)||nearestDef(p).d,k=d?near(d,p):99;let go=0;if(k<6.5){const q=toLocal(p,d.x,d.y,4),sd=q[0]<0?1:-1;if(Math.abs(q[0])>.7)go=sd===h;else go=S.t>p.swN}
   else if(Math.abs(p.x)>17&&p.spd>5){const q=toLocal(p,0,p.y,4),sd=q[0]<0?1:-1;go=sd===h}else go=S.t>p.swN;
-  if(!go)return;p.hsw={t:S.t,h};p.hand=-h;p.swT=S.t+1.1;p.swN=S.t+rnd(1.6,4.6)*clamp(1.9-at(p,'hnd')*.011,.8,1.5)*(p.hand===(lefty(p)?-1:1)?1.25:.8);w||(p.dph=Math.PI*.5)}
-function dribPos(p){const w=p.hsw;if(w&&p.drb){const u=clamp((S.t-w.t)/HSW,0,1),k=ez(u),run=clamp(p.spd/16,0,1),x=.98-run*.1;return[-lerp(w.h*x,-w.h*x,k),Math.max(.42,2.7-Math.sin(k*Math.PI)*2.3),lerp(.6,1.75,run)+Math.sin(k*Math.PI)*.35]}
-  const s=Math.sin(p.dph||0),hgt=Math.abs(s),run=clamp(p.spd/16,0,1),h=p.hand||1;return[-(.98-run*.1)*h,Math.max(BALL_R/(p.fig?p.fig.size:1),lerp(.4,2.75-(p.def?0:run*.1),hgt)),lerp(.55,1.75,run)+Math.cos(p.dph||0)*.08]}
-function placeHeld(p,dt){const b=S.ball;if(p.drb)handTick(p);if(p.hsw){const u=(S.t-p.hsw.t)/HSW;if(u>.5&&!p.hsw.b){p.hsw.b=1;sfx('bounce')}p.dph=Math.PI*.5}else if(p.drb&&!(p.act&&p.act.ball)&&!(p.shoot>0)){const pr=Math.sin(p.dph||0);p.dph=(p.dph||0)+dt*Math.PI*(2.55+p.spd*.035)*1.0;const s=Math.sin(p.dph);if(pr>0!==s>0)sfx('bounce')}
-  const q=toWorld(p,carryPos(p));b.x=q.x;b.y=q.y;b.z=Math.max(BALL_R,q.z);b.vx=p.vx;b.vy=p.vy;b.vz=0}
-function giveBall(p,how){const b=S.ball;for(const q of allPl())q.hold=false;b.own=p;b.ps=null;b.fl=null;b.inNet=false;p.hold=true;p.drb=false;p.def=false;S.holder=p;S.holdT=S.t;p.th=rnd(.25,.6);p.pumped=0;p.drive=null;p.dph=1.6;
+  if(!go)return;const g=at(p,'hnd'),slow=p.spd<3.2,r=Math.random(),K=slow&&g>66&&r<.45?'legs':!slow&&p.spd<13&&g>72&&k>3.6&&r<.3?'back':'front';p.hsw={t:S.t,h,k:K,f:toLocal(p,S.ball.x,S.ball.y,S.ball.z)};p.hand=-h;p.swT=S.t+.95;p.swN=S.t+(slow?rnd(1,2.9):rnd(1.7,4.4))*clamp(1.9-g*.011,.8,1.5)*(p.hand===(lefty(p)?-1:1)?1.25:.8)}
+function swapPos(p){const w=p.hsw,u=clamp((S.t-w.t)/HSW[w.k],0,1),e=dribPos(p,0,p.hand),m=u<.52?u/.52:(u-.52)/.48,x=lerp(w.f[0],e[0],ez(u)*.6+u*.4),mid=w.k==='legs'?.05:w.k==='back'?-1.25:1.15+clamp(p.spd/16,0,1)*1.1,top=w.k==='back'?.9:BALL_R,y=u<.52?lerp(w.f[1],top,m*(.7+.3*m)):lerp(top,e[1],1-(1-m)*(1-m)),b=4*u*(1-u);return[x,y,lerp(lerp(w.f[2],e[2],u),mid,b)]}
+function placeHeld(p,dt){const b=S.ball,was=p.dOn;let loc=null;if(p.drb)handTick(p);
+  if(p.drb&&!(p.act&&p.act.ball)&&!(p.shoot>0)){const d=manOf(p)||nearestDef(p).d,nr=d?near(d,p):99;p.dNear=p.dNear==null?nr:p.dNear+(nr-p.dNear)*Math.min(1,dt*4);
+    if(p.hsw){loc=swapPos(p);const u=(S.t-p.hsw.t)/HSW[p.hsw.k];if(u>.5&&!p.hsw.b){p.hsw.b=1;if(p.hsw.k!=='back')sfx('bounce')}}
+    else{const c0=p.dc??0;p.dc=c0+dt/dribShape(p).T;if(c0<DN&&p.dc>=DN)sfx('bounce');if(p.dc>=1){p.dc-=1;/* no two bounces the same */p.dj=[rnd(.92,1.1),rnd(.95,1.07),rnd(-.14,.14)];if(p.spd<4&&Math.random()<.16)p.dj[0]=1.32}loc=dribPos(p)}
+    /* out of a move, a catch or a change of hands: it flows on from where the ball was */
+    if(!was){const q=toLocal(p,b.x,b.y,b.z);p.dOff=q.map((v,i)=>clamp(v-loc[i],-2.4,2.4));p.dOfT=S.t}p.dOn=1;const e=S.t-p.dOfT;if(e<.3){const k=1-ez(e/.3);loc=loc.map((v,i)=>v+p.dOff[i]*k);loc[1]=Math.max(BALL_R,loc[1])}}else p.dOn=0;
+  const q=toWorld(p,loc||carryPos(p));b.x=q.x;b.y=q.y;b.z=Math.max(BALL_R,q.z);b.vx=p.vx;b.vy=p.vy;b.vz=0}
+function giveBall(p,how){const b=S.ball;for(const q of allPl())q.hold=false;b.own=p;b.ps=null;b.fl=null;b.inNet=false;p.hold=true;p.drb=false;p.def=false;S.holder=p;S.holdT=S.t;p.th=rnd(.25,.6);p.pumped=0;p.drive=null;p.dc=.12;p.dOn=0;p.hsw=null;
   if(how==='catch'){p.catT=S.t;p.catP=toLocal(p,b.x,b.y,b.z).map((v,i)=>clamp(v,[-1.5,1.6,-.6][i],[1.5,7.6,1.9][i]));p.catP=[p.catP[0],p.catP[1],p.catP[2]];sfx('tap')}
   if(how==='reb'){p.rebT=S.t;sfx('tap')}if(S.ph!=='net'&&S.ph!=='inb')setMe(p);if(p===S.me){S.dir=null;S.dunkRoll=null}}
-const startDrib=(p)=>{if(p.drb||!p.hold)return;p.drb=true;p.dph=Math.PI*.5;p.hsw=null;/* off on the side away from his man, or with his better hand */const d=manOf(p)||nearestDef(p).d,q=d&&near(d,p)<6?toLocal(p,d.x,d.y,4)[0]:0;p.hand=Math.abs(q)>.6?q<0?-1:1:lefty(p)?-1:1};
+const startDrib=(p)=>{if(p.drb||!p.hold)return;p.drb=true;p.dc=.14;p.dOn=0;p.hsw=null;/* off on the side away from his man, or with his better hand */const d=manOf(p)||nearestDef(p).d,q=d&&near(d,p)<6?toLocal(p,d.x,d.y,4)[0]:0;p.hand=Math.abs(q)>.6?q<0?-1:1:lefty(p)?-1:1};
 /* ---------- passing: a wind-up, a real flight to the hands, a catch ---------- */
 function pass(from,to,o){if(!from.hold||from.act&&from.act.k==='pass'||from.shoot>0)return false;const d=near(from,to),bl=laneRisk(from,to,foes(from),2.1);let ty=o&&o.ty;if(!ty&&(to.cut||to.job&&(to.job.k==='roll'||to.job.k==='cut')||S.adv&&to.spd>11)&&toHoop(to)<18&&toHoop(to)>3.5&&d>8&&d<40&&at(to,'dnk')>60&&S.mode==='live'&&foes(to).filter(q=>toHoop(q)<6).length<(to===S.me?1:2)&&(to.vx*(HOOP.x-to.x)+to.vy*(HOOP.y-to.y))>0)ty='oop';if(!ty)ty=d>32?'lob':bl>.25&&d<24?'bounce':d>20&&bl>.1?'over':d<6?'hand':'chest';
   from.drb=false;S.meter=null;from.shoot=0;const T=ty==='hand'?.16:.3,rel=ty==='hand'?.5:.42;const a0=from.yaw;setAct(from,'pass',T,{ty,to,ball:(p,u)=>ty==='over'||ty==='lob'?[0,lerp(5.2,7.1,ez(u/rel)),lerp(.8,.2,ez(u/rel))]:[0,lerp(3.6,4.35,ez(u/rel)),lerp(.95,.62,Math.sin(Math.min(1,u/rel)*Math.PI))+(u>rel*.7?.5:0)],
@@ -117,22 +136,33 @@ function stepPass(){const b=S.ball,P=b.ps,u=clamp((S.t-P.t0)/P.T,0,1),to=P.to,oo
 
 /* ---------- shots in flight, the rim, and the ball running loose ---------- */
 function launch(p,kind,make,o){const b=S.ball,A0=p.act;const rel=toWorld(p,p.shotK==='dunk'?dunkBall(p.dunkTy|0,1):shotBall(p.shotK||kind,1,p.sHand||1));p.hold=false;p.drb=false;p.shoot=0;p.relT=S.t;p.relK=kind;p.relH=p.sHand||1;b.own=null;S.holder=null;S.shooter=p;S.touch=p.team;S.ph='air';
-  const d=hyp(HOOP.x-rel.x,HOOP.y-rel.y),bank=kind==='lay'&&Math.abs(rel.x)>1.1&&rel.y>4.4;let tgt,then;S.shot=Object.assign({p,kind,make,t:S.t,fx:p.x,fy:p.y},o);
-  if(make){if(o.swish||kind==='lay'&&!bank){tgt={x:HOOP.x,y:HOOP.y,z:HOOP.z+.15};then='swish'}else if(bank){tgt={x:HOOP.x+Math.sign(rel.x)*.55,y:BOARD_Y+BALL_R,z:HOOP.z+1.35};then='bank'}else{const a=Math.atan2(rel.y-HOOP.y,rel.x-HOOP.x)+rnd(-.8,.8)+(Math.random()<.5?Math.PI:0);tgt={x:HOOP.x+Math.cos(a)*RIM,y:HOOP.y+Math.sin(a)*RIM,z:HOOP.z+.2};then='rimin'}}
-  else if(o.air){tgt={x:HOOP.x+rnd(-1,1),y:HOOP.y+rnd(1.6,2.6),z:HOOP.z-.8};then='air'}
-  else{const a=Math.atan2(rel.y-HOOP.y,rel.x-HOOP.x)+(Math.random()<.5?rnd(-.7,.7):Math.PI+rnd(-.8,.8));tgt={x:HOOP.x+Math.cos(a)*RIM*1.05,y:HOOP.y+Math.sin(a)*RIM*1.05,z:HOOP.z+.2};then='out'}
-  const T=(kind==='lay'?.42:kind==='float'?.95:.8)+d*.0185,vz=(tgt.z-rel.z+GRAV*T*T/2)/T;b.x=rel.x;b.y=rel.y;b.z=rel.z;b.fl={t0:S.t,T,p0:rel,p1:tgt,vz,then};sfx('swish')}
-function stepFlight(){const b=S.ball,F0=b.fl,e=S.t-F0.t0,u=Math.min(1,e/F0.T);b.x=lerp(F0.p0.x,F0.p1.x,u);b.y=lerp(F0.p0.y,F0.p1.y,u);b.z=F0.p0.z+F0.vz*u*F0.T-GRAV*(u*F0.T)**2/2;if(u<1)return;b.fl=null;const th=F0.then,s=S.shot;
-  if(th==='swish'){b.x=HOOP.x;b.y=HOOP.y;b.vx=b.vy=0;b.vz=-12;b.inNet=true;S.net=S.t;made()}
-  else if(th==='bank'){sfx('clack');b.fl={t0:S.t,T:.2,p0:{x:b.x,y:b.y,z:b.z},p1:{x:HOOP.x,y:HOOP.y,z:HOOP.z+.1},vz:(HOOP.z+.1-b.z+GRAV*.04/2)/.2,then:'swish'}}
-  else if(th==='rimin'){sfx('rim');S.rimShake=S.t;b.fl={t0:S.t,T:.32,p0:{x:b.x,y:b.y,z:b.z},p1:{x:HOOP.x,y:HOOP.y,z:HOOP.z+.1},vz:(-.1+GRAV*.0512)/.32,then:'swish'}}
-  else if(th==='air'){b.vx=(F0.p1.x-F0.p0.x)/F0.T*.5;b.vy=(F0.p1.y-F0.p0.y)/F0.T*.5;b.vz=-8;missed('Airball!')}
-  else{sfx('rim');S.rimShake=S.t;const ax=b.x-HOOP.x,ay=b.y-HOOP.y,l=hyp(ax,ay)||1,lg=toHoop(s.p)>20,v=rnd(lg?6:3,lg?12:8);b.vx=ax/l*v+rnd(-3,3);b.vy=Math.abs(ay/l*v)*(Math.random()<.2?-.4:1)+rnd(0,3);b.vz=rnd(6,12);missed(pick(['Off the rim','Rattled out','Back iron','Short']))}}
-function stepFree(dt){const b=S.ball;b.vz-=GRAV*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.spin+=dt*hyp(b.vx,b.vy)*.6;if(b.inNet){b.vx*=.8;b.vy*=.8;if(b.z<HOOP.z-1.8)b.inNet=false}
+  S.shot=Object.assign({p,kind,make,t:S.t,fx:p.x,fy:p.y},o);b.x=rel.x;b.y=rel.y;b.z=rel.z;b.fl=flightFor(rel,kind,make,o);sfx('swish')}
+/* from the hand to the ring. Whether it goes in is already settled; this finds a real path that ends that way, so no two shots touch the ring alike:
+   it tries throws a little short, long, left, right, flat or high, plays each against the ring and the glass, and takes the first that fits */
+const R_T=.06;
+function rimPlay(p0,v,T0,cap){const h=1/240,R=BALL_R+R_T;let x=p0.x+v[0]*T0,y=p0.y+v[1]*T0,z=p0.z+v[2]*T0-GRAV*T0*T0/2,vx=v[0],vy=v[1],vz=v[2]-GRAV*T0,t=T0,first=null,last=null;const P=[],H=[];
+  for(let i=0;i<620;i++){vz-=GRAV*h;x+=vx*h;y+=vy*h;z+=vz*h;t+=h;const dx=x-HOOP.x,dy=y-HOOP.y,l=hyp(dx,dy)||1e-4,rx=HOOP.x+dx/l*RIM,ry=HOOP.y+dy/l*RIM,ex=x-rx,ey=y-ry,ez_=z-HOOP.z,d=Math.hypot(ex,ey,ez_);let hit=0;
+    if(d<R){const nx=ex/d,ny=ey/d,nz=ez_/d,vn=vx*nx+vy*ny+vz*nz;x=rx+nx*R;y=ry+ny*R;z=HOOP.z+nz*R;if(vn<0){const e=vn<-3?.56:.3;vx-=(1+e)*vn*nx;vy-=(1+e)*vn*ny;vz-=(1+e)*vn*nz;vx*=.97;vy*=.97;hit=1;if(vn<-1.2)H.push({t,k:'rim',x:rx-HOOP.x,y:ry-HOOP.y,f:-vn});}}
+    if(y<BOARD_Y+BALL_R&&y>BOARD_Y-.5&&vy<0&&Math.abs(x)<3.1&&z>9.2&&z<13.1){y=BOARD_Y+BALL_R;hit=1;H.push({t,k:'glass',x,y:0,f:-vy});vy*=-.62;vz*=.94;vx*=.96}
+    P.push(x,y,z);if(hit){first=first??t;last=t}if(first&&t-first>cap)return null;
+    if(z<HOOP.z-.12&&vz<0){const inn=hyp(x-HOOP.x,y-HOOP.y)<RIM-.18;if(inn)return{in:1,P,H,h,t,v:[vx,vy,vz],first};if(z<HOOP.z-.75)return{in:0,P,H,h,t,v:[vx,vy,vz],first,last}}}return null}
+function flightFor(rel,kind,make,o){const d=hyp(HOOP.x-rel.x,HOOP.y-rel.y),ux=(HOOP.x-rel.x)/(d||1),uy=(HOOP.y-rel.y)/(d||1),lay=kind==='lay',T1=(lay?.42:kind==='float'?.95:.8)+d*.0185,bank=lay&&Math.abs(rel.x)>1.1&&rel.y>4.4,cap=o.ft?.5:1.05,NT=90;let best=null;
+  for(let i=0;i<NT;i++){const T=T1*rnd(lay?.98:.95,lay?1.5:1.13);let ax=0,ay=0;if(bank&&(make?i<60:i<30)){ax=Math.sign(rel.x)*rnd(.15,.7);ay=BOARD_Y+BALL_R-HOOP.y}else{const lo=make?o.swish?rnd(-.16,.16):rnd(-.62,.62):o.air?-rnd(1.5,2.2):(Math.random()<.5?-1:1)*rnd(.3,1.05),la=make?o.swish?rnd(-.1,.1):rnd(-.5,.5):rnd(-.75,.75);ax=ux*lo-uy*la;ay=uy*lo+ux*la}
+    const zt=HOOP.z+(bank&&(make?i<60:i<30)?rnd(.9,1.9):0),v=[(HOOP.x+ax-rel.x)/T,(HOOP.y+ay-rel.y)/T,(zt-rel.z+GRAV*T*T/2)/T];if(v[2]-GRAV*T>-1&&!bank)continue;const T0=Math.max(0,Math.min(T-.03,T-clamp(3.4/Math.max(4,hyp(v[0],v[1])),.1,.5))),r=rimPlay(rel,v,T0,cap);if(!r)continue;
+    const n=r.H.length,fit=make?r.in&&(o.swish?!n:lay||n>0):!r.in&&(o.air?!n:n>0);if(!fit){if(make&&r.in&&!best)best={r,v,T0,T};continue}best={r,v,T0,T};break}
+  if(!best){/* nothing found (it nearly always is): straight down the middle, or off the front */const lo=make?0:-.8,T=T1*1.05,v=[(HOOP.x+ux*lo-rel.x)/T,(HOOP.y+uy*lo-rel.y)/T,(HOOP.z-rel.z+GRAV*T*T/2)/T];return{t0:S.t,T,p0:rel,p1:{x:HOOP.x+ux*lo,y:HOOP.y+uy*lo,z:HOOP.z},vz:v[2],v,T0:T,P:null,H:make?[]:[{t:T,k:'rim',x:ux*lo,y:uy*lo,f:8}],in:make,end:make?[0,0,-11]:[-ux*rnd(2,6)+rnd(-3,3),-uy*rnd(2,6),rnd(5,9)],i:0}}
+  const{r,v,T0,T}=best;/* a miss is anybody's ball from its last touch of the ring */let end=r.t,ev=r.v,P=r.P;if(!r.in&&r.last){const k=Math.max(1,Math.round((r.last-T0)/r.h));P=P.slice(0,k*3);end=T0+k*r.h;const q=r.P,m=k*3;ev=q.length>m+5?[(q[m+3]-q[m])/r.h,(q[m+4]-q[m+1])/r.h,(q[m+5]-q[m+2])/r.h]:r.v}
+  return{t0:S.t,T:end,p0:rel,p1:{x:HOOP.x,y:HOOP.y,z:HOOP.z},vz:v[2],v,T0,P,h:r.h,H:r.H.filter(x=>x.t<=end+.001),in:r.in,end:ev,i:0,air:!r.in&&!r.H.length}}
+function rimHit(x){S.rimShake=S.t;S.hit={k:x.k,x:x.x,y:x.y,f:x.f};if(x.k==='glass')sfx('clack');else if(x.f>2.4)sfx('rim')}
+function stepFlight(){const b=S.ball,F0=b.fl,e=S.t-F0.t0;while(F0.i<F0.H.length&&F0.H[F0.i].t<=e)rimHit(F0.H[F0.i++]);
+  if(e<F0.T){if(e<F0.T0||!F0.P){b.x=F0.p0.x+F0.v[0]*e;b.y=F0.p0.y+F0.v[1]*e;b.z=F0.p0.z+F0.v[2]*e-GRAV*e*e/2}else{const n=F0.P.length/3,a=clamp((e-F0.T0)/F0.h-1,0,n-1),i=Math.floor(a),k=a-i,j=Math.min(n-1,i+1);b.x=lerp(F0.P[i*3],F0.P[j*3],k);b.y=lerp(F0.P[i*3+1],F0.P[j*3+1],k);b.z=lerp(F0.P[i*3+2],F0.P[j*3+2],k)}return}
+  b.fl=null;if(F0.P){const n=F0.P.length;b.x=F0.P[n-3];b.y=F0.P[n-2];b.z=F0.P[n-1]}else{b.x=F0.p1.x;b.y=F0.p1.y;b.z=F0.p1.z}[b.vx,b.vy,b.vz]=F0.end;
+  if(F0.in){b.vx=clamp(b.vx,-5,5);b.vy=clamp(b.vy,-5,5);b.vz=Math.min(-7,b.vz);b.inNet=true;S.net=S.t;made()}else missed(F0.air?'Airball!':'')}
+function stepFree(dt){const b=S.ball;b.vz-=GRAV*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.spin+=dt*hyp(b.vx,b.vy)*.6;if(b.inNet){/* the net holds it to the middle and takes some of its speed */const dx=b.x-HOOP.x,dy=b.y-HOOP.y,l=hyp(dx,dy);b.vx-=dx*90*dt;b.vy-=dy*90*dt;b.vx*=1-3*dt;b.vy*=1-3*dt;if(l>.34){b.x=HOOP.x+dx/l*.34;b.y=HOOP.y+dy/l*.34}b.vz+=(-9-b.vz)*Math.min(1,dt*7);if(b.z<HOOP.z-1.7)b.inNet=false}
   if(!b.inNet&&b.y<BOARD_Y+.25&&b.y>BOARD_Y-.6&&b.z>8.9&&b.z<12.4&&Math.abs(b.x)<3&&b.vy<0){b.vy=Math.abs(b.vy)*.55;sfx('clack')}
   if(b.z<BALL_R&&b.vz<0){b.z=BALL_R;b.vz=Math.abs(b.vz)>4?-b.vz*.62:0;b.vx*=.86;b.vy*=.86;if(Math.abs(b.vz)>1)sfx('bounce')}}
 /* where the ball will be when it comes down to grabbing height, and when */
-function landing(h=8.4){const b=S.ball;let{x,y,z,vx,vy,vz}=b,t=0;if(b.fl){const F0=b.fl;t=Math.max(0,F0.T-(S.t-F0.t0));x=F0.p1.x;y=F0.p1.y;z=F0.p1.z;vx=(F0.p1.x-F0.p0.x)*.25;vy=3.5;vz=8}
+function landing(h=8.4){const b=S.ball;let{x,y,z,vx,vy,vz}=b,t=0;if(b.fl){const F0=b.fl;t=Math.max(0,F0.T-(S.t-F0.t0));x=F0.p1.x;y=F0.p1.y;z=F0.p1.z;vx=(F0.p1.x-F0.p0.x)*.25;vy=3.5;vz=8;/* once it has touched the ring anybody can see where it is going */if(F0.i&&!F0.in&&F0.P){const n=F0.P.length;x=F0.P[n-3];y=F0.P[n-2];z=F0.P[n-1];[vx,vy,vz]=F0.end}}
   for(let i=0;i<60;i++){t+=.03;vz-=GRAV*.03;x+=vx*.03;y+=vy*.03;z+=vz*.03;if(vz<0&&z<=h)break;if(z<BALL_R)break}return{x:clamp(x,-24,24),y:clamp(y,1.2,LEN-1.2),t}}
 function loose(kind){S.ph='loose';S.looseT=S.t;S.looseK=kind;S.ball.own=null;S.holder=null;S.ball.ps=null;S.ball.fl=null;for(const p of allPl()){p.hold=false;p.drb=false}}
 /* anyone whose hands can reach a loose ball may take it; the taller, better placed and braver usually do */
