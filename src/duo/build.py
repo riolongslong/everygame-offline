@@ -36,7 +36,7 @@ def style(g):
 
 def script(g):
     if g == 'braindrop': return 'const BQ=' + json.dumps(json.load(open(os.path.join(REPO, 'quiz', 'questions.json'), encoding='utf8'))['q'], ensure_ascii=False, separators=(',', ':')) + ';\n' + rd(H, g + '.js')
-    if g not in PHYS: return ''.join(rd(H, w) for w in WORDS.get(g, [])) + rd(H, g + '.js')
+    if g not in PHYS: return ''.join(rd(H, w) for w in WORDS.get(g, [])) + rd(H, g + '.js') + (rd(H, 'sea_art.js') if g == 'seastrike' else '')
     return rd(H, 'canv.js') + (rd(H, FIRST[g]) if g in FIRST else '') + rd(H, g + '.js') + (rd(H, 'live.js') if g in LIVE else '')
 kit0, tail = rd(SRC, '_shared', 'kit.html'), rd(SRC, '_shared', 'tail.html')
 for g, (t, col, bpm, root, sc, fl) in GAMES.items():
