@@ -132,6 +132,12 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
 const MVOFF={on:false};
 
 const q1=T3&&new T3.Quaternion(),q2=T3&&new T3.Quaternion(),q3=T3&&new T3.Quaternion(),eu=T3&&new T3.Euler(0,0,0,'YXZ'),J=T3&&Array.from({length:16},()=>V()),tg=T3&&V(),pl=T3&&V();
+/* where an elbow may point (owner's complaint, twice: they bent like nobody's do). Worked out in the chest's own frame from where the hand is: down, a little
+   out and back when the hand is low; out and down when it is up. have: the way it points now, kept if it is within lim radians of that */
+const eA=T3&&V(),eB=T3&&V(),eC=T3&&V(),eQ=T3&&new T3.Quaternion();
+function elbowPole(out,sg,q,sh,w,have,lim){eA.copy(w).sub(sh);const l=eA.length()||1;eC.copy(eA).applyQuaternion(eQ.copy(q).invert());const k=clamp((eC.y+.35)/1.35,0,1),fr=clamp(eC.z/1.4,0,1);eA.divideScalar(l);
+  eB.set(sg*lerp(.34+.1*fr,.8,k),lerp(-1,-.5,k),lerp(-.62,.1,k)).applyQuaternion(q);eB.addScaledVector(eA,-eB.dot(eA));if(eB.lengthSq()<1e-4)eB.set(sg*.3,0,-1).applyQuaternion(q);eB.normalize();
+  if(!have)return out.copy(eB);eC.copy(have).addScaledVector(eA,-have.dot(eA));if(eC.lengthSq()<1e-5)return out.copy(eB);eC.normalize();const c=clamp(eC.dot(eB),-1,1),a=Math.acos(c);if(a<=lim)return out.copy(eC);const u=lim/a,sn=Math.sin(a);if(sn<.02)return out.copy(eB);return out.copy(eB).multiplyScalar(Math.sin((1-u)*a)/sn).addScaledVector(eC,Math.sin(u*a)/sn).normalize()}
 function solvePose(f,C){const B=f.bones,rot=(q,y,x,z)=>q.setFromEuler(eu.set(x,y,z)),at=(o,q,x,y,z,out)=>out.set(x,y,z).applyQuaternion(q).add(o);
   const pel=J[0].set(C[0],C[1],C[2]);rot(q1,C[6],C[3]*.45,C[4]*.6);B[0].position.copy(pel);B[0].quaternion.copy(q1);
   const sp=at(pel,q1,0,.4,0,J[1]);rot(q2,C[5]*.45,C[3]*.85,C[4]*.8);B[1].position.copy(sp);B[1].quaternion.copy(q2);
@@ -140,7 +146,7 @@ function solvePose(f,C){const B=f.bones,rot=(q,y,x,z)=>q.setFromEuler(eu.set(x,y
   const hd=at(nk,q2,0,.27,.02,J[4]);rot(q2,C[21],C[22]+C[3]*.12,C[4]*.2);B[4].position.copy(hd);B[4].quaternion.copy(q2);
   for(const L of[1,0]){const sg=L?1:-1,i=L?5:8,o=L?7:10,h=L?23:29,n=L?26:32,up=clamp((C[o+1]-5)/2.2,0,1);const sh=at(ch,q3,sg*(.74-up*.1),.75+C[37]+up*.2,up*.04,J[5]);tg.set(C[o],C[o+1],C[o+2]);
     // elbows point back and out; tucked under the ball when shooting
-    const el=C[L?35:36];pl.set(sg*lerp(.75,.12,el),lerp(-.55,-.45,el)-up*.1,lerp(-.75,up>.4?.65:-.35,el));if(up>.5&&el<.5)pl.set(sg*.9,-.1,.35);ik(sh,tg,UA,FA,pl,J[6],J[7]);_e.copy(_p);
+    const el=C[L?35:36];pl.set(sg*lerp(.75,.12,el),lerp(-.55,-.45,el)-up*.1,lerp(-.75,up>.4?.65:-.35,el));if(up>.5&&el<.5)pl.set(sg*.9,-.1,.35);elbowPole(pl,sg,q3,sh,tg,pl,el>.4?.8:.4);ik(sh,tg,UA,FA,pl,J[6],J[7]);_e.copy(_p);
     aim(B[i],sh,J[6],-_e.x,-_e.y,-_e.z);aim(B[i+1],J[6],J[7],-_e.x,-_e.y,-_e.z);aimHand(B[i+2],J[7],[C[h],C[h+1],C[h+2]],[C[n],C[n+1],C[n+2]],L)}
   for(const L of[1,0]){const sg=L?1:-1,i=L?11:14,o=L?13:16,pt=C[L?19:20];const hp=at(pel,q1,sg*.36,-.05,0,J[8]);tg.set(C[o],C[o+1],C[o+2]);pl.set(sg*(.12+Math.max(0,sg*C[o]-.5)*.55),.1,1);ik(hp,tg,TH,SH,pl,J[9],J[10]);_e.copy(_p);aim(B[i],hp,J[9],_e.x,_e.y,_e.z);aim(B[i+1],J[9],J[10],_e.x,_e.y,_e.z);
     rot(q2,sg*(.16+Math.max(0,sg*C[o]-.6)*.4),pt,0);B[i+2].position.copy(J[10]);B[i+2].quaternion.copy(q2)}}

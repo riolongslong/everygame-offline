@@ -309,3 +309,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 EveryGame Basketball: higher camera, nine views with height and zoom from a button on court, and players change hands when they dribble.
 - 2026-12-30 EveryGame Basketball: modern dribbling, proper running arms, a real net and ring (no two shots alike), a smaller shot meter.
 - 2026-12-30 EveryGame Basketball: new faces, hair that is grown strand by strand, athletic bodies, new trainers, all 392 card pictures retaken.
+- 2026-12-30 Tiny Grand Prix made again: seen from above, six tracks, a joystick and a turbo. EveryGame Basketball: elbows bend the right way in every move.
