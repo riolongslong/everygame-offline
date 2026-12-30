@@ -21,6 +21,7 @@ function wantYaw(p){const b=S.ball,h=angTo(p,HOOP.x,HOOP.y),v=p.spd>.6?Math.atan
 function shotBall(kind,f,h=1){if(kind==='lay'){const g=ez(seg(f,0,.4)),u=ez(seg(f,.35,1));return[lerp(lerp(-.95,-.15,g),-.42,u)*h,lerp(lerp(2.6,3.9,g),7.45,u),lerp(lerp(.9,.75,g),1.05,u)]}
   if(kind==='float'){const u=ez(seg(f,.25,1));return[lerp(-.5,-.36,u)*h,lerp(3.5,7.35,u),lerp(.9,.85,u)]}
   if(kind==='hook'){const u=ez(seg(f,.2,1));return[lerp(-.6,-.75,u)*h-Math.sin(u*Math.PI)*.9*h,lerp(3.6,7.5,u),lerp(.6,.25,u)]}
+  /* a jump shot: exactly where the ball was in the recorded hands */if(MV&&!window.__photo&&!MVOFF.on){const B=MV.T[S&&S.ph==='ft'?'ft':'jump'].b,x=clamp(f,0,1)*16,i=Math.min(15,Math.floor(x)),k=x-i;return B[i].map((v,j)=>v+(B[i+1][j]-v)*k)}
   const u=ez(seg(f,0,.42)),v=ez(seg(f,.55,1));return[lerp(-.38,-.2,u),lerp(lerp(3.3,6.15,u),7.35,v),lerp(lerp(.98,.55,u),.78,v)]}
 function dunkBall(ty,e){const a=ez(seg(e,0,.45)),b=ez(seg(e,.62,1));if(ty===2){const w=lerp(.2,3.7,ez(seg(e,.08,1)));return[-.55,5.3-Math.cos(w)*2.1,.2-Math.sin(w)*1.2]}
   // reverse: his back is to the rim by the end, so the ball goes up and over behind him
@@ -120,7 +121,8 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   const look=p.lk?toLocal(p,...p.lk):p.shoot>0||ft<.8?toLocal(p,HOOP.x,HOOP.y,HOOP.z):has&&p.spd<12?toLocal(p,HOOP.x,HOOP.y+4,6):bl,ly=look[1]-5.9;P[PZ.hy]=clamp(Math.atan2(look[0],look[2]),-1.15,1.15);P[PZ.hp]=clamp(-Math.atan2(ly,Math.max(1,hyp(look[0],look[2]))),-.7,.45);if(p.cele&&p.cele.k==='down')P[PZ.hp]=.5;
   // ----- smooth and solve
   let C=A0.cur;if(!C)C=A0.cur=Float32Array.from(P);else{const fast=p.shoot>0||ac||pt<.38||b.ps&&b.ps.to===p||p.catT!=null&&now-p.catT<.3?1.7:1;for(let i=0;i<PZ.N;i++)C[i]+=(P[i]-C[i])*(1-Math.exp(-RATE[i]*fast*dt))}
-  f.root.position.set(p.x,zz,p.y);f.root.rotation.y=p.yaw;f.root.scale.setScalar(sc);solvePose(f,C)}
+  f.root.position.set(p.x,zz,p.y);f.root.rotation.y=p.yaw;f.root.scale.setScalar(sc);solvePose(f,C);if(MV&&!window.__photo&&!MVOFF.on)mvFor(p,f,C,dt,now,{ak,has,air,guard,screen,boxing,drib,mvA,bl:bl[0],vx,vz})}
+const MVOFF={on:false};
 
 const q1=T3&&new T3.Quaternion(),q2=T3&&new T3.Quaternion(),q3=T3&&new T3.Quaternion(),eu=T3&&new T3.Euler(0,0,0,'YXZ'),J=T3&&Array.from({length:16},()=>V()),tg=T3&&V(),pl=T3&&V();
 function solvePose(f,C){const B=f.bones,rot=(q,y,x,z)=>q.setFromEuler(eu.set(x,y,z)),at=(o,q,x,y,z,out)=>out.set(x,y,z).applyQuaternion(q).add(o);
