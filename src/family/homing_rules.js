@@ -1,0 +1,23 @@
+/* =================== HOMING PIGEONS: THE RULES ===================
+   No page code. 52 rooftops round the town, 13 for each quarter; every colour starts at its own corner, flies all the way round and up its own five perches to the dovecote.
+   A bird's place is how far it has come: -1 in the loft, 0 to 50 on the rooftops, 51 to 55 on its own perches, 56 home. */
+const HOMEP=56,Q0=[[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0]],ROOF=[];for(let q=0;q<4;q++)for(const p of Q0){let[x,y]=p;for(let k=0;k<q;k++)[x,y]=[14-y,x];ROOF.push([x,y])}
+const turnQ=(q,x,y)=>{for(let k=0;k<q;k++)[x,y]=[14-y,x];return[x,y]};
+const SAFE=new Set([0,8,13,21,26,34,39,47]),WIND=new Set([4,17,30,43]);/* a breeze lifts you to the next roof garden, four on */
+const roofOf=(q,p)=>(q*13+p)%52,placeXY=(q,p,b)=>p<0?turnQ(q,[1.7,3.3,1.7,3.3][b],[1.7,1.7,3.3,3.3][b]):p<=50?ROOF[roofOf(q,p)]:p<HOMEP?turnQ(q,p-50,7):turnQ(q,6.25,[6.55,7.0,7.45,7.0][b]);
+/* who is on a rooftop: [player, how many] for everybody but me */
+const others=(st,i,sq)=>st.P.map((p,j)=>j===i?0:st.B[j].filter(v=>v>=0&&v<=50&&roofOf(st.P[j].q,v)===sq).length);
+function goes(st,i,d){const q=st.P[i].q,out=[];st.B[i].forEach((p,b)=>{if(p===HOMEP)return;if(p<0){if(d!==6)return;out.push({b,to:0});return}let to=p+d;if(to>HOMEP)return;let w=0;if(to<=50){const sq=roofOf(q,to);if(!SAFE.has(sq)&&others(st,i,sq).some(n=>n>1))return;if(WIND.has(sq)&&to+4<=50){w=1;to+=4}}out.push({b,to,w})});return out}
+/* birds that would be sent home */
+const caught=(st,i,to)=>{if(to>50||to<0)return[];const sq=roofOf(st.P[i].q,to);if(SAFE.has(sq))return[];const L=[];st.P.forEach((p,j)=>{if(j!==i)st.B[j].forEach((v,b)=>{if(v>=0&&v<=50&&roofOf(p.q,v)===sq)L.push([j,b])})});return L};
+const nextT=st=>{let t=st.t;do t=(t+1)%st.P.length;while(st.B[t].every(p=>p===HOMEP));st.t=t;st.six=0;st.try_=0;st.turns++};
+function hAct(st,i,a){if(i!==st.t||st.ph==='end')return false;
+ if(a.k==='roll'){if(st.ph!=='roll')return false;const d=1+ri(st,6);st.d=d;st.ev={k:'roll',i,d};if(d===6)st.six++;if(st.six===3){st.ev.x='three';nextT(st);return true}const M=goes(st,i,d);if(!M.length){/* nobody out yet: three tries at a six */if(st.B[i].every(p=>p<0||p===HOMEP)&&++st.try_<3){st.ev.x='again';return true}st.ev.x='none';nextT(st);return true}st.ph='move';return true}
+ if(a.k==='go'){if(st.ph!=='move')return false;const m=goes(st,i,st.d).find(m=>m.b===a.b);if(!m)return false;const from=st.B[i][m.b],C=caught(st,i,m.to);st.B[i][m.b]=m.to;C.forEach(([j,b])=>{st.B[j][b]=-1});st.c[i]+=C.length;st.ev={k:'go',i,b:m.b,from,to:m.to,w:m.w,C,h:m.to===HOMEP};if(st.B[i].every(p=>p===HOMEP)){st.win=i;st.ph='end';return true}st.ph='roll';if(st.d===6||C.length||m.to===HOMEP){st.ev.more=1;st.try_=0;return true}nextT(st);return true}
+ return false}
+/* how likely a bird on this rooftop is to be caught before its next go */
+function danger(st,i,p){if(p<0||p>50)return 0;const sq=roofOf(st.P[i].q,p);if(SAFE.has(sq)||st.B[i].filter(v=>v===p).length>1)return 0;let r=0;st.P.forEach((q,j)=>{if(j===i)return;st.B[j].forEach(v=>{const at=v<0?-1:v>50?-1:roofOf(q.q,v);if(at<0)return;const d=(sq-at+52)%52;if(d>=1&&d<=6&&v+d<=50)r+=1/6;else if(d>6&&d<12&&v+d<=50)r+=.03})});return Math.min(1,r)}
+function worthH(st,i,m){const from=st.B[i][m.b],s=clone(st),C=caught(st,i,m.to);let v=(m.to-from)*.6;if(from<0)v+=14;C.forEach(([j,b])=>{v+=16+st.B[j][b]*.7;s.B[j][b]=-1});if(m.to===HOMEP)v+=20;if(m.to>50&&from<=50)v+=12;const d0=danger(st,i,from)*(from+6);s.B[i][m.b]=m.to;const d1=danger(s,i,m.to)*(m.to+6);v+=d0*1.1-d1*1.1;if(m.to<=50&&SAFE.has(roofOf(st.P[i].q,m.to)))v+=4;return v}
+function hBrain(st,i){if(st.ph==='roll')return{k:'roll'};const M=goes(st,i,st.d),L=st.lvl;if(L==='easy'&&rnd(st)<.65)return{k:'go',b:M[ri(st,M.length)].b};const z=L==='hard'?0:L==='normal'?9:16;return{k:'go',b:M.map(m=>[worthH(st,i,m)+(rnd(st)-.5)*z,m.b]).sort((a,b)=>b[0]-a[0])[0][1]}}
+function hWhy(st,i,m){const from=st.B[i][m.b],C=caught(st,i,m.to);return m.to===HOMEP?'That one gets home!':C.length?`Catch ${st.P[C[0][0]].n}’s pigeon and send it back to the loft.`:from<0?'Get another bird out of the loft.':m.w?'The breeze carries it on to a roof garden, where it’s safe.':m.to>50?'Onto your own perches, where nobody can touch it.':SAFE.has(roofOf(st.P[i].q,m.to))?'That roof garden is safe.':danger(st,i,from)>.1?'That bird is about to be caught. Move it.':'Best of the bunch: it moves on without much risk.'}
+function hDeal(st){const n=+st.opt||3;st.B=st.P.map(()=>[0,...Array(n-1).fill(-1)]);st.c=st.P.map(()=>0);st.t=ri(st,st.P.length);st.ph='roll';st.six=0;st.try_=0;st.d=0}

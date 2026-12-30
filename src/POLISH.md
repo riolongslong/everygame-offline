@@ -322,3 +322,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 New game: The Last Toast, a murder mystery round a table in a snowed-in hotel, for one to six (computers, one phone passed round, or a party with a phone each).
 - 2026-12-30 Three new games for couples and friends: Fine Line (clues and a dial), In That Order (rank five, guess theirs) and One Mind (say the same word).
 - 2026-12-30 New game: Pin Drop, ten-pin bowling with real solid pins, a flick and a curl.
+- 2026-12-30 New family board game: Homing Pigeons, a race round the rooftops for one to four, on a new shared table for board games.
