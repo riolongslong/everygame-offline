@@ -1,0 +1,7 @@
+/* Pin Drop's physics by numbers: node src/duo/pins.js [tries]   (no server) */
+const fs=require('fs');const R=new Function('const q3=v=>Math.round(v*1000)/1000;'+fs.readFileSync(__dirname+'/pindrop_rules.js','utf8')+';return{bowl,SPOT,card,totalOf,pinCount,LZ}')();const N=+process.argv[2]||8,A=1023;
+const t0=Date.now();console.log('straight at each place (pins left):');for(const s of[0,-7,7]){let o='';for(let x=-.30;x<=.301;x+=.05){const r=R.bowl(A,{x,v:7.6,d:0,s});o+=(10-R.pinCount(r.left)+(r.gut?'g':'')).toString().padStart(4)}console.log(' spin',String(s).padStart(3),o)}
+console.log(' ms a throw',Math.round((Date.now()-t0)/39));
+for(const v of[5.5,7.6,9.5]){let sum=0,st=0,n=N*8;for(let i=0;i<n;i++){const x=.08+(Math.random()-.5)*.08,r=R.bowl(A,{x,v,d:(Math.random()-.5)*.003,s:0}),k=10-R.pinCount(r.left);sum+=k;st+=k===10}console.log('about the pocket at',v,'m/s: average',(sum/n).toFixed(1),'strikes',Math.round(st/n*100)+'%')}
+const c=(r,n,w)=>{const t=R.totalOf(r,n),f=R.card(r,n);console.log(t===w&&f[n-1].s===w?'ok  ':'WRONG',w,t,f.map(x=>x.s).join(' '))};c(Array(12).fill(10),10,300);c(Array(21).fill(5),10,150);c([10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1],10,167);c(Array(7).fill(10),5,150);c([3,4,5,5,10,2,3,1,1],5,49);
+for(let i=0;i<4;i++){const r=R.bowl(A,{x:.08,v:7.6,d:0,s:0},1);if(!i)console.log('frames',r.fr.length,'time',r.t.toFixed(1),'left',r.left,'hits',r.hits.length)}

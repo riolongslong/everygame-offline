@@ -500,7 +500,7 @@ COV.flipside=imgCov('flipside','#ff5533');
 COV.pebblepits=imgCov('pebblepits','#5f8f6b');
 COV.highfive=imgCov('highfive','#7b2ff0');
 COV.doodleduo=imgCov('doodleduo','#ffb84d');
-COV.lasttoast=imgCov('lasttoast','#2a1f40');COV.fineline=imgCov('fineline','#2b1f5c');COV.inthatorder=imgCov('inthatorder','#f4c95d');COV.onemind=imgCov('onemind','#1d4a4a');COV.insync=imgCov('insync','#ff7eb6');
+COV.lasttoast=imgCov('lasttoast','#2a1f40');COV.fineline=imgCov('fineline','#2b1f5c');COV.inthatorder=imgCov('inthatorder','#f4c95d');COV.onemind=imgCov('onemind','#1d4a4a');COV.pindrop=imgCov('pindrop','#2c1650');COV.insync=imgCov('insync','#ff7eb6');
 COV.neonhockey={draw(g,W,H,t,S){
   K.fill(g,W,H,'#07021a');g.strokeStyle='rgba(120,80,255,.12)';g.lineWidth=1;for(let x=0;x<W;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   const x0=W*.4,y0=14,w=W-x0-14,h=H-28;g.lineWidth=3;g.strokeStyle='#ff2bd6';K.glow(g,'#ff2bd6',16);K.rr(g,x0,y0,w,h,22);g.stroke();

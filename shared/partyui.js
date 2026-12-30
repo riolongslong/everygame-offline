@@ -26,6 +26,7 @@
     ['highfive','High Five','duel','🎲','#7b2ff0','c'],
     ['doodleduo','Doodle Duo','duel','✏️','#ffb84d','c'],
     ['fineline','Fine Line','duel','🎚️','#2b1f5c','c'],['inthatorder','In That Order','duel','🥇','#f4c95d','c'],['onemind','One Mind','duel','🧠','#1d4a4a','c'],
+    ['pindrop','Pin Drop','duel','🎳','#2c1650','c'],
     ['insync','In Sync','duel','💞','#ff7eb6','c'],
     ['cambio','Cambio','table','🂠','#16a085',''],
     ['connect4','4 in a Row','duel','🔴','#2f6fd6',''],['chess','Chess','duel','♞','#6d5a45',''],['checkers','Checkers','duel','⛀','#b03a2e',''],['backgammon','Backgammon','duel','🎲','#7a4a2a',''],

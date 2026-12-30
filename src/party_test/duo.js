@@ -4,14 +4,14 @@
    OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 const GL=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
-const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,fineline,inthatorder,onemind,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile,braindrop';
+const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,fineline,inthatorder,onemind,pindrop,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile,braindrop';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
   const p=$('#ps');if(p){p.click();return 1}
   if(!G||U.busy||GAME.over(G))return 0;const s=me(),n=net();
   /* live action: a robot works the on-screen stick; it plays faster than life after a while */
   if(GAME.rt){if(window.BOT)return 1;window._k=(window._k||0)+1;if(!window._b){window._b={x:0,y:0,b:0};window._c={x:0,y:0,b:0};window._f=setInterval(()=>{if(!G)return;for(const i of U.mode==='two'?[0,1]:[0]){const o=i?window._c:window._b,w=U.mode==='two'?i:me();GAME.robot(G,'normal',.033*SPD,o,w);const q=flipV()?-1:1;TCH[i].x=o.x*q;TCH[i].y=o.y*q;TCH[i].b=o.b}},33)}if(window._k>60)SPD=Math.max(SPD,4);/* the rest of the match, from 3-3 */if(window._k===61&&(!n||U.seat===0))G.sc=[3,3];return 1}
-  if(GAME.fire||GAME.loose&&GAME.best||GAME.id==='cuptoss'){if(!canAct(s))return 0;window._k=(window._k||0)+1;/* 3D is slow to draw here: not every picture */if(window._k>6&&typeof R3!=='undefined'&&R3&&!R3._o){R3._o=R3.render;let n=0;R3.render=(a,b)=>{if(n++%40===0)R3._o.call(R3,a,b)}}if(window._k>2)SPD=Math.max(SPD,20);go(GAME.best(G,s,'hard'));return 1}
+  if(GAME.fire||GAME.loose&&GAME.best||GAME.id==='cuptoss'||GAME.id==='pindrop'){if(!canAct(s))return 0;window._k=(window._k||(GAME.id==='pindrop'?7:0))+1;/* 3D is slow to draw here: not every picture */if(window._k>6&&typeof R3!=='undefined'&&R3&&!R3._o){R3._o=R3.render;let n=0;R3.render=(a,b)=>{if(n++%40===0)R3._o.call(R3,a,b)}}if(window._k>2)SPD=Math.max(SPD,20);go(GAME.best(G,s,'hard'));return 1}
   if(GAME.id==='doodleduo'){
     if(G.done){if(!n||U.seat===0){const b=$('#nx');if(b)b.click()}return 1}
     const S=n?U.seat:GAME.turn(G);
