@@ -293,7 +293,7 @@ html[data-back="master"] .c .back .em,.pv.back-master i{background:#0b0b0b;color
 
 /* ===== the card (owner's request: better cards and photos): the photo is the card, with the name across the foot of it ===== */
 .front{padding:7px;background:linear-gradient(150deg,var(--c2),var(--c1) 45%,var(--c1) 60%,var(--c2))}.front .panel{border-radius:10px;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
-/* what the card says about itself would tell you which stat to call, so it waits until one has been (owner's request) */.c:not(.told) .file,.c:not(.told) .trump{display:none}.c:not(.told) .strip span+span{visibility:hidden}.c .pic{flex:1 1 0;height:auto;min-height:0;overflow:hidden}.c .pic::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 22%,transparent 58%,rgba(0,0,0,.82));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+/* facts that would tell you which stat to call wait until one has been, with another in their place (early.js; owner's request) */.c:not(.told) .late,.c.told .early{display:none!important}.c .pic{flex:1 1 0;height:auto;min-height:0;overflow:hidden}.c .pic::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 22%,transparent 58%,rgba(0,0,0,.82));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .c .pic .hd{position:absolute;left:0;right:0;bottom:0;z-index:4;background:none;height:auto;padding:0 10px 5px}.c .hd .nm{font-size:31px;line-height:1.06;letter-spacing:.4px;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.6)}
 .c .pic .no{position:absolute;left:7px;top:7px;z-index:4;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--gold);color:var(--gold-ink);font-family:var(--display);font-size:13.5px;box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.2)}
 .c .pic .flag{z-index:4;font-size:27px;top:5px}.c .trump{left:42px;top:10px;bottom:auto;z-index:4;transform:none;font-family:var(--data);font-weight:700;font-size:13px;letter-spacing:.2px;padding:3px 8px;border-radius:20px;background:rgba(10,12,24,.72);color:var(--gold)}
@@ -338,7 +338,7 @@ html[data-back="master"] .c .back .em,.pv.back-master i{background:#0b0b0b;color
 
 <script src="../shared/vendor/peerjs.min.js"></script>
 <script src="../shared/store.js"></script>
-<script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="photos.js"></script><script src="packs.js"></script><script>
+<script src="../shared/heads.js"></script><script src="../shared/people.js"></script><script src="photos.js"></script><script src="early.js"></script><script src="packs.js"></script><script>
 /* ---------- Rooms without Claude: peer-to-peer, host keeps the table ----------
    The player who creates a room becomes its host. Everyone else connects straight to
    the host's device (PeerJS). The host holds every room document and sends each change
@@ -1619,6 +1619,9 @@ function wikiPhoto(el,c){
     im.src=src};next()});
 }
 function fmt(x){return x<10&&x%1?x.toFixed(1):x.toLocaleString("en-GB")}
+const early=c=>{const e=((window.WT_EARLY||{})[c.deck]||{})[c.id];return e?[].concat(e):[]};
+const sayFact=(c,l)=>{const e=early(c)[0];return e?`<div class="file early"><b>${l}</b>${e}</div><div class="file late"><b>${l}</b>${c.fact}</div>`:`<div class="file"><b>${l}</b>${c.fact}</div>`};
+const sayEra=c=>{const e=early(c)[1];return e?`<span class="early">${e}</span><span class="late">${c.era}</span>`:`<span>${c.era}</span>`};
 function makeCard(c){
   const d=DECKS[c.deck];
   const el=document.createElement("div");el.className="c down r-"+(RARITY[c.deck+":"+c.id]||"common");
@@ -1626,9 +1629,9 @@ function makeCard(c){
   const best=d.rank[c.id-1].some(v=>v===1);
   el.innerHTML=`<div class="inner">
     <div class="face front"><div class="panel">
-      <div class="pic"><img class="bg" src="${art(c)}" alt="${c.name}">${c.e?`<span class="emo" aria-hidden="true">${c.e}</span>`:""}${c.flag?`<span class="flag" aria-hidden="true">${c.flag}</span>`:""}${c.deck==="dinos"?`<img class="sz" src="${sizeArt(c)}" alt="">`:""}<span class="no">${String(c.id).padStart(2,"0")}</span>${best?'<span class="trump">★ Record holder</span>':""}<div class="hd"><span class="nm">${c.name}</span></div></div>
-      <div class="strip"><span>${(d.labels||["From"])[0]}: <b>${c.where}</b></span><span>${c.era}</span></div>
-      <div class="file"><b>${(d.labels||["","Fact file"])[1]}</b>${c.fact}</div>
+      <div class="pic"><img class="bg" src="${art(c)}" alt="${c.name}">${c.e?`<span class="emo" aria-hidden="true">${c.e}</span>`:""}${c.flag?`<span class="flag" aria-hidden="true">${c.flag}</span>`:""}${c.deck==="dinos"?`<img class="sz" src="${sizeArt(c)}" alt="">`:""}<span class="no">${String(c.id).padStart(2,"0")}</span>${best?'<span class="trump late">★ Record holder</span>':""}<div class="hd"><span class="nm">${c.name}</span></div></div>
+      <div class="strip"><span>${(d.labels||["From"])[0]}: <b>${c.where}</b></span>${sayEra(c)}</div>
+      ${sayFact(c,(d.labels||["","Fact file"])[1])}
       <div class="stats">${d.stats.map((st,i)=>`<button class="row" data-s="${i}" tabindex="-1"><span class="k">${st.k}${st.low?'<span class="lo">low wins</span>':""}</span><i></i><span class="v">${fmt(c.v[i])}<small>${st.u}</small></span></button>`).join("")}</div>
     </div></div>
     <div class="face back"><div class="em">WILD<br>TRUMPS</div></div>
