@@ -46,6 +46,7 @@
     bonkerskarts:function(){return M.mode==='party'&&W&&W.won&&W.won.p.length>1&&NET.host()?{p:W.won.p,w:W.won.w,host:true}:null},
     blobfeast:function(){if(!W||!W.party||!W.won||!NET.host)return null;var l=Object.keys(W.P).map(function(k){return W.P[k]}).filter(function(p){return p.hum});return l.length>1?{p:l.map(function(p){return [p.id,Math.floor(p.peak)]}),w:[(W.P[W.won]||{}).id],host:true}:null},
     rodsbingo:function(){var s=window.RODB&&RODB.st;if(!s||!s.net||s.ph!=='end'||s.host!==myId()||s.P.length<2)return null;var t=s.P.map(function(p){return [p.id,RODB.total(p.id)]}),b=Math.max.apply(null,t.map(function(x){return x[1]}));return {p:t,w:t.filter(function(x){return x[1]===b}).map(function(x){return x[0]}),host:true}},
+    lasttoast:function(){var s=window.LAST&&LAST.st;if(!s||!s.net||s.ph!=='end'||s.host!==myId())return null;var t=s.P.map(function(p,i){return p.bot?null:[p.id,i===s.win?1:0]}).filter(Boolean),w=s.P[s.win];return t.length<2?null:{p:t.map(function(x){return [x[0],null]}),w:w&&!w.bot?[w.id]:[],host:true}},
     stowaway:function(){if(!SP.on||!SP.host||!G||!G.over||G.winImp==null)return null;var l=G.ppl.filter(function(p){return p.me||p.rem}),id=function(p){return p.me?myId():p.rem};
       return l.length>1?{p:l.map(function(p){return [id(p),null]}),w:l.filter(function(p){return !!p.imp===G.winImp}).map(id),host:true}:null},
     shed:function(){return mode&&mode!=='local'&&G&&G.phase==='over'&&me0()?room(G.players.map(function(p){return p.bot?null:p.nick}),[G.out[0]]):null},
