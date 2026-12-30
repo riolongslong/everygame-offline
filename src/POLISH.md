@@ -317,3 +317,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 Head Tennis: hammering the button no longer works, and plain shots go where the other player isn't.
 - 2026-12-30 Head sports in a party: Start sometimes did nothing on both phones; fixed.
 - 2026-12-30 Wild Trumps: facts are back while you choose, except the ones that give the best stat away, which wait their turn.
+- 2026-12-30 Muddy Boots made over: real footballers and movement, new grounds, crowd and faces; the ball comes to you and you hit it, no more rings; free kicks you draw and bend, penalties on a bar.

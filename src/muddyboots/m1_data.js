@@ -10,16 +10,16 @@ const pois=m=>{let l=Math.exp(-m),k=0,p=1;do{k++;p*=Math.random()}while(p>l&&k<1
 /* ---------- the twelve things a striker works on ----------
    Each is its own little game (m6_play.js) and they are the chances you get in a match. */
 const SKILL={
- shoot:{n:'Driven shots',s:'Shooting',how:'The ball is rolled into your path. Tap the part of the goal you want as it reaches the ring.',tip:'Low and wide of the keeper. Tap just as the ring closes on the ball.'},
- volley:{n:'Volleys',s:'Volleys',how:'The ball drops out of the air. Tap the part of the goal you want as it falls into the ring.',tip:'Wait for it. Early sends it over the bar, late drags it wide.'},
- head:{n:'Heading',s:'Heading',how:'Slide left and right to get under the cross. Let go (or click) to jump.',tip:'Get to the shadow first, then jump when the ball is an arm’s length above you.'},
- over:{n:'Overhead kicks',s:'Overheads',how:'Two taps. The first throws you into the air, the second swings your boot.',tip:'First tap on the first ring, second tap on the second. Rhythm, not speed.'},
- turn:{n:'Turn and shoot',s:'Turning',how:'A defender is on your back. Tap the side he is not leaning to, then tap the goal to shoot.',tip:'Watch his shoulders: he leans before he lunges. Then don’t hang about.'},
- pen:{n:'Penalties',s:'Penalties',how:'Tap to stop the arrow, then tap to stop the marker in the white part of the bar.',tip:'Corners beat keepers. Too much power goes over.'},
- fk:{n:'Free kicks',s:'Free kicks',how:'Tap to stop the arrow, then tap to set how high it goes: over the wall, under the bar.',tip:'The ball bends the way you aim. Aim for the side the keeper left.'},
+ shoot:{n:'Driven shots',s:'Shooting',how:'The ball rolls across in front of you. Slide to move, and press Shoot as it gets to you.',tip:'Where it is when your boot arrives is where it goes: on your right it goes right, on your left it goes left. Straight in front of you goes straight at the keeper, and at full stretch goes wide.'},
+ volley:{n:'Volleys',s:'Volleys',how:'It comes across bouncing. Slide to move, and press Shoot when it drops beside you.',tip:'Same as a rolling ball, but hit it low, just before or after it bounces. Up at your waist it flies over the bar.'},
+ head:{n:'Heading',s:'Heading',how:'Slide to get under the cross, then press Jump.',tip:'You have to be on the way up when it arrives. Let it come to one side of your forehead to steer it into that corner.'},
+ over:{n:'Overhead kicks',s:'Overheads',how:'You have your back to goal. Slide to get under the ball, then press Jump and throw yourself at it.',tip:'Go when it is a little above your head. Hit it off to one side, or it goes straight at the keeper.'},
+ turn:{n:'Turn and shoot',s:'Turning',how:'A defender is on your back. Tap the side he is not leaning to, then hit the ball as it rolls clear.',tip:'Watch his shoulders: he leans before he lunges. Then it is a shot like any other: hit it while it is beside you.'},
+ pen:{n:'Penalties',s:'Penalties',how:'Slide along the bar to pick your side, then hold Kick for the height and let go.',tip:'The longer you hold, the higher it goes. Right in the corner is best, but your nerve moves the mark, so don’t aim at the paint.'},
+ fk:{n:'Free kicks',s:'Free kicks',how:'Draw the way you want it to go from the ball, with a bend if you like. Then hold Kick for the power and let go.',tip:'Bend it round the end of the wall or lift it over the top. More power means higher.'},
  pass:{n:'Short passing',s:'Passing',how:'Tap in front of a team-mate to thread it to him. Keep it away from their shirts.',tip:'Pass to where he is going, not where he is.'},
- long:{n:'Long passing',s:'Long passing',how:'Point at the runner and hold to build up the pass. Let go when the marker is in front of him.',tip:'He keeps running while you wait, so drop it a few yards ahead.'},
- cross:{n:'Crossing',s:'Crosses',how:'Tap to stop the arrow on a runner, then tap to stop the marker in the white part of the bar.',tip:'Too soft and the first man clears it, too strong and it is a goal kick.'},
+ long:{n:'Long passing',s:'Long passing',how:'Point ahead of the runner and hold: the pass gets longer. Let go when the marker is in front of him.',tip:'He keeps running while you wait, so drop it a few yards ahead.'},
+ cross:{n:'Crossing',s:'Crosses',how:'Point at a team-mate and hold: the cross gets longer. Let go when the marker reaches him.',tip:'Too short and the first man clears it, too long and it is a goal kick. Keep away from their shirts.'},
  drib:{n:'Dribbling',s:'Dribbling',how:'Slide left and right to take the ball past every man.',tip:'Commit him one way, then go the other. Keep off the touchlines.'},
  one:{n:'One on ones',s:'One on ones',how:'Slide to steer your run. Tap the goal to shoot before the keeper smothers it.',tip:'Too early and he sees it, too late and he is on you. Go when he spreads himself. Tap high to chip him.'}};
 const SK=Object.keys(SKILL);
