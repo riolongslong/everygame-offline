@@ -155,8 +155,8 @@ function defHint(){const me=S.me,h=S.holder,m=me.man;const sh=offT().find(p=>p.s
 function drawDef(g){const me=S.me,h=S.holder;if(S.mode!=='live')return;const el=(x,y,r,c,w,ds)=>{const p=proj(x,y,0);g.strokeStyle=c;g.lineWidth=w;g.setLineDash(ds||[]);g.beginPath();g.ellipse(p[0],p[1],p[2]*r,p[2]*r*.42,0,0,7);g.stroke();g.setLineDash([])};
   if(!iAttack()&&S.ph==='live'){if((G.lvl==='easy'||S.ringT>S.t)&&me.man&&!S.adv){const t=guardAt(me),ok=hyp(t.x-me.x,t.y-me.y)<1.8;el(t.x,t.y,1.25,ok?'rgba(63,212,122,.9)':'rgba(255,255,255,.7)',2.5,[5,4])}
     if(h&&h.tele&&me.man===h&&G.lvl!=='hard'){const u=toHoopDir(h),s=h.tele.s,a=proj(h.x,h.y,0),c=proj(h.x+u.x*2.6+s*4,h.y+u.y*2.6,0);g.strokeStyle='#ff3b30';g.fillStyle='#ff3b30';g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();const an=Math.atan2(c[1]-a[1],c[0]-a[0]);g.beginPath();g.moveTo(c[0]+Math.cos(an)*9,c[1]+Math.sin(an)*9);g.lineTo(c[0]+Math.cos(an+2.4)*9,c[1]+Math.sin(an+2.4)*9);g.lineTo(c[0]+Math.cos(an-2.4)*9,c[1]+Math.sin(an-2.4)*9);g.closePath();g.fill()}}
-  if(iAttack()&&S.ph==='live'&&!me.hold&&me.job&&!S.adv&&S.play&&S.play.F===me)el(me.job.x,me.job.y,1.3,'rgba(255,210,63,.85)',2.5,[6,5]);
-  if((S.ph==='air'||S.ph==='loose')&&S.land&&S.ball.z>7.5&&G.lvl!=='hard')el(S.land.x,S.land.y,1.4,'rgba(255,210,63,.8)',2.5,[4,4])}
+  if(iAttack()&&S.ph==='live'&&!me.hold&&me.job&&!S.adv&&S.play&&S.play.F===me)el(me.job.x,me.job.y,1.3,'rgba(255,210,63,.85)',2.5,[6,5]);}
+/* where a loose ball will come down is never drawn (owner's request) */
 /* ---------- input ---------- */
 function begin(){if(!S||S.ph!=='intro')return;const i=$('#intro');i&&i.remove();S.ph='live';S.holdT=S.t;sfx('whistle');if(!iAttack())S.st.dposs++;
   if(S.dkc)setTip('Drive at the rim, then hold Dunk near the hoop and let go in the green.',3600);else if(S.mode==='shoot')setTip('Hold Shoot, let go in the green at the top of the meter.',3200);else if(S.mode==='handle')setTip('He keeps reaching in. When you see the red !, press Move or snap the stick the other way.',3600);

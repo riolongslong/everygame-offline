@@ -305,3 +305,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 EveryGame Basketball: recorded leaps for dunks, blocks and rebounds, no more crowding under the hoop, new card photographs and cover. Three-Peat: players, awards and feats to 28 December 2026.
 - 2026-12-30 Crossbar: 951 club moves, 431 new players, 2025-26 champions, the 2026 World Cup and Ballon d'Or, new feats.
 - 2026-12-30 EveryGame Basketball: camera further back, no more messages every possession, shooters' card photographs retaken; the party button keeps off the controls there and in Prospect.
+- 2026-12-30 New airy soundtrack and tuned menu sounds on the home page and shop. EveryGame Basketball: white shot meter that turns green only when full and then always scores; no marker where the ball lands (also Prospect).

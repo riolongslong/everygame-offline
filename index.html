@@ -1251,8 +1251,9 @@ body.v-retro .cats button[aria-pressed="true"]{background:#ff4fd8;color:#16041f;
   <p class="note">No adverts. No sign-up. Works offline. Your scores stay on this device. <a href="games.html" style="color:inherit">How to play every game</a> · <a href="privacy.html" style="color:inherit">Privacy</a> · <button type="button" class="notelink" id="notelink">Leave a note for the developer</button></p>
 </main>
 
-<script>
-/* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings ===== */
+<script src="shared/ambient.js"></script><script>
+/* ===== EveryGame Offline™ kit: synth soundtrack, your own music, sound effects, colourblind modes, settings =====
+   On the home page the tunes and menu sounds come from shared/ambient.js (EGAIR); the rest of the kit is the same as in the games. */
 const RG=(()=>{
   const KEY='rg.prefs';
   const DEF={music:true,sfx:true,cb:'off',vol:.7,mv:.8,src:'built'};
@@ -1410,7 +1411,7 @@ const RG=(()=>{
     cheat:t=>{V({f:hz(70),f2:hz(55),t,dur:.26,type:'sawtooth',stack:2,det:20,vol:.09,lp:2400,lp2:400,q:5});Nz({t,dur:.15,vol:.06,bp:900})},
   };
   const last={};
-  function sfx(name){if(!P.sfx||!audio())return;if(ac.state==='suspended')ac.resume().catch(()=>{});
+  function sfx(name){if(!P.sfx||!audio())return;if(window.EGAIR&&EGAIR.alias[name]&&EGAIR.ui(EGAIR.alias[name]))return;if(ac.state==='suspended')ac.resume().catch(()=>{});
     const now=performance.now();if(last[name]&&now-last[name]<18)return;last[name]=now;
     const f=FX[name]||FX.tap;try{f(ac.currentTime+.005)}catch(e){}}
   function buzz(ms){if(P.sfx&&navigator.vibrate)try{navigator.vibrate(ms||15)}catch(e){}}
@@ -1500,10 +1501,11 @@ const RG=(()=>{
     if(!P.music||playing||!audio())return;
     if(ac.state==='suspended')ac.resume().catch(()=>{});
     if(P.src==='own'&&own.blob){playOwn();return}
+    if(window.EGAIR&&cfg.game==='hub'){/* a moment later, so a tap that opens a game isn't held up */playing=true;clearTimeout(timer);timer=setTimeout(()=>{if(playing&&!own.on)EGAIR.music.start(ac,musicBus)},350);return}
     song=compose(cfg.music||cfg.game);step=0;nextT=ac.currentTime+.08;playing=true;
     timer=setInterval(()=>{try{schedule()}catch(e){}},40);
   }
-  function stopMusic(){playing=false;clearInterval(timer);timer=null;if(own.el)own.el.pause()}
+  function stopMusic(){playing=false;window.EGAIR&&EGAIR.music.stop();clearInterval(timer);timer=null;if(own.el)own.el.pause()}
   function setMusic(name){cfg.music=name;if(playing&&!own.on){stopMusic();startMusic()}}
 
   /* ---------- your own music: one audio file, kept on this device (IndexedDB), looped in every game ---------- */
@@ -1625,10 +1627,11 @@ const RG=(()=>{
     f.onchange=()=>{const x=f.files&&f.files[0];if(!x){done&&done(false);return}if(x.size>60*1024*1024){done&&done(false,'That file is over 60 MB. Pick a shorter track.');return}
       stopMusic();if(own.url){URL.revokeObjectURL(own.url);own.url=''}saveOwn(x).then(()=>{P.src='own';P.music=true;restart();done&&done(true)})};f.click()}
   function dropOwn(done){clearOwn().then(()=>{P.src='built';restart();done&&done()})}
-  return{init,sfx,buzz,color,c:color,button,open,close,setMusic,startMusic,stopMusic,reduced,onChange:f=>listeners.push(f),get prefs(){return P},THEMES,set:setPref,chooseOwn,dropOwn,ownName:()=>own.blob?own.name:'',CBL};
+  return{init,graph:()=>P.sfx&&audio()?{ac,bus:sfxBus}:null,sfx,buzz,color,c:color,button,open,close,setMusic,startMusic,stopMusic,reduced,onChange:f=>listeners.push(f),get prefs(){return P},THEMES,set:setPref,chooseOwn,dropOwn,ownName:()=>own.blob?own.name:'',CBL};
 })();
 
 RG.init({game:'hub',accent:'#f1eee8'});
+if(window.EGAIR){EGAIR.graph=RG.graph;/* every room lifts off with its own sound */EGAIR.listen(a=>{const b=a.closest('.band');return b?[...document.querySelectorAll('.band')].indexOf(b):[...a.getAttribute('href')].reduce((n,c)=>n+c.charCodeAt(0),0)})}
 
 /* Today's daily puzzles: numbering matches each game's own */
 (()=>{

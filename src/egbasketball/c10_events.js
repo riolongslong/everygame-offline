@@ -17,7 +17,7 @@ function evSetup(){const e=E_(),me=S.me;MX.bench=MX.bench||{us:[],them:[]};for(c
 function evBegin(){const e=E_();setTip(e.how||'',3600);if(e.k==='ft'){S.ph='ft';S.ft.st='set';S.ft.t=S.t}S.evs.t0=S.t}
 /* the next ball to shoot */
 function evBall(){const e=E_(),me=S.me,L0=SPOTS[e.at||'three'],q=L0[(S.shots+(e.off||0))%L0.length];S.spot=q;me.x=q[0];me.y=q[1];me.vx=me.vy=me.z=me.vz=0;me.hang=0;me.act=null;me.shoot=0;me.relT=null;me.yaw=angTo(me,HOOP.x,HOOP.y);S.ball.fl=null;S.ball.inNet=false;giveBall(me,'set');S.shot=null;S.dir=null;if(S.ph!=='intro')S.ph='live'}
-function evShot(ok,s,t){const e=E_();S.shots++;if(ok&&MX.on)MX.on('made',{p:S.me,s});const v=e.ball5&&S.shots%5===0?2:1;if(ok){S.evs.v+=v;sfx('cheer');vib(20);call(s.swish?'Swish!':'Good!','small');pop('+'+v,'#ffd23f')}else call(t||'No good','small bad');S.ph='wait';if(S.evs.v>=e.g)return later(()=>S&&evEnd(true),700);if(S.shots>=e.of)return later(()=>S&&evEnd(false),900);later(()=>{if(S&&S.ph==='wait')evBall()},e.t?260:650)}
+function evShot(ok,s,t){const e=E_();S.shots++;if(ok&&MX.on)MX.on('made',{p:S.me,s});const v=e.ball5&&S.shots%5===0?2:1;if(ok){S.evs.v+=v;sfx('cheer');vib(20);pop('+'+v,'#ffd23f')}else sfx('miss');S.ph='wait';if(S.evs.v>=e.g)return later(()=>S&&evEnd(true),700);if(S.shots>=e.of)return later(()=>S&&evEnd(false),900);later(()=>{if(S&&S.ph==='wait')evBall()},e.t?260:650)}
 function evFT(){const e=E_();S.shots++;S.evs.v=S.ft.m;if(S.ft.m>=e.g)return evEnd(true);if(S.shots>=e.of||S.ft.m+(e.of-S.shots)<e.g)return evEnd(false);ftReady()}
 /* the drill where whoever lights up must get the ball */
 function evLight(){const L0=S.us.slice(1).filter(p=>p!==S.lit);S.lit=pick(L0);S.lit.flash=1e9;S.litT=S.t}

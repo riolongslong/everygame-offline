@@ -38,14 +38,17 @@ function onKey(e){if(!S||!$('#cv')||$('.ov'))return;const k=keyOf(e),down=e.type
   if(!down||e.repeat)return;if(k===KEYM.swap){e.preventDefault();begin();iAttack()?passBtn():switchBtn()}else if(k===KEYM.move){begin();doMove()}else if(k===KEYM.pass){begin();iAttack()?passBtn():switchBtn()}else if(k===KEYM.pick){begin();pickBtn()}else if(k==='h')hint();else if(k==='Escape'||k==='p')$('#menuB')&&$('#menuB').click();else if('1234'.includes(k)&&iAttack()&&S.me.hold){const m=S.mates[+k-1];m&&(S.ev&&S.ev.k==='line'?evPass(m):tapPass(m))}}
 function stickVec(){if(S.stk&&S.stk.m>.12)return camVec(S.stk.x,S.stk.y,S.stk.m);let x=0,y=0;if(keys.has('ArrowLeft')||keys.has('a'))x--;if(keys.has('ArrowRight')||keys.has('d'))x++;if(keys.has('ArrowUp')||keys.has('w'))y--;if(keys.has('ArrowDown')||keys.has('s'))y++;
   if(!x&&!y)return{x:0,y:0,m:0};const l=hyp(x,y),m=1;return camVec(x/l*m,y/l*m,m)}
-/* a bar beside the shooter: red at the bottom, green near the top. Let go as the marker reaches the green */
-function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+3.4),k=mp[2],h=clamp(k*5.6,84,190),w=clamp(k*.62,10,18),sd=mp[0]>W*.62?-1:1,x=mp[0]+sd*clamp(k*2.7,40,96)-w/2,y=clamp(mp[1]-h*.62,54,H-h-20),TOP=1.24,at=u=>y+h-h*clamp(u/m.c/TOP,0,1),f=live?(S.t-m.t0)/m.T:Q.f,win=Math.max(m.win,.05);
-  const fade=live?1:clamp((1-(S.t-Q.t))*2.2,0,1);g.save();g.globalAlpha=fade;const rr=(a,b,c,d,r)=>{g.beginPath();g.roundRect(a,b,c,d,r)};
-  g.fillStyle='rgba(8,9,14,.82)';rr(x-4,y-4,w+8,h+8,w*.5+4);g.fill();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.5;g.stroke();
-  const gr=g.createLinearGradient(0,y+h,0,y),c=1/TOP,b=win/2/m.c/TOP;gr.addColorStop(0,'#c8202b');gr.addColorStop(c*.5,'#f07a1c');gr.addColorStop(Math.max(0,c-b*2.6),'#ffd23f');gr.addColorStop(Math.max(0,c-b*1.02),'#d9e34a');gr.addColorStop(Math.max(0,c-b),'#22c55e');gr.addColorStop(Math.min(1,c+b),'#22c55e');gr.addColorStop(Math.min(1,c+b*1.02),'#ffd23f');gr.addColorStop(1,'#d23a1c');g.save();rr(x,y,w,h,w*.5);g.clip();g.fillStyle=gr;g.fillRect(x,y,w,h);g.fillStyle='rgba(6,8,14,.62)';g.fillRect(x,y,w,Math.max(0,at(f)-y));g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x+w*.18,y,w*.2,h);g.restore();
-  // the green is always outlined, so you know where to stop
-  g.strokeStyle='#7dffa8';g.lineWidth=2;const g1=at(m.c+win/2),g0=at(m.c-win/2);g.strokeRect(x-2.5,g1,w+5,g0-g1);
-  const my=at(f);g.fillStyle='#fff';g.strokeStyle='#0a0b12';g.lineWidth=2;g.beginPath();g.moveTo(x-3,my);g.lineTo(x-13,my-7);g.lineTo(x-13,my+7);g.closePath();g.stroke();g.fill();g.fillRect(x-3,my-1.5,w+6,3);
-  if(!live){const big=Q.green,C=S.lastC&&Math.abs(S.lastC.t-Q.t)<.3?S.lastC:null,fs=Math.round(clamp(k*(big?1.2:.95),big?22:17,32)),tx=sd>0?x+w+12:x-18,tt=(t,yy,z,c)=>{g.font=`italic 900 ${z}px "Barlow Condensed",sans-serif`;g.textAlign=sd>0?'left':'right';g.textBaseline='middle';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='rgba(6,8,14,.9)';g.strokeText(t,tx,yy);g.fillStyle=c;g.fillText(t,tx,yy)};
-    tt((Q.txt||'').toUpperCase(),y+h*.2,fs,big?'#4ade80':Q.q>=0?'#ffd23f':'#ff6b6b');if(C)tt(C.cx,y+h*.2+fs*.95,Math.round(fs*.68),/Heavily/.test(C.cx)?'#ff8f7a':/ontested/.test(C.cx)?'#ffd9a0':'#d6ffe4')}
+/* the shot meter (owner's request, after the one he likes best): one curved white bar beside the shooter that fills with black from the bottom.
+   Let go while it is completely full and the whole bar lights up green, and that shot always goes in. No green zone to aim at and no other colours.
+   What you see is what counts: it looks full for exactly as long as the green window lasts, then slips back down. */
+const meterFill=(f,m)=>{const a=1-m.win/2,b=1+m.win/2;return f<a?clamp(f/a,0,1)*.97:f<=b?1:Math.max(.5,.93-(f-b)*1.5)};
+function drawMeter(g,p){const m=S.meter||S.lastM;if(!m)return;const live=!!S.meter,Q=S.lastQ,mp=proj(p.x,p.y,hgt(p)+4.4),k=mp[2],h=clamp(k*5.4,84,176),w=clamp(k*.5,10,17),sd=mp[0]>W*.62?-1:1,x0=mp[0]+sd*clamp(k*1.75,30,74),yb=clamp(mp[1]+h*.5,h+58,H-16),age=live?0:S.t-Q.t,won=!live&&Q.green,u=live?meterFill((S.t-m.t0)/m.T,m):won?1:meterFill(Q.f,m);
+  // a slice of a big ring: it leans out at the bottom and curls back over the shooter at the top
+  const R=h*1.35,A0=.32,A1=-.44,cx=x0-sd*R*Math.cos(A0)+sd*h*.1,cy=yb-R*Math.sin(A0),half=v=>w*(.34+.3*v),pt=(v,o)=>{const a=A0+(A1-A0)*v,r=R+o;return[cx+sd*r*Math.cos(a),cy+r*Math.sin(a)]};
+  const shape=(to,gr)=>{const N=Math.max(2,Math.ceil(22*to));g.beginPath();for(let i=0;i<=N;i++){const v=to*i/N,q=pt(v,half(v)+gr);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])}for(let i=N;i>=0;i--){const v=to*i/N,q=pt(v,-half(v)-gr);g.lineTo(q[0],q[1])}g.closePath()};
+  g.save();g.globalAlpha=live?1:clamp((won?.85:.6)-age,0,.3)/.3;
+  shape(1,2.5);g.fillStyle='rgba(8,10,16,.55)';g.fill();
+  if(won){const pu=1+Math.max(0,.18-age)*14;g.shadowColor='#2bff5a';g.shadowBlur=26*pu;shape(1,pu-1);g.fillStyle='#35f05c';g.fill();g.fill();g.shadowBlur=0;shape(1,-w*.24);g.fillStyle='rgba(214,255,220,.7)';g.fill()}
+  else{shape(1,0);g.fillStyle='#f3f5f9';g.fill();if(u>.01){shape(u,-1.2);g.fillStyle='#0b0d13';g.fill()}
+    if(!live&&Q.txt){const q=pt(1,0),fs=clamp(k*.8,14,20);g.font=`italic 900 ${fs}px "Barlow Condensed",sans-serif`;g.textAlign=sd>0?'left':'right';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(6,8,14,.85)';g.strokeText(Q.txt,q[0]+sd*w,q[1]);g.fillStyle='#f3f5f9';g.fillText(Q.txt,q[0]+sd*w,q[1])}}
   g.restore()}

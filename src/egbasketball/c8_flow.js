@@ -2,9 +2,9 @@
    A whole match without leaving the court: tip-off, four quarters, fouls and free throws, substitutions, overtime. S.ph: intro, tip, live,
    air (a shot is up), loose, net, inb (inbounds), ft, dead, over. The same court runs the short challenges: fewer players, one hoop, a goal (S.ev). */
 let MX={lvl:'normal',tips:{}};
-const LEVEL={easy:{label:'Easy',win:.13,wind:.85,def:.92,hints:99,bonus:.07,lag:.34,note:'A wide green window, slower defenders who show a steal for longer, open team-mates marked, and unlimited hints.'},
-  normal:{label:'Normal',win:.066,wind:.62,def:1,hints:3,bonus:-.03,lag:.2,note:'A fair green window, defenders who react quickly, and three hints a game.'},
-  hard:{label:'Hard',win:.05,wind:.46,def:1.07,hints:1,bonus:-.075,lag:.16,note:'A thin green window, tight defence, drives with no warning, and one hint a game.'}};
+const LEVEL={easy:{label:'Easy',win:.13,wind:.85,def:.92,hints:99,bonus:.07,lag:.34,note:'The bar stays full for longer, slower defenders who show a steal for longer, open team-mates marked, and unlimited hints.'},
+  normal:{label:'Normal',win:.066,wind:.62,def:1,hints:3,bonus:-.03,lag:.2,note:'The bar is full for a moment, defenders who react quickly, and three hints a game.'},
+  hard:{label:'Hard',win:.038,wind:.46,def:1.07,hints:1,bonus:-.09,lag:.16,note:'The bar is full for a blink, tight defence, drives with no warning, and one hint a game.'}};
 const L=()=>LEVEL[MX.lvl]||LEVEL.normal;
 const LINE=['pts','fgm','fga','tpm','tpa','ftm','fta','reb','orb','ast','stl','blk','to','pf','pm','sec'];
 const line0=()=>Object.fromEntries(LINE.map(k=>[k,0]));
@@ -155,7 +155,7 @@ function ftReady(){const F=S.ft,p=F.p;p.act=null;p.shoot=0;p.x=0;p.y=19.4;p.z=0;
 function ftTick(){const F=S.ft,p=F.p;if(F.st==='set'){if(S.t-F.t>.95&&p.drb)p.drb=false}else if(F.st==='shot'){const m=S.meter;if(m){const f=(S.t-m.t0)/m.T;p.shotK='ft';p.shoot=clamp(f,.01,1);if(f>=1.3)ftRelease()}}else if(F.st==='fly'&&S.t-F.t>1.7){F.i++;if(S.ev&&S.ev.k==='ft')return evFT();if(F.i<F.n)ftReady();else{for(const q of S.pl)q.act=null;if(S.buzz)return endPeriod();afterFT(p.team)}}}
 function ftPress(){const F=S.ft;if(F.p!==S.me||F.st!=='set'||S.t-F.t<.35)return;S.me.drb=false;const w=greenWin('ft');S.meter={t0:nowT(),kind:'ft',T:.95,win:w.w,cd:9,c:1};F.st='shot';sfx('tap')}
 function ftRelease(){const F=S.ft,p=F.p,m=S.meter;if(!m)return;const f=Math.min(1.32,(nowT()-m.t0)/m.T),ao=Math.abs(f-1),green=ao<=m.win/2;S.meter=null;S.lastM=m;const q=green?1:clamp(.5-(ao-m.win/2)/(m.win*1.6),-2,.5);S.lastC=null;S.lastQ={q,green,f,t:S.t,txt:relText(f-1,m.win,green)};if(f<.3){p.shoot=0;F.st='set';return}
-  const mk=green||Math.random()<clamp(.3+at(p,'ft')*.0056+(q>=0?q*.2:q*.35)+L().bonus,.08,.93);bxe(p,'fta');if(green){sfx('good');vib(20)}p.act=null;p.shotK='jump';F.st='fly';F.t=S.t;const last=F.i===F.n-1;launch(p,'jump',mk,{pts:1,ft:1,swish:mk&&Math.random()<.6});S.ph='ft';S.shot.ft=1;S.ftHook=()=>{if(mk){F.m++;S.sc[p.team]++;bxe(p,'ftm');bxe(p,'pts');hudScore();pop('+1','#fff');sfx('good');call(pick(['Good!','Swish!','Money']),'small')}else{call('Missed','small bad');sfx('miss');if(last&&!S.buzz&&!S.ev){for(const q of S.pl)q.act=null;S.ph='loose';S.looseT=S.t;S.looseK='miss'}}}}
+  const mk=green||Math.random()<clamp(.3+at(p,'ft')*.0056+(q>=0?q*.2:q*.35)+L().bonus,.08,.93);bxe(p,'fta');if(green){sfx('good');vib(20)}p.act=null;p.shotK='jump';F.st='fly';F.t=S.t;const last=F.i===F.n-1;launch(p,'jump',mk,{pts:1,ft:1,swish:mk&&Math.random()<.6});S.ph='ft';S.shot.ft=1;S.ftHook=()=>{if(mk){F.m++;S.sc[p.team]++;bxe(p,'ftm');bxe(p,'pts');hudScore();pop('+1','#fff');sfx('good');}else{sfx('miss');if(last&&!S.buzz&&!S.ev){for(const q of S.pl)q.act=null;S.ph='loose';S.looseT=S.t;S.looseK='miss'}}}}
 const relText=(o,w,g)=>g?'Excellent':Math.abs(o)<w*1.25?(o<0?'Slightly early':'Slightly late'):Math.abs(o)<w*3?(o<0?'Early':'Late'):(o<0?'Very early':'Very late');
 function afterFT(team){S.os=team==='us'?'them':'us';reset(false)}
 
@@ -181,13 +181,13 @@ function bindBox(){$$('[data-bx]').forEach(b=>b.onclick=()=>{sfx('tap');$$('[dat
 /* ---------- hints ---------- */
 const hintLabel=()=>S.hints>50?'Hint':`Hint · ${EGH.n(S.hints)}`;
 function hint(){if(!S||S.ph==='intro'||S.ph==='over')return;if(!EGH.has(S.hints)){toast('No hints left this game.');return}const me=S.me;let t;
-  if(S.ph==='ft')t='No one can bother you here. Hold Shoot and let go as the bar reaches the green notch.';else if(S.mode==='shoot')t='Let go when the bar reaches the green notch at the top.';
+  if(S.ph==='ft')t='No one can bother you here. Hold Shoot and let go when the bar is completely full.';else if(S.mode==='shoot')t='Let go when the bar is completely full.';
   
   else if(S.ph==='air'||S.ph==='loose')t='Get to where the ball is coming down and press Rebound as it drops.';
   else if(!iAttack())t=defHint();
   else if(!me.hold){t=openness(me)>4.5?'You are open: press Call to ask for the ball.':'Lose your man: sprint to the corner or the wing, or use a team-mate\'s screen. Let go of the stick to follow the play.'}
   else{const lane=laneRisk(me,{x:HOOP.x,y:HOOP.y+1.5},foes(me),2.2)<.25,op=openness(me),bm=bestMate(),bo=bm?openness(bm):0,d=manOf(me);
-    if(lane&&toHoop(me)<25){t='The lane is open! Push the stick all the way at the hoop, then hold Shoot near the rim.';S.arrow=S.t+2.6}else if(op>4.4&&toHoop(me)<26)t=`You are open${isThree(me)?' for three':''}: hold Shoot and let go in the green.`;else if(bm&&bo>5){t=`Number ${bm.num} is open: press Pass or tap him.`;S.showOpen=S.t+3;bm.flash=S.t+2}
+    if(lane&&toHoop(me)<25){t='The lane is open! Push the stick all the way at the hoop, then hold Shoot near the rim.';S.arrow=S.t+2.6}else if(op>4.4&&toHoop(me)<26)t=`You are open${isThree(me)?' for three':''}: hold Shoot and let go when the bar is full.`;else if(bm&&bo>5){t=`Number ${bm.num} is open: press Pass or tap him.`;S.showOpen=S.t+3;bm.flash=S.t+2}
     else if(d&&!balanced(d))t='He is off balance: go now!';else t='He is square to you. Hold Pass for a screen, tap Drive for a skill move to shift him, or tap Shoot quickly to fake.'}
   if(S.hints<50)S.hints=EGH.take(S.hints);$('#hintB').textContent=hintLabel();setTip(t,4200);sfx('hint')}
 function defHint(){const me=S.me,h=S.holder,m=me.man;const sh=offT().find(p=>p.shoot>0);if(sh)return near(sh,me)<8?'He is shooting: press Block now, in front of him.':'Turn and find your man for the rebound.';if(!h)return'A pass is in the air. If it comes near you, tap Steal to pick it off.';S.ringT=S.t+3.5;
@@ -196,8 +196,8 @@ function defHint(){const me=S.me,h=S.holder,m=me.man;const sh=offT().find(p=>p.s
 function drawDef(g){const me=S.me,h=S.holder;if(S.mode!=='live')return;const el=(x,y,r,c,w,ds)=>{const p=proj(x,y,0);g.strokeStyle=c;g.lineWidth=w;g.setLineDash(ds||[]);g.beginPath();g.ellipse(p[0],p[1],p[2]*r,p[2]*r*.42,0,0,7);g.stroke();g.setLineDash([])};
   if(!iAttack()&&S.ph==='live'){if((MX.lvl==='easy'||S.ringT>S.t)&&me.man&&!S.adv){const t=guardAt(me),ok=hyp(t.x-me.x,t.y-me.y)<1.8;el(t.x,t.y,1.25,ok?'rgba(63,212,122,.9)':'rgba(255,255,255,.7)',2.5,[5,4])}
     if(h&&h.tele&&me.man===h&&MX.lvl!=='hard'){const u=toHoopDir(h),s=h.tele.s,a=proj(h.x,h.y,0),c=proj(h.x+u.x*2.6+s*4,h.y+u.y*2.6,0);g.strokeStyle='#ff3b30';g.fillStyle='#ff3b30';g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();const an=Math.atan2(c[1]-a[1],c[0]-a[0]);g.beginPath();g.moveTo(c[0]+Math.cos(an)*9,c[1]+Math.sin(an)*9);g.lineTo(c[0]+Math.cos(an+2.4)*9,c[1]+Math.sin(an+2.4)*9);g.lineTo(c[0]+Math.cos(an-2.4)*9,c[1]+Math.sin(an-2.4)*9);g.closePath();g.fill()}}
-  if(iAttack()&&S.ph==='live'&&!me.hold&&me.job&&!S.adv&&S.play&&S.play.F===me)el(me.job.x,me.job.y,1.3,'rgba(255,210,63,.85)',2.5,[6,5]);
-  if((S.ph==='air'||S.ph==='loose')&&S.land&&S.ball.z>7.5&&MX.lvl!=='hard')el(S.land.x,S.land.y,1.4,'rgba(255,210,63,.8)',2.5,[4,4])}
+  if(iAttack()&&S.ph==='live'&&!me.hold&&me.job&&!S.adv&&S.play&&S.play.F===me)el(me.job.x,me.job.y,1.3,'rgba(255,210,63,.85)',2.5,[6,5]);}
+/* where a loose ball will come down is never drawn (owner's request) */
 /* ---------- input ---------- */
 function begin(){if(!S||S.ph!=='intro')return;const i=$('#intro');i&&i.remove();sfx('whistle');if(S.tip){S.ph='tip';setTip('Press Jump as the ball reaches the top.',2600);return}S.ph='live';S.holdT=S.t;if(S.ev)return evBegin();
   if(!iAttack()&&!MX.tips.def){MX.tips.def=1;setTip('Defence. Hold Guard to stay in front of the ball, tap it to steal. Slide up from it to block. Switch changes your man.',5200)}}
