@@ -302,3 +302,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 Parties: no game starts by itself any more. The leader starts it, from the game or the side panel; anybody else's press asks them. Rod's Bingo: everyone can still change the card, the leader starts and spins.
 - 2026-12-30 EveryGame Basketball: new camera, dark arena, full-size crowd, looser kit, better light, three buttons instead of five.
 - 2026-12-30 EveryGame Basketball: players now run, slide, dribble and shoot from recordings of real people (motion matching).
+- 2026-12-30 EveryGame Basketball: recorded leaps for dunks, blocks and rebounds, no more crowding under the hoop, new card photographs and cover. Three-Peat: players, awards and feats to 28 December 2026.

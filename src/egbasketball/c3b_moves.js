@@ -54,6 +54,12 @@ function mvFor(p,f,C,dt,now,z){const k=p.shotK,ak=z.ak,ft=now-(p.relT??-9),pt=no
   const shot=p.shoot>0?k:ft<.62&&p.relK&&!z.has?p.relK:'';
   if(shot==='jump'){const T=S.ph==='ft'||S.shot&&S.shot.ft&&S.shot.p===p?'ft':'jump',R=MV.T[T].r;o.track=T;o.frame=p.shoot>0?p.shoot*R:R+ft*MV.fps;return mvPose(p,f,C,dt,z.vx,z.vz,o)}
   if(shot==='lay'){const h=(p.shoot>0?p.sHand:p.relH)||1,R=MV.T.lay.r;o.track='lay';o.mir=h<0;o.frame=p.shoot>0?p.shoot*R:R+ft*MV.fps;const a=p.shoot>0?1:clamp(1-ft/.3,0,1);o.arm=p.shoot>0&&p.shoot<.42?[1,1]:h>0?[0,a]:[a,0];return mvPose(p,f,C,dt,z.vx,z.vz,o)}
+  /* up for a rebound, at a shot, or to the rim: a recorded leap, spread over however long he is really in the air. The hands go where the ball is */
+  const leapT=(T,h,arm,w)=>{const Q=MV.T[T],u=clamp(.5-(p.vz||0)/(p.v0||10)/2,0,1);o.track=T;o.mir=h<0;o.frame=z.air?lerp(Q.a[0],Q.a[1],u):z.ac&&z.ac.k==='shot'?Q.a[0]-3+3*clamp((p.shoot||0)/.34,0,1):Q.a[0]-1;o.arm=arm;o.w=w;return mvPose(p,f,C,dt,z.vx,z.vz,o)};
+  if(p.shoot>0&&k==='dunk'&&p.dunkTy!==4&&!(p.hang>now)){const h=p.sHand||1;return leapT('lay',1,p.dunkTy===0?[1,1]:[.35,1],p.dunkTy>1?.7:1)}
+  if(ak==='contest'&&(z.air||p.def)&&p.z>0){const l=z.ac.hand?z.ac.hand<0:(p.num&1)===1;return leapT('lay',l?-1:1,z.ac.two?[1,1]:l?[1,0]:[0,1],1)}
+  if(ak==='board'&&z.air)return leapT('jump',1,[1,1],1);
+  if(z.air&&!shot&&!ak&&!z.has&&!(p.hang>now)&&!(p.shoot>0))return leapT('jump',1,[0,0],1);
   if(shot||z.air||p.hang>now||z.screen||z.boxing||p.back>now||p.seal>now||cel||p.fall!=null&&now-p.fall<1.9||p.stumble>now||ak==='board')o.w=0;
   else if(z.mvA)o.w=.55;
   if(z.drib){const left=z.mvA?z.bl>.05:(p.hand||1)<0;o.arm=left?[1,0]:[0,1]}else if(z.has||pt<.34||S.ball.ps&&S.ball.ps.to===p||p.contest||ak==='contest'||p.hu||p.reach||p===S.me&&S.callT&&now-S.callT<.9)o.arm=[1,1];

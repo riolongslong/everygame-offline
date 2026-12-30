@@ -43,9 +43,10 @@ def track(n,t0,rel,t1,grip=2):
         for sd in(0,1):
             b7=7+sd*3;sg=1-2*sd;g.append(J[i,b7]+q[i,b7]@np.array([-sg*.38,-.40,0]))
         w=min(1,max(0,(k/16-.72)/.2));w=w*w*(3-2*w);m=(g[0]+g[1])/2*(1-w)+g[1]*w;m=Ry(np.array([-h[i]]))[0]@(m-root[i]*[1,0,1]);B.append([round(float(m[0]),3),round(float(m[1]-air[i]),3),round(float(m[2]),3)])
-    return {'s':s,'n':l,'r':round((rel-t0)*FPS,2),'b':B}
+    up=[i for i in range(a,b) if air[i]>.12];g=max(((up[k],up[m]) for k in range(len(up)) for m in [next((z for z in range(k,len(up)) if z+1==len(up) or up[z+1]>up[z]+2))] ),key=lambda q:q[1]-q[0]) if up else (a,a)
+    return {'s':s,'n':l,'r':round((rel-t0)*FPS,2),'a':[round((g[0]-a)/60*FPS,1),round((g[1]-a)/60*FPS,1)],'b':B}
 T={'jump':track('124_05',2.72,3.40,4.4),'ft':track('124_04',3.3,4.33,5.3),'lay':track('124_06',2.45,3.3,4.0)}
 json.dump({'c':clips,'t':T},open('moves.json','w'))
 open(sys.argv[1],'w').write('/* Recorded movement, packed by src/egbasketball/moment/build_moves.py. From the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217), free to use. */\nwindow.EBMOVE='+json.dumps({'n':N,'fps':FPS,'c':clips,'t':T,'d':base64.b64encode(bytes(out)).decode()},separators=(',',':'))+';\n')
 print('frames',N,'seconds',N/FPS,'KB',len(out)//1024)
-for k in T:print(k,T[k]['r'],T[k]['b'][::4])
+for k in T:print(k,T[k]['n'],T[k]['r'],T[k]['a'])

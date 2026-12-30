@@ -115,7 +115,7 @@ function kitGeo(o,G0){const D=bodyData(),V0=D.vest,L0=new Loft(),bk=.5+.5*o.bulk
 function loosen(g){const P=g.attributes.position,I=g.attributes.skinIndex,Wt=g.attributes.skinWeight,U=g.attributes.uv;for(let i=0;i<P.count;i++){const y=P.getY(i),x=P.getX(i),z=P.getZ(i),L_=I.getX(i)===B_.thL||I.getY(i)===B_.thL,R_=I.getX(i)===B_.thR||I.getY(i)===B_.thR,seat=I.getY(i)===B_.thL&&I.getZ(i)===B_.thR||!L_&&!R_;
     if(U.getY(i)<.3701){if(seat)continue;const s=L_?1:-1,cx=.36*s,k=clamp((3.44-y)/1.44,0,1),a=Math.atan2(z,x-cx),inn=(x-cx)*s<0?1-.16*k:1,w=(1+.06*k)*(1+k*(.05*Math.sin(a*6+s)+.03*Math.sin(a*11+s*2)))*inn;
       P.setXYZ(i,cx+(x-cx)*w+.015*s*k,y-.16*k,z*w*(1+.03*k));if(k>.15){const h=k*.85,pw=Math.max(0,.5-k)*.7;I.setXYZW(i,s>0?B_.thL:B_.thR,s>0?17:18,B_.pel,0);Wt.setXYZW(i,(1-h)*(1-pw),h*(1-pw),pw,0)}}
-    else{const k=sst(y,3.55,3.8)*(1-sst(y,4.1,4.75)),r=hyp(x,z)||1,a=Math.atan2(z,x),e=k*(.055+.022*Math.sin(a*7)+.014*Math.sin(a*13+y*5));P.setXYZ(i,x+x/r*e,y-.02*k,z+z/r*e)}}
+    else{const k=sst(y,3.55,3.8)*(1-sst(y,4.1,4.75)),r=hyp(x,z)||1,a=Math.atan2(z,x),e=k*(.026+.02*Math.sin(a*7)+.012*Math.sin(a*13+y*5));P.setXYZ(i,x+x/r*e,y-.02*k,z+z/r*e)}}
   g.computeVertexNormals();return g}
 const pgon2=(g,P,f)=>{g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=f;g.fill()};
 function kitCanvas(p){return mkCanvas(512,512,(g,w,h)=>{const k=p.kit,t=p.trim||'#fff',dk=shade(k,-.3),VH=h*.62,X=(b,x)=>w*((b?.75:.25)+(b?-1:1)*x/KX*.25),Y=y=>VH*(KY1-y)/(KY1-KY0),sX=w*.25/KX;

@@ -38,7 +38,7 @@ function go(p,tx,ty,maxS,acc){let dx=tx-p.x,dy=ty-p.y;const d=hyp(dx,dy);if(d<.0
   const l=hyp(ux,uy)||1,s=Math.min(maxS,d*3.6);p.wx=ux/l*s;p.wy=uy/l*s;p.wa=acc||28;return d}
 const halt=(p,a)=>{p.wx=p.wy=0;p.wa=a||30};
 const canAct=p=>!p.act&&p.z<=0&&!(p.fall!=null&&S.t-p.fall<1.8);
-function leap(p,vz){if(p.z>0)return;p.vz=vz;p.z=.001;p.jumpT=S.t}
+function leap(p,vz){if(p.z>0)return;p.vz=p.v0=vz;p.z=.001;p.jumpT=S.t}
 function setAct(p,k,T,o){p.act=Object.assign({k,t0:S.t,T,u:0},o);return p.act}
 /* one player's step: action root motion, or steering, plus gravity */
 function stepBody(p,dt){const A0=p.act;if(A0){A0.u=clamp((S.t-A0.t0)/A0.T,0,1);if(A0.tick)A0.tick(p,A0.u,dt);if(p.act===A0&&S.t-A0.t0>=A0.T&&!A0.stay){p.act=null;if(A0.done)A0.done(p)}}

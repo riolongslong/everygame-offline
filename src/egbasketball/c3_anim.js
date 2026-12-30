@@ -121,7 +121,7 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   const look=p.lk?toLocal(p,...p.lk):p.shoot>0||ft<.8?toLocal(p,HOOP.x,HOOP.y,HOOP.z):has&&p.spd<12?toLocal(p,HOOP.x,HOOP.y+4,6):bl,ly=look[1]-5.9;P[PZ.hy]=clamp(Math.atan2(look[0],look[2]),-1.15,1.15);P[PZ.hp]=clamp(-Math.atan2(ly,Math.max(1,hyp(look[0],look[2]))),-.7,.45);if(p.cele&&p.cele.k==='down')P[PZ.hp]=.5;
   // ----- smooth and solve
   let C=A0.cur;if(!C)C=A0.cur=Float32Array.from(P);else{const fast=p.shoot>0||ac||pt<.38||b.ps&&b.ps.to===p||p.catT!=null&&now-p.catT<.3?1.7:1;for(let i=0;i<PZ.N;i++)C[i]+=(P[i]-C[i])*(1-Math.exp(-RATE[i]*fast*dt))}
-  f.root.position.set(p.x,zz,p.y);f.root.rotation.y=p.yaw;f.root.scale.setScalar(sc);solvePose(f,C);if(MV&&!window.__photo&&!MVOFF.on)mvFor(p,f,C,dt,now,{ak,has,air,guard,screen,boxing,drib,mvA,bl:bl[0],vx,vz})}
+  f.root.position.set(p.x,zz,p.y);f.root.rotation.y=p.yaw;f.root.scale.setScalar(sc);solvePose(f,C);if(MV&&!window.__photo&&!MVOFF.on)mvFor(p,f,C,dt,now,{ak,ac,has,air,guard,screen,boxing,drib,mvA,bl:bl[0],vx,vz})}
 const MVOFF={on:false};
 
 const q1=T3&&new T3.Quaternion(),q2=T3&&new T3.Quaternion(),q3=T3&&new T3.Quaternion(),eu=T3&&new T3.Euler(0,0,0,'YXZ'),J=T3&&Array.from({length:16},()=>V()),tg=T3&&V(),pl=T3&&V();
