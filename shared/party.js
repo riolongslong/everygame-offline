@@ -398,7 +398,7 @@ html[data-game=erasiege] .egp-chip,html[data-game=inklegion] .egp-chip,html[data
     var chip=el('egpChip','button','egp-chip');
     if(!inP){chip.remove();var o=document.getElementById('egpOv');o&&o.remove();return}
     var n=api.members().length;chip.className='egp-chip'+(connected()?'':' off');
-    chip.innerHTML='<i></i><u></u>👥 '+(S?n:'…')+(S&&solo()?' · on your own':S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'');chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
+    chip.innerHTML='<i></i><u></u>👥 '+(S?n:'…')+'<span>'+(S&&solo()?' · on your own':S&&iOut()?' · sitting out':S&&S.sug&&api.isLeader()?' · 1 idea':'')+'</span>';chip.setAttribute('aria-label','Party: '+(S?n+' here':'connecting'));chip.onclick=function(){openUI=true;paint()};
     var ov=document.getElementById('egpOv');paintCard();paintPoll();if(!openUI){news();if(ov){ov.id='';ov.classList.remove('in');ov.style.pointerEvents='none';setTimeout(function(){ov.remove()},280);window.EGPartyUI&&EGPartyUI.exit.reset()}return}
     people();var fresh=!ov;if(fresh)more='';var top=ov&&ov.firstChild?ov.firstChild.scrollTop:0;if(!ov){ov=el('egpOv','div','egp-ov');ov.addEventListener('click',function(e){if(e.target===ov)shutUI()})}
     var here=S?S.members:[],others_=playing().filter(function(m){return m.id!==me&&m.at!==game}).length,lead=api.isLeader(),bs=!!S&&S.leader===me&&(!S.own||S.own===me),ask=S&&S.mode==='leader'&&!lead;

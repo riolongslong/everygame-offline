@@ -102,7 +102,7 @@ function stepPass(){const b=S.ball,P=b.ps,u=clamp((S.t-P.t0)/P.T,0,1),to=P.to,oo
   b.x=lerp(P.p0.x,c.x,u);b.y=lerp(P.p0.y,c.y,u);if(P.ty==='bounce'){const k=.6;b.z=u<k?lerp(P.p0.z,BALL_R,Math.pow(u/k,1.5)):lerp(BALL_R,3.2,Math.sin((u-k)/(1-k)*Math.PI*.5));if(u>=k&&!P.bn){P.bn=1;sfx('bounce')}}else b.z=lerp(P.p0.z,c.z,u)+Math.sin(u*Math.PI)*(P.ty==='oop'?7.5:P.ty==='lob'?6.5:P.ty==='over'?1.6:.35);b.spin-=.2;
   // hands in the passing lane
   if(P.ty!=='hand')for(const d of foes(P.from)){if(P.seen.has(d)||u<.1||u>.93)continue;const q=hyp(d.x-b.x,d.y-b.y);if(q>1.9||b.z>7.6+d.z)continue;P.seen.add(d);const mineD=d===S.me,pr=((mineD?.24:.17)+(at(d,'stl')-55)*.0042+(at(d,'daw')-55)*.0016)*(ARCH[d.ar]&&ARCH[d.ar].g||1)*(1.15-q/2.2)*(P.ty==='bounce'?.6:1)*P.risk*1.9*(d.team==='them'?L().def:1);
-    if(Math.random()<pr){if(Math.random()<.6)return stolen(d,P.from,'pick');b.ps=null;b.vx=rnd(-10,10);b.vy=rnd(-6,12);b.vz=rnd(3,8);S.touch=d.team;d.reach={x:0};d.reachT=S.t+.3;loose('tip');call('Deflected!','small');return}}
+    if(Math.random()<pr){if(Math.random()<.6)return stolen(d,P.from,'pick');b.ps=null;b.vx=rnd(-10,10);b.vy=rnd(-6,12);b.vz=rnd(3,8);S.touch=d.team;d.reach={x:0};d.reachT=S.t+.3;loose('tip');return}}
   if(u>=1){const f=P.from;if(P.ty==='oop'&&toHoop(to)<9.5){giveBall(to,'catch');to.catP=null;to.hand=1;S.oop=S.t;beginShot(to,'dunk',{T:.42,ty:to.a&&at(to,'dnk')>78?pick([0,1,2]):0,oop:1});if(to===S.me)S.meter=null;to.z=Math.max(to.z,.5);to.vz=(2.95-to.z+16*.1764)/.42;if(to.act)to.act.up=1;if(to.act)to.act.q=[1,Math.random()<.72+at(to,'dnk')*.0022];return}giveBall(to,'catch');to.rcv=0;if(P.ty==='hand')to.catP=null;S.afterCatch&&S.afterCatch(to,f)}}
 
 /* ---------- shots in flight, the rim, and the ball running loose ---------- */

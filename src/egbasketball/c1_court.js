@@ -30,7 +30,7 @@ function applyGfx(){if(!R3)return;const q=QUAL[GFX.q],L0=AR.key;AR.reflOn=!!q.re
 function sizeGL(w,h){dpr=Math.min(QUAL[GFX.q].dpr,devicePixelRatio||1);R3.setPixelRatio(dpr);R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   const s=.5*dpr;AR.rt.setSize(Math.max(8,w*s|0),Math.max(8,h*s|0));AR.floorU.uRes.value.set(w*dpr,h*dpr)}
 /* watch the frame time and step quality down once if this device struggles */
-function gfxWatch(ms){if(GFX.mode!=='auto'||GFX.q===0||document.hidden)return;GFX.n++;if(ms>27)GFX.slow++;if(GFX.n>=90){if(GFX.slow>45){GFX.q--;applyGfx()}GFX.n=0;GFX.slow=0}}
+function gfxWatch(ms){if(GFX.mode!=='auto'||document.hidden||GFX.q===0&&!GFX.was)return;if(GFX.cap||ms>200)return;GFX.n++;GFX.sum=(GFX.sum||0)+ms;if(ms>27)GFX.slow++;if(GFX.n>=90){const av=GFX.sum/GFX.n;/* a phone saving its battery shows 30 pictures a second however easy they are: if less detail didn't help, it wasn't the detail */if(GFX.was&&av>GFX.was*.88){GFX.q=GFX.wq;GFX.cap=1;applyGfx()}else if(GFX.slow>45&&GFX.q>0){GFX.was=av;GFX.wq=GFX.wq??GFX.q;GFX.q--;applyGfx()}else GFX.was=0;GFX.n=GFX.slow=GFX.sum=0}}
 
 /* soft light panels, baked into an environment map: gives skin, floor and glass something to reflect */
 function buildEnv(){const s=new T3.Scene(),pm=new T3.PMREMGenerator(R3),box=(w,h,d,x,y,z,c,i)=>{const m=new T3.Mesh(new T3.BoxGeometry(w,h,d),new T3.MeshBasicMaterial({color:new T3.Color(c).multiplyScalar(i||1),side:T3.DoubleSide}));m.position.set(x,y,z);s.add(m)};
