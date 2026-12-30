@@ -13,6 +13,7 @@ GAMES = {  # id: title, theme colour, music (bpm, root, scale, flavour)
     'floppyballers': ('Floppy Ballers', '#37b6f0', 130, 60, 'major', 'drive'), 'hedgehop': ('Hedge Hop', '#8cc255', 104, 62, 'major', 'pulse'),
     'braindrop': ('Brain Drop', '#6a3df0', 112, 53, 'dorian', 'pulse'),
     'ninelives': ('Nine Lives', '#8f6fd6', 92, 57, 'dorian', 'pulse'), 'cuptoss': ('Cup Toss', '#26a878', 116, 60, 'major', 'pulse'), 'tinygp': ('Tiny Grand Prix', '#f0564a', 138, 55, 'major', 'drive'),
+    'fineline': ('Fine Line', '#2b1f5c', 92, 57, 'dorian', 'drift'), 'inthatorder': ('In That Order', '#f4c95d', 104, 60, 'major', 'pulse'), 'onemind': ('One Mind', '#1d4a4a', 84, 55, 'dorian', 'drift'),
     'zoopile': ('Zoo Pile', '#ff9a4a', 100, 60, 'major', 'pulse')}
 # canvas games also get canv.js before their own script; live-action ones get live.js after it. A game without its own .css takes these colours:
 PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': ('#8fdcff', '#2f86c9', '#12324a', '#0f3b5c'), 'trueaim': ('#6d5fe0', '#2b2170', '#ffffff', '#3b2f8f'),
@@ -20,7 +21,7 @@ PHYS = {'puttparty': ('#ffe08a', '#f2a93b', '#5a3a12', '#7a4a14'), 'longdrive': 
         'ricochet': ('#a5552f', '#4a2210', '#ffffff', '#6b3318'), 'wobblewrestle': ('#5a1f86', '#1f0b3d', '#ffffff', '#4a1a75'),
         'floppyballers': ('#3fc0f5', '#1b6fc0', '#ffffff', '#174f8f'), 'hedgehop': ('#bfe58a', '#5b9a45', '#23360f', '#2f6b2a'),
         'ninelives': ('#7a5cc4', '#33245f', '#ffffff', '#4a3585'), 'cuptoss': ('#2b86a8', '#12344f', '#ffffff', '#1a4c6b'), 'tinygp': ('#d94a45', '#5c1626', '#ffffff', '#7a2030'), 'zoopile': ('#6a2f78', '#2a1240', '#ffffff', '#4a2060')}
-WORDS = {'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
+WORDS = {'fineline': ['fineline_q.js'], 'inthatorder': ['inthatorder_q.js'], 'onemind': ['onemind_q.js'], 'insync': ['insync_q.js'], 'doodleduo': ['doodle_words.js']}  # long lists, kept apart
 FIRST = {'puttparty': 'puttcourses.js', 'zoopile': 'zoopile_rules.js', 'cannoncove': 'cannoncove_rules.js', 'cuptoss': 'cuptoss_rules.js'}  # goes in before the game itself
 THREE = {'cuptoss', 'braindrop'}  # drawn in 3D
 LIVE = {'tinygp', 'turbokick', 'ricochet', 'wobblewrestle', 'floppyballers'}

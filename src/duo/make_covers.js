@@ -7,6 +7,9 @@ const SET={
   pebblepits:()=>{G.p=[4,1,6,3,7,2,14,5,2,8,1,4,3,11]},
   highfive:()=>{G.d=[5,5,5,5,5];G.l=1;keep=31;G.c[0]=[3,6,null,12,20,18,24,null,25,30,null,null,22];G.c[1]=[2,8,9,null,null,24,19,null,25,null,40,null,null]},
   doodleduo:()=>{G.w='house';G.k=0;G.done=null;const P=(c,w,...p)=>G.st.push({c,w,p});G.st=[];P('#2f7bea',14,[40,430],[200,424],[400,436],[690,426]);P('#26283a',12,[210,420],[208,240],[480,238],[484,424]);P('#e5403a',14,[180,246],[345,110],[514,244]);P('#8a5a36',12,[310,422],[308,330],[378,328],[382,422]);P('#f6cf2f',16,[600,70],[640,100],[620,140],[578,130],[572,88],[606,68]);P('#ff9d2e',10,[610,170],[616,200]);P('#ff9d2e',10,[540,110],[508,112]);P('#35a853',14,[80,420],[84,340]);P('#35a853',26,[60,330],[90,290],[118,330],[88,346],[64,330])},
+  fineline:()=>{G.solo=0;G.q[0]={i:0,t:67};G.c[0]='Bath water';G.v[0]=64;G.pt[0]=4;G.ph='rv'},
+  inthatorder:()=>{G.q[0]=['E8',[1,4,0,3,2]];const f=GAME.draw;GAME.draw=function(el,g,s){pick=[1,0,3];el._k='0.00';f.call(this,el,g,s,true)}},
+  onemind:()=>{G.w=['beach','night'];G.a=['moon','moon'];G.h=[];G.rv=0;G.a=[null,null];$('#bd')._k=0},
   insync:()=>{G.gm=0;G.q[0]=['L6',[0,1,3,2]];G.a=[[0],[0]];G.rv=1}};
 /* the physics games: play a few moments, then take the picture without the furniture */
 const PH={
@@ -34,6 +37,7 @@ const only=process.argv[3]&&process.argv[3].split(',');
     await p.evaluate(()=>{U.tok++;paint();$('#toast').classList.remove('in');const l=GAME.title.split(' ');
       document.head.insertAdjacentHTML('beforeend',`<style>.eg-back,header,.pls,#msg,.mine,.cap,.wd,.tools,.gs,.bl,#rl,.cardz,.dots,#bd .btn{display:none!important}#app{position:fixed;right:62px;top:0;width:680px;max-width:none;height:780px;min-height:0;justify-content:center;padding:0}#bd{transform:rotate(3deg) scale(1.08)}.ttl{position:fixed;left:54px;top:0;height:780px;width:500px;display:flex;flex-direction:column;justify-content:center;font:400 150px/.92 var(--disp);color:var(--ink);z-index:9;transform:rotate(-4deg)}.ttl span:last-child{color:var(--p1)}.pit{min-height:190px!important}.sea.big{width:600px!important}.fb{width:600px!important}.pap{width:620px!important}.die{width:112px!important}</style>`);
       if(GAME.id==='seastrike'||GAME.id==='pebblepits'||GAME.id==='flipside')document.head.insertAdjacentHTML('beforeend','<style>.ttl{font-size:'+(GAME.id==='flipside'?116:128)+'px;font-weight:700}</style>');
+      const X={fineline:'#bd{transform:rotate(3deg) scale(1.32)!important;transform-origin:62% 50%}.ttl{font-size:142px!important;font-weight:900!important;left:46px!important}.pts{display:none}.clue small{display:none}.ttl span:last-child{color:#ff6685!important}',inthatorder:'.ttl{font-size:150px!important;font-weight:800!important}.fv span{font-size:30px}.fv button{min-height:88px;border-radius:20px}.fv i{width:60px;height:60px;font-size:30px}.tt{font-size:46px!important}#bd{transform:rotate(3deg) scale(1)!important}',onemind:'.vn{max-width:680px!important}.vn b{font-size:58px!important}.vn small{display:none}#bd{transform:rotate(3deg) scale(1.12)!important}.ttl{font-size:150px!important;font-weight:900!important;left:40px!important}.vn>div{animation:none!important}'}[GAME.id];if(X)document.head.insertAdjacentHTML('beforeend','<style>'+X+'</style>');
       document.body.insertAdjacentHTML('beforeend','<div class="ttl">'+l.map(x=>'<span>'+x+'</span>').join('')+'</div>')});
     await p.waitForTimeout(500);await p.screenshot({path:`${out}/${g}.png`})}
   await b.close()})();

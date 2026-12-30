@@ -320,3 +320,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 Muddy Boots made over: real footballers and movement, new grounds, crowd and faces; the ball comes to you and you hit it, no more rings; free kicks you draw and bend, penalties on a bar.
 - 2026-12-30 Muddy Boots: you see the ball all the way in, it comes slower, and he times and stretches for it when you are a little early or off.
 - 2026-12-30 New game: The Last Toast, a murder mystery round a table in a snowed-in hotel, for one to six (computers, one phone passed round, or a party with a phone each).
+- 2026-12-30 Three new games for couples and friends: Fine Line (clues and a dial), In That Order (rank five, guess theirs) and One Mind (say the same word).

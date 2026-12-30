@@ -4,7 +4,7 @@
    OPT=guess (or any other choice in the game's menu) plays that version. */
 const {party}=require('./party');const {chromium}=require('playwright');const [,,how,list,dir]=process.argv;
 const GL=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(!c&&x!=null?' — '+x:''))};
-const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile,braindrop';
+const ALL='seastrike,flipside,pebblepits,highfive,doodleduo,insync,fineline,inthatorder,onemind,puttparty,longdrive,trueaim,cannoncove,slidestones,turbokick,ricochet,wobblewrestle,floppyballers,hedgehop,ninelives,cuptoss,tinygp,zoopile,braindrop';
 /* runs in the page: one sensible move for whoever is asked, through the same buttons a finger uses */
 function step(){
   const p=$('#ps');if(p){p.click();return 1}
@@ -20,6 +20,10 @@ function step(){
     if(n&&!G.st.length)return 0;window._g=(window._g||0)+1;$('#gi').value=window._g%3?'zebra':G.w;document.querySelector('.gs button').click();return 1}
   if(typeof ST!=='undefined'&&ST&&!ST.skip){ST.skip=25;Object.defineProperty(GAME,'think',{value:200})}if(!canAct(s))return 0;if(GAME.auto){if(typeof SPD!=='undefined')SPD=6;go(GAME.auto(G,s));return 1}
   if(GAME.id==='insync'){if(G.rv){if(!n||U.seat===0)$('#nx').click();return 1}const b=document.querySelector('[data-a]:not(:disabled)');if(!b)return 0;b.click();return 1}
+  if(['fineline','inthatorder','onemind'].includes(GAME.id)){if($('#nx')){if(!n||U.seat===0)$('#nx').click();return 1}
+    if(GAME.id==='fineline'){if($('#ci')){$('#ci').value='something about '+'abcdefgh'[G.k];document.querySelector('.gs button').click();return 1}if(!$('#lk1'))return 0;const d=$('#dl'),r=d.getBoundingClientRect(),q=pol(clamp(G.q[G.k].t+[2,12,-9][G.k%3],0,100),150),e=t=>d.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:r.left+q[0]/400*r.width,clientY:r.top+q[1]/226*r.height,bubbles:true}));e('pointerdown');e('pointermove');e('pointerup');$('#lk1').click();return 1}
+    if(GAME.id==='inthatorder'){const k=document.querySelector('#lk1:not(:disabled)');if(k){k.click();return 1}const b=document.querySelector('[data-x]:not(.in):not(:disabled)');if(!b)return 0;b.click();return 1}
+    if(!$('#wi'))return 0;const L=both(G.w[0],G.w[1],GAME.said(G)).slice(0,3),w=(L[(s+G.h.length+G.s)%2&&G.h.length<2?1:0]||[HUB.find(h=>!GAME.why(G,h))])[0];$('#wi').value=w;document.querySelector('.gs button').click();return 1}
   if(GAME.id==='seastrike'){if(!G.fl[s]){$('#rd').click();return 1}document.querySelectorAll('.big button')[topOdd(G,s)].click();return 1}
   if(GAME.id==='highfive'){if(G.l===3){$('#rl').click();return 1}document.querySelector('[data-c="'+worth(G.d,G.c[s])[1]+'"]').click();return 1}
   const h=GAME.hint(G,s);
@@ -40,7 +44,7 @@ async function onParty(g){
       if(await a.evaluate(()=>!!G&&!!GAME.over(G)))break}
     ok(g+': game finishes, both agree',await a.evaluate(()=>!!GAME.over(G))&&await same(),i+' moves');await P.sleep(2600);await P.shot(g+'-end');
     const T=await Promise.all(P.pages.map(p=>p.innerText('#ov')));
-    ok(g+': result on both',g==='insync'&&process.env.OPT!=='guess'?/in sync/.test(T[0])&&T[0]===T[1]:/draw/i.test(T[0])||/you win/i.test(T[0])!==/you win/i.test(T[1]),T.join('|').slice(0,160));
+    ok(g+': result on both',g==='fineline'||g==='onemind'?T[0]===T[1]&&/out of|mind/i.test(T[0]):g==='insync'&&process.env.OPT!=='guess'?/in sync/.test(T[0])&&T[0]===T[1]:/draw/i.test(T[0])||/you win/i.test(T[0])!==/you win/i.test(T[1]),T.join('|').slice(0,160));
     await b.click('#ag');await a.click('#egpBan button');await P.sleep(4600);ok(g+': play again',await a.evaluate(()=>net()&&!GAME.over(G))&&await same(),(await Promise.all(P.pages.map(p=>p.evaluate(()=>JSON.stringify(G).slice(0,330)+' busy '+U.busy+' ov '+$('#ov').innerText.slice(0,40))))).join(' || '));ok(g+': no errors',!P.errs.length,P.errs.slice(0,3).join(';'))
   }catch(e){ok(g+': ran',false,e.message.slice(0,300))}
   await P.end()}

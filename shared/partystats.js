@@ -24,7 +24,7 @@
   var head=function(){if(!M||M.mode!=='net'||M.state!=='over')return null;var s=pair(M.score,NET.client?1:0);return two(s[0],s[1])};
   var war=function(g){return vs()&&g&&g.over&&!g.over.quit?side(g.over.winner,0):null};
   var duo=function(){if(!G||U.mode!=='net'||U.seat<0)return null;var o=GAME.over(G);if(!o)return null;var s=GAME.score?GAME.score(G):null;
-    if(GAME.id==='insync'&&!G.gm)return {co:1,s:[s[0],s[0]]};if(s&&typeof s[0]!=='number')s=null;return side(o.w,U.seat,s&&pair(s,U.seat))};
+    if(GAME.co||GAME.id==='insync'&&!G.gm)return {co:1,s:[s[0],s[0]]};if(s&&typeof s[0]!=='number')s=null;return side(o.w,U.seat,s&&pair(s,U.seat))};
   /* rooms know players by name only: match them to the party */
   var room=function(names,win){var ms=P.members(),out=[],w=[];for(var i=0;i<names.length;i++){if(!names[i])continue;var f=ms.filter(function(m){return m.name.slice(0,14)===String(names[i]).slice(0,14)});if(f.length!==1)return null;out.push([f[0].id,null]);if(win.indexOf(i)>=0)w.push(f[0].id)}
     return out.length>1?{p:out,w:w,host:true}:null};
@@ -66,7 +66,7 @@
     noggin:function(){if(!vs()||!M||M.mode!=='net'||M.state!=='over')return null;var s=pair(M.score,P.vs.seat);return two(s[0],s[1])},
     spinshot:function(){return vs()&&M&&M.over?(M.games===1?two(M.s[0],M.s[1]):two(M.g[0],M.g[1])):null}
   };
-  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers','hedgehop','ninelives','cuptoss','tinygp','zoopile','braindrop'].forEach(function(g){READ[g]=duo});
+  ['seastrike','flipside','pebblepits','highfive','doodleduo','insync','fineline','inthatorder','onemind','puttparty','longdrive','trueaim','cannoncove','slidestones','turbokick','ricochet','wobblewrestle','floppyballers','hedgehop','ninelives','cuptoss','tinygp','zoopile','braindrop'].forEach(function(g){READ[g]=duo});
   var me0=function(){return typeof me!=='undefined'&&me===0};
   var LOW={puttparty:1,longdrive:1,cambio:1};
 
@@ -108,7 +108,7 @@
   function rivals(){var d=db(),c={};d.r.forEach(function(x){if(x.p.some(function(a){return a[0]===myId()}))x.p.forEach(function(a){if(a[0]!==myId())c[a[0]]={id:a[0],t:x.t,n:(c[a[0]]?c[a[0]].n:0)+1}})});return Object.keys(c).map(function(k){return c[k]}).sort(function(a,b){return b.t-a.t})}
   function gn(g){return g==='casino'?'The Casino':P&&P.gname?P.gname(g):window.EGPartyUI?EGPartyUI.name(g):g}
   function fm(v){return typeof v==='number'?Math.round(v).toLocaleString('en-GB'):v}
-  function res(x){if(x.co)return sc(x,myId())!=null&&x.g==='insync'?sc(x,myId())*10+'% in sync':'Together';return ''}
+  function res(x){if(x.co)return sc(x,myId())!=null&&x.g==='insync'?sc(x,myId())*10+'% in sync':x.g==='fineline'&&sc(x,myId())!=null?sc(x,myId())+' of 32':x.g==='onemind'&&sc(x,myId())!=null?sc(x,myId())+' of 3 met':'Together';return ''}
   /* the line shown just after a game */
   function line(x){var o=x.p.filter(function(a){return a[0]!==myId()});if(o.length===1){var id=o[0][0],t=sum(id,DAY());return x.co?'Saved to your party stats.':'Today: You '+t.w+' – '+t.l+' '+nmOf(id)+'. All time '+(function(a){return a.w+' – '+a.l})(sum(id))}
     var w=x.w.map(function(i){return i===myId()?'You':nmOf(i)});return w.length?w.join(' and ')+(w.length>1||w[0]==='You'?' win. ':' wins. ')+'Saved to your party stats.':'Saved to your party stats.'}
