@@ -17,7 +17,7 @@
   var S=null,link=null,status='',lastLaunch=ls.get('eg.party.seq')||0,listeners={},rosterFns=[],startFns=[],kind='',arenaNote='',contestNote='';
   var api={active:false,game:game,me:me,isLeader:function(){return !!(S&&S.leader===me)},members:function(){return S?S.members.filter(function(m){return !m.away}):[]},
     on:function(ch,fn){(listeners[ch]=listeners[ch]||[]).push(fn)},send:function(ch,d){relay(ch,d)},result:result,go:requestGo,duel:duel,race:race,arena:arena,Peer:PPeer,vs:null,here:here,connected:connected,toast:toast,gname:gname,sure:sure,onSure:onSure,seeded:seeded,open:function(){openUI=true;paint()},onStart:function(fn){startFns.push(fn)},start:function(){pressStart()},onDay:onDay};
-  window.EGParty=api;
+  Object.defineProperty(api,'hintsOn',{get:function(){return !!(S&&S.hints)}});window.EGParty=api;
   if(!me||!saved||!saved.code)return;
   /* on my own (owner's request): m.out is 'me'. Still in the party, chip and all, but this page plays as if there were none: api.active is false, nobody is seated with me, and the game isn't shared.
      inP is whether there is a party at all; changing over loads the page again, so every game starts clean on the right side */

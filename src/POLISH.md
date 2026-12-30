@@ -311,3 +311,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 EveryGame Basketball: new faces, hair that is grown strand by strand, athletic bodies, new trainers, all 392 card pictures retaken.
 - 2026-12-30 Tiny Grand Prix made again: seen from above, six tracks, a joystick and a turbo. EveryGame Basketball: elbows bend the right way in every move.
 - 2026-12-30 Brain Drop: new game, four in a row where every counter is earned with a question. 213 new questions, in Quiz Night too.
+- 2026-12-30 Head Basketball: the three-point line is half-way. Party: no hints when you play each other unless turned on. Wild Trumps: a card's story waits until a stat is called.

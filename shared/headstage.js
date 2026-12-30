@@ -43,8 +43,8 @@ const SCENE={
     crowd(g,0,146,w,28,{seed:37,cheer,seat:'#5c4a5e',shirts:SHIRT,aisles:[120,286,440],slope:.5,flags:['#e07a2a','#4a7ab8']});
     boards(g,174,12,[['Swish Soda','#b8584a','#ffe9d8'],['Hoop Dreams','#d8d2c8','#8a5a40'],['Big Head Sports','#b8584a','#ffe9d8'],['Airball Airways','#d8d2c8','#8a5a40']]);
     for(let i=0;i<30;i++){g.fillStyle=['#d6a566','#cc995a','#dcae72'][i%3];const X=(x,k)=>w/2+(x-w/2)*k;g.beginPath();g.moveTo(X(i*17-12,.88),186);g.lineTo(X(i*17+5,.88),186);g.lineTo(i*17+5,G);g.lineTo(i*17-12,G);g.fill()}
-    const c='rgba(255,255,255,.9)';lineP(g,[[0,189],[w,189]],c);lineP(g,[[0,231],[w,231]],c,1.5);lineP(g,[[w/2,189],[w/2,231]],c);g.beginPath();g.ellipse(w/2,210,46,11,0,0,TAU);g.fillStyle='rgba(184,88,74,.55)';g.fill();g.stroke();
-    for(const d of[-1,1]){const X=x=>d<0?x:w-x;g.fillStyle='rgba(184,88,74,.6)';g.beginPath();g.moveTo(X(0),194);g.lineTo(X(84),194);g.lineTo(X(96),225);g.lineTo(X(0),225);g.fill();g.stroke();g.beginPath();g.ellipse(X(90),209,18,9,0,d<0?-1.57:1.57,d<0?1.57:4.71);g.stroke();g.beginPath();g.ellipse(X(0),210,168,21,0,d<0?-1.57:1.57,d<0?1.57:4.71);g.stroke()}
+    const c='rgba(255,255,255,.9)';lineP(g,[[0,189],[w,189]],c);lineP(g,[[0,231],[w,231]],c,1.5);/* half-way is also the three-point line (owner's request) */lineP(g,[[w/2,189],[w/2,231]],c,4);g.beginPath();g.ellipse(w/2,210,46,11,0,0,TAU);g.fillStyle='rgba(184,88,74,.55)';g.fill();g.stroke();
+    for(const d of[-1,1]){const X=x=>d<0?x:w-x;g.fillStyle='rgba(184,88,74,.6)';g.beginPath();g.moveTo(X(0),194);g.lineTo(X(84),194);g.lineTo(X(96),225);g.lineTo(X(0),225);g.fill();g.stroke();g.beginPath();g.ellipse(X(90),209,18,9,0,d<0?-1.57:1.57,d<0?1.57:4.71);g.stroke()}
     wash(g,.26);strip(g,'#b07a3c','#7a4e22','#2a1a10');panels(g,[[3,100],[106,96],[205,132],[340,137]],'#4a2c18','#8a5a34')},
   tennis(g,cheer){let s=g.createLinearGradient(0,0,0,110);s.addColorStop(0,'#76b2dc');s.addColorStop(1,'#d2e8f2');g.fillStyle=s;g.fillRect(0,0,w,110);cloud(g,40,30,1.1);cloud(g,210,44,1);cloud(g,350,24,1.3);
     g.fillStyle='#4a7a52';for(let x=0;x<w;x+=13){g.beginPath();g.arc(x+4,96+(x*7%5),9+(x*3%4),0,TAU);g.fill()}

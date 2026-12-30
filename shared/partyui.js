@@ -173,7 +173,7 @@
     if(k==='crown'&&m&&!m.away&&!m.re){S.leader=S.own=id;S.ep=(S.ep||1)+1;return true}
     if(k==='remove'&&m&&id!==S.leader){S.members=S.members.filter(function(x){return x.id!==id});delete (S.votes||{})[id];S.ban=(S.ban||[]).filter(function(b){return b.id!==id}).concat([{id:id,n:m.name}]).slice(-20);return true}
     if(k==='pardon'){S.ban=(S.ban||[]).filter(function(b){return b.id!==id});return true}
-    if(k==='lock'){S.lock=!S.lock;return true}if(k==='nosug'){S.sug=null;return true}return false};
+    if(k==='lock'){S.lock=!S.lock;return true}if(k==='hints'){S.hints=!S.hints;return true}if(k==='nosug'){S.sug=null;return true}return false};
   /* a member (not the leader) sits themselves out or comes back. They can't undo the leader's word */
   lead.self=function(S,id,out){var m=S.members.filter(function(x){return x.id===id})[0];if(!m||m.out==='lead'&&id!==S.leader)return false;if(out){m.out='me';delete (S.votes||{})[id]}else delete m.out;return true};
   /* leave without ending it for everybody: returns the state to send, with the next in line leading, or null if nobody can */
@@ -194,7 +194,7 @@
       (out.length?'<p class="crn">'+P+' playing. '+esc(out.map(function(m){return m.id===me?'You':m.name}).join(', '))+(out.length>1||out[0].id===me?' are':' is')+(out.every(function(m){return m.out==='me'})?' playing alone.':' sitting out.')+'</p>':'')+
       (st?'<p class="crn">It\'s '+(own===me?'your':esc(st.name)+'\'s')+' party. '+(own===me?'You\'ll lead again in a moment.':esc((S.members.filter(function(m){return m.id===S.leader})[0]||{}).name||'Somebody')+(S.leader===me?' (you)':'')+' is standing in until they\'re back.')+'</p>':'')+
       (S.leader===me&&S.sug?'<div class="crs"><span><b>'+esc(S.sug.n)+'</b> wants to play <b>'+esc(o.gname(S.sug.g))+'</b></span><button type="button" data-c="yes">Start it</button><button type="button" data-c="nosug" class="no">Not now</button></div>':'')+
-      (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button></div>'+
+      (L?'<div class="crl"><button type="button" data-c="lock" aria-pressed="'+!!S.lock+'">'+(S.lock?'🔒 Party locked':'🔓 Party open')+'<small>'+(S.lock?'Nobody new can join. Tap to open.':'Anyone with the code can join. Tap to lock.')+'</small></button><button type="button" data-c="hints" aria-pressed="'+!!S.hints+'">'+(S.hints?'💡 Hints on':'💡 Hints off')+'<small>'+(S.hints?'Everybody can use hints. Tap to turn them off.':'No hints when you play each other. Tap to allow them.')+'</small></button></div>'+
         ((S.ban||[]).length?'<p class="crn">Removed: '+S.ban.map(function(b){return '<button type="button" data-c="pardon" data-id="'+b.id+'">'+esc(b.n)+' · let back in</button>'}).join(' ')+'</p>':''):'');
     host.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.p){openP=openP===b.dataset.p?null:b.dataset.p;sure=null;crew(host,o);return}
       var k=b.dataset.c,id=b.dataset.id;if(k==='friend'){EGFriends.ask(S.members.filter(function(m){return m.id===id})[0]);crew(host,o);return}if(k==='ask'){sure=id;crew(host,o);return}if(k==='remove'||k==='crown'){openP=null;sure=null}
