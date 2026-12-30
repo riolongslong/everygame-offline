@@ -300,3 +300,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-29 EveryGame Basketball, a new game at the top of Career Mode: full five-on-five basketball with 380 collectable cards, line-ups, packs, an auction house, sets, 80 challenges, 12 campaigns, Showdown, whole seasons with play-offs, and a party contest.
 - 2026-12-29 Cup Toss made again in 3D: a solid ball with real gravity that thuds, clips rims and falls in by itself, three places to play, somebody across the table who throws, cheers and sulks, a last chance and extra cups, and a new cover.
 - 2026-12-29 Parties: no game starts by itself any more. The leader starts it, from the game or the side panel; anybody else's press asks them. Rod's Bingo: everyone can still change the card, the leader starts and spins.
+- 2026-12-30 EveryGame Basketball: new camera, dark arena, full-size crowd, looser kit, better light, three buttons instead of five.

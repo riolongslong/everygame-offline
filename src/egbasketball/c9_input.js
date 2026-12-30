@@ -17,15 +17,16 @@ function bindPlay(){const st=$('#stage'),zone=$('#zone'),stk=$('#stick'),R=50;
   const bs=$('#bShoot');bs.addEventListener('pointerdown',e=>{e.preventDefault();begin();bs.classList.add('on');try{bs.setPointerCapture(e.pointerId)}catch(x){}pressShoot()});const rel=()=>{bs.classList.remove('on');releaseShoot()};bs.addEventListener('pointerup',rel);bs.addEventListener('pointercancel',rel);
   /* Drive: hold it to go. On defence the same button guards while it is held and reaches for the ball on a quick tap */
   const bd=$('#bDrive'),dn=e=>{e.preventDefault();begin();bd.classList.add('on');bd._s={x:e.clientX,y:e.clientY};try{bd.setPointerCapture(e.pointerId)}catch(x){}driveOn()},du=()=>{const u=bd._s&&bd._s.up;bd._s=null;bd.classList.remove('on');if(u){$('#bShoot').classList.remove('on');releaseShoot();S&&(S.slam=0);S&&(S.drv=0,S.grd=0);return}driveOff()};bd.addEventListener('pointermove',e=>slideUp(e,bd));bd.addEventListener('pointerdown',dn);bd.addEventListener('pointerup',du);bd.addEventListener('pointercancel',du);
-  for(const[id,f]of[['#bMove',()=>doMove()],['#bPass',()=>iAttack()?passBtn():switchBtn()],['#bPick',pickBtn]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();begin();f()});
+  /* Pass: a tap passes; held, it calls a team-mate over to set a screen */
+  const bp=$('#bPass'),pu=()=>{const h=bp._h;bp._h=0;clearTimeout(h);bp.classList.remove('on');if(h&&S&&iAttack())passBtn()};bp.addEventListener('pointerdown',e=>{e.preventDefault();begin();if(!iAttack())return switchBtn();if(!S.me.hold||S.adv||S.n<3||S.ev)return passBtn();bp.classList.add('on');try{bp.setPointerCapture(e.pointerId)}catch(x){}clearTimeout(bp._h);bp._h=setTimeout(()=>{bp._h=0;pickBtn()},330)});bp.addEventListener('pointerup',pu);bp.addEventListener('pointercancel',()=>{clearTimeout(bp._h);bp._h=0;bp.classList.remove('on')});
   if(!window.__ebKeys){window.__ebKeys=1;addEventListener('keydown',onKey);addEventListener('keyup',onKey);addEventListener('blur',letGo);addEventListener('visibilitychange',()=>document.hidden&&letGo())}
   addEventListener('resize',onResize)}
 /* slide the thumb up off Drive (or Guard) and it becomes the button above: finish at the rim, or go up to block */
 function slideUp(e,b){const st=b._s;if(!st||st.up)return;const r=TURN?e.clientX-st.x:st.y-e.clientY;if(r>34){st.up=1;S&&(S.slam=iAttack());$('#bShoot').classList.add('on');pressShoot()}}
 /* a call, a swipe or another app takes the finger away without saying so: nothing may stay pressed */
 function letGo(){keys.clear();if(!S)return;S.drv=S.grd=S.slam=0;S.stk=null;S.meter&&releaseShoot();const b=$('#bDrive');if(b)b._s=null;$$('.rb.on').forEach(x=>x.classList.remove('on'));if($('#cv'))placeStick()}
-function driveOn(){if(!S)return;if(iAttack()){S.drv=1;if(!S.me.hold&&S.ph==='live'&&!S.ball.ps)callBall()}else S.grd=S.t||.001}
-function driveOff(){if(!S)return;const g=S.grd;S.drv=0;S.grd=0;if(g&&!iAttack()&&S.t-g<.22)reachSteal()}
+function driveOn(){if(!S)return;if(iAttack()){S.drv=1;S.dT=S.me.hold?S.t:0;if(!S.me.hold&&S.ph==='live'&&!S.ball.ps)callBall()}else S.grd=S.t||.001}
+function driveOff(){if(!S)return;const g=S.grd,d=S.drv&&S.dT;S.drv=0;S.dT=0;if(d&&iAttack()&&S.t-d<.2&&!S.meter)doMove();S.grd=0;if(g&&!iAttack()&&S.t-g<.22)reachSteal()}
 function onResize(){turnPage();if(!S||!$('#cv'))return removeEventListener('resize',onResize);fitCourt();placeStick()}
 /* the keys can be changed in the settings */
 const KEYS0={shoot:' ',pass:'e',drive:'Shift',move:'q',swap:'Tab',pick:'r'},KEYN={shoot:'Shoot, block, jump',pass:'Pass',drive:'Drive, or guard and steal',move:'Skill move',swap:'Switch player',pick:'Ask for a screen'};
