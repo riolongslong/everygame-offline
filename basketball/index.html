@@ -932,12 +932,12 @@ const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
       go:r=>{if(!NET.on||NET.D.seat()!==0)return;const b=r.b||{v:NET.gm,who:NET.gw},o={k:'go',len:opts.len,hm:r.a.v,gm:b.v,hw:r.a.who,gw:b.who};NET.go=o;NET.D.send(o);NET.begin(o)}})}};
 (function(){let tries=0,timer=null;
   function roster(){const ready=NET.D.ready();
-    if(ready&&!NET.on){NET.on=true;NET.client=NET.D.seat()!==0;if(NET.client)NET.D.send(NET.D.seat()===1?{k:'hello',me:opts.me,who:EGS.look()+HK.gearTag(SPK)}:{k:'watch'});
+    if(ready&&!NET.on){NET.on=true;NET.client=NET.D.seat()!==0;/* the other phone's hello can get here before this one is listening, and then nobody would start: look again in a moment */if(!NET.client)setTimeout(()=>{if(NET.on&&NET.D.seat()===0&&!NET.go&&!(NET.C&&NET.C.open)&&!(M&&M.mode==='net'))NET.host()},900);if(NET.client)NET.D.send(NET.D.seat()===1?{k:'hello',me:opts.me,who:EGS.look()+HK.gearTag(SPK)}:{k:'watch'});
       timer=setInterval(()=>{if(NET.on&&!NET.client&&M&&M.mode==='net')NET.D.send(NET.pack())},50)}
     else if(!ready&&NET.on){NET.on=false;if(NET.C)NET.C.close();NET.go=null;clearInterval(timer);if(M&&(M.mode==='net'))demo();show('menu')}}
   function hook(){if(!window.EGParty){if(++tries<60)setTimeout(hook,250);return}if(!EGParty.active)return;
     NET.D=EGParty.duel({fast:['in','s']});
-    NET.D.on(m=>{if(!m||!NET.on)return;
+    NET.D.on(m=>{if(m&&m.k==='hello'&&!NET.on){NET.gm=Math.max(-1,Math.min(CAST.length-1,m.me|0));NET.gw=String(m.who||'').slice(0,150)}if(!m||!NET.on)return;
       if(m.k==='hello'&&NET.D.seat()===0){NET.gm=Math.max(-1,Math.min(CAST.length-1,m.me|0));NET.gw=String(m.who||'').slice(0,150);NET.host()}
       else if(m.k==='pick'&&NET.D.seat()!==0){NET.pid=m.n;NET.pick()}
       else if(m.k==='sel'&&m.n===NET.pid&&NET.D.seat()>=0){if(NET.C)NET.C.got(m)}

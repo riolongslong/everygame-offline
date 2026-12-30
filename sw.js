@@ -4,7 +4,7 @@
    - A game is saved whole the first time it is opened, or by itself while the home page is open (shared/app.js).
    - After an update only the files that changed are fetched again, and only for games already saved. Nothing saved is thrown away first.
    Saved games and scores are not in here: they live in localStorage and an update never touches them. */
-const VERSION='8025191b71';
+const VERSION='3c91af741d';
 importScripts('shared/files.js?'+VERSION);
 const CACHE='eg-files',EXTRA='eg-extra',META='eg-meta',BANK='rarebit-bank-v2',F=self.EGFILES,BASE=new URL('./',self.location).href,HASH=new Map(F.f.map(x=>[x[0],x[1]]));
 const key=(p,h)=>BASE+encodeURI(p)+'?h='+(h||HASH.get(p)),list=g=>(F.games[g]||[]).map(i=>F.f[i][0]),shell=F.shell.map(i=>F.f[i][0]);
