@@ -324,3 +324,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 New game: Pin Drop, ten-pin bowling with real solid pins, a flick and a curl.
 - 2026-12-30 New family board game: Homing Pigeons, a race round the rooftops for one to four, on a new shared table for board games.
 - 2026-12-30 New family board game: Pier Pressure, buying, building and dealing along a seaside pier, for one to six.
+- 2026-12-30 New family board game: Branch Lines, laying railways across an island to finish secret tickets, for one to five.
