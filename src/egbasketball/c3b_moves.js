@@ -62,5 +62,5 @@ function mvFor(p,f,C,dt,now,z){const k=p.shotK,ak=z.ak,ft=now-(p.relT??-9),pt=no
   if(z.air&&!shot&&!ak&&!z.has&&!(p.hang>now)&&!(p.shoot>0))return leapT('jump',1,[0,0],1);
   if(shot||z.air||p.hang>now||z.screen||z.boxing||p.back>now||p.seal>now||cel||p.fall!=null&&now-p.fall<1.9||p.stumble>now||ak==='board')o.w=0;
   else if(z.mvA)o.w=.55;
-  if(z.drib){const left=z.mvA?z.bl>.05:(p.hand||1)<0;o.arm=left?[1,0]:[0,1]}else if(z.has||pt<.34||S.ball.ps&&S.ball.ps.to===p||p.contest||ak==='contest'||p.hu||p.reach||p===S.me&&S.callT&&now-S.callT<.9)o.arm=[1,1];
+  if(z.drib){const left=z.mvA||p.hsw?z.bl>.05:(p.hand||1)<0;o.arm=left?[1,0]:[0,1]}else if(z.has||pt<.34||S.ball.ps&&S.ball.ps.to===p||p.contest||ak==='contest'||p.hu||p.reach||p===S.me&&S.callT&&now-S.callT<.9)o.arm=[1,1];
   mvPose(p,f,C,dt,z.vx,z.vz,o)}

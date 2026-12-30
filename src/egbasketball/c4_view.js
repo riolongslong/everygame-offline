@@ -1,24 +1,40 @@
 /* =================== CAMERA, REPLAYS AND THE FRAME ===================
-   TV: the sideline broadcast camera, sliding along with the ball. Behind: over your shoulder, looking at the hoop. High: the whole half court from above. */
-const CAMS={tv:'Broadcast',side:'High sideline',behind:'Behind',high:'Wide tactical'};
-const OPT={get cam(){return localStorage.getItem('egbb.cam')||'tv'},set cam(v){localStorage.setItem('egbb.cam',v)},get names(){return localStorage.getItem('egbb.nm2')==='1'},set names(v){localStorage.setItem('egbb.nm2',v?'1':'0')},get tn(){return +localStorage.getItem('egbb.tn')||0},set tn(v){localStorage.setItem('egbb.tn',v)},get side(){return localStorage.getItem('egbb.side')!=='0'},set side(v){localStorage.setItem('egbb.side',v?'1':'0')},get rep(){return localStorage.getItem('egbb.rep')!=='0'},set rep(v){localStorage.setItem('egbb.rep',v?'1':'0')}};
+   Nine ways to watch (owner's request: his choice, extreme ones too), and each can be raised, lowered, brought closer or moved back; every view
+   remembers its own (camSet). The camera button on court opens the panel (camPanel). Broadcast is the ordinary one: he wants it high, not low. */
+const CAMS={tv:'Broadcast',side:'High sideline',high:'Tactical',full:'Whole court',sky:'Straight down',behind:'Behind you',shoulder:'On your shoulder',court:'Courtside',rim:'Above the hoop'};
+const camSet=k=>{const v=(localStorage.getItem('egbb.cv.'+k)||'0,0').split(',').map(Number);return{h:clamp(v[0]||0,-5,5),z:clamp(v[1]||0,-5,5)}};
+const OPT={get cam(){return (k=>CAMS[k]?k:'tv')(localStorage.getItem('egbb.cam'))},set cam(v){localStorage.setItem('egbb.cam',v)},get names(){return localStorage.getItem('egbb.nm2')==='1'},set names(v){localStorage.setItem('egbb.nm2',v?'1':'0')},get tn(){return +localStorage.getItem('egbb.tn')||0},set tn(v){localStorage.setItem('egbb.tn',v)},get side(){return localStorage.getItem('egbb.side')!=='0'},set side(v){localStorage.setItem('egbb.side',v?'1':'0')},get rep(){return localStorage.getItem('egbb.rep')!=='0'},set rep(v){localStorage.setItem('egbb.rep',v?'1':'0')}};
 const CV={kick:-9,p:T3&&V(60,27,20),l:T3&&V(0,3,20),f:30,init:false};
 function camGoal(){const a=W/H,b=S.ball,me=S.me,tall=a<.8,m=S.ev&&S.ev.k==='spots'?'behind':OPT.cam;let p,l,f;
   const bx=b.own?b.own.x:b.x,by=b.own?b.own.y:b.y;
-  if(m==='behind'){const q=!iAttack()?(S.holder||me):me,dx=(q.x-HOOP.x)*.5,dy=Math.max(0,q.y-HOOP.y)+9,l0=hyp(dx,dy),ux=dx/l0,uy=dy/l0,D=tall?17:14;p=[q.x+ux*D,tall?11.5:8.6,q.y+uy*D];l=[q.x*.55-ux*2,tall?1.2:3.6,Math.max(3,q.y-uy*11)];f=tall?56:44}
+  const sg=AR.flip?-1:1,wx=clamp(bx*sg,-22,22),fov=(sp,D)=>2*Math.atan(sp/2/D)*57.3;
+  if(m==='behind'||m==='shoulder'){const near_=m==='shoulder',q=!iAttack()&&!near_?(S.holder||me):me,dx=(q.x-HOOP.x)*.5,dy=Math.max(0,q.y-HOOP.y)+9,l0=hyp(dx,dy),ux=dx/l0,uy=dy/l0,D=near_?7.4:tall?17:15,o=near_?1.7:0;p=[q.x+ux*D+uy*o,near_?8.1:tall?13:11.5,q.y+uy*D-ux*o];l=near_?[q.x*.6-ux*9,4.6,q.y-uy*13]:[q.x*.55-ux*2,tall?1.2:3,Math.max(3,q.y-uy*11)];f=near_?tall?72:52:tall?56:44}
+  else if(m==='rim'){const far=by>44;p=[0,27,-5];l=[bx*.25,0,far?42:clamp(by*.6+7,15,28)];f=tall?74:56}
+  else if(m==='sky'){const H0=78;if(tall){const cy=clamp(by*.7+9,20,66);p=[0,H0,cy+7];l=[0,0,cy];f=fov(54/a,H0)}else{const cy=by<40?clamp(by*.6+10,22,34):Math.min(70,34+(by-40)*.95);p=[8*sg,H0,cy];l=[wx*.12*sg,0,cy];f=fov(50,H0)}}
+  else if(m==='full'){if(tall){p=[0,64,112];l=[0,0,50];f=fov(60/a*.8,90)}else{p=[66*sg,54,47];l=[-1*sg,0,47];f=fov(Math.max(50,106/a),85)}}
+  else if(m==='court'&&!tall){const cy=by<40?clamp(by*.7+6,12,34):Math.min(82,34+(by-40)*1.05);p=[41*sg,5,cy+3];l=[wx*.6*sg,5.2,cy-1];f=fov(21*(a>1.6?1:1.6/a),40)}
   else if(m==='high'){const span=tall?37:56,D=50;p=[0,39,48];l=[0,tall?-6:0,tall?17:14];f=2*Math.atan(span/a/2/D)*57.3}
-  else if(m==='side'&&!tall){const sg=AR.flip?-1:1,cy=by<40?clamp(by*.6+6,13,32):Math.min(80,31+(by-40)*1.04),D=hyp(56,33),wx=clamp(bx*sg,-22,22);p=[(56)*sg,35,cy+lerp(7,-3,seg(by,40,84))];l=[(wx*.3-1)*sg,1.5,cy];f=2*Math.atan(29*(a>1.6?1:1.6/a)/2/D)*57.3}
-  else if(!tall){/* low enough to feel close, high enough to see the floor: the players about a quarter of the picture high */const sg=AR.flip?-1:1,far=by>40,cy=by<40?clamp(by*.62+5.2,11.5,31):Math.min(82,30+(by-40)*1.06),D=hyp(48,12),h=b.own,go=!far&&h&&h.hold&&(h.spd>6.5||h.shoot>0&&h.shoot<.6)&&S.ph==='live',air=S.ph==='air'||S.ph==='loose';CV.in=(CV.in||0)+((go?1:0)-(CV.in||0))*(go?.03:.022);const n=CV.in,sv=(far?26:air?23:lerp(22.5,18,n))*(a>1.6?1:1.6/a),wx=clamp(bx*sg,-22,22);p=[(48+wx*.12)*sg,far?19:lerp(17,13.5,n),cy+lerp(9,-3,seg(by,40,84))-n*1.5];l=[wx*lerp(.5,.8,n)*sg,(air?4.6:lerp(3,3.7,n))-Math.max(0,wx)*.05,lerp(cy-.5,by*.8+2,n*.6)];f=2*Math.atan(sv/2/D)*57.3}
-  else{const sp=tall?26.5:a<1.25?38:45,sg=AR.flip?-1:1,cy=by<34?tall?clamp(by*.56+3.6,9,36):clamp(by*.62+6.2,10,40):Math.min(80,(tall?22.6:27.3)+(by-34)*1.02),D=hyp(58,24),ah=lerp(11,-4,seg(by,36,84));p=[56*sg,tall?23:16,cy+ah];l=[bx*.16-sg,tall?.4:3.4,cy-.6];f=2*Math.atan(sp/a/2/D)*57.3}
-  return{p,l,f:Math.min(f,66)}}
+  else if(m==='side'&&!tall){const cy=by<40?clamp(by*.6+6,13,32):Math.min(80,31+(by-40)*1.04);p=[46*sg,47,cy+lerp(5,-3,seg(by,40,84))];l=[(wx*.3-1)*sg,1,cy];f=fov(33*(a>1.6?1:1.6/a),66)}
+  else if(!tall){/* from up in the stand, about thirty degrees down, so you see the floor and who is free; it comes in a little on a drive */const far=by>40,cy=by<40?clamp(by*.6+2.6,11,27):Math.min(82,26.6+(by-40)*1.12),h=b.own,go=!far&&h&&h.hold&&(h.spd>6.5||h.shoot>0&&h.shoot<.6)&&S.ph==='live',air=S.ph==='air'||S.ph==='loose';CV.in=(CV.in||0)+((go?1:0)-(CV.in||0))*(go?.03:.022);const n=CV.in,sv=(far?29:air?28:lerp(27.5,23.5,n))*(a>1.6?1:1.6/a);p=[(48+wx*.12)*sg,far?31:lerp(30,26,n),cy+lerp(6,-3,seg(by,40,84))-n*1.2];l=[wx*lerp(.45,.65,n)*sg,(air?3.4:2.4)-Math.max(0,wx)*.05,lerp(cy-.5,by*.8+2,n*.5)];f=fov(sv,56)}
+  else{const cy=by<34?clamp(by*.56+3.6,9,36):Math.min(80,22.6+(by-34)*1.02),D=hyp(58,24),ah=lerp(11,-4,seg(by,36,84));p=[52*sg,32,cy+ah];l=[bx*.16-sg,.4,cy-.6];f=2*Math.atan(26.5/a/2/D)*57.3}
+  /* your own height and zoom: he goes up and over on a big circle round what he is looking at */
+  const cs=camSet(m);if(cs.h||cs.z){const x=p[0]-l[0],y=p[1]-l[1],z=p[2]-l[2],fl=hyp(x,z)||.01,D=Math.hypot(x,y,z),e0=Math.atan2(y,fl),e=clamp(e0+cs.h*.115,.03,1.5),k=Math.cos(e)*D/fl;p=[l[0]+x*k,Math.max(1.4,l[1]+Math.sin(e)*D),l[2]+z*k];f*=1-cs.z*.1}
+  return{p,l,f:clamp(f,8,80)}}
 function setCam3(p,l,f){cam.position.set(p[0],p[1],p[2]);cam.fov=f;cam.up.set(0,1,0);cam.lookAt(l[0],l[1],l[2]);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert()}
-function camTick(dt){const g=camGoal(),k=CV.init?1-Math.exp(-dt*(OPT.cam==='behind'?5:3.4)):1;
+function camTick(dt){if(S.camPan){const n=performance.now();dt=clamp((n-(S.camW||n))/1000,.004,.25);S.camW=n}else S.camW=0;const g=camGoal(),k=CV.init?1-Math.exp(-dt*(S.camPan?9:OPT.cam==='behind'||OPT.cam==='shoulder'?5:3.4)):1;
   CV.p.lerp(tg.set(...g.p),k);CV.l.lerp(tg.set(...g.l),k);CV.f+=(g.f-CV.f)*k;CV.init=true;
   // before tip-off of a possession: float in from the stands
   if(S.introT==null)S.introT=0;S.introT+=dt;const e=S.ph==='intro'?1-ez(S.introT/2.6):0,kk=S.t-CV.kick<.35?Math.sin((S.t-CV.kick)*60)*.22*(1-(S.t-CV.kick)/.35):0;if(e>0){const w=e*.9;setCam3([CV.p.x+w*-14,CV.p.y+w*17,CV.p.z+w*34],[CV.l.x,CV.l.y+w*7,CV.l.z+w*9],CV.f+w*14);return}
   // a nudge in on a dunk, a shiver when the rim takes a hit
   const sh=S.rimShake&&S.t-S.rimShake<.3?(1-(S.t-S.rimShake)/.3)*.16:0,z=S.me&&S.me.shotK==='dunk'&&S.me.shoot>0?.86:1;CV.z=(CV.z||1)+(z-(CV.z||1))*Math.min(1,dt*7);
   setCam3([CV.p.x,CV.p.y+Math.sin(S.t*70)*sh+kk,CV.p.z],[CV.l.x,CV.l.y,CV.l.z],CV.f*CV.z)}
+/* the panel: the match waits, the picture stays, and everything you press shows at once */
+const camChips=()=>Object.keys(CAMS).map(k=>`<button class="cvw${OPT.cam===k?' on':''}" data-cv="${k}" aria-pressed="${OPT.cam===k}">${CAMS[k]}</button>`).join('');
+function camShut(){const d=$('#camP');d&&d.remove();if(S)S.camPan=0;$('#stage')&&$('#stage').classList.remove('cam')}
+function camPanel(){if(!S||S.rep)return;if($('#camP'))return camShut();if(S.ph==='intro'){S.introT=9}S.camPan=1;$('#stage').classList.add('cam');const d=document.createElement('div');d.className='camp';d.id='camP';d.setAttribute('role','dialog');d.setAttribute('aria-label','Camera');$('#stage').appendChild(d);
+  const bar=(k,n,lo,hi)=>{const v=camSet(OPT.cam)[k];return`<div class="cst"><b>${n}</b><button data-st="${k}" data-d="-1" aria-label="${lo}"${v<=-5?' disabled':''}>−</button><u aria-hidden="true">${Array.from({length:11},(_,i)=>`<s class="${i===v+5?'on':''}"></s>`).join('')}</u><button data-st="${k}" data-d="1" aria-label="${hi}"${v>=5?' disabled':''}>+</button></div>`},
+  paint=()=>{const x=d.querySelector('.cvs'),sl=x?x.scrollLeft:null;d.innerHTML=`<div class="cvs">${camChips()}</div><div class="crow">${bar('h','Height','Lower','Higher')}${bar('z','Zoom','Further back','Closer')}<button class="crs" id="cRs">Reset</button><button class="cdn" id="cDn">Done</button></div>`;const y=d.querySelector('.cvs'),on=y.querySelector('.on');y.scrollLeft=sl??Math.max(0,on.offsetLeft-80)};
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');const ds=b.dataset;if(ds.cv)OPT.cam=ds.cv;else if(ds.st){const c=camSet(OPT.cam);c[ds.st]=clamp(c[ds.st]+ +ds.d,-5,5);localStorage.setItem('egbb.cv.'+OPT.cam,c.h+','+c.z)}else if(b.id==='cRs')localStorage.removeItem('egbb.cv.'+OPT.cam);else return camShut();paint()};paint()}
 /* the stick works in screen directions: turn them into court directions for whichever camera is on */
 function camVec(x,y,m){if(!cam)return{x,y,m};let fx=CV.l.x-CV.p.x,fz=CV.l.z-CV.p.z;const l=hyp(fx,fz)||1;fx/=l;fz/=l;return{x:-fz*x-fx*y,y:fx*x-fz*y,m}}
 

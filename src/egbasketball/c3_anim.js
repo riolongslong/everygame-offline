@@ -66,7 +66,7 @@ function posePlayer(p,f,dt,now){const A0=f.A||(f.A={cur:null,ph:Math.random(),P:
   const bl=toLocal(p,b.x,b.y,b.z);
   /* both hands on the ball */
   const two=(x,y,z,w=.36)=>{for(const L of[1,0]){const sg=L?1:-1;setV(P,L?PZ.lx:PZ.rx,x+sg*w,y-.05,z-.1);setV(P,L?PZ.hdL:PZ.hdR,-sg*.25,.45,.85);setV(P,L?PZ.pnL:PZ.pnR,-sg,.05,.1)}};
-  if(drib){const left=mvA?bl[0]>.05:(p.hand||1)<0,i=left?PZ.lx:PZ.rx,j=left?PZ.rx:PZ.lx,sg=left?1:-1,low=bl[1]<1.7;setV(P,i,bl[0]+sg*.03,Math.max(bl[1]+.5,2.6-cr*.55),bl[2]-.2);setV(P,left?PZ.hdL:PZ.hdR,-sg*.08,low?-.42:-.12,1);setV(P,left?PZ.pnL:PZ.pnR,0,-1,-.12);
+  if(drib){const left=mvA||p.hsw?bl[0]>.05:(p.hand||1)<0,i=left?PZ.lx:PZ.rx,j=left?PZ.rx:PZ.lx,sg=left?1:-1,low=bl[1]<1.7;setV(P,i,bl[0]+sg*.03,Math.max(bl[1]+.5,2.6-cr*.55),bl[2]-.2);setV(P,left?PZ.hdL:PZ.hdR,-sg*.08,low?-.42:-.12,1);setV(P,left?PZ.pnL:PZ.pnR,0,-1,-.12);
     setV(P,j,-sg*.98,3.7-run*.1,.68+run*.2);setV(P,left?PZ.hdR:PZ.hdL,sg*.35,.35,.8);setV(P,left?PZ.pnR:PZ.pnL,-sg*.5,-.2,.8);P[PZ.twi]+=sg*-.16;P[PZ.rol]+=sg*-.05;
     if(mvA){const u=ac.u,o=ac.out||0;/* sell it with the shoulders and hips, then go: out is to his left when positive */const jab=Math.sin(seg(u,0,.4)*Math.PI),go2=Math.sin(seg(u,.3,1)*Math.PI);if(ak!=='step'&&ak!=='hesi'){P[PZ.px]+=o*(-jab*.34+go2*.3);P[PZ.rol]+=o*(jab*.3-go2*.26);P[PZ.twi]+=o*(-jab*.25+go2*.3);P[PZ.pit]+=.16*go2;P[PZ.shr]=.05*jab}
       if(ak==='btl'){const k=Math.sin(u*Math.PI),fw=(p.hand||1)>0?PZ.fl:PZ.fr,bk=fw===PZ.fl?PZ.fr:PZ.fl;P[fw+2]=lerp(P[fw+2],1.35,k);P[bk+2]=lerp(P[bk+2],-1.05,k);P[fw]=lerp(P[fw],fw===PZ.fl?.55:-.55,k);P[bk]=lerp(P[bk],bk===PZ.fl?.6:-.6,k);P[fw+1]=lerp(P[fw+1],ANK,k);P[bk+1]=lerp(P[bk+1],ANK+.08,k)}

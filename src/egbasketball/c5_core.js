@@ -84,13 +84,23 @@ function carryPos(p){const A0=p.act,h=p.hand||1;if(p.shoot>0&&p.shotK)return p.s
   const e=p.catT!=null?S.t-p.catT:9;let q=HOLD(h);if(p.rebT&&S.t-p.rebT<.55){const k=ez((S.t-p.rebT-.25)/.3);q=[lerp(0,q[0],k),lerp(6.4,q[1],k),lerp(.55,q[2],k)]}
   else if(e<.26&&p.catP){const k=ez(e/.26);q=q.map((v,i)=>lerp(p.catP[i],v,k))}else{q[0]+=Math.sin(S.t*2.6)*.12;q[1]+=Math.sin(S.t*3.3)*.05}return q}
 /* the bounce: pushed down hard, up into the hand; faster and further ahead at speed */
-function dribPos(p){const s=Math.sin(p.dph||0),hgt=Math.abs(s),run=clamp(p.spd/16,0,1),h=p.hand||1;return[-(.98-run*.1)*h,Math.max(BALL_R/(p.fig?p.fig.size:1),lerp(.4,2.75-(p.def?0:run*.1),hgt)),lerp(.55,1.75,run)+Math.cos(p.dph||0)*.08]}
-function placeHeld(p,dt){const b=S.ball;if(p.drb&&!(p.act&&p.act.ball)&&!(p.shoot>0)){const pr=Math.sin(p.dph||0);p.dph=(p.dph||0)+dt*Math.PI*(2.55+p.spd*.035)*1.0;const s=Math.sin(p.dph);if(pr>0!==s>0)sfx('bounce')}
+/* changing hands on the run (owner: they only ever used one): one low bounce across the front, started from the top of a dribble. It is only
+   looking after the ball, not a move: nobody is beaten by it. He keeps the ball on the side away from his man, on the outside by the touchline,
+   and otherwise swaps now and then, the better his handling the more often */
+const HSW=.4,lefty=p=>p.num%7===3;
+function handTick(p){const w=p.hsw;if(w){if(S.t-w.t>=HSW||!p.drb||p.act||p.shoot>0)p.hsw=null;else return}
+  if(!p.drb||p.act||p.shoot>0||p.back>S.t||Math.abs(Math.sin(p.dph||0))<.93)return;if(p.swN==null||p.swN<S.t-6)p.swN=S.t+rnd(.8,2.2);if(S.t<(p.swT||0))return;
+  const h=p.hand||1,d=manOf(p)||nearestDef(p).d,k=d?near(d,p):99;let go=0;if(k<6.5){const q=toLocal(p,d.x,d.y,4),sd=q[0]<0?1:-1;if(Math.abs(q[0])>.7)go=sd===h;else go=S.t>p.swN}
+  else if(Math.abs(p.x)>17&&p.spd>5){const q=toLocal(p,0,p.y,4),sd=q[0]<0?1:-1;go=sd===h}else go=S.t>p.swN;
+  if(!go)return;p.hsw={t:S.t,h};p.hand=-h;p.swT=S.t+1.1;p.swN=S.t+rnd(1.6,4.6)*clamp(1.9-at(p,'hnd')*.011,.8,1.5)*(p.hand===(lefty(p)?-1:1)?1.25:.8);w||(p.dph=Math.PI*.5)}
+function dribPos(p){const w=p.hsw;if(w&&p.drb){const u=clamp((S.t-w.t)/HSW,0,1),k=ez(u),run=clamp(p.spd/16,0,1),x=.98-run*.1;return[-lerp(w.h*x,-w.h*x,k),Math.max(.42,2.7-Math.sin(k*Math.PI)*2.3),lerp(.6,1.75,run)+Math.sin(k*Math.PI)*.35]}
+  const s=Math.sin(p.dph||0),hgt=Math.abs(s),run=clamp(p.spd/16,0,1),h=p.hand||1;return[-(.98-run*.1)*h,Math.max(BALL_R/(p.fig?p.fig.size:1),lerp(.4,2.75-(p.def?0:run*.1),hgt)),lerp(.55,1.75,run)+Math.cos(p.dph||0)*.08]}
+function placeHeld(p,dt){const b=S.ball;if(p.drb)handTick(p);if(p.hsw){const u=(S.t-p.hsw.t)/HSW;if(u>.5&&!p.hsw.b){p.hsw.b=1;sfx('bounce')}p.dph=Math.PI*.5}else if(p.drb&&!(p.act&&p.act.ball)&&!(p.shoot>0)){const pr=Math.sin(p.dph||0);p.dph=(p.dph||0)+dt*Math.PI*(2.55+p.spd*.035)*1.0;const s=Math.sin(p.dph);if(pr>0!==s>0)sfx('bounce')}
   const q=toWorld(p,carryPos(p));b.x=q.x;b.y=q.y;b.z=Math.max(BALL_R,q.z);b.vx=p.vx;b.vy=p.vy;b.vz=0}
 function giveBall(p,how){const b=S.ball;for(const q of allPl())q.hold=false;b.own=p;b.ps=null;b.fl=null;b.inNet=false;p.hold=true;p.drb=false;p.def=false;S.holder=p;S.holdT=S.t;p.th=rnd(.25,.6);p.pumped=0;p.drive=null;p.dph=1.6;
   if(how==='catch'){p.catT=S.t;p.catP=toLocal(p,b.x,b.y,b.z).map((v,i)=>clamp(v,[-1.5,1.6,-.6][i],[1.5,7.6,1.9][i]));p.catP=[p.catP[0],p.catP[1],p.catP[2]];sfx('tap')}
   if(how==='reb'){p.rebT=S.t;sfx('tap')}if(S.ph!=='net'&&S.ph!=='inb')setMe(p);if(p===S.me){S.dir=null;S.dunkRoll=null}}
-const startDrib=(p)=>{if(p.drb||!p.hold)return;p.drb=true;p.dph=Math.PI*.5};
+const startDrib=(p)=>{if(p.drb||!p.hold)return;p.drb=true;p.dph=Math.PI*.5;p.hsw=null;/* off on the side away from his man, or with his better hand */const d=manOf(p)||nearestDef(p).d,q=d&&near(d,p)<6?toLocal(p,d.x,d.y,4)[0]:0;p.hand=Math.abs(q)>.6?q<0?-1:1:lefty(p)?-1:1};
 /* ---------- passing: a wind-up, a real flight to the hands, a catch ---------- */
 function pass(from,to,o){if(!from.hold||from.act&&from.act.k==='pass'||from.shoot>0)return false;const d=near(from,to),bl=laneRisk(from,to,foes(from),2.1);let ty=o&&o.ty;if(!ty&&(to.cut||to.job&&(to.job.k==='roll'||to.job.k==='cut')||S.adv&&to.spd>11)&&toHoop(to)<18&&toHoop(to)>3.5&&d>8&&d<40&&at(to,'dnk')>60&&S.mode==='live'&&foes(to).filter(q=>toHoop(q)<6).length<(to===S.me?1:2)&&(to.vx*(HOOP.x-to.x)+to.vy*(HOOP.y-to.y))>0)ty='oop';if(!ty)ty=d>32?'lob':bl>.25&&d<24?'bounce':d>20&&bl>.1?'over':d<6?'hand':'chest';
   from.drb=false;S.meter=null;from.shoot=0;const T=ty==='hand'?.16:.3,rel=ty==='hand'?.5:.42;const a0=from.yaw;setAct(from,'pass',T,{ty,to,ball:(p,u)=>ty==='over'||ty==='lob'?[0,lerp(5.2,7.1,ez(u/rel)),lerp(.8,.2,ez(u/rel))]:[0,lerp(3.6,4.35,ez(u/rel)),lerp(.95,.62,Math.sin(Math.min(1,u/rel)*Math.PI))+(u>rel*.7?.5:0)],

@@ -99,7 +99,7 @@ function aiBall(h,dt){if(S.ph!=='live'||h.act||h.shoot>0||h.z>0)return;const d=m
   /* just stepped back: up it goes */if(h.sbT>S.t&&rimD<27&&op>2.6)return void aiShot(h,'jump');if(best&&Math.random()<.34&&bv>.72)return void pass(h,best);if(h.drb&&Math.random()<.24&&gap<5)dribMove(h,at(h,'odr')>74&&rimD<27&&Math.random()<.45*like(h,'t')?'step':pick(['cross','btl','inout','hesi']),toHoopDir(h))}
 const toHoopDir=p=>{const l=toHoop(p)||1;return{x:(HOOP.x-p.x)/l,y:(HOOP.y-p.y)/l}};
 /* go at him: a move first if he is square, then downhill */
-function attack(h,s){if(!h.drb)startDrib(h);const d=manOf(h);h.drive={s,t:S.t,until:S.t+2.3};const u=toHoopDir(h);if(d&&near(d,h)<5.2&&balanced(d)&&Math.random()<.62){/* end up with the ball on the side he wants to go */const want=s*sideSign(h);dribMove(h,at(h,'hnd')>72&&Math.random()<.24?'spin':h.hand===want?pick(['inout','hesi','inout']):pick(['cross','btl','behind']),u)}else h.hand=s*sideSign(h)}
+function attack(h,s){if(!h.drb)startDrib(h);const d=manOf(h);h.drive={s,t:S.t,until:S.t+2.3};const u=toHoopDir(h);if(d&&near(d,h)<5.2&&balanced(d)&&Math.random()<.62){/* end up with the ball on the side he wants to go */const want=s*sideSign(h);dribMove(h,at(h,'hnd')>72&&Math.random()<.24?'spin':h.hand===want?pick(['inout','hesi','inout']):pick(['cross','btl','behind']),u)}else if(h.hand!==s*sideSign(h))h.swN=h.swT=S.t}
 /* which hand is on the +x side for someone facing the hoop: his right, when he looks towards the baseline */
 const sideSign=p=>1;
 function driveTick(h,dt){const D=h.drive,d=manOf(h),r=toHoop(h),u=toHoopDir(h);if(S.t>D.until){h.drive=null;h.th=.1;return}
