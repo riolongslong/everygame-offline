@@ -326,3 +326,4 @@ Painted or hand-made assets the owner could supply. Each line: game, path, size,
 - 2026-12-30 New family board game: Pier Pressure, buying, building and dealing along a seaside pier, for one to six.
 - 2026-12-30 New family board game: Branch Lines, laying railways across an island to finish secret tickets, for one to five.
 - 2026-12-31 Head sports in a party: smooth on the second phone too, even on a poor connection; in boxing your own boxer moves the moment you press.
+- 2026-12-31 Party: friends are no longer called away while they are here (a sleeping leader, a party split over two servers, an old copy of the same friend).

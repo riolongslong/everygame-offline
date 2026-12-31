@@ -44,7 +44,7 @@ window.EGLink=function(o){
   function who(ids){const was=L.ids,ld=L.S&&L.S.leader||L.S0&&L.S0.leader;L.ids=ids;if(ids.includes(ld)){leaderAt=Date.now();looks=0}
     if(!was.length||!was.includes(o.me)){const q=queue;queue=[];if(L.isLeader()){cast({t:'hi?'});push()}else{hello();q.forEach(send);if(ld&&!ids.includes(ld))heal()}}
     else if(!L.isLeader()&&ld&&ids.includes(ld)&&!was.includes(ld))hello();
-    if(L.isLeader()){let ch=false;L.S.members.forEach(m=>{if(m.id!==o.me&&!m.away&&!m.re&&!ids.includes(m.id)){m.re=Date.now();ch=true}});if(ch)push()}
+    /* whoever holds a line to us is here, whatever the list said; whoever doesn't is given time to come back, counted from now */if(L.isLeader()){let ch=false;const fresh=!was.includes(o.me);L.S.members.forEach(m=>{if(ids.includes(m.id)||m.id===o.me){if(m.away||m.re){m.away=false;delete m.re;delete m.aw;ch=true}}else if(!m.away&&(!m.re||fresh)){m.re=Date.now();ch=true}});if(ch)push()}
     o.change&&o.change()}
   function got(d,from){if(!d||typeof d!=='object')return;
     if(d.t==='state'){if(!d.S)return;const S=d.S;if(!S.members||!S.members.length){if(!L.S||S.leader===L.S.leader)end('ended');return}
@@ -78,14 +78,20 @@ window.EGLink=function(o){
   let renewing=false;async function renew(){if(renewing)return;renewing=true;for(let k=0;k<14&&L.open()&&!dead;k++){const R=await round(2,i=>i.inst===L.inst),v=R.find(i=>i.inst===L.inst);R.forEach(i=>i!==v&&drop(i));if(v){if(!dead)join(v);else drop(v);break}await nap(500)}renewing=false}
   /* only standing in: give it back once its owner has been here for a second or so (not in the middle of everybody changing page) */
   let backAt=0;function giveBack(now){const S=L.S,w=S.own;if(!w||w===o.me)return;const m=S.members.find(x=>x.id===w);if(!m||m.away||m.re||!L.ids.includes(w)){backAt=0;return}if(!backAt){backAt=now;return}if(now-backAt<1200||S.launch&&Math.abs(now-S.launch.at)<4000)return;backAt=0;S.leader=w;S.ep=ep(S)+1;cast({t:'state',S});o.state()}
-  let pinged=0,n=0;const beat=setInterval(()=>{const now=Date.now();n++;if(!sock){if(!busy&&!paused)connect();return}
+  /* The leader says who is away, and only after 45 seconds of really being connected without them: time this phone spent asleep, or without a line itself, doesn't count (friends were called away when they weren't).
+     A friend who has joined again from another browser leaves an old self behind with the same name: that one goes. */
+  function absent(now,slept){if(!L.isLeader())return;const S=L.S;let ch=false;for(const m of S.members){if(!m.re)continue;if(slept||!L.open())m.re=Math.max(m.re,now-Math.min(now-m.re,1000));else if(now-m.re>45000){delete m.re;m.away=true;m.aw=now;ch=true}}
+    if(!slept&&L.open()){const ghost=m=>m.id!==o.me&&m.id!==S.own&&!L.ids.includes(m.id)&&(m.away||m.re&&now-m.re>8000)&&m.name&&m.name!=='Player'&&S.members.some(x=>x!==m&&x.name===m.name&&(x.id===o.me||L.ids.includes(x.id)));if(S.members.some(ghost)){S.members=S.members.filter(m=>!ghost(m));ch=true}}if(ch)push()}
+  /* one of ours is missing: they may be on another copy of the server, looking for us. Keep looking, or two halves of a party call each other away for good */
+  const missing=now=>L.S.members.some(m=>m.re||m.away&&now-(m.aw||0)<6e5)?5:L.S.members.some(m=>m.away)?20:0;
+  let pinged=0,n=0,tick=Date.now();const beat=setInterval(()=>{const now=Date.now(),slept=now-tick>6000;tick=now;n++;absent(now,slept);if(!sock){if(!busy&&!paused)connect();return}
     if(now-heard>13000){const s=sock;sock=null;L.ids=[];s.onclose=s.onmessage=null;try{s.close()}catch(e){}o.change&&o.change();connect();return}
     if(now-pinged>5000){pinged=now;try{sock.send('p')}catch(e){}}
     if(now-born>(window.EGLIFE||235000))renew();
     /* where everybody is gets told once, on connecting. If that was lost, put it right: each of us checks what the list says about us, and the leader asks again about anybody who seems to be somewhere else */
-    /*fix*/if(L.S&&now-hiAt>2500&&now-born>1500){const m=L.S.members.find(x=>x.id===o.me),h=o.hi();if(L.isLeader()){if(m&&m.at!==h.at){m.at=h.at;push()}}else if(L.ids.includes(L.S.leader)&&(!m||m.at!==h.at||m.away||m.re))hello()}
+    /*fix*/if(L.S&&now-hiAt>2500&&now-born>1500){const m=L.S.members.find(x=>x.id===o.me),h=o.hi();if(L.isLeader()){if(m&&(m.at!==h.at||m.away||m.re)){m.at=h.at;m.away=false;delete m.re;push()}}else if(L.ids.includes(L.S.leader)&&(!m||m.at!==h.at||m.away||m.re))hello()}
     if(L.isLeader()&&n%4===0){const at=o.hi().at;if(at!=='hub'&&L.S.members.some(m=>m.id!==o.me&&L.ids.includes(m.id)&&(m.at!==at||m.away||m.re)))cast({t:'hi?'})}
-    const S=L.S||L.S0,ld=S&&S.leader;if(L.isLeader()){giveBack(now);if(!L.isLeader())return;if(n%5===0&&S.members.some(m=>m.re))heal();return}
+    const S=L.S||L.S0,ld=S&&S.leader;if(L.isLeader()){giveBack(now);if(!L.isLeader())return;const e=missing(now);if(e&&n%e===0)heal();return}
     if(S&&L.ids.includes(ld)){leaderAt=now;if(!L.S&&now-hiAt>2500)hello();return}
     if(!S){if(now-hiAt>3000)hello();return}
     /* somebody new at the door, or only newcomers here: no sense in waiting the full time */

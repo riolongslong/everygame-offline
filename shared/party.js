@@ -84,7 +84,7 @@
     if(r.winner)launch(r.winner,{name:'The vote'});else{push();toast('Nobody voted, so the vote closed.')}}
   function endPoll(){if(!S||!S.poll)return;S.poll.ends=0;pollTick()}
   setInterval(function(){if(!S)return;var now=Date.now();
-    if(api.isLeader()){var ch=false;S.members.forEach(function(m){if(m.re&&now-m.re>45000){delete m.re;m.away=true;m.aw=now;ch=true}});if(ch)push();pollTick()}
+    /* who is away: partylink.js, absent */if(api.isLeader())pollTick();
     var rk=duelKey();if(rk!==lastRoster){lastRoster=rk;rosterFns.forEach(function(fn){try{fn()}catch(e){console.error(e)}});paint()}
     var sp=document.querySelector('#egpPoll .egk-ph2 span');if(sp&&S.poll)sp.textContent=Math.max(0,Math.ceil((S.poll.ends-now)/1000))+'s'},1000);
 
