@@ -95,6 +95,12 @@ HK.drawScene=(c,S,on,t)=>{const k=on&&Math.floor(t*6)%2?1:0;c.save();c.imageSmoo
    Players speed up and slow down instead of sliding at one speed; heads lean, hop, squash and pull faces.
    All of it is worked out on each device from where the player is, so nothing extra travels in a party. */
 /* p.stg: knocked off balance by someone stronger (HK.clash), so slower to get going for a moment */
+/* Playing over a party: the second phone is told where everything is about twenty times a second, unevenly. Jumping to each message looked like lag (owner's friend, on an iPhone 12), so what is drawn carries on
+   from where it was and the difference is taken up over about a tenth of a second. take(o, news, keys, far) goes round Object.assign; settle(o, dt) every frame. More than far out is a real jump (a new round), so it jumps.
+   lead: your own player walks the moment you press. at(now) remembers where he has been, and news is compared with where he was when the first phone wrote it. */
+HK.glide={take(o,q,keys,far,lead){const was=keys.map(k=>o[k]),had=o.off_||{},vx=o.vx;Object.assign(o,q);const off=o.off_={};keys.forEach((k,i)=>{let d=o[k]-was[i];if(lead!=null&&k==='x'&&o.trail_){const T=o.trail_;let j=T.length-1;while(j>0&&T[j][0]>lead)j--;if(T[j]){d=o.x-T[j][1];if(Math.abs(d)<far){for(const t of T)t[1]+=d;o.vx=vx;d+=had.x||0}}}if(Math.abs(d)<far&&was[i]===was[i]){o[k]=was[i];off[k]=d}else if(k==='x')o.trail_=null})},
+  settle(o,dt){const f=o.off_;if(!f)return;const c=1-Math.exp(-dt*13);for(const k in f){const d=f[k]*c;o[k]+=d;f[k]-=d}},at(o,now){const T=o.trail_=o.trail_||[];T.push([now,o.x+((o.off_||{}).x||0)]);while(T.length>90)T.shift()},
+  /* fewer figures after the point: half the size to send */slim(r){for(const k in r)if(typeof r[k]==='number')r[k]=Math.round(r[k]*1000)/1000;return r}};
 HK.steer=(p,want,dt,ground,k=1)=>{if(p.stg>-1){p.stg-=dt;if(p.stg>0)want*=.25}const d=want-p.vx,turn=want&&p.vx*want<0,a=(want?(turn?5600:3900):4200)*(ground?1:.7)*k;p.vx+=Math.sign(d)*Math.min(Math.abs(d),a*dt)};
 /* solid heads: side by side they shove, one on top bounces off and slides down the side */
 HK.clash=(a,c,ha,hc,ra,rc,lo,hi)=>{const dx=hc.x-ha.x,dy=hc.y-ha.y,d=hyp(dx,dy)||1,m=(ra+rc)*.94;if(d>=m)return;const s=Math.sign(dx)||(a.side?1:-1),o=m-d;

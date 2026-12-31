@@ -852,16 +852,16 @@ function act(a){
 const NET={on:false,client:false,D:null,in:{l:0,r:0,j:0,k:0},snap:null,gm:0,
   frame(dt){const m=M;if(!m)return;
     for(const q of m.parts){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt*1.2}m.parts=m.parts.filter(q=>q.life>0);if(m.msgT>0)m.msgT-=dt;if(m.flash>0)m.flash-=dt*2;if(m.shake>0)m.shake-=dt;
-    if(m.state==='play'||m.state==='golden'||m.state==='serve'||m.state==='point'){m.ball.x+=m.ball.vx*dt;m.ball.y+=m.ball.vy*dt;for(const p of m.p){p.x+=p.vx*dt;p.y=Math.min(GROUND,p.y+p.vy*dt);if(p.swingT>0)p.swingT-=dt}}
+    if(m.state==='play'||m.state==='golden'||m.state==='serve'||m.state==='point'){m.ball.x+=m.ball.vx*dt;m.ball.y+=m.ball.vy*dt;for(const p of m.p){p.x+=p.vx*dt;p.y=Math.min(GROUND,p.y+p.vy*dt);if(p.swingT>0)p.swingT-=dt;HK.glide.settle(p,dt);p.y=Math.min(GROUND,p.y)}HK.glide.settle(m.ball,dt)}
     const me={side:0,inp:{}},keep=m.mode;m.mode='quick';readInput(me);m.mode=keep;latch.clear();touchL[0]={};touchL[1]={};
     const i=me.inp;NET.tap.j|=i.j;NET.tap.k|=i.k;const now=performance.now();
     if(now-NET.lastSend>45||i.l!==NET.prev.l||i.r!==NET.prev.r){NET.lastSend=now;NET.prev={l:i.l,r:i.r};if(NET.D.seat()===1)NET.D.send({k:'in',l:i.l,r:i.r,j:NET.tap.j,x:NET.tap.k});NET.tap={j:0,k:0}}},
   tap:{j:0,k:0},prev:{l:0,r:0},lastSend:0,
   pack(){const m=M,o={};for(const k in m){const v=m[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean'||v===null)o[k]=v}o.score=m.score;
-    const pk=x=>{const r={};for(const k in x){const v=x[k];if(typeof v==='number'||typeof v==='boolean')r[k]=v}return r};
+    const pk=x=>{const r={};for(const k in x){const v=x[k];if(typeof v==='number'||typeof v==='boolean')r[k]=v}return HK.glide.slim(r)};
     return {k:'s',m:o,b:pk(m.ball),p:m.p.map(pk)}},
   apply(s){const m=M;if(!m||!m.netc)return;const was=m.state,sc=String(m.score);
-    for(const k in s.m)if(k!=='mode'&&k!=='netc')m[k]=s.m[k];Object.assign(m.ball,s.b);s.p.forEach((q,i)=>{if(m.p[i])Object.assign(m.p[i],q)});
+    for(const k in s.m)if(k!=='mode'&&k!=='netc')m[k]=s.m[k];HK.glide.take(m.ball,s.b,['x','y'],110);s.p.forEach((q,i)=>{if(m.p[i])HK.glide.take(m.p[i],q,['x','y'],90)});
     if(String(m.score)!==sc){sfx('cheer');buzz([30,40,60]);burst(m.ball.x,m.ball.y,m.lastScorer===0?'#38bdf8':'#fb7185',30)}
     if(m.state==='over'&&was!=='over')sfx('whistle')},
   begin(o){const host=NET.D.seat()===0;const a=HK.withGear(o.hm===-1?HK.you(String(o.hw||'')):CAST[o.hm]||CAST[0],HK.gearIn(SPK,o.hw));const b=HK.withGear(o.gm===-1?HK.you(String(o.gw||'')):CAST[o.gm]||CAST[1],HK.gearIn(SPK,o.gw));/* both may choose the same star */
